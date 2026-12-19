@@ -763,6 +763,55 @@ Section("Missiles and countermeasures");
     Check(threatened.DeployCountermeasure && !calm.DeployCountermeasure, "AI drops decoys when a missile closes inside 1.5 km");
 }
 
+
+Section("AI avoidance and evasion");
+{
+    var level = Quaternion.Identity;
+    Contact At(Vector3 p) => new(9, p, Vector3.Zero, p.Length());
+    var fast = new Vector3(0, 0, -200);
+    var rockAhead = new[] { new Obstacle(new Vector3(10, 0, -1000), 60f) };
+    var escape = CombatPilot.AvoidanceDirection(Vector3.Zero, fast, rockAhead, 6f, 60f);
+    Check(escape is { } e1 && e1.X < -0.9f, "rock 1 km ahead, slightly right: escape points left");
+    Check(CombatPilot.AvoidanceDirection(Vector3.Zero, fast, new[] { new Obstacle(new Vector3(0, 0, -1000), 60f) }, 6f, 60f) is { } e2
+          && MathF.Abs(Vector3.Dot(e2, Vector3.Normalize(fast))) < 1e-3f, "dead-centre rock: picks a side perpendicular to the flight path");
+    Check(CombatPilot.AvoidanceDirection(Vector3.Zero, fast, new[] { new Obstacle(new Vector3(400, 0, -1000), 60f) }, 6f, 60f) is null, "rock well off the path: ignored");
+    Check(CombatPilot.AvoidanceDirection(Vector3.Zero, fast, new[] { new Obstacle(new Vector3(0, 0, 1000), 60f) }, 6f, 60f) is null, "rock behind: ignored");
+    Check(CombatPilot.AvoidanceDirection(Vector3.Zero, fast, new[] { new Obstacle(new Vector3(0, 0, -3000), 60f) }, 6f, 60f) is null, "rock beyond the 6 s look-ahead: ignored for now");
+
+    var pilot = new CombatPilot();
+    var dodge = pilot.Decide(level, Vector3.Zero, fast, At(new Vector3(0, 0, -3000)), LockStatus.Locked, 1400f, dt, obstacles: rockAhead);
+    Check(dodge.Command.Translation.X < -0.9f && dodge.Command.Translation.Z > 0f && dodge.Command.Rotation.Y > 0f,
+          "rock on the path overrides the attack: sidestep left, brake, yaw left");
+    var evade = new CombatPilot().Decide(level, Vector3.Zero, Vector3.Zero, At(new Vector3(0, 0, -2000)), LockStatus.Locked, 1400f, dt, incomingMissileM: 1800f);
+    Check(MathF.Abs(evade.Command.Translation.X) == 1f && evade.Command.Translation.Z == -1f && evade.DeployCountermeasure == false,
+          "missile homing at 1.8 km: full lateral jink at full thrust (decoys only inside 1.5 km)");
+
+    // Closed loop: an AI Kestrel at 200 m/s heading for a target behind a rock flies around it under its own flight model.
+    float Closest(bool avoid)
+    {
+        var ship = NewShip(); var b = new Body { V = new Vector3(0, 0, -200) }; var q = Quaternion.Identity; var p = Vector3.Zero;
+        var ai = new CombatPilot { JinkAmplitude = 0f, AimWobbleDeg = 0f };
+        var rock = new Obstacle(new Vector3(5, 0, -1400), 70f);
+        var target = new Vector3(0, 0, -4000);
+        float closest = float.MaxValue;
+        for (int i = 0; i < 60 * 14; i++)
+        {
+            var d = ai.Decide(q, p, Vector3.Transform(b.V, q), new Contact(9, target, Vector3.Zero, Vector3.Distance(target, p)),
+                              LockStatus.None, 1400f, dt, obstacles: avoid ? new[] { rock } : default);
+            var o = ship.Step(d.Command, true, b.V, b.W, dt);
+            b.V += o.Force / ship.Mass * dt;
+            b.W += o.Torque / ship.Definition.InertiaFor(ship.Mass) * dt;
+            p += Vector3.Transform(b.V, q) * dt;
+            var w = b.W.Length();
+            if (w > 1e-6f) q = Quaternion.Normalize(q * Quaternion.CreateFromAxisAngle(b.W / w, w * dt));
+            closest = MathF.Min(closest, Vector3.Distance(p, rock.Center) - rock.Radius);
+        }
+        return closest;
+    }
+    float blind = Closest(false), careful = Closest(true);
+    Check(blind < 0f && careful > 7f, $"closed loop: without avoidance it flies into the rock ({blind:F0} m), with it clears the surface by {careful:F0} m");
+}
+
 Console.WriteLine(failures == 0 ? "\nAll tests passed." : $"\n{failures} test(s) failed.");
 return failures == 0 ? 0 : 1;
 

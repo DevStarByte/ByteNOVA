@@ -52,7 +52,9 @@ Read this first when resuming work in a new session.
 | Missiles: hit still, crossing (150 m/s) and 3 km/s head-on targets; seeker loses targets behind it; rocks stop them; decoys seduce at their effectiveness, deterministically; launch needs lock and range; rack/dispenser reload, damage, save round trip; AI launch/decoy rules | unit tests |
 | In-engine: player missile guides onto the target ship and detonates; decoy released | smoke test |
 
-Totals: 179 unit checks across 21 sections, 35 smoke checks.
+| AI avoidance: escape direction away from rocks on the flight path, ignores rocks off-path/behind/beyond look-ahead; overrides attack; missile jinks; closed loop clears a rock it would otherwise hit | unit tests |
+
+Totals: 187 unit checks across 22 sections, 35 smoke checks.
 
 ## Playtest readiness review (done before Step 3)
 

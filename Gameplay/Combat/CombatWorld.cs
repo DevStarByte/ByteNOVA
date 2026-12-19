@@ -42,6 +42,8 @@ public partial class CombatWorld : Node
 
     public IReadOnlyList<Projectile> Projectiles => _projectiles.Live;
     public IReadOnlyList<Missile> Missiles => _missiles.Live;
+    /// <summary>Rocks that stop rounds and missiles (and that AI pilots steer around).</summary>
+    public ReadOnlySpan<Obstacle> Obstacles => _obstacles;
     public IReadOnlyList<Decoy> Decoys => _missiles.Decoys;
 
     /// <summary>A missile went off at this world point; hit = it was on a ship it was homing on (presentation: blast).</summary>

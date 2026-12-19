@@ -241,3 +241,12 @@ trimmed 240 kg to keep dry mass at 22 t. Ordnance counts are saved (optional fie
 **Shortcut:** missile mass doesn't leave the ship when fired; missiles can't be shot down; no lock-on warning before
 launch (only once a missile is homing); missile/decoy visuals are simple line sprites.
 
+### TD-039: AI rock avoidance and missile evasion (2026-12-19)
+`CombatPilot.Decide` now layers survival over the attack: (1) if the current velocity would carry the ship within
+rock radius + 60 m of an asteroid inside 6 s, it sidesteps away from the closest-approach point, brakes and turns away;
+(2) otherwise, while a missile homes in inside 2.5 km, it jinks with full lateral/vertical thrust at full forward thrust;
+(3) otherwise it attacks as before. Still only the player's controls (TD-032). A closed-loop test shows an AI Kestrel at
+200 m/s flying into a rock without avoidance and clearing it by 60 m with it.
+**Shortcut:** linear-velocity prediction only (no planning around clusters); rocks use their smallest radius like the
+round-stopping obstacles, so the 60 m margin covers elongated rocks; ships don't avoid each other.
+

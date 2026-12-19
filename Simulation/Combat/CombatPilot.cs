@@ -39,6 +39,11 @@ public sealed class CombatPilot
     /// <summary>Drop decoys when a missile homing on us is this close.</summary>
     public float DecoyRangeM { get; set; } = 1500f;
     public float DecoyIntervalS { get; set; } = 1f;
+    /// <summary>Rocks the ship would pass within (radius + margin) of in this many seconds are steered around.</summary>
+    public float AvoidLookaheadS { get; set; } = 6f;
+    public float AvoidMarginM { get; set; } = 60f;
+    /// <summary>Jink hard (full lateral and vertical thrust) while a missile homing on us is inside this range.</summary>
+    public float EvadeRangeM { get; set; } = 2500f;
 
     float _time;
     float _lastMissile = float.NegativeInfinity, _lastDecoy = float.NegativeInfinity;
@@ -55,8 +60,57 @@ public sealed class CombatPilot
 
     /// <param name="orientation">Ship rotation (world from ship frame; ship frame -Z forward).</param>
     /// <param name="target">Contact to attack, or null to patrol.</param>
+    /// <param name="incomingMissileM">Range of the nearest missile homing on this ship (∞ if none).</param>
+    /// <param name="obstacles">Rocks to steer around (world frame).</param>
     public PilotDecision Decide(Quaternion orientation, Vector3 position, Vector3 velocity, Contact? target, LockStatus lockStatus,
-                                float muzzleSpeed, float dt, float incomingMissileM = float.PositiveInfinity)
+                                float muzzleSpeed, float dt, float incomingMissileM = float.PositiveInfinity, ReadOnlySpan<Obstacle> obstacles = default)
+    {
+        var decision = Attack(orientation, position, velocity, target, lockStatus, muzzleSpeed, dt, incomingMissileM);
+        var toLocal = Quaternion.Conjugate(orientation);
+        // Survival first: a rock on the flight path overrides the attack, then missile evasion.
+        if (AvoidanceDirection(position, velocity, obstacles, AvoidLookaheadS, AvoidMarginM) is { } escape)
+        {
+            var e = Vector3.Transform(escape, toLocal);
+            var rotation = new Vector3(Math.Clamp(e.Y * TurnGain, -1f, 1f), Math.Clamp(-e.X * TurnGain, -1f, 1f), 0f);
+            return decision with { Command = new FlightCommand(new Vector3(e.X, e.Y, 0.5f), rotation) }; // sidestep and brake
+        }
+        if (incomingMissileM < EvadeRangeM)
+        {
+            // Break the missile's line-of-sight geometry: hard lateral and vertical jinks at full forward thrust.
+            var jink = new Vector3(MathF.Sign(MathF.Sin(_time * 1.7f)), MathF.Cos(_time * 1.1f), -1f);
+            return decision with { Command = decision.Command with { Translation = jink } };
+        }
+        return decision;
+    }
+
+    /// <summary>
+    /// World-frame unit direction away from the first rock the current velocity would carry the ship within
+    /// (radius + margin) of inside the look-ahead time, or null if the path is clear.
+    /// </summary>
+    public static Vector3? AvoidanceDirection(Vector3 position, Vector3 velocity, ReadOnlySpan<Obstacle> obstacles, float lookaheadS, float marginM)
+    {
+        float speed2 = velocity.LengthSquared();
+        if (speed2 < 1f) return null;
+        float firstT = float.PositiveInfinity;
+        Vector3? escape = null;
+        foreach (var o in obstacles)
+        {
+            var c = o.Center - position;
+            float t = Vector3.Dot(c, velocity) / speed2;
+            if (t < 0f || t > lookaheadS || t >= firstT) continue;
+            var miss = velocity * t - c; // from the rock's centre to our closest approach
+            float clearance = o.Radius + marginM;
+            if (miss.LengthSquared() >= clearance * clearance) continue;
+            firstT = t;
+            // Head-on: no side is better, pick one perpendicular to the velocity.
+            escape = miss.LengthSquared() > 1f ? Vector3.Normalize(miss)
+                   : Vector3.Normalize(Vector3.Cross(velocity, MathF.Abs(velocity.Y) < 0.9f * MathF.Sqrt(speed2) ? Vector3.UnitY : Vector3.UnitX));
+        }
+        return escape;
+    }
+
+    PilotDecision Attack(Quaternion orientation, Vector3 position, Vector3 velocity, Contact? target, LockStatus lockStatus,
+                         float muzzleSpeed, float dt, float incomingMissileM)
     {
         if (dt > 0f && float.IsFinite(dt)) _time += dt;
         bool decoy = incomingMissileM < DecoyRangeM && _time - _lastDecoy >= DecoyIntervalS;
