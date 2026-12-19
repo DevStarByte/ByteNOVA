@@ -8,20 +8,9 @@
 [ext_resource type="Script" path="res://Gameplay/Ships/CabinBreaches.cs" id="7_breaches"]
 [ext_resource type="Script" path="res://Presentation/Cockpit/CabinLighting.cs" id="8_light"]
 [ext_resource type="Script" path="res://Gameplay/Interaction/Airlock.cs" id="9_airlock"]
-
-[sub_resource type="StandardMaterial3D" id="hull_mat"]
-albedo_color = Color(0.34, 0.36, 0.38, 1)
-metallic = 0.75
-roughness = 0.4
-
-[sub_resource type="StandardMaterial3D" id="deck_mat"]
-albedo_color = Color(0.17, 0.18, 0.19, 1)
-metallic = 0.5
-roughness = 0.75
-
-[sub_resource type="StandardMaterial3D" id="panel_mat"]
-albedo_color = Color(0.55, 0.57, 0.58, 1)
-roughness = 0.6
+[ext_resource type="Material" path="res://Assets/Materials/hull_plates.tres" id="m_hull"]
+[ext_resource type="Material" path="res://Assets/Materials/deck_plate.tres" id="m_deck"]
+[ext_resource type="Material" path="res://Assets/Materials/interior_panels.tres" id="m_panel"]
 
 [sub_resource type="StandardMaterial3D" id="glass_mat"]
 transparency = 1
@@ -46,19 +35,19 @@ emission = Color(0.45, 0.75, 1, 1)
 emission_energy_multiplier = 6.0
 
 [sub_resource type="BoxMesh" id="floor_mesh"]
-material = SubResource("deck_mat")
+material = ExtResource("m_deck")
 size = Vector3(4.5, 0.5, 12)
 
 [sub_resource type="BoxMesh" id="ceiling_mesh"]
-material = SubResource("panel_mat")
+material = ExtResource("m_panel")
 size = Vector3(4.5, 0.3, 12)
 
 [sub_resource type="BoxMesh" id="wall_mesh"]
-material = SubResource("hull_mat")
+material = ExtResource("m_panel")
 size = Vector3(0.65, 2.2, 12)
 
 [sub_resource type="BoxMesh" id="bulkhead_mesh"]
-material = SubResource("panel_mat")
+material = ExtResource("m_panel")
 size = Vector3(3.2, 2.2, 1.5)
 
 [sub_resource type="BoxMesh" id="console_mesh"]
@@ -82,11 +71,11 @@ material = SubResource("seat_mat")
 size = Vector3(0.15, 0.4, 0.15)
 
 [sub_resource type="BoxMesh" id="wing_mesh"]
-material = SubResource("hull_mat")
+material = ExtResource("m_hull")
 size = Vector3(3.25, 0.35, 4.5)
 
 [sub_resource type="CylinderMesh" id="engine_mesh"]
-material = SubResource("hull_mat")
+material = ExtResource("m_hull")
 top_radius = 0.75
 bottom_radius = 0.75
 height = 3.0

@@ -20,6 +20,7 @@ public partial class AsteroidField : MultiMeshInstance3D
     [Export] public float MinSize { get; set; } = 3f;
     [Export] public float MaxSize { get; set; } = 90f;
     [Export] public ulong Seed { get; set; } = 1337;
+    [Export] public Material? RockMaterial { get; set; }
 
     readonly List<Obstacle> _obstacles = new();
 
@@ -37,7 +38,7 @@ public partial class AsteroidField : MultiMeshInstance3D
         var mesh = new SphereMesh
         {
             Radius = 1f, Height = 2f, RadialSegments = 10, Rings = 6,
-            Material = new StandardMaterial3D { AlbedoColor = new Color(0.36f, 0.33f, 0.3f), Roughness = 0.95f },
+            Material = RockMaterial ?? new StandardMaterial3D { AlbedoColor = new Color(0.36f, 0.33f, 0.3f), Roughness = 0.95f },
         };
         var multimesh = new MultiMesh { TransformFormat = MultiMesh.TransformFormatEnum.Transform3D, Mesh = mesh, InstanceCount = Count };
         var unitPoints = new HashSet<Vector3>(mesh.GetFaces()).ToArray();

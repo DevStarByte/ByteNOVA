@@ -1,4 +1,4 @@
-[gd_scene load_steps=31 format=3]
+[gd_scene load_steps=32 format=3]
 
 [ext_resource type="Script" path="res://Core/Bootstrap/GameBootstrap.cs" id="1_boot"]
 [ext_resource type="PackedScene" path="res://Scenes/Ships/Kestrel.tscn" id="2_ship"]
@@ -23,6 +23,7 @@
 [ext_resource type="Script" path="res://World/Universe/StarSystemView.cs" id="21_system"]
 [ext_resource type="Script" path="res://Gameplay/Ships/NavigationComputer.cs" id="22_nav"]
 [ext_resource type="Shader" path="res://Presentation/Environment/planet.gdshader" id="23_planet"]
+[ext_resource type="Material" path="res://Assets/Materials/asteroid_rock.tres" id="24_rock"]
 
 [sub_resource type="ShaderMaterial" id="sky_mat"]
 shader = ExtResource("7_sky")
@@ -61,6 +62,7 @@ PlanetShader = ExtResource("23_planet")
 
 [node name="AsteroidField" type="MultiMeshInstance3D" parent="."]
 script = ExtResource("6_rocks")
+RockMaterial = ExtResource("24_rock")
 
 [node name="PlayerShip" parent="." instance=ExtResource("2_ship")]
 Faction = "player"

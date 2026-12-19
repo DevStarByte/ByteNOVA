@@ -61,6 +61,13 @@ godot-mono --path . -- --view-body=veyra --dump-mfd  # diagnostics: zoomed snaps
 godot-mono --headless --fixed-fps 60 -- --autoplay=180  # balance probe: AI flies your ship, prints the fight every 15 s
 ```
 
+## Assets
+
+Textures are CC0 from ambientCG (`Assets/Textures/SOURCES.md`). A local library is kept outside the repo:
+`cd ~/assets/ambientcg-downloader && ACG_ONLY='^(MetalPlates|Rock)\d' .venv/bin/python main.py` fetches only the named
+families (the `ACG_ONLY` filter is a local addition; without it the script downloads all ~49 GB at 1K). Copy only the
+maps a material needs into `Assets/Textures/<Id>/`; set mipmaps on, and normal maps as normal maps, in their `.import`.
+
 ## Documentation
 
 | Document | Contents |
