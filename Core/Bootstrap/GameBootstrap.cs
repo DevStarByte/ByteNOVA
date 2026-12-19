@@ -30,6 +30,7 @@ public partial class GameBootstrap : Node3D
         // Debug: hole the cabin at start (try sealing it, see the alert lighting).
         if (OS.GetCmdlineUserArgs().Contains("--breach")) Callable.From(OpenBreach).CallDeferred();
         if (OS.GetCmdlineUserArgs().Contains("--eva")) Callable.From(StartEva).CallDeferred();
+        if (OS.GetCmdlineUserArgs().Contains("--docked")) Callable.From(StartDocked).CallDeferred();
         if (OS.GetCmdlineUserArgs().FirstOrDefault(x => x.StartsWith("--view-body=")) is { } view)
             Callable.From(() => ViewBody(view["--view-body=".Length..])).CallDeferred();
     }
@@ -63,6 +64,19 @@ public partial class GameBootstrap : Node3D
         AddChild(camera);
         camera.LookAtFromPosition(Vector3.Up * 30f, Vector3.Up * 30f + to.Normalized(), Mathf.Abs(to.Normalized().Y) > 0.99f ? Vector3.Right : Vector3.Up);
         camera.MakeCurrent();
+    }
+
+    /// <summary>Start docked at Veyra Highport, standing on the hangar deck.</summary>
+    void StartDocked()
+    {
+        var player = GetNode<Gameplay.Player.PlayerCharacter>("Player");
+        var ship = player.OwnShip;
+        var station = GetNode<World.Stations.OrbitalAnchor>("VeyraHighport");
+        var port = station.GetNode<Gameplay.Ships.DockingPort>("Highport/DockingPort");
+        World.Universe.WorldOrigin.Reset(station.UniversePos + new System.Numerics.Vector3(-ship.GlobalPosition.X, 1.55f - ship.GlobalPosition.Y, -25f - ship.GlobalPosition.Z));
+        GetNode<Node3D>("VeyraHighport").Call("_PhysicsProcess", 0.0); // place the station now
+        port.Toggle(ship);
+        port.Disembark(player);
     }
 
     void StartEva()

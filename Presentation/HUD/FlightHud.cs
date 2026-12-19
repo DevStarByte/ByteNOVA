@@ -189,12 +189,17 @@ public partial class FlightHud : Control
             (Gravity.Frame is { } frame
                 ? $"GRAVITY   {frame.Name.ToUpperInvariant()}  ALT {FormatDistance(Gravity.AltitudeM)}  {Gravity.Acceleration.Length():F2} m/s²"
                 : "GRAVITY   FREE FALL (STAR ORBIT)", Gravity.Frame != null && Gravity.AltitudeM < 200_000 ? Warn : Dim),
+            (DockText(), Warn),
             ("SYSTEMS AND RADAR ON THE CONSOLE DISPLAYS", Dim),
         };
         DrawBlock(new Vector2(24, 24), lines);
     }
 
     static readonly Color Danger = new(1f, 0.25f, 0.2f, 0.95f);
+
+    string DockText() => Ship.DockedAt != null ? "DOCKED    CLAMPS ON  [K] RELEASE  (leave the seat; the hatch leads to the deck)"
+        : PlayerInput.NearestPort() is { } port ? (Ship.LinearVelocity.Length() <= port.MaxSpeedMps ? "DOCK      PAD IN RANGE  [K] DOCK" : $"DOCK      PAD IN RANGE  SLOW BELOW {port.MaxSpeedMps:F0} m/s")
+        : "";
 
     string NavText()
     {

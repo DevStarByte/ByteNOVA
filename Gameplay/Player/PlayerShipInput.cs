@@ -50,6 +50,7 @@ public partial class PlayerShipInput : Node
         else if (e.IsActionPressed("power_shields")) Ship.State.PowerMode = Simulation.Ships.PowerMode.Shields;
         else if (e.IsActionPressed("power_weapons")) Ship.State.PowerMode = Simulation.Ships.PowerMode.Weapons;
         else if (e.IsActionPressed("cycle_weapon_group")) Ship.State.CycleWeaponGroup();
+        else if (e.IsActionPressed("dock_toggle")) NearestPort()?.Toggle(Ship);
         else if (e.IsActionPressed("launch_missile")) Combat.LaunchMissile(Ship);
         else if (e.IsActionPressed("deploy_countermeasure")) Combat.DeployCountermeasure(Ship);
         else if (e.IsActionPressed("lock_target"))
@@ -71,5 +72,16 @@ public partial class PlayerShipInput : Node
         Ship.Command = new FlightCommand(
             new(Input.GetAxis("thrust_left", "thrust_right"), Input.GetAxis("thrust_down", "thrust_up"), Input.GetAxis("thrust_forward", "thrust_back")),
             new(pitchUp, -yawRight, -rollRight)); // +Y is yaw left, +Z is roll left in the ship frame
+    }
+
+    /// <summary>The pad we're clamped to, else the nearest pad in docking range.</summary>
+    public Ships.DockingPort? NearestPort()
+    {
+        if (Ship.DockedAt != null) return Ship.DockedAt;
+        Ships.DockingPort? best = null;
+        foreach (var node in GetTree().GetNodesInGroup(Ships.DockingPort.Group))
+            if (node is Ships.DockingPort port && port.InRange(Ship) && (best == null || port.GlobalPosition.DistanceTo(Ship.GlobalPosition) < best.GlobalPosition.DistanceTo(Ship.GlobalPosition)))
+                best = port;
+        return best;
     }
 }

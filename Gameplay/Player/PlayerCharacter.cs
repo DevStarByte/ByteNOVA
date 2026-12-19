@@ -222,6 +222,7 @@ public partial class PlayerCharacter : CharacterBody3D
         foreach (var node in GetTree().GetNodesInGroup(Interactable.Group))
         {
             var target = (Interactable)node;
+            if (!Interior.Host.IsAncestorOf(target)) continue; // only things on the grid we stand on (not through a hull)
             var to = shipInverse * target.GlobalPosition - eye;
             float distance = to.Length();
             if (distance > InteractRange || distance < 0.01f) continue;

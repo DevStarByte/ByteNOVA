@@ -27,8 +27,10 @@ On foot: WASD walk, Shift run, Space jump, mouse look, F interact (look at the p
 Seated: W/S main engine/retro, A/D lateral, Space/Ctrl vertical, mouse = virtual stick (pitch/yaw), Q/E roll,
 C centre stick, Z flight assist, hold right mouse = free look, F stand up. Esc releases the mouse.
 Combat (seated): hold left mouse to fire, G cycles weapon group (all / wing guns / nose plasma cannon, which runs on
-capacitor energy instead of ammo: 3 shots per full charge), Near a planet or moon its gravity pulls on you (the HUD GRAVITY line shows altitude and g); flight assist holds you in
-place, with it off you fall or orbit; hitting the surface destroys the ship. N picks a destination (the belt field, Ores, Veyra, Tull, Aurax), J engages the long-range drive (1.5 AU takes about
+capacitor energy instead of ammo: 3 shots per full charge), Veyra Highport orbits near Veyra: the drive drops you 3 km out; fly into the hangar, slow below 3 m/s and press K to
+dock. Leave the seat and use the hatch to walk down onto the deck; the gantry by the pad takes you back aboard; K
+(seated) releases the clamps. Near a planet or moon its gravity pulls on you (the HUD GRAVITY line shows altitude and g); flight assist holds you in
+place, with it off you fall or orbit; hitting the surface destroys the ship. N picks a destination (the belt field, Ores, Veyra, Tull, Aurax, Veyra Highport), J engages the long-range drive (1.5 AU takes about
 2.5 minutes; J again drops out). R launches a guided missile at the locked target, X drops a decoy (a missile homing on you shows MISSILE and chirps;
 drop a few decoys), T to lock the target nearest the nose (diamonds = lead markers: amber guns, blue plasma), F5/F6 save/load ship state.
 M mutes audio. Hits show shield ripples/sparks, a hit-confirm pip on the reticle and cockpit shake; warnings blink top centre.
@@ -58,6 +60,7 @@ godot-mono --path . -- --seated                      # start in the pilot seat (
 godot-mono --path . -- --seated --dump-mfd           # also save the view and each cockpit display to user://mfd_*.png after 3 s
 godot-mono --path . -- --breach                      # debug: start with a hole in the cabin wall (try sealing it)
 godot-mono --path . -- --eva                         # start outside on EVA, on the roof by the hatch
+godot-mono --path . -- --docked                      # start docked at Veyra Highport, standing on the hangar deck
 godot-mono --path . -- --view-body=veyra --dump-mfd  # diagnostics: zoomed snapshot of a star-system body
 godot-mono --headless --fixed-fps 60 -- --autoplay=180  # balance probe: AI flies your ship, prints the fight every 15 s
 ```

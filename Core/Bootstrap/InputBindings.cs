@@ -48,6 +48,7 @@ public static class InputBindings
         ("R", "Launch missile at locked target"),
         ("X", "Release decoy (countermeasure)"),
         ("N / J", "Next destination / engage or drop out of the long-range drive"),
+        ("K", "Dock (inside a hangar, slower than 3 m/s) / release clamps"),
         ("Right mouse (hold)", "Free look"),
         ("F", "Leave seat"),
         ("F5 / F6", "Save / load ship state"),
@@ -90,6 +91,7 @@ public static class InputBindings
         Add("deploy_countermeasure", Label(Key.X));
         Add("nav_next", Label(Key.N));
         Add("drive_toggle", Label(Key.J));
+        Add("dock_toggle", Label(Key.K));
         Add("quick_save", Label(Key.F5));
         Add("toggle_mute", Label(Key.M));
         Add("power_balanced", Phys(Key.Key1));

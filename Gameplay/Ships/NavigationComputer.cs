@@ -20,7 +20,7 @@ public partial class NavigationComputer : Node
     [Export] public StarSystemView System { get; set; } = null!;
     [Export] public WorldOrigin Origin { get; set; } = null!;
 
-    public readonly record struct Destination(string Name, string? BodyId, UniversePosition Fixed);
+    public readonly record struct Destination(string Name, string? BodyId, UniversePosition Fixed, World.Stations.OrbitalAnchor? Station = null);
 
     readonly List<Destination> _destinations = new();
     public IReadOnlyList<Destination> Destinations => _destinations;
@@ -31,6 +31,8 @@ public partial class NavigationComputer : Node
     {
         _destinations.Add(new Destination("Kessin belt field", null, System.System.StartPosition));
         foreach (var body in System.System.Bodies) _destinations.Add(new Destination(body.Name, body.Id, default));
+        foreach (var node in GetTree().GetNodesInGroup(World.Stations.OrbitalAnchor.Group))
+            if (node is World.Stations.OrbitalAnchor station) _destinations.Add(new Destination(station.DisplayName, null, default, station));
     }
 
     public override void _UnhandledInput(InputEvent e)
@@ -61,6 +63,14 @@ public partial class NavigationComputer : Node
         get
         {
             var t = Target;
+            if (t.Station is { } station)
+            {
+                // Stop 3 km out on our side, in front of the hangar to fly in by hand.
+                var at = station.UniversePos;
+                var from = Here;
+                double sx = from.X - at.X, sy = from.Y - at.Y, sz = from.Z - at.Z, sd = Math.Sqrt(sx * sx + sy * sy + sz * sz);
+                return sd < 1 ? at : at + UniversePosition.Scale(new UniversePosition(sx, sy, sz), 3000 / sd);
+            }
             if (t.BodyId == null) return t.Fixed;
             var body = System.System.Body(t.BodyId);
             var center = System.System.PositionOf(t.BodyId, System.TimeS);

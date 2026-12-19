@@ -386,3 +386,22 @@ Smoke test: at three radii above Veyra the ship falls 8.8 m in 4 s at 1.05 m/s²
 **Shortcut:** no gravity on rounds and missiles (short-lived); no atmosphere or landing; ships in other bodies' frames
 are only simulated while near the player.
 
+### TD-050: Stations, docking and walking between grids (2026-12-19)
+First Phase 6 slice. Walkable grids are no longer ship-only: `ShipInterior` hosts any `Node3D` (a ship, or a station's
+body; stations give a `DeckGravity`), and `PlayerCharacter.MoveToGrid` steps the walking body from one grid's proxy to
+another's. Seats, controls and hatches belong to `OwnShip`. Interact focus only considers things on the grid you stand
+on (no using a ship's panel through its hull from the hangar deck).
+Veyra Highport: an `OrbitalAnchor` holds the station 22,000 km from Veyra's centre (station-keeping, hangar facing away
+from the planet), placed from double precision every tick, hidden and physics-free beyond 150 km. The structure is plain
+box meshes; `MeshColliders` makes them solid for ships and the same meshes become the walkable deck. A 50 × 18 × 60 m
+hangar holds a `DockingPort`: inside 40 m and slower than 3 m/s, K clamps the ship onto the pad (frozen, held to the pad
+pose every tick); K again releases. Docked, the ship's dorsal hatch leads down to the hangar deck; a `BoardingGantry`
+on the deck takes you back aboard. The station is a navigation destination (the drive stops 3 km out on your side;
+fly in by hand).
+Ordering fix found by the smoke test: the star-system clock now ticks first (priority -20) and `GravityField` moves the
+frame next (-10), before anything places itself from universe positions. Before, stations sat one tick (2 km at
+30 km/s) ahead of the frame.
+`--docked` starts at Highport standing on the deck.
+**Shortcut:** one hand-placed station with box geometry and no interior beyond the hangar; no docking permission or
+traffic; the station doesn't orbit Veyra.
+

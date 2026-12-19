@@ -23,6 +23,10 @@ public partial class GravityField : Node
     /// <summary>Height above the frame body's surface at the player, m (∞ without a frame).</summary>
     public double AltitudeM { get; private set; } = double.PositiveInfinity;
 
+    // Right after the star-system clock and before anything places itself from universe positions (stations, ships),
+    // so time and the moving frame advance together within a tick.
+    public override void _Ready() => ProcessPhysicsPriority = -10;
+
     UniversePosition _lastFocus;
     bool _hasLast;
 

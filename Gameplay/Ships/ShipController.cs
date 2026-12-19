@@ -30,6 +30,9 @@ public partial class ShipController : RigidBody3D
     /// <summary>Thrust acceleration in the ship frame (what crew inside feel), m/s².</summary>
     public Vector3 LocalAcceleration => ToGodot(State.LastOutput.Force) / Mass;
 
+    /// <summary>The pad this ship is clamped to, if docked.</summary>
+    public DockingPort? DockedAt { get; set; }
+
     public override void _EnterTree()
     {
         AddToGroup(Combat.CombatWorld.ShipGroup);

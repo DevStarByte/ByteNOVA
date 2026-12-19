@@ -33,6 +33,7 @@ public partial class StarSystemView : Node3D
 
     public override void _Ready()
     {
+        ProcessPhysicsPriority = -20; // the clock ticks before anything reads body positions (then GravityField moves the frame)
         TopLevel = true;
         var star = System.Star;
         Add(StarSystem.StarId, star, new StandardMaterial3D

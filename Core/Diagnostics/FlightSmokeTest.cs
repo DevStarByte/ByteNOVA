@@ -25,7 +25,9 @@ public partial class FlightSmokeTest : Node
     bool _rockPhase;
     bool _breachPhase, _breachSealed, _evaPhase, _drivePhase;
     float _driveStart, _gravityStart;
-    bool _gravityPhase;
+    bool _gravityPhase, _stationPhase;
+    int _stationStep;
+    float _stationStart;
     double _gravityStartDistance;
     Simulation.Universe.UniversePosition _driveFrom;
     int _evaStep;
@@ -90,6 +92,11 @@ public partial class FlightSmokeTest : Node
             Check(_combat.LaunchMissile(_ship) && _combat.Missiles.Count == 1, "missile launches at the locked target");
         }
         if (_time < 18f) { _combat.SetFiring(_ship, true); return; }
+        if (_stationPhase)
+        {
+            StationPhase();
+            return;
+        }
         if (_gravityPhase)
         {
             GravityPhase();
@@ -462,7 +469,7 @@ public partial class FlightSmokeTest : Node
         nav.Toggle();
         Check(_ship.State.Drive.State == Simulation.Ships.LongRangeDrive.DriveState.Idle, "J again drops out of the drive");
         _drivePhase = false;
-        StartGravityPhase();
+        StartStationPhase();
     }
 
     /// <summary>Put the local scene three radii above Veyra: the frame rides with the planet and the ship falls.</summary>
@@ -513,4 +520,44 @@ public partial class FlightSmokeTest : Node
     }
 
     int _gravityStep;
+
+    /// <summary>Fly into Veyra Highport's hangar, dock, walk down onto the deck, board again via the gantry, undock.</summary>
+    void StartStationPhase()
+    {
+        _stationPhase = true;
+        _stationStart = _time;
+        var station = GetNode<World.Stations.OrbitalAnchor>("../VeyraHighport");
+        var target = station.UniversePos + new System.Numerics.Vector3(0f, 1.55f, -15f); // inside the hangar, 10 m short of the pad
+        _ship.LinearVelocity = Vector3.Zero;
+        _ship.AngularVelocity = Vector3.Zero;
+        _ship.GlobalBasis = Basis.Identity.Rotated(Vector3.Up, Mathf.Pi);
+        World.Universe.WorldOrigin.Reset(target + new System.Numerics.Vector3(-_ship.GlobalPosition.X, -_ship.GlobalPosition.Y, -_ship.GlobalPosition.Z));
+    }
+
+    void StationPhase()
+    {
+        var port = GetNode<DockingPort>("../VeyraHighport/Highport/DockingPort");
+        var player = GetNode<PlayerCharacter>("../Player");
+        var stationBody = GetNode<Node3D>("../VeyraHighport/Highport");
+        if (_stationStep == 0 && _time >= _stationStart + 0.5f)
+        {
+            _stationStep = 1;
+            Check(port.InRange(_ship) && port.Toggle(_ship) && _ship.DockedAt == port && _ship.Freeze, "inside Veyra Highport's hangar: K docks, the clamps hold the ship");
+            Check(_ship.GlobalPosition.DistanceTo(port.GlobalPosition) < 0.01f, "the ship sits on the pad");
+            _ship.GetNode<Gameplay.Interaction.Airlock>("DorsalHatch").Interact(player);
+            Check(player.Interior.Host == stationBody, "docked, the hatch leads down onto the station deck (the player is on the station's grid)");
+        }
+        else if (_stationStep == 1 && _time >= _stationStart + 2.5f)
+        {
+            _stationStep = 2;
+            var local = player.Interior.ToShipLocal(player.GlobalPosition);
+            Check(local.Y > 0.85f && local.Y < 1.05f && local.DistanceTo(port.DeckStand + Vector3.Up * 0.95f) < 0.5f,
+                  $"standing on the hangar deck beside the ship (station-local {local})");
+            GetNode<Gameplay.Interaction.BoardingGantry>("../VeyraHighport/Highport/Gantry").Interact(player);
+            Check(player.Interior.Host == _ship, "the gantry takes the player back aboard");
+            Check(port.Toggle(_ship) && _ship.DockedAt == null && !_ship.Freeze, "K again releases the clamps");
+            _stationPhase = false;
+            StartGravityPhase();
+        }
+    }
 }

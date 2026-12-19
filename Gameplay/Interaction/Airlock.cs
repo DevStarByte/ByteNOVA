@@ -21,6 +21,9 @@ public partial class Airlock : Interactable
 
     public Airlock() => Prompt = "Exit through the hatch (EVA)";
 
+    public override void _Process(double delta) =>
+        Prompt = Ship.DockedAt != null ? "Go down to the station deck" : "Exit through the hatch (EVA)";
+
     public override void _EnterTree()
     {
         base._EnterTree();
@@ -29,7 +32,11 @@ public partial class Airlock : Interactable
 
     public Vector3 OuterWorldPoint => Ship.GlobalTransform * OuterOffset;
 
-    public override void Interact(PlayerCharacter player) => player.BeginEva(this);
+    public override void Interact(PlayerCharacter player)
+    {
+        if (Ship.DockedAt is { } port) port.Disembark(player); // docked: the hatch opens onto the station deck
+        else player.BeginEva(this);
+    }
 
     public void Enter(PlayerCharacter player) => player.EndEva(this);
 }
