@@ -61,12 +61,24 @@ public partial class CombatWorld : Node
     public override void _Ready()
     {
         AddToGroup(WorldGroup);
+        World.Universe.WorldOrigin.Shifted += OnOriginShifted;
         foreach (var node in GetTree().GetNodesInGroup(ShipGroup)) _ships.Add((ShipController)node);
         _targets = new HitTarget[_ships.Count];
         _tracks = new MissileTrack[_ships.Count];
         if (Asteroids != null) _obstacles = Asteroids.Obstacles.ToArray(); // rocks are static
         if (Asteroids != null) _rockBounds = Asteroids.Bounds.ToArray();
         _sensorTargets = new SensorTarget[_ships.Count];
+    }
+
+    public override void _ExitTree() => World.Universe.WorldOrigin.Shifted -= OnOriginShifted;
+
+    void OnOriginShifted(Vector3 by)
+    {
+        var n = ToN(by);
+        _projectiles.Shift(n);
+        _missiles.Shift(n);
+        for (int i = 0; i < _obstacles.Length; i++) _obstacles[i] = _obstacles[i] with { Center = _obstacles[i].Center - n };
+        for (int i = 0; i < _rockBounds.Length; i++) _rockBounds[i] = _rockBounds[i] with { Center = _rockBounds[i].Center - n };
     }
 
     public int IdOf(ShipController ship) => _ships.IndexOf(ship);

@@ -315,3 +315,15 @@ gave 3 hits dealt for 106 taken. Kestrel hull 1500 → 700, because at ~160 roun
 Shield regen 20 → 8 /s, because one ship hitting 9 % of its rounds deals ~18 damage/s and could never outpace 20/s.
 No AI accuracy or fire-range change: the stand-in already aims within 0.7°, and a human play-test should decide.
 
+### TD-045: Floating origin with double-precision universe positions (2026-12-19)
+First Phase 5 slice. `UniversePosition` (Simulation/Universe) is a double-precision metre position in the star system.
+`WorldOrigin` keeps `Offset`, the universe position of Godot's (0,0,0). When the player's ship (or EVA body) is more than
+5 km from the engine origin, every node in the `world_space` group moves back by that vector in one step (with physics
+interpolation reset), `Offset` moves forward by it, and `WorldOrigin.Shifted` lets holders of world positions follow:
+projectiles, missiles and decoys, rock obstacle lists, respawn points. Ship interiors don't move: their grid proxies are
+top-level and ship-local. Members: ships (in code), asteroid field, planet, impact effects, the EVA body. Not members:
+the walking body (lives in a proxy), the camera (placed every frame), tracers (drawn from the simulation each frame).
+The smoke test shifts the origin by 5 km mid-combat with rounds in flight and the rest of the run (AI fight, respawn,
+rock collision, breach, EVA) passes in the shifted frame.
+**Shortcut:** a node added to the world later must join the group itself; a forgotten node would visibly jump 5 km.
+

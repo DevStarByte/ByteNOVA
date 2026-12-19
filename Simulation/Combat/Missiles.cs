@@ -59,6 +59,13 @@ public sealed class MissileSystem
     public IReadOnlyList<Missile> Live => _missiles;
     public IReadOnlyList<Decoy> Decoys => _decoys;
 
+    /// <summary>Floating-origin shift: every missile and decoy moves by -<paramref name="by"/>.</summary>
+    public void Shift(Vector3 by)
+    {
+        for (int i = 0; i < _missiles.Count; i++) { var m = _missiles[i]; m.Position -= by; _missiles[i] = m; }
+        for (int i = 0; i < _decoys.Count; i++) { var d = _decoys[i]; d.Position -= by; _decoys[i] = d; }
+    }
+
     public void Launch(Vector3 position, Vector3 velocity, Vector3 heading, int ownerId, int targetId, MissileRackDefinition spec)
     {
         _missiles.Add(new Missile

@@ -46,9 +46,10 @@ Remaining: doors and multiple pressure zones, fire and heat hazards, boarding ot
 interior-gravity decision.
 **Deliverable:** survive a damaged ship from the inside.
 
-## ⬜ Phase 5: Universe foundation
+## 🟡 Phase 5: Universe foundation
 Double-precision hierarchical coordinates, floating origin, star system data, celestial bodies with analytic orbits,
 gravity, streaming of sectors/asteroid fields, navigation, quantum/long-range travel concept.
+Done (2026-12-19): double-precision universe positions and a floating origin (TD-045).
 **Deliverable:** navigable star system without loading screens.
 
 ## ⬜ Phase 6: Stations and places

@@ -39,6 +39,12 @@ public sealed class ProjectileSystem
 
     public void Spawn(in Projectile projectile) => _live.Add(projectile);
 
+    /// <summary>Floating-origin shift: every round moves by -<paramref name="by"/>.</summary>
+    public void Shift(Vector3 by)
+    {
+        for (int i = 0; i < _live.Count; i++) { var p = _live[i]; p.Position -= by; _live[i] = p; }
+    }
+
     public void Clear() => _live.Clear();
 
     /// <param name="obstacleHits">World points where rounds struck an obstacle (for effects); optional.</param>

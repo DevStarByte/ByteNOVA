@@ -28,10 +28,17 @@ public partial class PlayerRespawn : Node
     public override void _Ready()
     {
         _spawn = Ship.GlobalTransform;
+        World.Universe.WorldOrigin.Shifted += OnOriginShifted;
         Combat.ShipEventRaised += OnShipEvent;
     }
 
-    public override void _ExitTree() => Combat.ShipEventRaised -= OnShipEvent;
+    public override void _ExitTree()
+    {
+        Combat.ShipEventRaised -= OnShipEvent;
+        World.Universe.WorldOrigin.Shifted -= OnOriginShifted;
+    }
+
+    void OnOriginShifted(Vector3 by) => _spawn.Origin -= by; // shortcut: fixed respawn point, until the world decides where ships come back
 
     void OnShipEvent(ShipController ship, ShipEvent e)
     {

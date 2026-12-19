@@ -30,8 +30,19 @@ public partial class AsteroidField : MultiMeshInstance3D
     /// <summary>Same rocks with their largest-axis radius: what pilots must steer clear of.</summary>
     public IReadOnlyList<Obstacle> Bounds => _bounds;
 
+    public override void _ExitTree() => Universe.WorldOrigin.Shifted -= OnOriginShifted;
+
+    void OnOriginShifted(Vector3 by)
+    {
+        var n = new System.Numerics.Vector3(by.X, by.Y, by.Z);
+        for (int i = 0; i < _obstacles.Count; i++) _obstacles[i] = _obstacles[i] with { Center = _obstacles[i].Center - n };
+        for (int i = 0; i < _bounds.Count; i++) _bounds[i] = _bounds[i] with { Center = _bounds[i].Center - n };
+    }
+
     public override void _Ready()
     {
+        AddToGroup(Universe.WorldOrigin.Group);
+        Universe.WorldOrigin.Shifted += OnOriginShifted;
         var rng = new RandomNumberGenerator { Seed = Seed };
         var mesh = new SphereMesh
         {

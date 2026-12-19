@@ -27,8 +27,13 @@ public partial class AiPilot : Node
     public override void _Ready()
     {
         _spawn = Ship.GlobalTransform;
+        World.Universe.WorldOrigin.Shifted += OnOriginShifted;
         Ship.FlightAssist = true;
     }
+
+    public override void _ExitTree() => World.Universe.WorldOrigin.Shifted -= OnOriginShifted;
+
+    void OnOriginShifted(Vector3 by) => _spawn.Origin -= by; // shortcut: fixed respawn point, until the world decides where ships come back
 
     public override void _PhysicsProcess(double delta)
     {

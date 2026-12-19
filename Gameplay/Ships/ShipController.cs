@@ -30,7 +30,11 @@ public partial class ShipController : RigidBody3D
     /// <summary>Thrust acceleration in the ship frame (what crew inside feel), m/s².</summary>
     public Vector3 LocalAcceleration => ToGodot(State.LastOutput.Force) / Mass;
 
-    public override void _EnterTree() => AddToGroup(Combat.CombatWorld.ShipGroup);
+    public override void _EnterTree()
+    {
+        AddToGroup(Combat.CombatWorld.ShipGroup);
+        AddToGroup(World.Universe.WorldOrigin.Group);
+    }
 
     public override void _Ready()
     {

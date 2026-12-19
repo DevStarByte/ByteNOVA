@@ -3,6 +3,7 @@ using ByteNOVA.Simulation.Combat;
 using ByteNOVA.Simulation.Crew;
 using ByteNOVA.Simulation.Flight;
 using ByteNOVA.Simulation.Ships;
+using ByteNOVA.Simulation.Universe;
 
 // Dependency-free test runner for the engine-free simulation layer. Exit code 0 = all passed.
 var root = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../../.."));
@@ -983,6 +984,17 @@ Section("EVA thruster pack");
     Check(bad.Step(new Vector3(float.NaN, 0, 0), Quaternion.Identity, Vector3.Zero, false, Vector3.Zero, dt) == Vector3.Zero
           && bad.Step(new Vector3(0, 0, -1), Quaternion.Identity, Vector3.Zero, false, Vector3.Zero, float.NaN) == Vector3.Zero
           && bad.RemainingDeltaV == bad.DeltaVCapacityMps, "NaN command or tick: nothing happens");
+}
+
+
+Section("Universe positions");
+{
+    var far = new UniversePosition(1.5e11, -2.0e9, 7.0e10); // ~1 AU out
+    var near = far + new Vector3(0.25f, -3f, 1000f);
+    Check((near - far - new Vector3(0.25f, -3f, 1000f)).Length() < 1e-3f, "1 AU from the star, a 25 cm offset survives (double precision)");
+    float lost = (float)far.X + 0.25f - (float)far.X;
+    Check(lost == 0f, "the same offset in float vanishes, which is why the origin floats");
+    Check(Math.Abs(far.DistanceTo(near) - new Vector3(0.25f, -3f, 1000f).Length()) < 1e-3, "distances in double");
 }
 
 Console.WriteLine(failures == 0 ? "\nAll tests passed." : $"\n{failures} test(s) failed.");

@@ -1,4 +1,4 @@
-[gd_scene load_steps=28 format=3]
+[gd_scene load_steps=29 format=3]
 
 [ext_resource type="Script" path="res://Core/Bootstrap/GameBootstrap.cs" id="1_boot"]
 [ext_resource type="PackedScene" path="res://Scenes/Ships/Kestrel.tscn" id="2_ship"]
@@ -19,6 +19,7 @@
 [ext_resource type="Script" path="res://Presentation/Audio/CockpitAudio.cs" id="16_audio"]
 [ext_resource type="Script" path="res://Gameplay/Player/PilotSuit.cs" id="18_suit"]
 [ext_resource type="Script" path="res://Gameplay/Player/EvaController.cs" id="19_eva"]
+[ext_resource type="Script" path="res://World/Universe/WorldOrigin.cs" id="20_origin"]
 
 [sub_resource type="ShaderMaterial" id="sky_mat"]
 shader = ExtResource("7_sky")
@@ -60,7 +61,7 @@ light_energy = 2.0
 shadow_enabled = true
 directional_shadow_max_distance = 600.0
 
-[node name="Planet" type="MeshInstance3D" parent="."]
+[node name="Planet" type="MeshInstance3D" parent="." groups=["world_space"]]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 12000, -3000, -60000)
 mesh = SubResource("planet_mesh")
 surface_material_override/0 = SubResource("planet_mat")
@@ -108,7 +109,7 @@ Asteroids = NodePath("../AsteroidField")
 script = ExtResource("10_tracers")
 Combat = NodePath("../CombatWorld")
 
-[node name="ImpactEffects" type="Node3D" parent="." node_paths=PackedStringArray("Combat")]
+[node name="ImpactEffects" type="Node3D" parent="." node_paths=PackedStringArray("Combat") groups=["world_space"]]
 script = ExtResource("13_impacts")
 Combat = NodePath("../CombatWorld")
 ShieldShader = ExtResource("14_shield")
@@ -145,7 +146,7 @@ FlightInput = NodePath("../PlayerInput")
 Eyes = NodePath("../PlayerEyes")
 Eva = NodePath("../PlayerEva")
 
-[node name="PlayerEva" type="CharacterBody3D" parent="." node_paths=PackedStringArray("Player", "Eyes")]
+[node name="PlayerEva" type="CharacterBody3D" parent="." node_paths=PackedStringArray("Player", "Eyes") groups=["world_space"]]
 script = ExtResource("19_eva")
 Player = NodePath("../Player")
 Eyes = NodePath("../PlayerEyes")
@@ -167,6 +168,10 @@ Ship = NodePath("../PlayerShip")
 script = ExtResource("18_suit")
 Ship = NodePath("../PlayerShip")
 Respawn = NodePath("../PlayerRespawn")
+Player = NodePath("../Player")
+
+[node name="WorldOrigin" type="Node" parent="." node_paths=PackedStringArray("Player")]
+script = ExtResource("20_origin")
 Player = NodePath("../Player")
 
 [node name="HUD" type="CanvasLayer" parent="."]

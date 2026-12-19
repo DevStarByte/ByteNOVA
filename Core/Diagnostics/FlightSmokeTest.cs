@@ -30,7 +30,7 @@ public partial class FlightSmokeTest : Node
     float _breachStart, _sealedPressure;
     Simulation.Combat.Obstacle _rock;
     float _rockPhaseStart;
-    Vector3 _spawnPosition;
+    Simulation.Universe.UniversePosition _spawnPosition;
     readonly System.Collections.Generic.List<(ShipController Ship, Simulation.Ships.ShipEvent Event)> _events = new();
     int _missileHits;
     Gameplay.Combat.CombatWorld _combat = null!;
@@ -38,7 +38,7 @@ public partial class FlightSmokeTest : Node
     public override void _Ready()
     {
         _ship = GetNode<ShipController>("../PlayerShip");
-        _spawnPosition = _ship.GlobalPosition;
+        _spawnPosition = World.Universe.WorldOrigin.ToUniverse(_ship.GlobalPosition);
         GetNode("../PlayerInput").ProcessMode = ProcessModeEnum.Disabled;
         foreach (var ai in GetTree().GetNodesInGroup(Gameplay.Combat.CombatWorld.ShipGroup))
             if (((Node)ai).GetNodeOrNull("AiPilot") is { } pilot) pilot.ProcessMode = ProcessModeEnum.Disabled; // held still until the AI phase
@@ -116,6 +116,7 @@ public partial class FlightSmokeTest : Node
         }
 
         _combat.SetFiring(_ship, false);
+        CheckOriginShift();
         var drone = _enemy!.State;
         Check(drone.ShieldCharge < drone.ShieldCapacity || drone.HullIntegrity < drone.Definition.Hull.Integrity || drone.Destroyed,
               $"rounds reach the target ship (shield {drone.ShieldCharge:F0}, hull {drone.HullHealth:P0})");
@@ -201,8 +202,8 @@ public partial class FlightSmokeTest : Node
         var s = _ship.State;
         Check(!s.Destroyed && s.HullHealth == 1f && s.ShieldCharge == s.ShieldCapacity && s.Propellant == s.Definition.PropellantCapacityKg,
               "destroyed player ship respawns factory-fresh (hull, shields, fuel)");
-        Check(_ship.GlobalPosition.DistanceTo(_spawnPosition) < 1f && _ship.LinearVelocity.Length() < 0.5f,
-              $"player ship respawns at its start point, at rest ({_ship.GlobalPosition.DistanceTo(_spawnPosition):F2} m away)");
+        Check(_ship.GlobalPosition.DistanceTo(World.Universe.WorldOrigin.ToWorld(_spawnPosition)) < 1f && _ship.LinearVelocity.Length() < 0.5f,
+              $"player ship respawns at its start point, at rest ({_ship.GlobalPosition.DistanceTo(World.Universe.WorldOrigin.ToWorld(_spawnPosition)):F2} m away)");
         Check(respawn.Deaths == 1, $"death counted ({respawn.Deaths})");
         var player = GetNode<PlayerCharacter>("../Player");
         var local = player.Interior.ToShipLocal(player.GlobalPosition);
@@ -380,4 +381,30 @@ public partial class FlightSmokeTest : Node
             SetPhysicsProcess(false);
         }
     }
+
+    /// <summary>Re-centre the world mid-combat (rounds in flight) and check nothing moved relative to anything else.</summary>
+    void CheckOriginShift()
+    {
+        var player = GetNode<PlayerCharacter>("../Player");
+        var origin = GetNode<World.Universe.WorldOrigin>("../WorldOrigin");
+        var toEnemy = _enemy!.GlobalPosition - _ship.GlobalPosition;
+        var shipUniverse = World.Universe.WorldOrigin.ToUniverse(_ship.GlobalPosition);
+        var walkLocal = player.Interior.ToShipLocal(player.GlobalPosition);
+        var round = _combat.Projectiles.Count > 0 ? (Vector3?)new Vector3(_combat.Projectiles[0].Position.X, _combat.Projectiles[0].Position.Y, _combat.Projectiles[0].Position.Z) - _ship.GlobalPosition : null;
+        var rock = RockField().Obstacles[0].Center;
+        var rockRel = new Vector3(rock.X, rock.Y, rock.Z) - _ship.GlobalPosition;
+
+        var by = new Vector3(3000f, -200f, -4000f);
+        origin.ShiftBy(by);
+
+        var rock2 = RockField().Obstacles[0].Center;
+        bool same = (_enemy.GlobalPosition - _ship.GlobalPosition).DistanceTo(toEnemy) < 0.01f
+                    && World.Universe.WorldOrigin.ToUniverse(_ship.GlobalPosition).DistanceTo(shipUniverse) < 0.01
+                    && (new Vector3(rock2.X, rock2.Y, rock2.Z) - _ship.GlobalPosition).DistanceTo(rockRel) < 0.01f
+                    && (round is not { } r || (new Vector3(_combat.Projectiles[0].Position.X, _combat.Projectiles[0].Position.Y, _combat.Projectiles[0].Position.Z) - _ship.GlobalPosition).DistanceTo(r) < 0.01f);
+        Check(same, $"floating-origin shift of {by.Length():F0} m keeps ships, rocks, rounds in flight and universe positions consistent ({_combat.Projectiles.Count} rounds)");
+        Check(player.Interior.ToShipLocal(player.GlobalPosition).DistanceTo(walkLocal) < 1e-3f, "the crew inside don't notice the shift (interior proxy untouched)");
+    }
+
+    World.Asteroids.AsteroidField RockField() => GetNode<World.Asteroids.AsteroidField>("../AsteroidField");
 }
