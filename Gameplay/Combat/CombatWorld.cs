@@ -65,8 +65,7 @@ public partial class CombatWorld : Node
         foreach (var node in GetTree().GetNodesInGroup(ShipGroup)) _ships.Add((ShipController)node);
         _targets = new HitTarget[_ships.Count];
         _tracks = new MissileTrack[_ships.Count];
-        if (Asteroids != null) _obstacles = Asteroids.Obstacles.ToArray(); // rocks are static
-        if (Asteroids != null) _rockBounds = Asteroids.Bounds.ToArray();
+        RebuildRocks();
         _sensorTargets = new SensorTarget[_ships.Count];
     }
 
@@ -77,8 +76,16 @@ public partial class CombatWorld : Node
         var n = ToN(by);
         _projectiles.Shift(n);
         _missiles.Shift(n);
-        for (int i = 0; i < _obstacles.Length; i++) _obstacles[i] = _obstacles[i] with { Center = _obstacles[i].Center - n };
-        for (int i = 0; i < _rockBounds.Length; i++) _rockBounds[i] = _rockBounds[i] with { Center = _rockBounds[i].Center - n };
+        RebuildRocks();
+    }
+
+    /// <summary>World-space rock lists from the field's exact local data (no error builds up over shifts); none while parked.</summary>
+    void RebuildRocks()
+    {
+        if (Asteroids == null || !Asteroids.Visible) { _obstacles = Array.Empty<Obstacle>(); _rockBounds = Array.Empty<Obstacle>(); return; }
+        var at = ToN(Asteroids.GlobalPosition);
+        _obstacles = Asteroids.LocalObstacles.Select(o => o with { Center = o.Center + at }).ToArray();
+        _rockBounds = Asteroids.LocalBounds.Select(o => o with { Center = o.Center + at }).ToArray();
     }
 
     public int IdOf(ShipController ship) => _ships.IndexOf(ship);

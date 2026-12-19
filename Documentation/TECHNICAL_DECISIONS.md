@@ -326,6 +326,12 @@ the walking body (lives in a proxy), the camera (placed every frame), tracers (d
 The smoke test shifts the origin by 5 km mid-combat with rounds in flight and the rest of the run (AI fight, respawn,
 rock collision, breach, EVA) passes in the shifted frame.
 **Shortcut:** a node added to the world later must join the group itself; a forgotten node would visibly jump 5 km.
+Parking (added for long-range travel): during a shift, a world-space node that would end up more than 150 km away is
+parked instead: its exact universe position is kept in double, it is hidden and its processing (and physics) disabled.
+It comes back exactly when the player is within 135 km again (hysteresis). Rock obstacle lists are rebuilt from the
+field's local data after every shift (no float error builds up) and are empty while the field is parked. Respawn points
+are universe positions. Smoke test: jump 400 km out and back, pirates and rocks return to the centimetre.
+**Shortcut:** parked ships are frozen, not simulated; the abstract off-screen simulation comes with NPC/faction work.
 
 ### TD-046: Star system data and angular-size rendering (2026-12-19)
 `Data/Systems/halden.json` defines the Halden system (original): a star at the universe origin; Ores (0.56 AU), Veyra

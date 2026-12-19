@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Generic;
+using System.Linq;
 using ByteNOVA.Gameplay.Player;
 using ByteNOVA.Simulation.Universe;
 using Godot;
@@ -19,6 +21,12 @@ public partial class WorldOrigin : Node
 
     [Export] public PlayerCharacter Player { get; set; } = null!;
     [Export] public float ThresholdM { get; set; } = 5000f;
+    /// <summary>World-space nodes farther than this are parked: exact universe position kept, hidden, frozen.</summary>
+    [Export] public float ParkDistanceM { get; set; } = 150_000f;
+
+    readonly Dictionary<Node3D, (UniversePosition At, bool WasVisible)> _parked = new();
+
+    public bool IsParked(Node3D node) => _parked.ContainsKey(node);
 
     /// <summary>Universe position of the engine's origin.</summary>
     public static UniversePosition Offset { get; private set; }
@@ -38,20 +46,43 @@ public partial class WorldOrigin : Node
 
     public override void _PhysicsProcess(double delta)
     {
-        var focus = Player.State == PlayerCharacter.Mode.Eva ? Player.Eva.GlobalPosition : Player.Interior.Ship.GlobalPosition;
+        var focus = Focus.GlobalPosition;
         if (focus.Length() > ThresholdM) ShiftBy(focus);
     }
 
     /// <summary>Moves the engine origin to <paramref name="worldPoint"/> (everything in world space shifts by -worldPoint).</summary>
     public void ShiftBy(Vector3 worldPoint)
     {
+        var focus = Focus;
         foreach (var node in GetTree().GetNodesInGroup(Group))
         {
             var n = (Node3D)node;
-            n.GlobalPosition -= worldPoint;
+            if (_parked.ContainsKey(n)) continue;
+            var moved = n.GlobalPosition - worldPoint;
+            if (n != focus && moved.Length() > ParkDistanceM)
+            {
+                // Far away: keep where it really is in double precision instead of a float that loses metres.
+                _parked[n] = (ToUniverse(n.GlobalPosition), n.Visible);
+                n.Visible = false;
+                n.ProcessMode = ProcessModeEnum.Disabled; // physics bodies leave the simulation too
+                continue;
+            }
+            n.GlobalPosition = moved;
             n.ResetPhysicsInterpolation(); // a 5 km jump must not be interpolated
         }
         Offset += new System.Numerics.Vector3(worldPoint.X, worldPoint.Y, worldPoint.Z);
+        foreach (var (n, (at, wasVisible)) in _parked.ToList())
+        {
+            var local = ToWorld(at);
+            if (local.Length() > ParkDistanceM * 0.9f) continue; // hysteresis against flicker at the edge
+            _parked.Remove(n);
+            n.GlobalPosition = local;
+            n.ResetPhysicsInterpolation();
+            n.Visible = wasVisible;
+            n.ProcessMode = ProcessModeEnum.Inherit;
+        }
         Shifted?.Invoke(worldPoint);
     }
+
+    Node3D Focus => Player.State == PlayerCharacter.Mode.Eva ? Player.Eva : Player.Interior.Ship;
 }

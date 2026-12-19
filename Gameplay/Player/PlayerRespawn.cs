@@ -23,22 +23,17 @@ public partial class PlayerRespawn : Node
     /// <summary>Why the last life ended: "SHIP DESTROYED" or "PILOT LOST (HYPOXIA)".</summary>
     public string LastCause { get; private set; } = "SHIP DESTROYED";
 
-    Transform3D _spawn;
+    Simulation.Universe.UniversePosition _spawnAt; // universe position: exact however far the player roams
+    Basis _spawnBasis;
 
     public override void _Ready()
     {
-        _spawn = Ship.GlobalTransform;
-        World.Universe.WorldOrigin.Shifted += OnOriginShifted;
+        _spawnAt = World.Universe.WorldOrigin.ToUniverse(Ship.GlobalPosition);
+        _spawnBasis = Ship.GlobalBasis;
         Combat.ShipEventRaised += OnShipEvent;
     }
 
-    public override void _ExitTree()
-    {
-        Combat.ShipEventRaised -= OnShipEvent;
-        World.Universe.WorldOrigin.Shifted -= OnOriginShifted;
-    }
-
-    void OnOriginShifted(Vector3 by) => _spawn.Origin -= by; // shortcut: fixed respawn point, until the world decides where ships come back
+    public override void _ExitTree() => Combat.ShipEventRaised -= OnShipEvent;
 
     void OnShipEvent(ShipController ship, ShipEvent e)
     {
@@ -69,6 +64,6 @@ public partial class PlayerRespawn : Node
         RespawnIn -= (float)delta;
         if (RespawnIn > 0f) return;
         RespawnIn = 0f;
-        Ship.ResetToFactory(_spawn);
+        Ship.ResetToFactory(new Transform3D(_spawnBasis, World.Universe.WorldOrigin.ToWorld(_spawnAt)));
     }
 }

@@ -21,19 +21,17 @@ public partial class AiPilot : Node
     [Export] public float StartDelayS { get; set; }
 
     readonly CombatPilot _pilot = new();
-    Transform3D _spawn;
+    Simulation.Universe.UniversePosition _spawnAt; // universe position: exact however far the player roams
+    Basis _spawnBasis;
     double _deadFor;
 
     public override void _Ready()
     {
-        _spawn = Ship.GlobalTransform;
-        World.Universe.WorldOrigin.Shifted += OnOriginShifted;
+        _spawnAt = World.Universe.WorldOrigin.ToUniverse(Ship.GlobalPosition);
+        _spawnBasis = Ship.GlobalBasis;
         Ship.FlightAssist = true;
     }
 
-    public override void _ExitTree() => World.Universe.WorldOrigin.Shifted -= OnOriginShifted;
-
-    void OnOriginShifted(Vector3 by) => _spawn.Origin -= by; // shortcut: fixed respawn point, until the world decides where ships come back
 
     public override void _PhysicsProcess(double delta)
     {
@@ -78,7 +76,7 @@ public partial class AiPilot : Node
         _deadFor += delta;
         if (_deadFor < RespawnSeconds) return;
 
-        Ship.ResetToFactory(_spawn);
+        Ship.ResetToFactory(new Transform3D(_spawnBasis, World.Universe.WorldOrigin.ToWorld(_spawnAt)));
     }
 
     static NVector3 ToN(Vector3 v) => new(v.X, v.Y, v.Z);

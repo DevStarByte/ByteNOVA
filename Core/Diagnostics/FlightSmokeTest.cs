@@ -214,8 +214,8 @@ public partial class FlightSmokeTest : Node
     /// <summary>Coast the ship into a real asteroid at 30 m/s, nobody at the controls.</summary>
     void StartRockPhase()
     {
-        var field = GetNode<World.Asteroids.AsteroidField>("../AsteroidField");
-        _rock = field.Obstacles.Where(o => o.Radius > 12f).MinBy(o => o.Center.Length());
+        var ship = new NVector3(_ship.GlobalPosition.X, _ship.GlobalPosition.Y, _ship.GlobalPosition.Z);
+        _rock = _combat.Obstacles.ToArray().Where(o => o.Radius > 12f).MinBy(o => NVector3.Distance(o.Center, ship));
         var center = new Vector3(_rock.Center.X, _rock.Center.Y, _rock.Center.Z);
         var start = center + Vector3.Back * (_rock.Radius * 3f + 60f); // outside even the longest axis
         _ship.GlobalTransform = new Transform3D(Basis.Identity, start).LookingAt(center, Vector3.Up);
@@ -391,20 +391,33 @@ public partial class FlightSmokeTest : Node
         var shipUniverse = World.Universe.WorldOrigin.ToUniverse(_ship.GlobalPosition);
         var walkLocal = player.Interior.ToShipLocal(player.GlobalPosition);
         var round = _combat.Projectiles.Count > 0 ? (Vector3?)new Vector3(_combat.Projectiles[0].Position.X, _combat.Projectiles[0].Position.Y, _combat.Projectiles[0].Position.Z) - _ship.GlobalPosition : null;
-        var rock = RockField().Obstacles[0].Center;
+        var rock = _combat.Obstacles[0].Center;
         var rockRel = new Vector3(rock.X, rock.Y, rock.Z) - _ship.GlobalPosition;
 
         var by = new Vector3(3000f, -200f, -4000f);
         origin.ShiftBy(by);
 
-        var rock2 = RockField().Obstacles[0].Center;
+        var rock2 = _combat.Obstacles[0].Center;
         bool same = (_enemy.GlobalPosition - _ship.GlobalPosition).DistanceTo(toEnemy) < 0.01f
                     && World.Universe.WorldOrigin.ToUniverse(_ship.GlobalPosition).DistanceTo(shipUniverse) < 0.01
                     && (new Vector3(rock2.X, rock2.Y, rock2.Z) - _ship.GlobalPosition).DistanceTo(rockRel) < 0.01f
                     && (round is not { } r || (new Vector3(_combat.Projectiles[0].Position.X, _combat.Projectiles[0].Position.Y, _combat.Projectiles[0].Position.Z) - _ship.GlobalPosition).DistanceTo(r) < 0.01f);
         Check(same, $"floating-origin shift of {by.Length():F0} m keeps ships, rocks, rounds in flight and universe positions consistent ({_combat.Projectiles.Count} rounds)");
         Check(player.Interior.ToShipLocal(player.GlobalPosition).DistanceTo(walkLocal) < 1e-3f, "the crew inside don't notice the shift (interior proxy untouched)");
-    }
 
-    World.Asteroids.AsteroidField RockField() => GetNode<World.Asteroids.AsteroidField>("../AsteroidField");
+        // Far away and back: distant things are parked (exact, hidden, frozen) and return exactly where they were.
+        var field = GetNode<Node3D>("../AsteroidField");
+        var enemyRel = _enemy.GlobalPosition - _ship.GlobalPosition;
+        var fieldRel = field.GlobalPosition - _ship.GlobalPosition;
+        var away = new Vector3(400_000f, 0f, 0f);
+        _ship.GlobalPosition += away; // as a long-range jump would
+        origin.ShiftBy(away);
+        Check(origin.IsParked(_enemy) && origin.IsParked(field) && !_enemy.Visible && _combat.Obstacles.Length == 0,
+              "400 km away: the pirate and the asteroid field are parked and rocks stop counting");
+        _ship.GlobalPosition -= away;
+        origin.ShiftBy(-away);
+        Check(!origin.IsParked(_enemy) && _enemy.Visible && (_enemy.GlobalPosition - _ship.GlobalPosition).DistanceTo(enemyRel) < 0.01f
+              && (field.GlobalPosition - _ship.GlobalPosition).DistanceTo(fieldRel) < 0.01f && _combat.Obstacles.Length > 0,
+              "back again: they return exactly where they were (to the centimetre)");
+    }
 }
