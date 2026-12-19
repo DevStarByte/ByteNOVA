@@ -30,7 +30,7 @@ public partial class GravityField : Node
     {
         var system = System.System;
         double t = System.TimeS;
-        var focusNode = Player.State == PlayerCharacter.Mode.Eva ? (Node3D)Player.Eva : Player.Interior.Ship;
+        var focusNode = Player.State == PlayerCharacter.Mode.Eva ? (Node3D)Player.Eva : Player.Interior.Host;
         var focus = WorldOrigin.ToUniverse(focusNode.GlobalPosition);
         var frame = system.DominantBody(focus, t);
 

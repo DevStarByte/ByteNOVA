@@ -116,7 +116,7 @@ public partial class EvaController : CharacterBody3D
         foreach (var node in GetTree().GetNodesInGroup(Airlock.Group))
         {
             var hatch = (Airlock)node;
-            if (hatch.Ship == Player.Interior.Ship && hatch.OuterWorldPoint.DistanceTo(GlobalPosition) < HatchRange) return hatch;
+            if (hatch.Ship == Player.OwnShip && hatch.OuterWorldPoint.DistanceTo(GlobalPosition) < HatchRange) return hatch;
         }
         return null;
     }

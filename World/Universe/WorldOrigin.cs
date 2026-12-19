@@ -98,5 +98,5 @@ public partial class WorldOrigin : Node
         Shifted?.Invoke(worldPoint);
     }
 
-    Node3D Focus => Player.State == PlayerCharacter.Mode.Eva ? Player.Eva : Player.Interior.Ship;
+    Node3D Focus => Player.State == PlayerCharacter.Mode.Eva ? Player.Eva : Player.Interior.Host;
 }

@@ -35,10 +35,12 @@ public partial class PlayerCharacter : CharacterBody3D
     Vector2 _freeLook;       // seated head turn
     float _bobPhase;
     bool _savedAssist = true;
-    ShipController Ship => Interior.Ship;
+    /// <summary>The player's own ship (where the session starts; seats, hatches and controls belong to it).</summary>
+    public ShipController OwnShip { get; private set; } = null!;
 
     public override void _Ready()
     {
+        OwnShip = Interior.Ship!;
         CollisionLayer = ShipInterior.CharacterLayer;
         CollisionMask = ShipInterior.GridLayer;
         Eyes.PhysicsInterpolationMode = PhysicsInterpolationModeEnum.Off; // placed every frame from interpolated transforms
@@ -87,7 +89,7 @@ public partial class PlayerCharacter : CharacterBody3D
         var wish = new Basis(Vector3.Up, _yaw) * new Vector3(input.X, 0f, input.Y) * speed;
 
         // Felt acceleration in the ship frame: deck pull minus the ship's own thrust acceleration.
-        var felt = Vector3.Down * Ship.State.Definition.InteriorGravity - Ship.LocalAcceleration;
+        var felt = Interior.FeltAcceleration;
         var v = Velocity;
         if (IsOnFloor())
         {
@@ -120,7 +122,7 @@ public partial class PlayerCharacter : CharacterBody3D
             var eye = Interior.ToShipLocal(GetGlobalTransformInterpolated().Origin) + Vector3.Up * (EyeHeight + bob);
             view = new Transform3D(Basis.FromEuler(new Vector3(_pitch, _yaw, 0f)), eye);
         }
-        Eyes.GlobalTransform = Ship.GetGlobalTransformInterpolated() * view;
+        Eyes.GlobalTransform = Interior.Host.GetGlobalTransformInterpolated() * view;
     }
 
     public void Sit(PilotSeat seat)
@@ -130,7 +132,7 @@ public partial class PlayerCharacter : CharacterBody3D
         Focus = null;
         Velocity = Vector3.Zero;
         _freeLook = Vector2.Zero;
-        Ship.FlightAssist = _savedAssist;
+        seat.Ship.FlightAssist = _savedAssist;
         FlightInput.Active = true;
     }
 
@@ -167,10 +169,11 @@ public partial class PlayerCharacter : CharacterBody3D
     public void EndEva(Airlock hatch)
     {
         if (State != Mode.Eva) return;
-        var lookShip = Ship.GlobalBasis.Inverse() * (Eva.GlobalBasis * Vector3.Forward);
+        var lookShip = hatch.Ship.GlobalBasis.Inverse() * (Eva.GlobalBasis * Vector3.Forward);
         _yaw = MathF.Atan2(-lookShip.X, -lookShip.Z);
         _pitch = 0f;
         Eva.End();
+        Interior = hatch.Ship.GetNode<ShipInterior>("Hull");
         GlobalPosition = Interior.ToProxy(hatch.InnerStandPoint + Vector3.Up * 0.95f);
         ResetPhysicsInterpolation();
         Velocity = Vector3.Zero;
@@ -182,23 +185,36 @@ public partial class PlayerCharacter : CharacterBody3D
     {
         if (State != Mode.Eva) return;
         Eva.End();
+        Interior = OwnShip.GetNode<ShipInterior>("Hull");
         GlobalPosition = Interior.ToProxy((Interior.SpawnPoint?.Position ?? Vector3.Zero) + Vector3.Up * 0.95f);
         ResetPhysicsInterpolation();
         Velocity = Vector3.Zero;
         State = Mode.OnFoot;
     }
 
+    /// <summary>Steps onto another walkable grid (ship to station deck and back), standing at a grid-local point.</summary>
+    public void MoveToGrid(ShipInterior grid, Vector3 localStand, Vector3 lookLocal)
+    {
+        Interior = grid;
+        GlobalPosition = grid.ToProxy(localStand + Vector3.Up * 0.95f);
+        ResetPhysicsInterpolation();
+        Velocity = Vector3.Zero;
+        _yaw = MathF.Atan2(-lookLocal.X, -lookLocal.Z);
+        _pitch = 0f;
+        Focus = null;
+    }
+
     /// <summary>Unattended ship coasts (assist off, so it doesn't brake) while still holding attitude.</summary>
     void LeaveControls()
     {
-        _savedAssist = Ship.FlightAssist;
-        Ship.FlightAssist = false;
+        _savedAssist = OwnShip.FlightAssist;
+        OwnShip.FlightAssist = false;
         FlightInput.Active = false;
     }
 
     Interactable? FindFocus()
     {
-        var shipInverse = Ship.GlobalTransform.AffineInverse();
+        var shipInverse = Interior.Host.GlobalTransform.AffineInverse();
         var eye = Interior.ToShipLocal(GlobalPosition) + Vector3.Up * EyeHeight;
         var look = Basis.FromEuler(new Vector3(_pitch, _yaw, 0f)) * Vector3.Forward;
         Interactable? best = null;

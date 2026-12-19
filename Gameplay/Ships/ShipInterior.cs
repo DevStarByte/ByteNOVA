@@ -3,7 +3,7 @@ using Godot;
 namespace ByteNOVA.Gameplay.Ships;
 
 /// <summary>
-/// The ship's physical shell, walkable from inside. Its MeshInstance3D children are the hull you see;
+/// A walkable grid: a ship's (or station's) physical shell, walkable from inside. Its MeshInstance3D children are the hull you see;
 /// at startup each one also gets a matching collider in a stationary "ship grid" proxy, so crew walk
 /// in ship-local space while the real ship flies at any speed (see TD-013). Visual and collision geometry
 /// come from the same meshes, so interior and exterior cannot drift apart.
@@ -19,18 +19,28 @@ public partial class ShipInterior : Node3D
     static int _nextProxySlot; // shortcut: never reuses slots of freed ships; fine until ships spawn/despawn at scale
     [Export] public Marker3D? SpawnPoint { get; set; }
 
-    public ShipController Ship { get; private set; } = null!;
+    /// <summary>What the grid belongs to: a ship, or a station's body.</summary>
+    public Node3D Host { get; private set; } = null!;
+    /// <summary>The ship, if the host is one (null on a station).</summary>
+    public ShipController? Ship => Host as ShipController;
+    /// <summary>Deck pull when the host isn't a ship (a ship takes it from its data), m/s².</summary>
+    [Export] public float DeckGravity { get; set; } = 9.81f;
+
+    /// <summary>What crew walking here feel in the grid frame: deck pull minus the host's own thrust acceleration.</summary>
+    public Vector3 FeltAcceleration => Ship is { } ship
+        ? Vector3.Down * ship.State.Definition.InteriorGravity - ship.LocalAcceleration
+        : Vector3.Down * DeckGravity;
 
     // Hull meshes must be unscaled: collision shapes inherit their transform, and physics rejects non-uniform scale.
     public override void _Ready()
     {
-        Ship = GetParent<ShipController>();
+        Host = GetParent<Node3D>();
         ProxyOrigin = new Vector3(0f, -10000f, 1000f * _nextProxySlot++);
         var body = new StaticBody3D { Name = "GridProxy", TopLevel = true, CollisionLayer = GridLayer, CollisionMask = 0 };
         AddChild(body);
         body.GlobalTransform = new Transform3D(Basis.Identity, ProxyOrigin);
 
-        var toShip = Ship.GlobalTransform.AffineInverse();
+        var toShip = Host.GlobalTransform.AffineInverse();
         foreach (var node in FindChildren("*", nameof(MeshInstance3D)))
         {
             var mesh = (MeshInstance3D)node;

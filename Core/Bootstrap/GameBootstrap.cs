@@ -68,12 +68,12 @@ public partial class GameBootstrap : Node3D
     void StartEva()
     {
         var player = GetNode<Gameplay.Player.PlayerCharacter>("Player");
-        player.Interior.Ship.GetNode<Gameplay.Interaction.Airlock>("DorsalHatch").Interact(player);
+        player.OwnShip.GetNode<Gameplay.Interaction.Airlock>("DorsalHatch").Interact(player);
     }
 
     void OpenBreach()
     {
-        var state = GetNode<Gameplay.Player.PlayerCharacter>("Player").Interior.Ship.State;
+        var state = GetNode<Gameplay.Player.PlayerCharacter>("Player").OwnShip.State;
         state.ApplyDamage(state.ShieldCharge);
         state.ApplyHit(new System.Numerics.Vector3(-1.6f, 0.2f, 0.5f), 150f); // port cabin wall, beside the spawn point
     }
@@ -81,6 +81,6 @@ public partial class GameBootstrap : Node3D
     void SitPlayer()
     {
         var player = GetNode<Gameplay.Player.PlayerCharacter>("Player");
-        player.Interior.Ship.GetNode<Gameplay.Interaction.PilotSeat>("PilotSeat").Interact(player);
+        player.OwnShip.GetNode<Gameplay.Interaction.PilotSeat>("PilotSeat").Interact(player);
     }
 }
