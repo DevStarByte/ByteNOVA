@@ -38,6 +38,7 @@ public partial class ShipInterior : Node3D
         ProxyOrigin = new Vector3(0f, -10000f, 1000f * _nextProxySlot++);
         var body = new StaticBody3D { Name = "GridProxy", TopLevel = true, CollisionLayer = GridLayer, CollisionMask = 0 };
         AddChild(body);
+        _proxy = body;
         body.GlobalTransform = new Transform3D(Basis.Identity, ProxyOrigin);
 
         var toShip = Host.GlobalTransform.AffineInverse();
@@ -47,6 +48,25 @@ public partial class ShipInterior : Node3D
             if (mesh.Mesh == null) continue;
             body.AddChild(new CollisionShape3D { Shape = mesh.Mesh.CreateConvexShape(), Transform = toShip * mesh.GlobalTransform });
         }
+    }
+
+    StaticBody3D _proxy = null!;
+
+    /// <summary>Adds a walkable collider at a grid-local transform (things that change: doors). Returns it to switch on/off.</summary>
+    public CollisionShape3D AddCollider(Shape3D shape, Transform3D local)
+    {
+        var collider = new CollisionShape3D { Shape = shape, Transform = local };
+        _proxy.AddChild(collider);
+        return collider;
+    }
+
+    /// <summary>Adds a moving body to the walkable grid (lifts); move it with <see cref="AnimatableBody3D"/> grid-local transforms.</summary>
+    public AnimatableBody3D AddMovingBody(Shape3D shape, Transform3D local)
+    {
+        var body = new AnimatableBody3D { CollisionLayer = GridLayer, CollisionMask = 0, Transform = local };
+        body.AddChild(new CollisionShape3D { Shape = shape });
+        _proxy.AddChild(body);
+        return body;
     }
 
     public Vector3 ToShipLocal(Vector3 proxyPosition) => proxyPosition - ProxyOrigin;

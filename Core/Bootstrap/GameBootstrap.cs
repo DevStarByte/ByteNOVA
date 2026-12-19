@@ -31,6 +31,8 @@ public partial class GameBootstrap : Node3D
         if (OS.GetCmdlineUserArgs().Contains("--breach")) Callable.From(OpenBreach).CallDeferred();
         if (OS.GetCmdlineUserArgs().Contains("--eva")) Callable.From(StartEva).CallDeferred();
         if (OS.GetCmdlineUserArgs().Contains("--docked")) Callable.From(StartDocked).CallDeferred();
+        if (OS.GetCmdlineUserArgs().FirstOrDefault(x => x.StartsWith("--stand=")) is { } stand)
+            Callable.From(() => Stand(stand["--stand=".Length..])).CallDeferred();
         if (OS.GetCmdlineUserArgs().FirstOrDefault(x => x.StartsWith("--view-body=")) is { } view)
             Callable.From(() => ViewBody(view["--view-body=".Length..])).CallDeferred();
     }
@@ -73,10 +75,19 @@ public partial class GameBootstrap : Node3D
         var ship = player.OwnShip;
         var station = GetNode<World.Stations.OrbitalAnchor>("VeyraHighport");
         var port = station.GetNode<Gameplay.Ships.DockingPort>("Highport/DockingPort");
-        World.Universe.WorldOrigin.Reset(station.UniversePos + new System.Numerics.Vector3(-ship.GlobalPosition.X, 1.55f - ship.GlobalPosition.Y, -25f - ship.GlobalPosition.Z));
-        GetNode<Node3D>("VeyraHighport").Call("_PhysicsProcess", 0.0); // place the station now
+        GetNode<World.Universe.WorldOrigin>("WorldOrigin").Recenter(station.UniversePos); // the belt and its pirates get parked
+        station.Call("_PhysicsProcess", 0.0); // place the station now
+        ship.GlobalTransform = port.GlobalTransform;
         port.Toggle(ship);
         port.Disembark(player);
+    }
+
+    /// <summary>Diagnostics: stand at a point (x,y,z, grid-local) on the grid the player is on, facing -Z.</summary>
+    void Stand(string xyz)
+    {
+        var v = xyz.Split(',').Select(p => float.Parse(p, System.Globalization.CultureInfo.InvariantCulture)).ToArray();
+        var player = GetNode<Gameplay.Player.PlayerCharacter>("Player");
+        player.MoveToGrid(player.Interior, new Vector3(v[0], v[1], v[2]), Vector3.Forward);
     }
 
     void StartEva()

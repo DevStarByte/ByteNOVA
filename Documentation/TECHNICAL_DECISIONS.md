@@ -405,3 +405,21 @@ frame next (-10), before anything places itself from universe positions. Before,
 **Shortcut:** one hand-placed station with box geometry and no interior beyond the hangar; no docking permission or
 traffic; the station doesn't orbit Veyra.
 
+### TD-051: Station interior: door, corridor, operations room, lift, observation deck (2026-12-19)
+Highport's hangar back wall has a sliding `Door` (F); behind it a 16 m corridor leads to the operations room (wall
+screen: pad status, altitude above Veyra, station clock) and an `Elevator` up 10 m to an observation deck whose window
+faces Veyra. Walkable grids gained `AddCollider` (doors: the panel's collider lives in the grid and switches off once
+half open, so a shut door really blocks) and `AddMovingBody` (the lift platform is an `AnimatableBody3D` in the grid,
+so whoever stands on it is carried). `ElevatorButton`s call it from either level or ride it. The solid block behind the
+hangar was removed for the rooms.
+Mining debris: a 250-rock field (3 km, nothing within 500 m) rides on Highport's anchor: captured rocks the station
+works, visible from the observation deck. `AsteroidField.FloatingOrigin = false` for fields moved by an anchor;
+`CombatWorld` now collects every field (group `asteroid_fields`) and rebuilds rock obstacles when one comes into play
+or is parked, so rounds, missiles and AI avoidance respect both the belt and the station's rocks.
+`--stand=x,y,z` places the player on their current grid (diagnostics); `--docked` now re-centres properly, parking
+the belt instead of dragging it along.
+Smoke test: shut door blocks a ray through the doorway in the grid, open door doesn't; the operations screen shows the
+clamped Kestrel; the lift carries the player to the deck (feet at 9.95 m).
+**Shortcut:** box geometry, no atmosphere zones in the station, one lift; nothing to do in the rooms yet (trading
+terminal comes with the economy).
+

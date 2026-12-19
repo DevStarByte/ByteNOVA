@@ -61,6 +61,7 @@ cockpit screen, sector streaming beyond the one belt field.
 ## 🟡 Phase 6: Stations and places
 Station interiors (grids), docking and hangars, elevators, landing pads, walkable trading areas and shipyards, NPCs present in the world.
 Done (2026-12-19): Veyra Highport: fly there, dock (K), walk down onto the hangar deck, board again (TD-050).
+Done (2026-12-19): station interior: door, corridor, operations room, lift, observation deck; mining debris (TD-051).
 **Deliverable:** fly to a station, dock, walk around it.
 
 ## ⬜ Phase 7: Economy

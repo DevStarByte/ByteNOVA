@@ -553,11 +553,37 @@ public partial class FlightSmokeTest : Node
             var local = player.Interior.ToShipLocal(player.GlobalPosition);
             Check(local.Y > 0.85f && local.Y < 1.05f && local.DistanceTo(port.DeckStand + Vector3.Up * 0.95f) < 0.5f,
                   $"standing on the hangar deck beside the ship (station-local {local})");
+            Check(DoorBlocks(player.Interior), "the hangar's inner door is shut: it blocks the way into the station");
+            GetNode<Gameplay.Interaction.Door>("../VeyraHighport/Highport/HangarDoor").Interact(player);
+        }
+        else if (_stationStep == 2 && _time >= _stationStart + 4.5f)
+        {
+            _stationStep = 3;
+            Check(!DoorBlocks(player.Interior), "F opens it: the way into the corridor is clear");
+            var ops = GetNode<Label3D>("../VeyraHighport/Highport/OpsDisplay");
+            Check(ops.Text.Contains("KESTREL MK I  CLAMPED"), "the operations screen shows our ship clamped on pad 1");
+            var lift = GetNode<Gameplay.Interaction.Elevator>("../VeyraHighport/Highport/Lift");
+            player.MoveToGrid(player.Interior, new Vector3(3.8f, 0f, -83.2f), Vector3.Forward); // onto the lift platform in the operations room
+            lift.Request(1);
+        }
+        else if (_stationStep == 3 && _time >= _stationStart + 11f)
+        {
+            _stationStep = 4;
+            var lift = GetNode<Gameplay.Interaction.Elevator>("../VeyraHighport/Highport/Lift");
+            var up = player.Interior.ToShipLocal(player.GlobalPosition);
+            Check(lift.AtTop && up.Y > 10.8f && up.Y < 11.1f, $"the lift carries the player up to the observation deck (feet at {up.Y - 0.95f:F2} m)");
             GetNode<Gameplay.Interaction.BoardingGantry>("../VeyraHighport/Highport/Gantry").Interact(player);
             Check(player.Interior.Host == _ship, "the gantry takes the player back aboard");
             Check(port.Toggle(_ship) && _ship.DockedAt == null && !_ship.Freeze, "K again releases the clamps");
             _stationPhase = false;
             StartGravityPhase();
         }
+    }
+
+    /// <summary>Ray through the hangar's inner doorway in the station's walkable grid.</summary>
+    bool DoorBlocks(ShipInterior grid)
+    {
+        var query = PhysicsRayQueryParameters3D.Create(grid.ToProxy(new Vector3(0f, 1.2f, -53f)), grid.ToProxy(new Vector3(0f, 1.2f, -60f)), ShipInterior.GridLayer);
+        return GetViewport().World3D.DirectSpaceState.IntersectRay(query).Count > 0;
     }
 }

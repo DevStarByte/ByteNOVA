@@ -21,6 +21,12 @@ public partial class AsteroidField : MultiMeshInstance3D
     [Export] public float MaxSize { get; set; } = 90f;
     [Export] public ulong Seed { get; set; } = 1337;
     [Export] public Material? RockMaterial { get; set; }
+    /// <summary>Off for a field that rides on something else (a station's anchor moves it; the floating origin must not too).</summary>
+    [Export] public bool FloatingOrigin { get; set; } = true;
+
+    public const string Group = "asteroid_fields";
+
+    public override void _EnterTree() => AddToGroup(Group);
 
     readonly List<Obstacle> _obstacles = new();
 
@@ -33,7 +39,7 @@ public partial class AsteroidField : MultiMeshInstance3D
 
     public override void _Ready()
     {
-        AddToGroup(Universe.WorldOrigin.Group);
+        if (FloatingOrigin) AddToGroup(Universe.WorldOrigin.Group);
         var rng = new RandomNumberGenerator { Seed = Seed };
         var mesh = new SphereMesh
         {

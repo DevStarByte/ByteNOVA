@@ -72,6 +72,16 @@ DisplayName = "Veyra Highport"
 
 [node name="Highport" parent="VeyraHighport" instance=ExtResource("27_highport")]
 
+[node name="Debris" type="MultiMeshInstance3D" parent="VeyraHighport"]
+script = ExtResource("6_rocks")
+Count = 250
+Radius = 3000.0
+ClearRadius = 500.0
+MaxSize = 40.0
+Seed = 4242
+RockMaterial = ExtResource("24_rock")
+FloatingOrigin = false
+
 [node name="AsteroidField" type="MultiMeshInstance3D" parent="."]
 script = ExtResource("6_rocks")
 RockMaterial = ExtResource("24_rock")
@@ -106,9 +116,8 @@ script = ExtResource("11_ai")
 Ship = NodePath("..")
 Combat = NodePath("../../CombatWorld")
 
-[node name="CombatWorld" type="Node" parent="." node_paths=PackedStringArray("Asteroids")]
+[node name="CombatWorld" type="Node" parent="."]
 script = ExtResource("9_combat")
-Asteroids = NodePath("../AsteroidField")
 
 [node name="ProjectileTracers" type="MeshInstance3D" parent="." node_paths=PackedStringArray("Combat")]
 script = ExtResource("10_tracers")
