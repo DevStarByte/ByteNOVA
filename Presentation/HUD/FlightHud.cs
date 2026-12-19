@@ -21,6 +21,7 @@ public partial class FlightHud : Control
     [Export] public PlayerCharacter Player { get; set; } = null!;
     [Export] public CombatWorld Combat { get; set; } = null!;
     [Export] public PlayerRespawn Respawn { get; set; } = null!;
+    [Export] public PilotSuit Suit { get; set; } = null!;
 
     static readonly Color Primary = new(0.55f, 0.9f, 1f, 0.95f);
     static readonly Color Dim = new(0.55f, 0.9f, 1f, 0.35f);
@@ -77,10 +78,13 @@ public partial class FlightHud : Control
         if (camera == null || Ship.State == null) return;
         var center = Size / 2f;
         DrawDamageFlash();
+        // Hypoxia: vision fades to black over the seconds of useful consciousness left.
+        if (Suit.Oxygen.HypoxiaS > 0f)
+            DrawRect(new Rect2(Vector2.Zero, Size), new Color(0f, 0f, 0f, MathF.Min(0.97f, Suit.Oxygen.HypoxiaS / Suit.Oxygen.ConsciousSeconds)));
         DrawWarnings(center);
-        if (Ship.State.Destroyed)
+        if (Respawn.RespawnIn > 0f)
         {
-            string banner = $"SHIP DESTROYED  —  RESPAWN IN {Mathf.CeilToInt(Respawn.RespawnIn)}";
+            string banner = $"{Respawn.LastCause}  —  RESPAWN IN {Mathf.CeilToInt(Respawn.RespawnIn)}";
             float bw = _font.GetStringSize(banner, fontSize: FontSize + 8).X;
             DrawRect(new Rect2(center.X - bw / 2f - 16f, center.Y - 130f, bw + 32f, FontSize + 22f), Panel);
             DrawString(_font, new Vector2(center.X - bw / 2f, center.Y - 130f + FontSize + 10f), banner, fontSize: FontSize + 8, modulate: Danger);
@@ -188,6 +192,15 @@ public partial class FlightHud : Control
         if (s.ShieldCapacity > 0f && s.ShieldCharge <= 0f) warnings.Add(("SHIELDS DOWN", Danger));
         else if (s.ShieldCapacity > 0f && s.ShieldCharge < 0.25f * s.ShieldCapacity) warnings.Add(("SHIELDS LOW", Warn));
         if (s.Brownout) warnings.Add(("POWER BROWNOUT", Warn));
+        if (s.Atmosphere is { } air)
+        {
+            float kPa = air.PressurePa / 1000f;
+            if (kPa < 90f) warnings.Add(($"CABIN {kPa:F0} kPa", kPa < 50f ? Danger : Warn));
+            if (air.Breaches.Count > 0) warnings.Add(($"HULL BREACH x{air.Breaches.Count}", Danger));
+        }
+        var o2 = Suit.Oxygen;
+        if (o2.HypoxiaS > 0f) warnings.Add(("HYPOXIA", Danger));
+        else if (o2.OnSuitSupply) warnings.Add(($"SUIT O2 {(int)o2.RemainingS / 60}:{(int)o2.RemainingS % 60:D2}", o2.RemainingS < 60f ? Danger : Warn));
         var (incoming, nearest) = Combat.IncomingMissiles(Ship);
         if (incoming > 0) warnings.Add(($"MISSILE {nearest:F0} m", Danger));
         if (s.HullHealth < 0.5f) warnings.Add(("HULL DAMAGE", Danger));

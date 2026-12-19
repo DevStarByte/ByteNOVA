@@ -4,7 +4,7 @@
   "model": "Kestrel Mk I",
   "classification": "LightFighter",
   "hull": {
-    "structureMassKg": 14280,
+    "structureMassKg": 14160,
     "integrity": 1500,
     "width": 11,
     "height": 3,
@@ -17,6 +17,19 @@
   "propellantCapacityKg": 4000,
   "interiorGravity": 9.81,
   "weaponConvergenceM": 500,
+  "cabin": {
+    "volumeM3": 60,
+    "min": [
+      -1.55,
+      -0.95,
+      -5.35
+    ],
+    "max": [
+      1.55,
+      1.05,
+      4.45
+    ]
+  },
   "assist": {
     "maxForwardSpeed": 250,
     "maxReverseSpeed": 60,
@@ -187,6 +200,15 @@
         -1.0,
         7.0
       ]
+    },
+    {
+      "slot": "life_support",
+      "component": "hw_ls2_life_support",
+      "position": [
+        0,
+        1.0,
+        3.5
+      ]
     }
   ],
   "hullSections": [
@@ -206,7 +228,8 @@
         "sensors",
         "hardpoint_nose",
         "weapon_nose"
-      ]
+      ],
+      "pressurized": true
     },
     {
       "name": "cabin",
@@ -225,8 +248,10 @@
         "cargo",
         "rcs",
         "capacitor",
-        "missile_bay"
-      ]
+        "missile_bay",
+        "life_support"
+      ],
+      "pressurized": true
     },
     {
       "name": "engine",

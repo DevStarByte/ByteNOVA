@@ -20,6 +20,8 @@ public partial class PlayerRespawn : Node
     public int Deaths { get; private set; }
     /// <summary>Seconds until respawn while the ship is destroyed, else 0.</summary>
     public float RespawnIn { get; private set; }
+    /// <summary>Why the last life ended: "SHIP DESTROYED" or "PILOT LOST (HYPOXIA)".</summary>
+    public string LastCause { get; private set; } = "SHIP DESTROYED";
 
     Transform3D _spawn;
 
@@ -36,10 +38,21 @@ public partial class PlayerRespawn : Node
         if (e.Kind != ShipEventKind.Destroyed) return;
         if (ship == Ship)
         {
+            if (RespawnIn > 0f) return; // already dead (pilot lost first)
             Deaths++;
+            LastCause = "SHIP DESTROYED";
             RespawnIn = RespawnSeconds;
         }
         else if (e.SourceId >= 0 && e.SourceId == Combat.IdOf(Ship)) Kills++;
+    }
+
+    /// <summary>The pilot died aboard an intact ship (suit oxygen ran out). Ends the life like a destroyed ship.</summary>
+    public void PilotLost()
+    {
+        if (RespawnIn > 0f) return;
+        Deaths++;
+        LastCause = "PILOT LOST (HYPOXIA)";
+        RespawnIn = RespawnSeconds;
     }
 
     public override void _PhysicsProcess(double delta)

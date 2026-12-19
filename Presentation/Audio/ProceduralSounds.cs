@@ -72,6 +72,22 @@ public static class ProceduralSounds
         return wav;
     }
 
+    /// <summary>Looping venting hiss: high-passed white noise (noise minus its slow average). Noise loops without a seam.</summary>
+    public static AudioStreamWav Hiss()
+    {
+        float slow = 0f;
+        var wav = Render(1f, (_, rng) =>
+        {
+            float n = rng.Noise();
+            slow += (n - slow) * 0.15f;
+            return (n - slow) * 0.5f;
+        });
+        wav.LoopMode = AudioStreamWav.LoopModeEnum.Forward;
+        wav.LoopBegin = 0;
+        wav.LoopEnd = MixRate;
+        return wav;
+    }
+
     const float Tau = MathF.PI * 2f;
 
     /// <summary>Short attack/release so tones don't click.</summary>

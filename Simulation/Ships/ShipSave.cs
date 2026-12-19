@@ -22,6 +22,21 @@ public sealed class ShipSaveData
     public List<WeaponSave> Weapons { get; set; } = new();
     /// <summary>Added after v1 shipped: missiles left per rack and decoys per dispenser, by slot. Absent = factory-full.</summary>
     public Dictionary<string, int>? Ordnance { get; set; }
+    /// <summary>Added after v1 shipped: cabin air, reserve and open breaches. Absent = pressurised and sealed.</summary>
+    public CabinSave? Cabin { get; set; }
+
+    public sealed class CabinSave
+    {
+        public float AirMassKg { get; set; }
+        public float ReserveKg { get; set; }
+        public List<BreachSave> Breaches { get; set; } = new();
+    }
+
+    public sealed class BreachSave
+    {
+        public float[] Point { get; set; } = { 0f, 0f, 0f };
+        public float AreaM2 { get; set; }
+    }
 
     public sealed class ComponentSave
     {
@@ -61,6 +76,12 @@ public static class ShipSave
         Ordnance = ship.MissileRacks.Select(r => (r.Component.Slot, r.Missiles))
                        .Concat(ship.Countermeasures.Select(c => (c.Component.Slot, c.Charges)))
                        .ToDictionary(x => x.Item1, x => x.Item2),
+        Cabin = ship.Atmosphere is { } air ? new ShipSaveData.CabinSave
+        {
+            AirMassKg = air.AirMassKg,
+            ReserveKg = air.ReserveKg,
+            Breaches = air.Breaches.Select(b => new ShipSaveData.BreachSave { Point = new[] { b.LocalPoint.X, b.LocalPoint.Y, b.LocalPoint.Z }, AreaM2 = b.AreaM2 }).ToList(),
+        } : null,
     }, WriteOptions);
 
     /// <summary>Builds a ship from its definition and applies the save. Throws on version, definition or slot mismatch.</summary>
@@ -96,6 +117,14 @@ public static class ShipSave
             else if (ship.Countermeasures.FirstOrDefault(c => c.Component.Slot == slot) is { } dispenser)
                 dispenser.Charges = Math.Clamp(count, 0, dispenser.Definition.Charges);
             else throw new InvalidOperationException($"Save references unknown ordnance slot '{slot}'");
+        }
+        if (data.Cabin is { } cabin && ship.Atmosphere is { } atmosphere)
+        {
+            if (!float.IsFinite(cabin.AirMassKg) || !float.IsFinite(cabin.ReserveKg) ||
+                cabin.Breaches.Any(b => b.Point is not { Length: 3 } || b.Point.Any(v => !float.IsFinite(v)) || !float.IsFinite(b.AreaM2)))
+                throw new InvalidOperationException("Ship save has an invalid cabin record");
+            atmosphere.Restore(cabin.AirMassKg, cabin.ReserveKg,
+                               cabin.Breaches.Select(b => (new System.Numerics.Vector3(b.Point[0], b.Point[1], b.Point[2]), b.AreaM2)));
         }
         if (!Enum.IsDefined(data.PowerMode)) throw new InvalidOperationException($"Unknown power mode {(int)data.PowerMode}");
         ship.PowerMode = data.PowerMode;

@@ -22,6 +22,18 @@ public sealed class ShipDefinition
     /// <summary>Distance ahead of the nose where all fixed guns' fire lines cross, m.</summary>
     public float WeaponConvergenceM { get; set; } = 600f;
     public List<ComponentMount> Components { get; set; } = new();
+    /// <summary>Pressurised crew compartment, or null for an unpressurised hull.</summary>
+    public CabinDefinition? Cabin { get; set; }
+
+    public sealed class CabinDefinition
+    {
+        public float VolumeM3 { get; set; }
+        /// <summary>Walkable interior box [x, y, z] (ship frame): breaches are reachable on its surface.</summary>
+        public float[] Min { get; set; } = { 0f, 0f, 0f };
+        public float[] Max { get; set; } = { 0f, 0f, 0f };
+        public Vector3 MinV => new(Min[0], Min[1], Min[2]);
+        public Vector3 MaxV => new(Max[0], Max[1], Max[2]);
+    }
     /// <summary>Ship-local boxes that route hits to the components inside them.</summary>
     public List<HullSection> HullSections { get; set; } = new();
 
@@ -45,6 +57,8 @@ public sealed class ShipDefinition
         public float[] Min { get; set; } = { 0f, 0f, 0f };
         public float[] Max { get; set; } = { 0f, 0f, 0f };
         public List<string> Slots { get; set; } = new();
+        /// <summary>Part of the pressure hull: hull damage here opens breaches into the cabin.</summary>
+        public bool Pressurized { get; set; }
 
         public Vector3 MinV => new(Min[0], Min[1], Min[2]);
         public Vector3 MaxV => new(Max[0], Max[1], Max[2]);
@@ -91,6 +105,14 @@ public sealed class ShipDefinition
             throw new InvalidOperationException($"{source}: duplicate component slot");
         if (Components.Any(m => m.Position is not { Length: 3 } || m.Position.Any(v => !float.IsFinite(v))))
             throw new InvalidOperationException($"{source}: component 'position' must be [x, y, z]");
+        if (Cabin != null)
+        {
+            c.Positive(Cabin.VolumeM3, "cabin.volumeM3");
+            if (Cabin.Min is not { Length: 3 } || Cabin.Max is not { Length: 3 } || Cabin.Min.Zip(Cabin.Max).Any(p => !(p.First < p.Second)))
+                throw new InvalidOperationException($"{source}: cabin needs min < max as [x, y, z]");
+        }
+        else if (HullSections.Any(s => s.Pressurized))
+            throw new InvalidOperationException($"{source}: pressurized hull sections need a 'cabin'");
         var slots = Components.Select(m => m.Slot).ToHashSet();
         foreach (var section in HullSections)
         {

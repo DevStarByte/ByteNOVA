@@ -155,5 +155,15 @@
     "intervalS": 0.6,
     "decoyLifetimeS": 5,
     "effectiveness": 0.55
+  },
+  {
+    "type": "life_support",
+    "id": "hw_ls2_life_support",
+    "name": "LS-2 Life Support",
+    "massKg": 120,
+    "integrity": 50,
+    "powerDrawW": 8000,
+    "airReserveKg": 150,
+    "flowKgPerS": 0.35
   }
 ]

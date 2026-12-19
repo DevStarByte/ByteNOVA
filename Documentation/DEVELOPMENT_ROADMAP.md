@@ -40,6 +40,7 @@ Doors, hatches, airlocks; per-compartment atmosphere and pressure; hull breaches
 physical components; EVA outside the ship (zero-g movement, thrusters); boarding and leaving ships; escape and evacuation.
 Interior-gravity design decision (see GDD open questions).
 Done (2026-12-19): field repair at physical access panels, up to 60 % (TD-041).
+Done (2026-12-19): cabin atmosphere, hull breaches you seal by hand, life support, suit oxygen and hypoxia (TD-042).
 **Deliverable:** survive a damaged ship from the inside.
 
 ## ⬜ Phase 5: Universe foundation

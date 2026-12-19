@@ -1,4 +1,4 @@
-[gd_scene load_steps=26 format=3]
+[gd_scene load_steps=27 format=3]
 
 [ext_resource type="Script" path="res://Core/Bootstrap/GameBootstrap.cs" id="1_boot"]
 [ext_resource type="PackedScene" path="res://Scenes/Ships/Kestrel.tscn" id="2_ship"]
@@ -17,6 +17,7 @@
 [ext_resource type="Shader" path="res://Presentation/Effects/shield_ripple.gdshader" id="14_shield"]
 [ext_resource type="Script" path="res://Presentation/Cockpit/CockpitShake.cs" id="15_shake"]
 [ext_resource type="Script" path="res://Presentation/Audio/CockpitAudio.cs" id="16_audio"]
+[ext_resource type="Script" path="res://Gameplay/Player/PilotSuit.cs" id="18_suit"]
 
 [sub_resource type="ShaderMaterial" id="sky_mat"]
 shader = ExtResource("7_sky")
@@ -153,9 +154,14 @@ far = 250000.0
 script = ExtResource("8_debug")
 Ship = NodePath("../PlayerShip")
 
+[node name="PilotSuit" type="Node" parent="." node_paths=PackedStringArray("Ship", "Respawn")]
+script = ExtResource("18_suit")
+Ship = NodePath("../PlayerShip")
+Respawn = NodePath("../PlayerRespawn")
+
 [node name="HUD" type="CanvasLayer" parent="."]
 
-[node name="FlightHud" type="Control" parent="HUD" node_paths=PackedStringArray("Ship", "PlayerInput", "Player", "Combat", "Respawn")]
+[node name="FlightHud" type="Control" parent="HUD" node_paths=PackedStringArray("Ship", "PlayerInput", "Player", "Combat", "Respawn", "Suit")]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
@@ -169,3 +175,4 @@ PlayerInput = NodePath("../../PlayerInput")
 Player = NodePath("../../Player")
 Combat = NodePath("../../CombatWorld")
 Respawn = NodePath("../../PlayerRespawn")
+Suit = NodePath("../../PilotSuit")

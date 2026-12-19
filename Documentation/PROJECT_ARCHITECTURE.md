@@ -49,13 +49,17 @@ Simulation/
   Ships/         ShipDefinition + HullDefinition (ship JSON: mounts with positions, hull sections), ComponentDefinitions +
                  ComponentCatalog (component JSON), ComponentState, WeaponState, PowerBus (priority tiers), ThermalModel,
                  ShipState (tick pipeline, firing, hit routing, sensors), ShipSave (versioned JSON, atomic write),
-                 ShipEvents (ShipEvent, bounded ShipEventLog)
+                 ShipEvents (ShipEvent, bounded ShipEventLog), OrdnanceState (missile racks, decoy dispensers),
+                 CabinAtmosphere (cabin air, breaches, choked-flow venting, life-support refill)
   Combat/        ProjectileSystem (deterministic swept hits), SensorPicture (contacts + lock), Gunnery (lead point),
-                 CombatPilot (AI pilot: decides the same controls a human has)
+                 MissileSystem (guided missiles, decoys), CombatPilot (AI pilot: decides the same controls a human has)
+  Crew/          SuitOxygen (suit supply, hypoxia, incapacitation)
 Gameplay/
-  Ships/         ShipController (RigidBody3D bridge to ShipState), ShipInterior (hull shell + grid proxy), ShipQuickSave (F5/F6)
-  Player/        PlayerCharacter (body, eyes, walk/seated modes, interaction focus), PlayerShipInput (pilot controls)
-  Interaction/   Interactable (look-at + interact base), PilotSeat
+  Ships/         ShipController (RigidBody3D bridge to ShipState), ShipInterior (hull shell + grid proxy), ShipQuickSave (F5/F6),
+                 CabinBreaches (one BreachPatch per open breach)
+  Player/        PlayerCharacter (body, eyes, walk/seated modes, interaction focus, hold-to-use), PlayerShipInput (pilot controls),
+                 PlayerRespawn (ship destroyed or pilot lost → respawn, score), PilotSuit (suit oxygen against cabin pressure)
+  Interaction/   Interactable (look-at + interact/hold base), PilotSeat, RepairPanel (field repair), BreachPatch (seal a hole)
   Combat/        CombatWorld (poses → projectiles/sensors, hit routing into ShipState), AiPilot (CombatPilot at a ship's controls + respawn)
 Presentation/
   Cockpit/       CockpitMfd (physical screens: systems, radar, damage pages via SubViewport; renders only when a camera is near),

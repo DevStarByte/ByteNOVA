@@ -273,3 +273,20 @@ panel works on its most damaged component at 8 % of integrity per second; the pa
 **Shortcut:** no spare parts or tools are consumed; repair is allowed in flight and under fire (it costs the pilot's
 time away from the seat, which is the trade-off); no repair sound yet.
 
+### TD-042: Cabin atmosphere, hull breaches and suit oxygen (2026-12-19)
+Ships may declare a `cabin` (volume, walkable interior box) and mark hull sections `pressurized`. `CabinAtmosphere`
+tracks air mass at 293 K. Leaks are choked flow to vacuum, ṁ = k·A·P (k = 0.0014167 kg/(s·m²·Pa) for Cd 0.6, γ 1.4),
+so pressure decays exponentially with τ = V / (k·R·T·A) and is integrated exactly. A 50 cm² hole halves a 60 m³ cabin
+in ~70 s. Hull damage ≥ 5 in a pressurised section opens 0.2 cm² per point of damage at the hit point, clamped onto the
+cabin interior so it's reachable, and merges with a breach within 0.5 m. Holding F at a breach's patch point seals
+15 cm²/s. A life-support component (essential power tier) refills from a stored reserve (Kestrel LS-2: 150 kg,
+0.35 kg/s), scaled by its health and power. The Kestrel's cabin is 60 m³, nose and cabin sections pressurised; structure
+trimmed 120 kg to keep dry mass at 22 t. Cabin state saves (optional field).
+The pilot's `SuitOxygen` (Simulation/Crew) breathes cabin air above 50 kPa and its own 10-minute supply below; empty,
+the pilot has 20 s of useful consciousness (HUD fades to black), then is lost. `PlayerRespawn.PilotLost` ends the life
+like a destroyed ship ("PILOT LOST (HYPOXIA)").
+Feedback: HUD warnings (CABIN kPa, HULL BREACH, SUIT O2, HYPOXIA), SYS display line, venting mist at each hole and a
+hiss whose loudness follows the leak rate.
+**Shortcut:** one compartment per ship (no doors or pressure zones yet); cabin temperature fixed; air leaves no thrust;
+AI pilots don't breathe; the suit is always worn (no helmet on/off).
+

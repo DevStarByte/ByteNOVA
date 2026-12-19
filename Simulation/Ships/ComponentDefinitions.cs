@@ -22,6 +22,7 @@ namespace ByteNOVA.Simulation.Ships;
 [JsonDerivedType(typeof(WeaponDefinition), "weapon")]
 [JsonDerivedType(typeof(MissileRackDefinition), "missile_rack")]
 [JsonDerivedType(typeof(CountermeasureDefinition), "countermeasure")]
+[JsonDerivedType(typeof(LifeSupportDefinition), "life_support")]
 public abstract class ComponentDefinition
 {
     public string Id { get; set; } = "";
@@ -231,6 +232,20 @@ public sealed class CountermeasureDefinition : ComponentDefinition
         check.Positive(IntervalS, "intervalS");
         check.Positive(DecoyLifetimeS, "decoyLifetimeS");
         if (!(Effectiveness >= 0f && Effectiveness <= 1f)) throw new InvalidOperationException($"{check.Source}: 'effectiveness' must be in [0, 1]");
+    }
+}
+
+/// <summary>Cabin air plant: refills the cabin from a stored reserve (essential power tier).</summary>
+public sealed class LifeSupportDefinition : ComponentDefinition
+{
+    public float AirReserveKg { get; set; }
+    public float FlowKgPerS { get; set; }
+
+    public override void Validate(Check check)
+    {
+        base.Validate(check);
+        check.NonNegative(AirReserveKg, "airReserveKg");
+        check.Positive(FlowKgPerS, "flowKgPerS");
     }
 }
 

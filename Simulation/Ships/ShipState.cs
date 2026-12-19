@@ -31,6 +31,8 @@ public sealed class ShipState
     public ThermalModel Thermal { get; }
     public SensorPicture Sensors { get; }
     public ShipEventLog Events { get; } = new();
+    /// <summary>Cabin air, or null for an unpressurised ship.</summary>
+    public CabinAtmosphere? Atmosphere { get; }
     /// <summary>True while the power bus sheds load or propulsion is throttled for lack of power.</summary>
     public bool Brownout { get; private set; }
     public FlightLimits Limits { get; private set; }
@@ -70,7 +72,14 @@ public sealed class ShipState
         ShieldCharge = ShieldCapacity;
         CapacitorCharge = CapacitorCapacity;
         Limits = _nominal;
+        if (definition.Cabin is { } cabin)
+            Atmosphere = new CabinAtmosphere(cabin.VolumeM3, Sum<LifeSupportDefinition>((l, _) => l.AirReserveKg));
     }
+
+    /// <summary>Breach opened per hit point of hull damage in a pressurised section, m² (a 12-damage round ≈ 2.4 cm²).</summary>
+    public const float BreachAreaPerDamage = 2e-5f;
+    /// <summary>Hull damage below this per hit only dents the pressure hull.</summary>
+    public const float MinBreachDamage = 5f;
 
     public float ShieldCapacity => Sum<ShieldDefinition>((s, c) => s.Capacity * c.Efficiency);
     public float CapacitorCapacity => Sum<CapacitorDefinition>((d, c) => d.CapacityJ * c.Efficiency);
@@ -165,6 +174,7 @@ public sealed class ShipState
             return r.RejectionW * c.Efficiency * ratio * ratio * ratio * ratio;
         });
         Thermal.Step(heatIn, heatOut, dt);
+        Atmosphere?.Step(dt, Sum<LifeSupportDefinition>((l, c) => l.FlowKgPerS * c.Efficiency) * Power.TierSatisfaction(PowerTier.Essential));
 
         // 6. Overheating damages everything aboard.
         float excess = Thermal.Temperature - Definition.Hull.MaxTemperatureK;
@@ -296,6 +306,11 @@ public sealed class ShipState
         if (rest <= 0f) return;
         HullIntegrity = MathF.Max(0f, HullIntegrity - rest);
         component?.Damage(rest);
+        if (Atmosphere != null && rest >= MinBreachDamage && SectionAt(localPoint) is { Pressurized: true })
+        {
+            var cabin = Definition.Cabin!;
+            Atmosphere.AddBreach(Vector3.Clamp(localPoint, cabin.MinV, cabin.MaxV), rest * BreachAreaPerDamage);
+        }
         Events.Add(new ShipEvent(ShipEventKind.HullHit, localPoint, rest, component?.Slot, sourceId));
         if (Destroyed) Events.Add(new ShipEvent(ShipEventKind.Destroyed, localPoint, SourceId: sourceId));
     }
@@ -311,11 +326,13 @@ public sealed class ShipState
         return target;
     }
 
+    /// <summary>The hull section containing a ship-local point, or the nearest one.</summary>
+    public ShipDefinition.HullSection? SectionAt(Vector3 localPoint) =>
+        Definition.HullSections.Count == 0 ? null : Definition.HullSections.MinBy(s => s.DistanceTo(localPoint));
+
     public ComponentState? ComponentAt(Vector3 localPoint)
     {
-        var sections = Definition.HullSections;
-        if (sections.Count == 0) return null;
-        var section = sections.MinBy(s => s.DistanceTo(localPoint))!;
+        if (SectionAt(localPoint) is not { } section) return null;
         string? slot = section.Slots.MinBy(s => Vector3.DistanceSquared(_mountPositions[s], localPoint));
         return slot == null ? null : Components.First(c => c.Slot == slot);
     }
@@ -343,6 +360,7 @@ public sealed class ShipState
     {
         foreach (var c in Components) c.Repair(c.Definition.Integrity);
         HullIntegrity = Definition.Hull.Integrity;
+        Atmosphere?.Restore(Atmosphere.NominalMassKg, Atmosphere.ReserveKg, Array.Empty<(Vector3, float)>());
     }
 
     /// <summary>Restores persisted values (used by <see cref="ShipSave"/>). Values are clamped to the definition's limits.</summary>

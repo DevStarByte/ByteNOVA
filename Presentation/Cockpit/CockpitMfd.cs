@@ -135,6 +135,13 @@ public partial class CockpitMfd : Node3D
         string group = s.WeaponGroup switch { 1 => "GUNS", 2 => "PLASMA", _ => "ALL" };
         Text(c, new Vector2(16, y), $"WPN {group,-6}  AMMO {ammo}", Primary); y += 28f;
         Text(c, new Vector2(16, y), $"MSL {s.MissilesLeft}   DECOY {s.DecoysLeft}", s.MissilesLeft == 0 ? Dim : Primary); y += 28f;
+        if (s.Atmosphere is { } air)
+        {
+            float kPa = air.PressurePa / 1000f;
+            Text(c, new Vector2(16, y), $"CABIN {kPa:F0} kPa  BREACH {air.Breaches.Count}  AIR {air.ReserveKg:F0} kg",
+                 air.Breaches.Count > 0 || kPa < 50f ? Danger : kPa < 90f ? Warn : Primary);
+            y += 28f;
+        }
         int offline = 0;
         foreach (var comp in s.Components) if (comp.Destroyed) offline++;
         Text(c, new Vector2(16, y), offline == 0 ? "ALL SYSTEMS NOMINAL" : $"{offline} COMPONENT(S) OFFLINE", offline == 0 ? Dim : Danger);

@@ -1,5 +1,6 @@
 using System.Numerics;
 using ByteNOVA.Simulation.Combat;
+using ByteNOVA.Simulation.Crew;
 using ByteNOVA.Simulation.Flight;
 using ByteNOVA.Simulation.Ships;
 
@@ -35,8 +36,8 @@ Section("Data");
 {
     var s = NewShip();
     Check(MathF.Abs(s.DryMass - 22000f) < 0.5f, $"dry mass = hull structure + components ({s.DryMass} kg)");
-    Check(s.Components.Count == 17 && s.Weapons.Count == 3 && s.MissileRacks.Count == 1 && s.Countermeasures.Count == 1,
-          "all 17 component mounts resolved; 3 weapons on hardpoints, a missile bay and a decoy dispenser");
+    Check(s.Components.Count == 18 && s.Weapons.Count == 3 && s.MissileRacks.Count == 1 && s.Countermeasures.Count == 1,
+          "all 18 component mounts resolved; 3 weapons on hardpoints, a missile bay and a decoy dispenser");
     Check(Throws(() => ShipDefinition.FromJson("{\"hull\":{\"integrity\":-1}}", "bad.json")), "invalid ship definition rejected");
     Check(Throws(() => new ComponentCatalog().AddJson("[{\"type\":\"engine\",\"id\":\"x\",\"massKg\":1,\"integrity\":1,\"thrustN\":0,\"ispS\":1}]", "bad.json")),
           "invalid component rejected (zero thrust)");
@@ -842,6 +843,109 @@ Section("Field repair");
     var fresh = NewShip(); var b3 = new Body(); Fly(fresh, b3, new FlightCommand(new Vector3(0, 0, -1), Vector3.Zero), false, 1f);
     Check(-b2.V.Z > 5f * MathF.Max(1f, -b1.V.Z) && MathF.Abs(b2.V.Z - b3.V.Z) < 0.05f * MathF.Abs(b3.V.Z),
           $"after field repair the main engine pushes like new ({-b2.V.Z:F1} vs {-b3.V.Z:F1} m/s; broken {-b1.V.Z:F1})");
+}
+
+
+Section("Cabin atmosphere and suit");
+{
+    var air = new CabinAtmosphere(60f, 150f);
+    Check(MathF.Abs(air.PressurePa - CabinAtmosphere.NominalPressurePa) < 1f && MathF.Abs(air.NominalMassKg - 72.3f) < 0.5f,
+          $"sealed 60 m³ cabin at 101 kPa holds {air.NominalMassKg:F1} kg of air");
+    for (int i = 0; i < 600; i++) air.Step(dt, 0f);
+    Check(MathF.Abs(air.PressurePa - CabinAtmosphere.NominalPressurePa) < 1f, "no breach: pressure holds");
+    float area = 0.005f; // 50 cm²
+    air.AddBreach(new Vector3(0, 0, 0), area);
+    float tau = 60f / (CabinAtmosphere.ChokedFlowCoefficient * area * CabinAtmosphere.GasConstantAir * CabinAtmosphere.CabinTemperatureK);
+    float half = MathF.Log(2f) * tau;
+    var timed = new CabinAtmosphere(60f, 0f); timed.AddBreach(Vector3.Zero, area);
+    for (float t = 0; t < half - dt / 2; t += dt) timed.Step(dt, 0f);
+    Check(MathF.Abs(timed.PressurePa / CabinAtmosphere.NominalPressurePa - 0.5f) < 0.01f,
+          $"50 cm² hole halves cabin pressure in {half:F0} s (choked flow to vacuum)");
+    var coarse = new CabinAtmosphere(60f, 0f); coarse.AddBreach(Vector3.Zero, area); coarse.Step(half, 0f);
+    Check(MathF.Abs(coarse.PressurePa - timed.PressurePa) < 0.01f * CabinAtmosphere.NominalPressurePa, "exact decay: one big tick matches many small ones");
+    Check(MathF.Abs(timed.LeakRateKgPerS - CabinAtmosphere.ChokedFlowCoefficient * area * timed.PressurePa) < 1e-4f, "leak rate = k·A·P");
+
+    var merge = new CabinAtmosphere(60f, 0f);
+    var b1 = merge.AddBreach(new Vector3(1, 0, 0), 0.001f);
+    var b2 = merge.AddBreach(new Vector3(1.2f, 0, 0), 0.002f);
+    merge.AddBreach(new Vector3(-1, 0, 0), 0.001f);
+    Check(b1 == b2 && merge.Breaches.Count == 2 && MathF.Abs(b1.AreaM2 - 0.003f) < 1e-6f, "a second hole next to a breach widens it; one farther away is new");
+    Check(MathF.Abs(merge.Seal(b1, 0.001f) - 0.001f) < 1e-7f && merge.Breaches.Count == 2, "sealing narrows a breach");
+    merge.Seal(b1, 1f);
+    Check(merge.Breaches.Count == 1 && !merge.Breaches.Contains(b1), "sealed breach is gone");
+    Check(merge.Seal(b1, 1f) == 0f, "sealing a closed breach does nothing");
+
+    var refill = new CabinAtmosphere(60f, 100f); refill.AddBreach(Vector3.Zero, 0.01f); // 100 cm²: τ ≈ 50 s
+    for (int i = 0; i < 60 * 240; i++) refill.Step(dt, 0f);
+    float drained = refill.PressurePa;
+    refill.Seal(refill.Breaches[0], 1f);
+    for (int i = 0; i < 60 * 600; i++) refill.Step(dt, 0.35f);
+    Check(drained < 5000f && MathF.Abs(refill.PressurePa - CabinAtmosphere.NominalPressurePa) < 10f && refill.ReserveKg < 100f - 60f,
+          $"breach vents the cabin ({drained / 1000f:F1} kPa); once sealed, life support refills it from the reserve ({refill.ReserveKg:F0} kg left)");
+    var dry = new CabinAtmosphere(60f, 10f); dry.AddBreach(Vector3.Zero, 0.01f);
+    for (int i = 0; i < 60 * 240; i++) dry.Step(dt, 0f);
+    dry.Seal(dry.Breaches[0], 1f);
+    for (int i = 0; i < 60 * 120; i++) dry.Step(dt, 0.35f);
+    Check(dry.ReserveKg == 0f && dry.PressurePa < 0.2f * CabinAtmosphere.NominalPressurePa, "an empty reserve can't refill the cabin");
+
+    // The ship: hull hits in pressurised sections open breaches at a reachable point; wing hits and scratches don't.
+    var ship = NewShip();
+    ship.ApplyDamage(ship.ShieldCharge); // drop shields
+    ship.ApplyHit(new Vector3(0, 0, 0), 100f);
+    Check(ship.Atmosphere!.Breaches.Count == 1 && MathF.Abs(ship.Atmosphere.Breaches[0].AreaM2 - 100f * ShipState.BreachAreaPerDamage) < 1e-6f,
+          "100 hull damage in the cabin opens a 20 cm² breach");
+    ship.ApplyHit(new Vector3(-4f, -0.4f, 2.5f), 100f);
+    Check(ship.Atmosphere.Breaches.Count == 1, "wing hit: no breach (outside the pressure hull)");
+    ship.ApplyHit(new Vector3(0, 0, 3f), ShipState.MinBreachDamage * 0.5f);
+    Check(ship.Atmosphere.Breaches.Count == 1, "glancing hit only dents the pressure hull");
+    ship.ApplyHit(new Vector3(2.25f, 1.5f, -2f), 50f); // outer hull corner
+    var outer = ship.Atmosphere.Breaches[^1];
+    var cabin = definition.Cabin!;
+    Check(outer.LocalPoint == Vector3.Clamp(outer.LocalPoint, cabin.MinV, cabin.MaxV) && outer.LocalPoint.X == cabin.Max[0],
+          "a breach in the outer hull is reachable from inside, on the cabin wall");
+
+    var ls = NewShip(); ls.ApplyDamage(ls.ShieldCharge); ls.ApplyHit(Vector3.Zero, 300f);
+    var lsBody = new Body();
+    Fly(ls, lsBody, idle, true, 30f);
+    float vented = ls.Atmosphere!.PressurePa;
+    ls.Atmosphere.Seal(ls.Atmosphere.Breaches[0], 1f);
+    Fly(ls, lsBody, idle, true, 300f);
+    Check(vented < 0.9f * CabinAtmosphere.NominalPressurePa && ls.Atmosphere.PressurePa > 0.99f * CabinAtmosphere.NominalPressurePa,
+          $"Kestrel: a 60 cm² breach vents to {vented / 1000f:F0} kPa in 30 s; sealed, life support repressurises it");
+    var noLs = NewShip(); noLs.ApplyDamage(noLs.ShieldCharge); noLs.ApplyHit(Vector3.Zero, 300f);
+    Slot(noLs, "life_support").Damage(1e9f);
+    var nb = new Body(); Fly(noLs, nb, idle, true, 30f);
+    noLs.Atmosphere!.Seal(noLs.Atmosphere.Breaches[0], 1f);
+    float before = noLs.Atmosphere.PressurePa;
+    Fly(noLs, nb, idle, true, 60f);
+    Check(MathF.Abs(noLs.Atmosphere.PressurePa - before) < 1f, "destroyed life support: no repressurisation");
+
+    var saved = NewShip(); saved.ApplyDamage(saved.ShieldCharge); saved.ApplyHit(Vector3.Zero, 200f);
+    var sb = new Body(); Fly(saved, sb, idle, true, 10f);
+    var back = ShipSave.Deserialize(ShipSave.Serialize(saved), definition, catalog);
+    Check(MathF.Abs(back.Atmosphere!.PressurePa - saved.Atmosphere!.PressurePa) < 1f && back.Atmosphere.Breaches.Count == 1
+          && MathF.Abs(back.Atmosphere.ReserveKg - saved.Atmosphere.ReserveKg) < 1e-3f, "save round trip keeps cabin air, reserve and breaches");
+    var noCabin = System.Text.Json.Nodes.JsonNode.Parse(ShipSave.Serialize(saved))!.AsObject(); noCabin.Remove("cabin");
+    var oldSave = ShipSave.Deserialize(noCabin.ToJsonString(), definition, catalog);
+    Check(oldSave.Atmosphere!.Breaches.Count == 0 && MathF.Abs(oldSave.Atmosphere.PressurePa - CabinAtmosphere.NominalPressurePa) < 1f,
+          "older save without cabin data loads pressurised and sealed");
+    saved.RepairAll();
+    Check(saved.Atmosphere.Breaches.Count == 0 && MathF.Abs(saved.Atmosphere.PressurePa - CabinAtmosphere.NominalPressurePa) < 1f, "debug repair seals and repressurises");
+
+    var suit = new SuitOxygen(capacityS: 60f, consciousSeconds: 20f);
+    for (int i = 0; i < 60 * 30; i++) suit.Step(dt, CabinAtmosphere.NominalPressurePa);
+    Check(!suit.OnSuitSupply && suit.RemainingS == 60f, "breathable cabin: suit stays full");
+    for (int i = 0; i < 60 * 30; i++) suit.Step(dt, 20_000f);
+    Check(suit.OnSuitSupply && MathF.Abs(suit.RemainingS - 30f) < 0.1f && suit.HypoxiaS == 0f, "low pressure: suit oxygen counts down");
+    for (int i = 0; i < 60 * 40; i++) suit.Step(dt, 0f);
+    Check(suit.RemainingS == 0f && MathF.Abs(suit.HypoxiaS - 10f) < 0.1f && !suit.Incapacitated, "suit empty: hypoxia builds");
+    for (int i = 0; i < 60 * 2; i++) suit.Step(dt, CabinAtmosphere.NominalPressurePa);
+    Check(suit.HypoxiaS < 10f && suit.RemainingS > 0f, "air restored in time: recovering, suit refilling");
+    var lost = new SuitOxygen(capacityS: 5f, consciousSeconds: 20f);
+    for (int i = 0; i < 60 * 26; i++) lost.Step(dt, 0f);
+    Check(lost.Incapacitated, "no air for oxygen + 20 s: pilot incapacitated");
+    lost.Reset();
+    Check(!lost.Incapacitated && lost.RemainingS == 5f, "fresh suit after respawn");
 }
 
 Console.WriteLine(failures == 0 ? "\nAll tests passed." : $"\n{failures} test(s) failed.");

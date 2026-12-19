@@ -25,6 +25,7 @@ public partial class CockpitAudio : Node
     readonly Dictionary<Cue, AudioStreamPlayer> _players = new();
     readonly RandomNumberGenerator _rng = new();
     AudioStreamPlayer _hum = null!;
+    AudioStreamPlayer _hiss = null!;
     double _sinceTick, _sinceMissileChirp;
 
     public override void _Ready()
@@ -41,6 +42,8 @@ public partial class CockpitAudio : Node
         Combat.MissileDetonated += OnMissileDetonated;
         _hum = new AudioStreamPlayer { Stream = ProceduralSounds.BrownoutHum(), VolumeDb = -18f };
         AddChild(_hum);
+        _hiss = new AudioStreamPlayer { Stream = ProceduralSounds.Hiss(), VolumeDb = -80f };
+        AddChild(_hiss);
         Combat.ShipEventRaised += OnShipEvent;
     }
 
@@ -63,6 +66,15 @@ public partial class CockpitAudio : Node
 
     public override void _Process(double delta)
     {
+        // Venting hiss, louder the faster air escapes (fades with the pressure, as real venting does).
+        float leak = Ship.State.Atmosphere?.LeakRateKgPerS ?? 0f;
+        if (leak > 0.001f)
+        {
+            if (!_hiss.Playing) _hiss.Play();
+            _hiss.VolumeDb = Mathf.Clamp(-30f + 10f * Mathf.Log(leak * 100f) / Mathf.Log(10f), -40f, -4f);
+        }
+        else if (_hiss.Playing) _hiss.Stop();
+
         // Missile warning chirps faster as the nearest missile homing on us closes in.
         var (incoming, nearest) = Combat.IncomingMissiles(Ship);
         _sinceMissileChirp += delta;

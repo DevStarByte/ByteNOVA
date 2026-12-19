@@ -59,7 +59,10 @@ Read this first when resuming work in a new session.
 | Field repair: stops at 60 %, restores full function and real thrust, ignores bad amounts, not on a wrecked ship | unit tests |
 | Kestrel access panels reach all 17 components; holding one repairs a destroyed main engine | smoke test |
 
-Totals: 196 unit checks across 23 sections, 37 smoke checks.
+| Atmosphere: exact choked-flow decay (50 cm² halves 60 m³ in 70 s), breach merge/seal, refill from reserve, empty reserve, breaches only in pressurised sections and reachable inside, destroyed life support, save round trip; suit O2 drain, hypoxia, recovery, incapacitation | unit tests |
+| In-engine: cabin hit opens a breach, cabin vents, patch points appear at each breach, holding them seals the hull, life support repressurises, pilot survives | smoke test |
+
+Totals: 222 unit checks across 24 sections, 43 smoke checks.
 
 ## Playtest readiness review (done before Step 3)
 

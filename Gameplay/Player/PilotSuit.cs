@@ -1,0 +1,30 @@
+using ByteNOVA.Gameplay.Ships;
+using ByteNOVA.Simulation.Crew;
+using ByteNOVA.Simulation.Ships;
+using Godot;
+
+namespace ByteNOVA.Gameplay.Player;
+
+/// <summary>
+/// The player's flight suit: breathes cabin air while it is breathable, its own oxygen otherwise. If that runs out the
+/// pilot blacks out and is lost, which ends the life like a destroyed ship does.
+/// </summary>
+public partial class PilotSuit : Node
+{
+    [Export] public ShipController Ship { get; set; } = null!;
+    [Export] public PlayerRespawn Respawn { get; set; } = null!;
+    [Export] public float OxygenSeconds { get; set; } = 600f;
+
+    public SuitOxygen Oxygen { get; private set; } = null!;
+    ShipState? _state;
+
+    public override void _Ready() => Oxygen = new SuitOxygen(OxygenSeconds);
+
+    public override void _PhysicsProcess(double delta)
+    {
+        if (Ship.State != _state) { _state = Ship.State; Oxygen.Reset(); } // respawned or loaded: fresh suit
+        if (Respawn.RespawnIn > 0f) return;
+        Oxygen.Step((float)delta, Ship.State.Atmosphere?.PressurePa ?? 0f);
+        if (Oxygen.Incapacitated) Respawn.PilotLost();
+    }
+}

@@ -23,6 +23,8 @@ public partial class FlightSmokeTest : Node
     bool _aiPhase;
     bool _respawnPhase;
     bool _rockPhase;
+    bool _breachPhase, _breachSealed;
+    float _breachStart, _sealedPressure;
     Simulation.Combat.Obstacle _rock;
     float _rockPhaseStart;
     Vector3 _spawnPosition;
@@ -81,6 +83,11 @@ public partial class FlightSmokeTest : Node
             Check(_combat.LaunchMissile(_ship) && _combat.Missiles.Count == 1, "missile launches at the locked target");
         }
         if (_time < 18f) { _combat.SetFiring(_ship, true); return; }
+        if (_breachPhase)
+        {
+            BreachPhase();
+            return;
+        }
         if (_rockPhase)
         {
             if (_time < _rockPhaseStart + 5f) return;
@@ -223,9 +230,7 @@ public partial class FlightSmokeTest : Node
                                          x.Event.Kind is Simulation.Ships.ShipEventKind.ShieldHit or Simulation.Ships.ShipEventKind.HullHit);
         Check(impacts > 0, $"collision damaged the ship (shield {_ship.State.ShieldCharge:F0}, hull {_ship.State.HullHealth:P0})");
         CheckRepairPanels();
-        GD.Print(_pass ? "SMOKE TEST PASSED" : "SMOKE TEST FAILED");
-        GetTree().Quit(_pass ? 0 : 1);
-        SetPhysicsProcess(false);
+        StartBreachPhase();
     }
 
     void StartCombat()
@@ -269,5 +274,46 @@ public partial class FlightSmokeTest : Node
         for (int i = 0; i < 60 * 12; i++) panel.Hold(player, 1f / 60f);
         Check(engine.Efficiency == 1f && System.MathF.Abs(engine.Health - Simulation.Ships.ShipState.FieldRepairLimit) < 0.01f,
               $"holding interact at the engineering panel brings a destroyed main engine back ({engine.Health:P0})");
+    }
+
+    /// <summary>Hole the cabin, check it vents and a patch point appears inside, seal it there, check it repressurises.</summary>
+    void StartBreachPhase()
+    {
+        _breachPhase = true;
+        _breachStart = _time;
+        int before = _ship.State.Atmosphere!.Breaches.Count; // the rock impact may already have holed the nose
+        _ship.State.ApplyDamage(_ship.State.ShieldCharge);
+        _ship.State.ApplyHit(new System.Numerics.Vector3(1.0f, 0.2f, -1.0f), 300f); // inside the cabin section
+        Check(_ship.State.Atmosphere.Breaches.Count == before + 1, $"a hull hit in the cabin opens a breach ({before} already open)");
+    }
+
+    void BreachPhase()
+    {
+        var air = _ship.State.Atmosphere!;
+        var breaches = _ship.GetNode<CabinBreaches>("CabinBreaches");
+        if (!_breachSealed)
+        {
+            if (_time < _breachStart + 4f) return;
+            Check(air.PressurePa < 0.98f * Simulation.Ships.CabinAtmosphere.NominalPressurePa,
+                  $"cabin vents through the breach ({air.PressurePa / 1000f:F0} kPa after 4 s, leaking {air.LeakRateKgPerS:F2} kg/s)");
+            var patches = System.Linq.Enumerable.ToList(breaches.Patches);
+            bool placed = patches.Count == air.Breaches.Count && System.Linq.Enumerable.All(patches, p =>
+                p.Position.DistanceTo(new Vector3(p.Breach.LocalPoint.X, p.Breach.LocalPoint.Y, p.Breach.LocalPoint.Z)) < 1e-3f);
+            Check(placed, $"a patch point appears at each breach, inside the cabin ({patches.Count})");
+            var player = GetNode<PlayerCharacter>("../Player");
+            foreach (var patch in patches)
+                for (int i = 0; i < 60 * 30 && air.Breaches.Contains(patch.Breach); i++) patch.Hold(player, 1f / 60f);
+            Check(air.Breaches.Count == 0, "holding interact at the patch points seals the hull");
+            _sealedPressure = air.PressurePa;
+            _breachSealed = true;
+            return;
+        }
+        if (_time < _breachStart + 8f) return;
+        Check(air.PressurePa > _sealedPressure + 1000f, $"life support repressurises the sealed cabin ({_sealedPressure / 1000f:F0} → {air.PressurePa / 1000f:F0} kPa)");
+        var suit = GetNode<PilotSuit>("../PilotSuit");
+        Check(!suit.Oxygen.Incapacitated, "pilot survived the breach");
+        GD.Print(_pass ? "SMOKE TEST PASSED" : "SMOKE TEST FAILED");
+        GetTree().Quit(_pass ? 0 : 1);
+        SetPhysicsProcess(false);
     }
 }
