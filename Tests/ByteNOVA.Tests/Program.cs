@@ -178,7 +178,8 @@ Section("Damage");
     var shieldShip = NewShip(); var sb = new Body();
     shieldShip.ApplyDamage(shieldShip.ShieldCharge);
     Fly(shieldShip, sb, idle, true, 5f);
-    Check(MathF.Abs(shieldShip.ShieldCharge - 100f) < 1f, $"shields regenerate at rated speed ({shieldShip.ShieldCharge:F0} after 5 s)");
+    float rated = ((ShieldDefinition)catalog.Get("hw_sg1_shield")).RegenPerSecond * 5f;
+    Check(MathF.Abs(shieldShip.ShieldCharge - rated) < 1f, $"shields regenerate at rated speed ({shieldShip.ShieldCharge:F0} after 5 s)");
 
     var wreck = NewShip();
     wreck.ApplyDamage(1e9f);

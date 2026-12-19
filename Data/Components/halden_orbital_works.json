@@ -55,7 +55,7 @@
     "integrity": 100,
     "powerDrawW": 400000,
     "capacity": 400,
-    "regenPerSecond": 20
+    "regenPerSecond": 8
   },
   {
     "type": "sensor",

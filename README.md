@@ -30,7 +30,8 @@ Combat (seated): hold left mouse to fire, G cycles weapon group (all / wing guns
 capacitor energy instead of ammo: 3 shots per full charge), R launches a guided missile at the locked target, X drops a decoy (a missile homing on you shows MISSILE and chirps;
 drop a few decoys), T to lock the target nearest the nose (diamonds = lead markers: amber guns, blue plasma), F5/F6 save/load ship state.
 M mutes audio. Hits show shield ripples/sparks, a hit-confirm pip on the reticle and cockpit shake; warnings blink top centre.
-Three pirate Kestrels (the same ship you fly, AI at the controls) start 7–9 km ahead and attack together once they close;
+Three pirate Kestrels (the same ship you fly, AI at the controls) start 7–9 km ahead and join in waves (one at once,
+the second after 60 s, the third after 120 s);
 each respawns 10 s after being destroyed. Keys 1/2/3 (seated) set power priority: balanced / shields / weapons.
 If your ship is destroyed it respawns at the start after 5 s with you aboard; kills and deaths show in the seated HUD.
 Asteroids are solid: ramming one hurts (gentle bumps are free, 100 m/s is fatal), and they stop rounds, so use them as cover.

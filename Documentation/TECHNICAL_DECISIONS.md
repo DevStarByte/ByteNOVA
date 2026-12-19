@@ -306,3 +306,10 @@ pilot respawns aboard.
 **Shortcut:** no airlock cycle time or air loss; you can only enter your own ship (boarding needs per-ship interiors for
 the player); no EVA body model; the suit doesn't take damage from rounds or impacts yet.
 
+### TD-044: First balance pass from the autoplay probe (2026-12-19)
+Measured with `--autoplay` (the pirates' AI flying the player's ship). Three changes, each backed by a number:
+pirates join in waves (`AiPilot.StartDelayS`: 0, 60, 120 s; hidden until then), because 3-vs-1 from the first second
+gave 3 hits dealt for 106 taken. Kestrel hull 1500 → 700, because at ~160 rounds per kill nobody died in 4 minutes.
+Shield regen 20 → 8 /s, because one ship hitting 9 % of its rounds deals ~18 damage/s and could never outpace 20/s.
+No AI accuracy or fire-range change: the stand-in already aims within 0.7°, and a human play-test should decide.
+

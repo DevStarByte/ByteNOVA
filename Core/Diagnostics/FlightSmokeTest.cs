@@ -161,6 +161,7 @@ public partial class FlightSmokeTest : Node
         wing.GlobalTransform = _enemy.GlobalTransform.Translated(_enemy.GlobalBasis.X * 80f);
         wing.LinearVelocity = _enemy.LinearVelocity;
         wing.ResetPhysicsInterpolation();
+        wing.GetNode<Gameplay.Combat.AiPilot>("AiPilot").StartDelayS = 0f; // the test wants the wingman now, not in a later wave
         wing.GetNode("AiPilot").ProcessMode = ProcessModeEnum.Inherit;
     }
 
@@ -289,7 +290,8 @@ public partial class FlightSmokeTest : Node
     {
         _breachPhase = true;
         _breachStart = _time;
-        int before = _ship.State.Atmosphere!.Breaches.Count; // the rock impact may already have holed the nose
+        _ship.State.RepairAll(); // independent of how hard the rock phase hit (it can leave the hull near zero)
+        int before = _ship.State.Atmosphere!.Breaches.Count;
         _ship.State.ApplyDamage(_ship.State.ShieldCharge);
         _ship.State.ApplyHit(new System.Numerics.Vector3(1.0f, 0.2f, -1.0f), 300f); // inside the cabin section
         Check(_ship.State.Atmosphere.Breaches.Count == before + 1, $"a hull hit in the cabin opens a breach ({before} already open)");

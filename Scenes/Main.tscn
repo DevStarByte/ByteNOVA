@@ -88,6 +88,7 @@ Faction = "pirates"
 script = ExtResource("11_ai")
 Ship = NodePath("..")
 Combat = NodePath("../../CombatWorld")
+StartDelayS = 60.0
 
 [node name="EnemyShip3" parent="." instance=ExtResource("2_ship")]
 transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 2900, -250, -9100)
@@ -97,6 +98,7 @@ Faction = "pirates"
 script = ExtResource("11_ai")
 Ship = NodePath("..")
 Combat = NodePath("../../CombatWorld")
+StartDelayS = 120.0
 
 [node name="CombatWorld" type="Node" parent="." node_paths=PackedStringArray("Asteroids")]
 script = ExtResource("9_combat")

@@ -17,6 +17,8 @@ public partial class AiPilot : Node
     [Export] public ShipController Ship { get; set; } = null!;
     [Export] public CombatWorld Combat { get; set; } = null!;
     [Export] public float RespawnSeconds { get; set; } = 10f;
+    /// <summary>Seconds before this pilot joins the fight (ship hidden until then): staggers the pirates into waves.</summary>
+    [Export] public float StartDelayS { get; set; }
 
     readonly CombatPilot _pilot = new();
     Transform3D _spawn;
@@ -30,6 +32,13 @@ public partial class AiPilot : Node
 
     public override void _PhysicsProcess(double delta)
     {
+        if (StartDelayS > 0f)
+        {
+            StartDelayS -= (float)delta;
+            Ship.Visible = StartDelayS <= 0f; // hidden ships are neither seen nor hit
+            Ship.Command = default;
+            return;
+        }
         if (Ship.State.Destroyed)
         {
             Combat.SetFiring(Ship, false);
