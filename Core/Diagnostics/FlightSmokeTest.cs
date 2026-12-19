@@ -24,7 +24,9 @@ public partial class FlightSmokeTest : Node
     bool _respawnPhase;
     bool _rockPhase;
     bool _breachPhase, _breachSealed, _evaPhase, _drivePhase;
-    float _driveStart;
+    float _driveStart, _gravityStart;
+    bool _gravityPhase;
+    double _gravityStartDistance;
     Simulation.Universe.UniversePosition _driveFrom;
     int _evaStep;
     float _evaStart;
@@ -88,6 +90,11 @@ public partial class FlightSmokeTest : Node
             Check(_combat.LaunchMissile(_ship) && _combat.Missiles.Count == 1, "missile launches at the locked target");
         }
         if (_time < 18f) { _combat.SetFiring(_ship, true); return; }
+        if (_gravityPhase)
+        {
+            GravityPhase();
+            return;
+        }
         if (_drivePhase)
         {
             DrivePhase();
@@ -454,8 +461,56 @@ public partial class FlightSmokeTest : Node
         Check(!_ship.State.Destroyed && Mathf.Abs(local.X) < 1.6f && local.Z > -6f && local.Z < 4.5f, "the crew rides along inside, unharmed");
         nav.Toggle();
         Check(_ship.State.Drive.State == Simulation.Ships.LongRangeDrive.DriveState.Idle, "J again drops out of the drive");
-        GD.Print(_pass ? "SMOKE TEST PASSED" : "SMOKE TEST FAILED");
-        GetTree().Quit(_pass ? 0 : 1);
-        SetPhysicsProcess(false);
+        _drivePhase = false;
+        StartGravityPhase();
     }
+
+    /// <summary>Put the local scene three radii above Veyra: the frame rides with the planet and the ship falls.</summary>
+    void StartGravityPhase()
+    {
+        _gravityPhase = true;
+        _gravityStart = _time;
+        var system = GetNode<World.Universe.StarSystemView>("../StarSystem");
+        var veyra = system.System.Body("veyra");
+        var center = system.System.PositionOf("veyra", system.TimeS);
+        _ship.LinearVelocity = Vector3.Zero;
+        _ship.AngularVelocity = Vector3.Zero;
+        _ship.FlightAssist = false;
+        _ship.Command = default;
+        World.Universe.WorldOrigin.Reset(center + new Simulation.Universe.UniversePosition(3 * veyra.RadiusM - _ship.GlobalPosition.X, -_ship.GlobalPosition.Y, -_ship.GlobalPosition.Z));
+        _gravityStartDistance = ShipToVeyra(system);
+    }
+
+    double ShipToVeyra(World.Universe.StarSystemView system) =>
+        system.System.PositionOf("veyra", system.TimeS).DistanceTo(World.Universe.WorldOrigin.ToUniverse(_ship.GlobalPosition));
+
+    void GravityPhase()
+    {
+        var system = GetNode<World.Universe.StarSystemView>("../StarSystem");
+        var gravity = GetNode<World.Universe.GravityField>("../GravityField");
+        if (_gravityStep == 0 && _time >= _gravityStart + 4f)
+        {
+            _gravityStep = 1;
+            double fell = _gravityStartDistance - ShipToVeyra(system);
+            float g = gravity.Acceleration.Length();
+            double expected = 0.5 * g * 4.0 * 4.0;
+            Check(gravity.Frame?.Id == "veyra", "near Veyra the local frame rides with the planet");
+            Check(System.Math.Abs(fell - expected) < 0.25 * expected && g > 1.0f && g < 1.1f,
+                  $"the ship falls toward Veyra: {fell:F1} m in 4 s at {g:F2} m/s² (expected {expected:F1} m; the planet itself moved 120 km)");
+            // Below the surface: the ship is lost.
+            var veyra = system.System.Body("veyra");
+            World.Universe.WorldOrigin.Reset(system.System.PositionOf("veyra", system.TimeS)
+                                             + new Simulation.Universe.UniversePosition(0.5 * veyra.RadiusM - _ship.GlobalPosition.X, -_ship.GlobalPosition.Y, -_ship.GlobalPosition.Z));
+            return;
+        }
+        if (_gravityStep == 1 && _time >= _gravityStart + 4.5f)
+        {
+            Check(_ship.State.Destroyed, "a ship below the surface is destroyed");
+            GD.Print(_pass ? "SMOKE TEST PASSED" : "SMOKE TEST FAILED");
+            GetTree().Quit(_pass ? 0 : 1);
+            SetPhysicsProcess(false);
+        }
+    }
+
+    int _gravityStep;
 }

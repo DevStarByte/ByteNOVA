@@ -66,6 +66,48 @@ public sealed class StarSystem
     public double PeriodS(BodyDefinition body) =>
         2 * Math.PI * Math.Sqrt(Math.Pow(body.OrbitRadiusM, 3) / (GravitationalConstant * Body(body.Parent).MassKg));
 
+    /// <summary>Laplace sphere of influence: inside it the body, not its parent, dominates the motion. r = a·(m/M)^(2/5).</summary>
+    public double SphereOfInfluenceM(BodyDefinition body) => body.OrbitRadiusM * Math.Pow(body.MassKg / Body(body.Parent).MassKg, 0.4);
+
+    /// <summary>Universe velocity of a body, m/s (central difference of the analytic orbit).</summary>
+    public UniversePosition VelocityOf(string id, double timeS)
+    {
+        const double h = 1;
+        var a = PositionOf(id, timeS + h);
+        var b = PositionOf(id, timeS - h);
+        return new((a.X - b.X) / (2 * h), (a.Y - b.Y) / (2 * h), (a.Z - b.Z) / (2 * h));
+    }
+
+    /// <summary>
+    /// The body whose sphere of influence holds this point (the innermost: a moon beats its planet), or null between
+    /// the planets, where the local frame falls freely around the star and feels no gravity of note.
+    /// </summary>
+    public BodyDefinition? DominantBody(UniversePosition at, double timeS)
+    {
+        BodyDefinition? best = null;
+        foreach (var body in Bodies)
+            if (PositionOf(body.Id, timeS).DistanceTo(at) < SphereOfInfluenceM(body) && (best == null || IsInside(body, best))) best = body;
+        return best;
+    }
+
+    bool IsInside(BodyDefinition child, BodyDefinition ancestor)
+    {
+        for (var b = child; b.Parent != StarId; b = Body(b.Parent))
+            if (b.Parent == ancestor.Id) return true;
+        return false;
+    }
+
+    /// <summary>Gravitational acceleration toward a body at a point, m/s² (as a vector).</summary>
+    public UniversePosition GravityOf(BodyDefinition body, UniversePosition at, double timeS)
+    {
+        var c = PositionOf(body.Id, timeS);
+        double dx = c.X - at.X, dy = c.Y - at.Y, dz = c.Z - at.Z;
+        double r2 = dx * dx + dy * dy + dz * dz;
+        double r = Math.Sqrt(r2);
+        double g = GravitationalConstant * body.MassKg / r2;
+        return new(dx / r * g, dy / r * g, dz / r * g);
+    }
+
     /// <summary>Universe position of a body (or the star) at <paramref name="timeS"/> seconds of game time.</summary>
     public UniversePosition PositionOf(string id, double timeS)
     {

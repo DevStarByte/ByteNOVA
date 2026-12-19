@@ -27,7 +27,8 @@ On foot: WASD walk, Shift run, Space jump, mouse look, F interact (look at the p
 Seated: W/S main engine/retro, A/D lateral, Space/Ctrl vertical, mouse = virtual stick (pitch/yaw), Q/E roll,
 C centre stick, Z flight assist, hold right mouse = free look, F stand up. Esc releases the mouse.
 Combat (seated): hold left mouse to fire, G cycles weapon group (all / wing guns / nose plasma cannon, which runs on
-capacitor energy instead of ammo: 3 shots per full charge), N picks a destination (the belt field, Ores, Veyra, Tull, Aurax), J engages the long-range drive (1.5 AU takes about
+capacitor energy instead of ammo: 3 shots per full charge), Near a planet or moon its gravity pulls on you (the HUD GRAVITY line shows altitude and g); flight assist holds you in
+place, with it off you fall or orbit; hitting the surface destroys the ship. N picks a destination (the belt field, Ores, Veyra, Tull, Aurax), J engages the long-range drive (1.5 AU takes about
 2.5 minutes; J again drops out). R launches a guided missile at the locked target, X drops a decoy (a missile homing on you shows MISSILE and chirps;
 drop a few decoys), T to lock the target nearest the nose (diamonds = lead markers: amber guns, blue plasma), F5/F6 save/load ship state.
 M mutes audio. Hits show shield ripples/sparks, a hit-confirm pip on the reticle and cockpit shake; warnings blink top centre.

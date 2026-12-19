@@ -53,7 +53,8 @@ Done (2026-12-19): double-precision universe positions and a floating origin (TD
 Done (2026-12-19): Halden star system data with Kepler orbits, drawn at true angular size (TD-046).
 Done (2026-12-19): parking of far-away content; long-range drive and navigation between bodies (TD-047).
 Done (2026-12-19): pirates live in a den down the belt, patrol, engage what they detect, leash home (TD-048).
-Remaining: gravity, a navigation display on a
+Done (2026-12-19): gravity with patched frames: ride with a planet inside its sphere of influence (TD-049).
+Remaining: a navigation display on a
 cockpit screen, sector streaming beyond the one belt field.
 **Deliverable:** navigable star system without loading screens.
 

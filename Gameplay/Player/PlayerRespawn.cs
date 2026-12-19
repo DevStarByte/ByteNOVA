@@ -15,6 +15,7 @@ public partial class PlayerRespawn : Node
     [Export] public ShipController Ship { get; set; } = null!;
     [Export] public CombatWorld Combat { get; set; } = null!;
     [Export] public float RespawnSeconds { get; set; } = 5f;
+    [Export] public World.Universe.WorldOrigin Origin { get; set; } = null!;
 
     public int Kills { get; private set; }
     public int Deaths { get; private set; }
@@ -64,6 +65,7 @@ public partial class PlayerRespawn : Node
         RespawnIn -= (float)delta;
         if (RespawnIn > 0f) return;
         RespawnIn = 0f;
-        Ship.ResetToFactory(new Transform3D(_spawnBasis, World.Universe.WorldOrigin.ToWorld(_spawnAt)));
+        Origin.Recenter(_spawnAt); // the spawn may be an AU away: put it at the engine origin exactly
+        Ship.ResetToFactory(new Transform3D(_spawnBasis, Vector3.Zero));
     }
 }

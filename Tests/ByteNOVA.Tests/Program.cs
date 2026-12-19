@@ -1065,6 +1065,28 @@ Section("AI patrol");
     Check(hunt.RequestLock && MathF.Abs(hunt.Command.Rotation.Y) < 0.1f, "a contact beats the patrol: it goes for the contact");
 }
 
+
+Section("Gravity and frames");
+{
+    var halden = StarSystem.FromJson(File.ReadAllText(Path.Combine(root, "Data/Systems/halden.json")), "halden.json");
+    var veyra = halden.Body("veyra");
+    double soi = halden.SphereOfInfluenceM(veyra);
+    Check(soi > 9e8 && soi < 1e9, $"Veyra's sphere of influence: {soi / 1e6:F0} thousand km (Laplace)");
+    var surface = halden.PositionOf("veyra", 0) + new UniversePosition(veyra.RadiusM, 0, 0);
+    var g = halden.GravityOf(veyra, surface, 0);
+    double gMag = Math.Sqrt(g.X * g.X + g.Y * g.Y + g.Z * g.Z);
+    Check(Math.Abs(gMag - 9.42) < 0.05 && g.X < 0, $"surface gravity on Veyra {gMag:F2} m/s², pointing down");
+    var near = halden.PositionOf("veyra", 0) + new UniversePosition(3 * veyra.RadiusM, 0, 0);
+    Check(halden.DominantBody(near, 0)?.Id == "veyra", "near Veyra, Veyra dominates");
+    var nearTull = halden.PositionOf("tull", 0) + new UniversePosition(halden.Body("tull").RadiusM * 2, 0, 0);
+    Check(halden.DominantBody(nearTull, 0)?.Id == "tull", "near Tull, the moon beats its planet");
+    Check(halden.DominantBody(halden.StartPosition, 0) == null, "in the belt no body dominates (free fall around the star)");
+    var v = halden.VelocityOf("veyra", 1000);
+    double speed = Math.Sqrt(v.X * v.X + v.Y * v.Y + v.Z * v.Z);
+    double circular = 2 * Math.PI * veyra.OrbitRadiusM / halden.PeriodS(veyra);
+    Check(Math.Abs(speed - circular) < 1, $"Veyra moves at {speed / 1000:F1} km/s along its orbit");
+}
+
 Console.WriteLine(failures == 0 ? "\nAll tests passed." : $"\n{failures} test(s) failed.");
 return failures == 0 ? 0 : 1;
 

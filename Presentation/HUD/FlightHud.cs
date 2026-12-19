@@ -23,6 +23,7 @@ public partial class FlightHud : Control
     [Export] public PlayerRespawn Respawn { get; set; } = null!;
     [Export] public PilotSuit Suit { get; set; } = null!;
     [Export] public Gameplay.Ships.NavigationComputer Nav { get; set; } = null!;
+    [Export] public World.Universe.GravityField Gravity { get; set; } = null!;
 
     static readonly Color Primary = new(0.55f, 0.9f, 1f, 0.95f);
     static readonly Color Dim = new(0.55f, 0.9f, 1f, 0.35f);
@@ -185,6 +186,9 @@ public partial class FlightHud : Control
             ($"WEAPONS   {GroupText(state),-6}  CAP {CapacitorPercent(state),3:F0} %  AMMO {AmmoText(state)}  MSL {state.MissilesLeft}  DCY {state.DecoysLeft}", CapacitorPercent(state) < 20f ? Warn : Primary),
             ($"SCORE     KILLS {Respawn.Kills}   DEATHS {Respawn.Deaths}", Dim),
             (NavText(), Nav.Ship.State.Drive?.State is Simulation.Ships.LongRangeDrive.DriveState.Idle or null ? Primary : Warn),
+            (Gravity.Frame is { } frame
+                ? $"GRAVITY   {frame.Name.ToUpperInvariant()}  ALT {FormatDistance(Gravity.AltitudeM)}  {Gravity.Acceleration.Length():F2} m/s²"
+                : "GRAVITY   FREE FALL (STAR ORBIT)", Gravity.Frame != null && Gravity.AltitudeM < 200_000 ? Warn : Dim),
             ("SYSTEMS AND RADAR ON THE CONSOLE DISPLAYS", Dim),
         };
         DrawBlock(new Vector2(24, 24), lines);

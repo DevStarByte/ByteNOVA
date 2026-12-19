@@ -369,3 +369,20 @@ The timed waves (`StartDelayS`) are gone. The autoplay probe sends its stand-in 
 **Shortcut:** one hand-placed den; no traffic, no faction territory data yet (NPC & faction phase); the player still
 respawns at the start field.
 
+### TD-049: Gravity with patched frames (2026-12-19)
+Planets orbit at 20–50 km/s, so a local scene that stays fixed in the star's frame would watch its planet race away.
+Patched frames (the patched-conics idea): each body has a Laplace sphere of influence, r = a·(m/M)^(2/5) (Veyra
+937,000 km; a moon inside its planet's wins). Inside one, `GravityField` advances the floating origin at the body's
+orbital velocity every tick, so the whole local scene rides with the body, and applies that body's gravity (GM/r², from
+the data masses; Veyra's surface: 9.42 m/s²) to ships and the EVA body. Between the planets the local frame falls freely
+around the star and nothing is felt (star tides at 2.6 AU are ~1e-12 m/s² per metre). Crossing a boundary under one's
+own power re-expresses local velocities in the new frame; a long-range jump arrives matched to the destination's frame
+(velocity zeroed on arrival), and a respawn starts at rest. A ship below a body's surface is destroyed (no landing
+yet). Respawn re-centres the world on the spawn point in double precision (`WorldOrigin.Recenter`), since the spawn may
+be an AU away. Crew inside feel only thrust (they fall with the ship). Flight assist holding zero velocity hovers
+against gravity; with it off you fall or orbit.
+Smoke test: at three radii above Veyra the ship falls 8.8 m in 4 s at 1.05 m/s² (8.4 m expected) while the planet moved
+120 km; below the surface the ship is destroyed.
+**Shortcut:** no gravity on rounds and missiles (short-lived); no atmosphere or landing; ships in other bodies' frames
+are only simulated while near the player.
+

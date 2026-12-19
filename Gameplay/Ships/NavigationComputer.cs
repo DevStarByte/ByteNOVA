@@ -83,6 +83,7 @@ public partial class NavigationComputer : Node
         var here = Here;
         double remaining = here.DistanceTo(aim);
         double step = drive.Step((float)delta, remaining);
+        if (drive.State == LongRangeDrive.DriveState.Idle && step > 0) Ship.LinearVelocity = Vector3.Zero; // arrived matched to the destination's frame
         if (step <= 0 || remaining <= 0) return;
         double f = step / remaining;
         var by = new Vector3((float)((aim.X - here.X) * f), (float)((aim.Y - here.Y) * f), (float)((aim.Z - here.Z) * f));

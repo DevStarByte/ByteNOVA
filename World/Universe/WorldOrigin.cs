@@ -44,6 +44,20 @@ public partial class WorldOrigin : Node
     /// <summary>Puts the engine origin at a universe position (session start; no nodes move).</summary>
     public static void Reset(UniversePosition at) => Offset = at;
 
+    /// <summary>Carries everything local along by this much (a moving reference frame; no nodes move).</summary>
+    public static void Advance(UniversePosition by) => Offset += by;
+
+    /// <summary>
+    /// Re-centres the world on a far universe position in double precision (respawn): world-space nodes shift by the
+    /// exact offset, so whatever ends up far is parked without float error.
+    /// </summary>
+    public void Recenter(UniversePosition at)
+    {
+        var d = at - Offset; // float only for the node shift; parking keeps far nodes exact
+        ShiftBy(new Vector3(d.X, d.Y, d.Z));
+        Offset = at;
+    }
+
     public override void _PhysicsProcess(double delta)
     {
         var focus = Focus.GlobalPosition;
