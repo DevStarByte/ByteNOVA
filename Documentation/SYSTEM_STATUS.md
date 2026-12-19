@@ -38,7 +38,11 @@ Read this first when resuming work in a new session.
 | Player respawn: destroyed ship returns factory-fresh at its start point, player still aboard, death counted | smoke test |
 | AI aim wander within its skill bound; AI still lands hits in-engine (18 in 8 s at 700 m) | unit + smoke tests |
 
-Totals: 118 unit checks across 16 sections, 26 smoke checks.
+| Collisions: free bumps ≤ 3 m/s, energy-scaled damage, lethal at 100 m/s, bad inputs ignored | unit tests |
+| Rocks stop rounds at the surface and shield ships behind them; no tunnelling | unit tests |
+| In-engine: ship coasting at 30 m/s into an asteroid bounces off (can't pass through) and takes ~500 damage | smoke test |
+
+Totals: 126 unit checks across 17 sections, 29 smoke checks.
 
 ## Playtest readiness review (done before Step 3)
 
@@ -62,7 +66,7 @@ Totals: 118 unit checks across 16 sections, 26 smoke checks.
 - AI: no NPC body in the seat, every contact hostile (no factions), no evasion beyond sideways jinking, respawns after 10 s.
 - Hull-hit sparks are 4–8 cm and invisible beyond ~100 m (the hit pip covers long range).
 - Placeholder synthesised audio; no positional audio by design (TD-030).
-- Earlier limitations still apply: single walkable ship, no doors/EVA, no floating origin, placeholder art.
+- Earlier limitations still apply: no doors/EVA, no floating origin, placeholder art.
 
 ## Next (after review)
 

@@ -76,8 +76,9 @@ script = ExtResource("11_ai")
 Ship = NodePath("..")
 Combat = NodePath("../../CombatWorld")
 
-[node name="CombatWorld" type="Node" parent="."]
+[node name="CombatWorld" type="Node" parent="." node_paths=PackedStringArray("Asteroids")]
 script = ExtResource("9_combat")
+Asteroids = NodePath("../AsteroidField")
 
 [node name="ProjectileTracers" type="MeshInstance3D" parent="." node_paths=PackedStringArray("Combat")]
 script = ExtResource("10_tracers")

@@ -184,3 +184,17 @@ respawn is factory-fresh after 10 s. Walkable interiors now get proxy slots auto
 - AI aim skill: `CombatPilot.AimWobbleDeg` (0.4°) makes the nose wander around the lead point, each axis swinging through
   centre, so the AI hits in bursts, often up close and rarely at long range. The first version (0.6°, an axis that never
   crossed zero) scored 0 hits at 700 m in the smoke test; the tuned one scores about half of perfect aim (18 vs 39 hits in 8 s).
+
+### TD-034: Solid asteroids and collision damage (2026-12-19)
+- Each rock gets a `ConvexPolygonShape3D` built from the same sphere mesh with its rotation and non-uniform scale baked
+  into the points (physics shapes can't take non-uniform scale), so what you see is what you hit. One `StaticBody3D`, layer 1.
+- Collision damage (`ImpactDamage`, engine-free): kinetic energy of the velocity change above a 3 m/s free-bump threshold,
+  20 kJ per point. Kestrel: 10 m/s ≈ 59, 50 m/s ≈ 1620, 100 m/s is fatal through full shields. Routed through `ApplyHit` at the
+  contact point (shields first, hull section → component), so it also covers ship-to-ship ramming.
+- Measurement: velocity change thrust can't explain, counted only on steps with a contact. Contact impulses were tried first
+  and rejected: Godot 4.8's default physics (Jolt) reported the bounce impulse late or as zero (the smoke test caught the
+  missing damage). The contact gate means teleports and respawns never count as impacts.
+- Rocks stop rounds: engine-free sphere obstacles (each rock's smallest radius, so rounds may graze elongated tips) checked
+  in the projectile sweep; the nearer of rock and ship wins, so rocks give cover. Dust puff on impact.
+- **Shortcuts:** AI pilots don't avoid rocks (the belt is sparse; a mean free path of several hundred km); no streaming;
+  the walking player doesn't feel collision jolts.

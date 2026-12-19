@@ -41,9 +41,17 @@ public partial class ImpactEffects : Node3D
         _fireMesh.Material = Unshaded();
         _debrisMesh.Material = new StandardMaterial3D { AlbedoColor = new Color(0.3f, 0.28f, 0.26f), Roughness = 0.8f, VertexColorUseAsAlbedo = true };
         Combat.ShipEventRaised += OnShipEvent;
+        Combat.ObstacleHit += OnRockHit;
     }
 
-    public override void _ExitTree() => Combat.ShipEventRaised -= OnShipEvent;
+    public override void _ExitTree()
+    {
+        Combat.ShipEventRaised -= OnShipEvent;
+        Combat.ObstacleHit -= OnRockHit;
+    }
+
+    void OnRockHit(Vector3 at) =>
+        Burst(at, 10, 0.6f, (2f, 9f), _sparkMesh, new Color(0.9f, 0.75f, 0.55f), new Color(0.4f, 0.35f, 0.3f, 0f), scale: 3f);
 
     public override void _Process(double delta)
     {

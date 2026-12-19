@@ -22,6 +22,9 @@ public partial class FlightSmokeTest : Node
     bool _lockChecked;
     bool _aiPhase;
     bool _respawnPhase;
+    bool _rockPhase;
+    Simulation.Combat.Obstacle _rock;
+    float _rockPhaseStart;
     Vector3 _spawnPosition;
     readonly System.Collections.Generic.List<(ShipController Ship, Simulation.Ships.ShipEvent Event)> _events = new();
     Gameplay.Combat.CombatWorld _combat = null!;
@@ -75,6 +78,12 @@ public partial class FlightSmokeTest : Node
             Check(_ship.State.Sensors.LockStatus == Simulation.Combat.LockStatus.Locked, "target ship dead ahead gets locked within the lock time");
         }
         if (_time < 18f) { _combat.SetFiring(_ship, true); return; }
+        if (_rockPhase)
+        {
+            if (_time < _rockPhaseStart + 5f) return;
+            FinishRockPhase();
+            return;
+        }
         if (_respawnPhase)
         {
             if (_time < 33f) return;
@@ -157,6 +166,37 @@ public partial class FlightSmokeTest : Node
         var player = GetNode<PlayerCharacter>("../Player");
         var local = player.Interior.ToShipLocal(player.GlobalPosition);
         Check(Mathf.Abs(local.X) < 1.6f && local.Y > -1.0f && local.Y < 1.2f, $"player is still aboard after respawn (ship-local {local})");
+        StartRockPhase();
+    }
+
+    /// <summary>Coast the ship into a real asteroid at 30 m/s, nobody at the controls.</summary>
+    void StartRockPhase()
+    {
+        var field = GetNode<World.Asteroids.AsteroidField>("../AsteroidField");
+        _rock = field.Obstacles.Where(o => o.Radius > 12f).MinBy(o => o.Center.Length());
+        var center = new Vector3(_rock.Center.X, _rock.Center.Y, _rock.Center.Z);
+        var start = center + Vector3.Back * (_rock.Radius * 3f + 60f); // outside even the longest axis
+        _ship.GlobalTransform = new Transform3D(Basis.Identity, start).LookingAt(center, Vector3.Up);
+        _ship.FlightAssist = false;
+        _ship.Command = default;
+        _ship.LinearVelocity = (center - start).Normalized() * 30f;
+        _ship.AngularVelocity = Vector3.Zero;
+        _ship.ResetPhysicsInterpolation();
+        _events.Clear();
+        _rockPhase = true;
+        _rockPhaseStart = _time;
+    }
+
+    void FinishRockPhase()
+    {
+        var center = new Vector3(_rock.Center.X, _rock.Center.Y, _rock.Center.Z);
+        float distance = _ship.GlobalPosition.DistanceTo(center);
+        Check(distance > _rock.Radius, $"ship can't fly through an asteroid ({distance:F0} m from centre, rock min radius {_rock.Radius:F0} m)");
+        float closing = _ship.LinearVelocity.Dot((center - _ship.GlobalPosition).Normalized());
+        Check(closing < 25f, $"impact changed the ship's velocity (closing speed now {closing:F1} m/s, was 30)");
+        int impacts = _events.Count(x => x.Ship == _ship && x.Event.SourceId == -1 &&
+                                         x.Event.Kind is Simulation.Ships.ShipEventKind.ShieldHit or Simulation.Ships.ShipEventKind.HullHit);
+        Check(impacts > 0, $"collision damaged the ship (shield {_ship.State.ShieldCharge:F0}, hull {_ship.State.HullHealth:P0})");
         GD.Print(_pass ? "SMOKE TEST PASSED" : "SMOKE TEST FAILED");
         GetTree().Quit(_pass ? 0 : 1);
         SetPhysicsProcess(false);

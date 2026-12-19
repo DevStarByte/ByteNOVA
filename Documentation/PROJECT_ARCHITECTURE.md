@@ -64,7 +64,7 @@ Presentation/
   HUD/           FlightHud (helmet HUD: on-foot prompt; seated flight telemetry and markers)
   Environment/   starfield.gdshader
 World/
-  Asteroids/     AsteroidField (seeded visual-only belt)
+  Asteroids/     AsteroidField (seeded belt: MultiMesh visuals, convex colliders, round-stopping obstacles)
 Data/Ships/      kestrel_mk1.json (hull, assist tuning, component mounts by slot)
 Data/Components/ halden_orbital_works.json (reactor, engine, RCS, radiators, shield, sensors, cargo, hardpoints, capacitor, AC-20 autocannon)
 Scenes/          Main.tscn, Ships/Kestrel.tscn (one ship scene; flown by the player or an AiPilot)

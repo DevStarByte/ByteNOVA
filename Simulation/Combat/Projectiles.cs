@@ -17,6 +17,9 @@ public struct Projectile
 /// <summary>Something projectiles can hit: an oriented box (the hull bounds) at a world pose.</summary>
 public readonly record struct HitTarget(int Id, Vector3 Position, Quaternion Rotation, Vector3 HalfExtents);
 
+/// <summary>Static spherical obstacle that stops rounds (asteroids, approximated by their smallest radius).</summary>
+public readonly record struct Obstacle(Vector3 Center, float Radius);
+
 /// <summary>A projectile impact. LocalPoint is in the target's frame (ship-local), ready for hull-section routing.</summary>
 public readonly record struct ProjectileHit(int TargetId, int OwnerId, Vector3 LocalPoint, float Damage);
 
@@ -36,7 +39,10 @@ public sealed class ProjectileSystem
 
     public void Clear() => _live.Clear();
 
-    public void Step(float dt, ReadOnlySpan<HitTarget> targets, List<ProjectileHit> hits)
+    /// <param name="obstacleHits">World points where rounds struck an obstacle (for effects); optional.</param>
+    // shortcut: every round tests every obstacle (600 rocks × tens of rounds is cheap); add a spatial grid for big fields.
+    public void Step(float dt, ReadOnlySpan<HitTarget> targets, List<ProjectileHit> hits,
+                     ReadOnlySpan<Obstacle> obstacles = default, List<Vector3>? obstacleHits = null)
     {
         if (!(dt > 0f) || !float.IsFinite(dt)) return;
         for (int i = _live.Count - 1; i >= 0; i--)
@@ -55,6 +61,16 @@ public sealed class ProjectileSystem
                     (bestT, bestTarget, bestLocal) = (t, target.Id, local);
             }
 
+            float bestObstacleT = float.MaxValue;
+            foreach (var obstacle in obstacles)
+                if (SegmentHitsSphere(from, to, obstacle, out float t) && t < bestObstacleT) bestObstacleT = t;
+            if (bestObstacleT < bestT)
+            {
+                obstacleHits?.Add(from + (to - from) * bestObstacleT);
+                _live.RemoveAt(i);
+                continue;
+            }
+
             if (bestTarget >= 0)
             {
                 hits.Add(new ProjectileHit(bestTarget, p.OwnerId, bestLocal, p.Damage));
@@ -67,6 +83,23 @@ public sealed class ProjectileSystem
             if (p.Age >= p.Lifetime) _live.RemoveAt(i);
             else _live[i] = p;
         }
+    }
+
+    /// <summary>First intersection t ∈ [0, 1] of segment [from, to] with a sphere (a segment starting inside counts at t = 0).</summary>
+    public static bool SegmentHitsSphere(Vector3 from, Vector3 to, in Obstacle sphere, out float t)
+    {
+        var d = to - from;
+        var m = from - sphere.Center;
+        float c = Vector3.Dot(m, m) - sphere.Radius * sphere.Radius;
+        t = 0f;
+        if (c <= 0f) return true;
+        float a = Vector3.Dot(d, d);
+        float b = Vector3.Dot(m, d);
+        if (a < 1e-12f || b > 0f) return false; // not moving, or moving away
+        float disc = b * b - a * c;
+        if (disc < 0f) return false;
+        t = (-b - MathF.Sqrt(disc)) / a;
+        return t <= 1f;
     }
 
     /// <summary>Slab test of segment [from, to] against the target's oriented box. t ∈ [0, 1] along the segment.</summary>

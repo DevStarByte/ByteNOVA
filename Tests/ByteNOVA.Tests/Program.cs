@@ -514,6 +514,37 @@ Section("AI pilot");
     Check(firedOnTarget, "closed loop: AI Kestrel under its own flight model swings onto a target 67° off the nose and fires");
 }
 
+Section("Collisions and asteroids");
+{
+    float mass = definition.Hull.StructureMassKg; // any positive mass
+    var kestrel = NewShip();
+    Check(ImpactDamage.FromDeltaV(kestrel.Mass, 2.9f) == 0f && ImpactDamage.FromDeltaV(kestrel.Mass, ImpactDamage.SafeDeltaV) == 0f,
+          "bumps at or below 3 m/s are free");
+    float d10 = ImpactDamage.FromDeltaV(kestrel.Mass, 10f), d50 = ImpactDamage.FromDeltaV(kestrel.Mass, 50f);
+    Check(MathF.Abs(d10 - 59.15f) < 0.5f && d50 > d10, $"damage grows with impact energy (10 m/s: {d10:F0} HP, 50 m/s: {d50:F0} HP)");
+    Check(ImpactDamage.FromDeltaV(kestrel.Mass, 100f) > kestrel.ShieldCharge + kestrel.HullIntegrity, "ramming a rock at 100 m/s destroys a Kestrel through full shields");
+    Check(ImpactDamage.FromDeltaV(mass, float.NaN) == 0f && ImpactDamage.FromDeltaV(0f, 50f) == 0f && ImpactDamage.FromDeltaV(mass, -20f) == 0f,
+          "non-finite, zero-mass or negative inputs do no damage");
+
+    var rock = new Obstacle(new Vector3(0, 0, -300), 20f);
+    var shipBehind = new HitTarget(1, new Vector3(0, 0, -500), Quaternion.Identity, new Vector3(5f));
+    var sys = new ProjectileSystem(); var hits = new List<ProjectileHit>(); var rockHits = new List<Vector3>();
+    sys.Spawn(new Projectile { Position = Vector3.Zero, Velocity = new Vector3(0, 0, -1400), Damage = 1, Lifetime = 3, OwnerId = 0 });
+    for (int i = 0; i < 60 && sys.Live.Count > 0; i++) sys.Step(dt, new[] { shipBehind }, hits, new[] { rock }, rockHits);
+    Check(hits.Count == 0 && rockHits.Count == 1 && MathF.Abs(rockHits[0].Z + 280f) < 0.5f,
+          $"a rock in the line of fire stops the round at its surface and shields the ship behind it (impact z={rockHits.FirstOrDefault().Z:F1})");
+
+    var clear = new ProjectileSystem(); var clearHits = new List<ProjectileHit>();
+    clear.Spawn(new Projectile { Position = Vector3.Zero, Velocity = new Vector3(0, 0, -1400), Damage = 1, Lifetime = 3, OwnerId = 0 });
+    for (int i = 0; i < 60 && clear.Live.Count > 0; i++) clear.Step(dt, new[] { shipBehind }, clearHits, new[] { rock with { Center = new Vector3(100, 0, -300) } });
+    Check(clearHits.Count == 1, "a rock off the line of fire doesn't block the shot");
+
+    Check(ProjectileSystem.SegmentHitsSphere(new Vector3(0, 0, 100), new Vector3(0, 0, -100), new Obstacle(Vector3.Zero, 0.5f), out _),
+          "a 200 m step can't tunnel through a 1 m rock");
+    Check(!ProjectileSystem.SegmentHitsSphere(new Vector3(0, 0, -30), new Vector3(0, 0, -60), new Obstacle(Vector3.Zero, 10f), out _),
+          "a round moving away from a rock doesn't hit it");
+}
+
 Console.WriteLine(failures == 0 ? "\nAll tests passed." : $"\n{failures} test(s) failed.");
 return failures == 0 ? 0 : 1;
 

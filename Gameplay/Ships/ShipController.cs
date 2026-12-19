@@ -36,6 +36,29 @@ public partial class ShipController : RigidBody3D
             if (file.EndsWith(".json")) Catalog.AddJson(ReadText($"{ComponentsDirectory}/{file}"), file);
         State = new ShipState(ShipDefinition.FromJson(ReadText(DefinitionPath), DefinitionPath), Catalog);
         UpdateMassProperties();
+        ContactMonitor = true; // needed for contact impulses in _IntegrateForces
+        MaxContactsReported = 8;
+    }
+
+    // Collision damage is measured as the velocity change thrust can't explain, on steps with a contact (TD-034).
+    // Contact impulses aren't used: the physics engine reports the bounce impulse late or as zero.
+    Vector3 _expectedVelocity;
+    bool _touched;
+    Vector3 _contactPoint;
+
+    public override void _IntegrateForces(PhysicsDirectBodyState3D state)
+    {
+        if (state.GetContactCount() == 0) return;
+        _touched = true;
+        _contactPoint = state.GetContactLocalPosition(0); // global coordinates despite the name
+    }
+
+    void ApplyCollisionDamage()
+    {
+        if (!_touched) return;
+        _touched = false;
+        float damage = ImpactDamage.FromDeltaV(Mass, (LinearVelocity - _expectedVelocity).Length());
+        if (damage > 0f) State.ApplyHit(ToNumerics(GlobalTransform.AffineInverse() * _contactPoint), damage);
     }
 
     /// <summary>Swaps in a loaded state (same ship model). Transient sensor/lock state starts fresh.</summary>
@@ -61,11 +84,14 @@ public partial class ShipController : RigidBody3D
 
     public override void _PhysicsProcess(double delta)
     {
+        ApplyCollisionDamage();
         var basis = GlobalBasis.Orthonormalized();
         var toLocal = basis.Transposed();
         var output = State.Step(Command, FlightAssist, ToNumerics(toLocal * LinearVelocity), ToNumerics(toLocal * AngularVelocity), (float)delta);
-        ApplyCentralForce(basis * ToGodot(output.Force));
+        var force = basis * ToGodot(output.Force);
+        ApplyCentralForce(force);
         ApplyTorque(basis * ToGodot(output.Torque));
+        _expectedVelocity = LinearVelocity + force / Mass * (float)delta;
         UpdateMassProperties();
     }
 

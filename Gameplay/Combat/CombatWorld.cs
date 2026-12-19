@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using ByteNOVA.Gameplay.Ships;
 using ByteNOVA.Simulation.Combat;
 using ByteNOVA.Simulation.Ships;
@@ -21,6 +22,14 @@ public partial class CombatWorld : Node
 
     readonly ProjectileSystem _projectiles = new();
     readonly List<ProjectileHit> _hits = new();
+    readonly List<NVector3> _obstacleHits = new();
+    Obstacle[] _obstacles = Array.Empty<Obstacle>();
+
+    /// <summary>Optional asteroid field whose rocks stop rounds.</summary>
+    [Export] public World.Asteroids.AsteroidField? Asteroids { get; set; }
+
+    /// <summary>A round struck a rock, at this world point (presentation: dust and sparks).</summary>
+    public event Action<Vector3>? ObstacleHit;
     readonly List<ShipController> _ships = new();
     readonly HashSet<ShipController> _firing = new();
     readonly List<ShipEvent> _drained = new();
@@ -37,6 +46,7 @@ public partial class CombatWorld : Node
     {
         foreach (var node in GetTree().GetNodesInGroup(ShipGroup)) _ships.Add((ShipController)node);
         _targets = new HitTarget[_ships.Count];
+        if (Asteroids != null) _obstacles = Asteroids.Obstacles.ToArray(); // rocks are static
         _sensorTargets = new SensorTarget[_ships.Count];
     }
 
@@ -74,7 +84,9 @@ public partial class CombatWorld : Node
         }
 
         _hits.Clear();
-        _projectiles.Step(dt, _targets.AsSpan(0, count), _hits);
+        _obstacleHits.Clear();
+        _projectiles.Step(dt, _targets.AsSpan(0, count), _hits, _obstacles, _obstacleHits);
+        foreach (var p in _obstacleHits) ObstacleHit?.Invoke(new Vector3(p.X, p.Y, p.Z));
         foreach (var hit in _hits) _ships[hit.TargetId].State.ApplyHit(hit.LocalPoint, hit.Damage, hit.OwnerId);
 
         for (int id = 0; id < _ships.Count; id++)
