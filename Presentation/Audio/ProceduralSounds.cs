@@ -37,6 +37,20 @@ public static class ProceduralSounds
         t < 0.13f ? MathF.Sin(Tau * 880f * t) * Envelope(t, 0.13f) * 0.6f :
         t is > 0.2f and < 0.33f ? MathF.Sin(Tau * 660f * t) * Envelope(t - 0.2f, 0.13f) * 0.6f : 0f);
 
+    /// <summary>Rocket whoosh: low-passed noise that opens up then fades, over a falling thump (missile leaving the rack).</summary>
+    public static AudioStreamWav MissileLaunch()
+    {
+        float lowpassed = 0f;
+        return Render(0.9f, (t, rng) =>
+        {
+            lowpassed += (rng.Noise() - lowpassed) * (0.05f + 0.25f * MathF.Exp(-t * 4f));
+            return lowpassed * 2.5f * MathF.Min(1f, t * 30f) * MathF.Exp(-t * 3.5f) + MathF.Sin(Tau * (120f - 60f * t) * t) * MathF.Exp(-t * 9f) * 0.6f;
+        });
+    }
+
+    /// <summary>Fast high-pitched chirp: missile homing on you.</summary>
+    public static AudioStreamWav MissileWarning() => Render(0.09f, (t, _) => MathF.Sin(Tau * 2600f * t) * Envelope(t, 0.09f) * 0.7f);
+
     /// <summary>Low rumble: one-pole low-passed noise with a sub thump, long decay.</summary>
     public static AudioStreamWav Explosion()
     {

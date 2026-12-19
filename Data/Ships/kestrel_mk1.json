@@ -4,7 +4,7 @@
   "model": "Kestrel Mk I",
   "classification": "LightFighter",
   "hull": {
-    "structureMassKg": 14520,
+    "structureMassKg": 14280,
     "integrity": 1500,
     "width": 11,
     "height": 3,
@@ -169,6 +169,24 @@
         -1.4,
         -6.4
       ]
+    },
+    {
+      "slot": "missile_bay",
+      "component": "hw_mr4_missile_rack",
+      "position": [
+        0,
+        -1.4,
+        -1.5
+      ]
+    },
+    {
+      "slot": "decoy_dispenser",
+      "component": "hw_cd16_decoy_dispenser",
+      "position": [
+        0,
+        -1.0,
+        7.0
+      ]
     }
   ],
   "hullSections": [
@@ -206,7 +224,8 @@
         "shield",
         "cargo",
         "rcs",
-        "capacitor"
+        "capacitor",
+        "missile_bay"
       ]
     },
     {
@@ -223,7 +242,8 @@
       ],
       "slots": [
         "reactor",
-        "main_engine"
+        "main_engine",
+        "decoy_dispenser"
       ]
     },
     {

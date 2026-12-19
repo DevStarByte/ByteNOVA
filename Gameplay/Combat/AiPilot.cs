@@ -45,10 +45,13 @@ public partial class AiPilot : Node
         float muzzleSpeed = state.AimMuzzleVelocity ?? 1000f;
         var q = t.Basis.GetRotationQuaternion();
         var decision = _pilot.Decide(new NQuaternion(q.X, q.Y, q.Z, q.W), ToN(t.Origin), ToN(Ship.LinearVelocity),
-                                     CombatPilot.PickTarget(sensors.Contacts, sensors.LockedContact, id => Combat.AreHostile(Ship, id)), sensors.LockStatus, muzzleSpeed, (float)delta);
+                                     CombatPilot.PickTarget(sensors.Contacts, sensors.LockedContact, id => Combat.AreHostile(Ship, id)), sensors.LockStatus, muzzleSpeed, (float)delta,
+                                     Combat.IncomingMissiles(Ship).NearestM);
         Ship.Command = decision.Command;
         Combat.SetFiring(Ship, decision.Fire);
         if (decision.RequestLock) Combat.BeginLock(Ship, hostileOnly: true);
+        if (decision.LaunchMissile) Combat.LaunchMissile(Ship);
+        if (decision.DeployCountermeasure) Combat.DeployCountermeasure(Ship);
     }
 
     void Respawn(double delta)

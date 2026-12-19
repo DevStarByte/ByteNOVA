@@ -21,6 +21,10 @@ public enum ShipEventKind
     /// <summary>The power bus started (or stopped) shedding load or throttling propulsion.</summary>
     BrownoutStarted,
     BrownoutEnded,
+    /// <summary>A missile left a rack. Slot = rack slot, LocalPoint = launch point, TargetId = target ship id.</summary>
+    MissileLaunched,
+    /// <summary>A decoy was released. Slot = dispenser slot.</summary>
+    CountermeasureDeployed,
 }
 
 /// <summary>

@@ -33,6 +33,8 @@ public static class InputBindings
         ("Left mouse (hold)", "Fire selected weapon group"),
         ("T", "Lock target / release lock"),
         ("G", "Weapon group: all / guns / plasma"),
+        ("R", "Launch missile at locked target"),
+        ("X", "Release decoy (countermeasure)"),
         ("Right mouse (hold)", "Free look"),
         ("F", "Leave seat"),
         ("F5 / F6", "Save / load ship state"),
@@ -71,6 +73,8 @@ public static class InputBindings
         Add("fire_primary", new InputEventMouseButton { ButtonIndex = MouseButton.Left });
         Add("lock_target", Label(Key.T));
         Add("cycle_weapon_group", Label(Key.G));
+        Add("launch_missile", Label(Key.R));
+        Add("deploy_countermeasure", Label(Key.X));
         Add("quick_save", Label(Key.F5));
         Add("toggle_mute", Label(Key.M));
         Add("power_balanced", Phys(Key.Key1));

@@ -175,6 +175,7 @@ public partial class FlightHud : Control
             ($"TEMP      {state.Thermal.Temperature,8:F0} K", hot ? Warn : Primary),
             ($"SHIELD    {state.ShieldCharge,8:F0} / {state.ShieldCapacity:F0}   HULL {state.HullHealth * 100f:F0} %", state.HullHealth < 0.5f ? Warn : Primary),
             ($"CAPACITOR {CapacitorPercent(state),7:F0} %   AMMO {AmmoText(state)}   GRP {GroupText(state)}", CapacitorPercent(state) < 20f ? Warn : Primary),
+            ($"ORDNANCE  MISSILES {state.MissilesLeft}   DECOYS {state.DecoysLeft}", Primary),
             ($"SCORE     KILLS {Respawn.Kills}   DEATHS {Respawn.Deaths}", Dim),
             ($"SENSORS   {state.SensorRange / 1000f,7:F1} km  {state.Sensors.Contacts.Count} contact(s)", state.SensorRange <= 0f ? Warn : Primary),
             ($"MASS      {Ship.Mass,8:F0} kg", Primary),
@@ -192,6 +193,8 @@ public partial class FlightHud : Control
         if (s.ShieldCapacity > 0f && s.ShieldCharge <= 0f) warnings.Add(("SHIELDS DOWN", Danger));
         else if (s.ShieldCapacity > 0f && s.ShieldCharge < 0.25f * s.ShieldCapacity) warnings.Add(("SHIELDS LOW", Warn));
         if (s.Brownout) warnings.Add(("POWER BROWNOUT", Warn));
+        var (incoming, nearest) = Combat.IncomingMissiles(Ship);
+        if (incoming > 0) warnings.Add(($"MISSILE {nearest:F0} m", Danger));
         if (s.HullHealth < 0.5f) warnings.Add(("HULL DAMAGE", Danger));
         if (s.Thermal.Temperature > s.Definition.Hull.MaxTemperatureK * 0.9f) warnings.Add(("OVERHEAT", Danger));
         if (warnings.Count == 0 || (_time % 0.8f) > 0.55f) return; // blink

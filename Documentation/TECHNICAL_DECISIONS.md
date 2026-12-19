@@ -223,3 +223,21 @@ flight model, stay at 22 t.
 **Shortcut:** bolts are straight-line projectiles like rounds (no beam weapons, no damage falloff, no shield/hull
 damage multipliers); group selection is not saved; group names on the HUD (GUNS/PLASMA) fit the Kestrel loadout only.
 
+### TD-038: Guided missiles and decoys (2026-12-19)
+`Simulation/Combat/MissileSystem` is engine-free and deterministic (seeded RNG). Missiles fly proportional navigation
+(N = 4, closing speed floored at 200 m/s so a fresh launch still steers): the lateral command is clamped to the motor's
+acceleration and the remainder thrusts along the line of sight. After burnout they coast. A 45° seeker cone around the
+thrust axis: a target outside it is lost and the missile self-destructs harmlessly at end of life. The proximity fuse is
+a swept closest-approach test in the target's frame, so a 3 km/s head-on pass cannot skip the 8 m fuse between ticks.
+Rocks stop missiles. Warhead damage goes through `ShipState.ApplyHit` at the detonation point (shields, then hull and the
+nearest component), like any round.
+Decoys: each release rolls once per missile homing on that ship (and able to see the decoy) against the dispenser's
+effectiveness; seduced missiles chase the decoy and detonate harmlessly. One roll per decoy keeps it deterministic and makes
+"drop several" the right answer, as with real flares.
+Launch is a pilot control (R, needs a lock and range; X for decoys); the AI uses the same two controls (TD-032): launch
+at 0.7–4 km when locked and within 10° of the nose, at most every 15 s; decoys when a missile homes in inside 1.5 km.
+Kestrel: MR-4 bay (4 missiles, 260 damage, 300 m/s², 5 s burn) and CD-16 dispenser (16 decoys, 55 %); hull structure
+trimmed 240 kg to keep dry mass at 22 t. Ordnance counts are saved (optional field; older saves load full).
+**Shortcut:** missile mass doesn't leave the ship when fired; missiles can't be shot down; no lock-on warning before
+launch (only once a missile is homing); missile/decoy visuals are simple line sprites.
+

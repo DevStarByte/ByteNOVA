@@ -19,6 +19,8 @@ public sealed class ShipState
     public ShipDefinition Definition { get; }
     public IReadOnlyList<ComponentState> Components { get; }
     public IReadOnlyList<WeaponState> Weapons { get; }
+    public IReadOnlyList<MissileRackState> MissileRacks { get; }
+    public IReadOnlyList<CountermeasureState> Countermeasures { get; }
     public float HullIntegrity { get; private set; }
     public float ShieldCharge { get; private set; }
     public float CapacitorCharge { get; private set; }
@@ -55,6 +57,8 @@ public sealed class ShipState
 
         _mountPositions = definition.Components.ToDictionary(m => m.Slot, m => m.LocalPosition);
         Weapons = BuildWeapons(definition, components);
+        MissileRacks = components.Where(c => c.Definition is MissileRackDefinition).Select(c => new MissileRackState(c, _mountPositions[c.Slot])).ToList();
+        Countermeasures = components.Where(c => c.Definition is CountermeasureDefinition).Select(c => new CountermeasureState(c, _mountPositions[c.Slot])).ToList();
 
         HullIntegrity = definition.Hull.Integrity;
         Propellant = definition.PropellantCapacityKg;
@@ -147,6 +151,8 @@ public sealed class ShipState
         float charge = Sum<CapacitorDefinition>((d, c) => c.Destroyed ? 0f : d.PowerDrawW) * Power.TierSatisfaction(PowerTier.Systems);
         CapacitorCharge = MathF.Min(CapacitorCapacity, CapacitorCharge + charge * dt);
         foreach (var w in Weapons) w.Cooldown = MathF.Max(0f, w.Cooldown - dt);
+        foreach (var r in MissileRacks) r.Cooldown = MathF.Max(0f, r.Cooldown - dt);
+        foreach (var c in Countermeasures) c.Cooldown = MathF.Max(0f, c.Cooldown - dt);
 
         // 5. Heat: every delivered watt becomes heat, plus reactor waste, standby, drive and weapon heat; radiators reject ∝ T⁴.
         float delivered = Power.Delivered;
@@ -184,6 +190,44 @@ public sealed class ShipState
         _pendingHeatJ += def.HeatPerShotJ;
         Events.Add(new ShipEvent(ShipEventKind.WeaponFired, weapon.Muzzle, Slot: weapon.Component.Slot));
         return true;
+    }
+
+    public int MissilesLeft => MissileRacks.Sum(r => r.Missiles);
+    public int DecoysLeft => Countermeasures.Sum(c => c.Charges);
+
+    /// <summary>
+    /// Launches one missile at the locked target if a working rack has one ready and the target is within launch range.
+    /// The caller spawns the missile at <see cref="MissileRackState.Muzzle"/> when this returns the rack.
+    /// </summary>
+    public MissileRackState? TryLaunchMissile()
+    {
+        if (Destroyed || Sensors.LockStatus != Combat.LockStatus.Locked || Sensors.LockedContact is not { } target) return null;
+        foreach (var rack in MissileRacks)
+        {
+            float efficiency = rack.Component.Efficiency;
+            if (efficiency <= 0f || rack.Missiles <= 0 || rack.Cooldown > 0f || target.Distance > rack.Definition.MaxLaunchRangeM) continue;
+            rack.Missiles--;
+            rack.Cooldown = rack.Definition.LaunchIntervalS / efficiency;
+            Events.Add(new ShipEvent(ShipEventKind.MissileLaunched, rack.Muzzle, Slot: rack.Component.Slot, TargetId: target.Id));
+            return rack;
+        }
+        return null;
+    }
+
+    /// <summary>Releases a decoy from the first working dispenser that is ready. The caller spawns the decoy.</summary>
+    public CountermeasureState? TryDeployCountermeasure()
+    {
+        if (Destroyed) return null;
+        foreach (var d in Countermeasures)
+        {
+            float efficiency = d.Component.Efficiency;
+            if (efficiency <= 0f || d.Charges <= 0 || d.Cooldown > 0f) continue;
+            d.Charges--;
+            d.Cooldown = d.Definition.IntervalS / efficiency;
+            Events.Add(new ShipEvent(ShipEventKind.CountermeasureDeployed, d.Mount, Slot: d.Component.Slot));
+            return d;
+        }
+        return null;
     }
 
     /// <summary>Fire group the trigger fires: 0 = all weapons, otherwise only weapons whose <see cref="WeaponState.Group"/> matches.</summary>

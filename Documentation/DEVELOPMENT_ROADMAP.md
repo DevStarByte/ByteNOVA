@@ -30,8 +30,8 @@ Done (Step 5, 2026-12-19): AI-flown Kestrel that locks, attacks and shoots back 
 Done (2026-12-19): player respawn and score, AI aim skill, solid asteroids with collision damage and cover, pilot power
 modes (balanced / shields / weapons, keys 1–3, saved), factions so AI wingmen fly together, three pirate Kestrels.
 Done (2026-12-19): PC-5 nose plasma cannon (capacitor-fed, no ammo) and weapon groups (G: all / guns / plasma) (TD-037).
+Done (2026-12-19): guided missiles (R) and decoys (X) for player and AI, incoming-missile warning (TD-038).
 Remaining:
-- Missiles and countermeasures.
 - Cockpit instruments on physical in-cockpit displays (MFDs) instead of the screen overlay.
 - AI obstacle avoidance and evasive manoeuvres.
 **Deliverable:** first-person dogfight against an AI ship, with component damage felt in flight. ✅ reached; items above deepen it.

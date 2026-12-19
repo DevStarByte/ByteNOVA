@@ -126,5 +126,34 @@
     "heatPerShotJ": 110000,
     "ammoCapacity": 0,
     "projectileLifetimeS": 3.5
+  },
+  {
+    "type": "missile_rack",
+    "id": "hw_mr4_missile_rack",
+    "name": "MR-4 Missile Bay",
+    "massKg": 180,
+    "integrity": 50,
+    "powerDrawW": 0,
+    "missiles": 4,
+    "launchIntervalS": 1.0,
+    "maxLaunchRangeM": 6000,
+    "damage": 260,
+    "accelerationMps2": 300,
+    "burnTimeS": 5,
+    "lifetimeS": 14,
+    "proximityFuseM": 8,
+    "seekerConeDeg": 45
+  },
+  {
+    "type": "countermeasure",
+    "id": "hw_cd16_decoy_dispenser",
+    "name": "CD-16 Decoy Dispenser",
+    "massKg": 60,
+    "integrity": 40,
+    "powerDrawW": 0,
+    "charges": 16,
+    "intervalS": 0.6,
+    "decoyLifetimeS": 5,
+    "effectiveness": 0.55
   }
 ]

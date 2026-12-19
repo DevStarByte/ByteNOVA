@@ -20,6 +20,8 @@ public sealed class ShipSaveData
     public PowerMode PowerMode { get; set; }
     public List<ComponentSave> Components { get; set; } = new();
     public List<WeaponSave> Weapons { get; set; } = new();
+    /// <summary>Added after v1 shipped: missiles left per rack and decoys per dispenser, by slot. Absent = factory-full.</summary>
+    public Dictionary<string, int>? Ordnance { get; set; }
 
     public sealed class ComponentSave
     {
@@ -56,6 +58,9 @@ public static class ShipSave
         PowerMode = ship.PowerMode,
         Components = ship.Components.Select(c => new ShipSaveData.ComponentSave { Slot = c.Slot, Integrity = c.Integrity }).ToList(),
         Weapons = ship.Weapons.Select(w => new ShipSaveData.WeaponSave { Slot = w.Component.Slot, Ammo = w.Ammo, Cooldown = w.Cooldown }).ToList(),
+        Ordnance = ship.MissileRacks.Select(r => (r.Component.Slot, r.Missiles))
+                       .Concat(ship.Countermeasures.Select(c => (c.Component.Slot, c.Charges)))
+                       .ToDictionary(x => x.Item1, x => x.Item2),
     }, WriteOptions);
 
     /// <summary>Builds a ship from its definition and applies the save. Throws on version, definition or slot mismatch.</summary>
@@ -83,6 +88,14 @@ public static class ShipSave
                          ?? throw new InvalidOperationException($"Save references unknown weapon slot '{saved.Slot}'");
             weapon.Ammo = Math.Clamp(saved.Ammo, 0, weapon.Definition.AmmoCapacity);
             weapon.Cooldown = Math.Clamp(saved.Cooldown, 0f, weapon.Definition.FireIntervalS * 10f);
+        }
+        foreach (var (slot, count) in data.Ordnance ?? new Dictionary<string, int>())
+        {
+            if (ship.MissileRacks.FirstOrDefault(r => r.Component.Slot == slot) is { } rack)
+                rack.Missiles = Math.Clamp(count, 0, rack.Definition.Missiles);
+            else if (ship.Countermeasures.FirstOrDefault(c => c.Component.Slot == slot) is { } dispenser)
+                dispenser.Charges = Math.Clamp(count, 0, dispenser.Definition.Charges);
+            else throw new InvalidOperationException($"Save references unknown ordnance slot '{slot}'");
         }
         if (!Enum.IsDefined(data.PowerMode)) throw new InvalidOperationException($"Unknown power mode {(int)data.PowerMode}");
         ship.PowerMode = data.PowerMode;

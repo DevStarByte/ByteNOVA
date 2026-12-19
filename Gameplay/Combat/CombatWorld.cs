@@ -21,6 +21,10 @@ public partial class CombatWorld : Node
     public const string ShipGroup = "combat_ships";
 
     readonly ProjectileSystem _projectiles = new();
+    readonly MissileSystem _missiles = new(seed: 7);
+    readonly List<Detonation> _detonations = new();
+    MissileTrack[] _tracks = Array.Empty<MissileTrack>();
+    int _decoySide = 1;
     readonly List<ProjectileHit> _hits = new();
     readonly List<NVector3> _obstacleHits = new();
     Obstacle[] _obstacles = Array.Empty<Obstacle>();
@@ -37,6 +41,11 @@ public partial class CombatWorld : Node
     SensorTarget[] _sensorTargets = Array.Empty<SensorTarget>();
 
     public IReadOnlyList<Projectile> Projectiles => _projectiles.Live;
+    public IReadOnlyList<Missile> Missiles => _missiles.Live;
+    public IReadOnlyList<Decoy> Decoys => _missiles.Decoys;
+
+    /// <summary>A missile went off at this world point; hit = it was on a ship it was homing on (presentation: blast).</summary>
+    public event Action<Vector3, bool>? MissileDetonated;
     public IReadOnlyList<ShipController> Ships => _ships;
 
     /// <summary>Every ship event, once, after each physics tick (presentation subscribes: effects, audio, HUD, shake).</summary>
@@ -46,6 +55,7 @@ public partial class CombatWorld : Node
     {
         foreach (var node in GetTree().GetNodesInGroup(ShipGroup)) _ships.Add((ShipController)node);
         _targets = new HitTarget[_ships.Count];
+        _tracks = new MissileTrack[_ships.Count];
         if (Asteroids != null) _obstacles = Asteroids.Obstacles.ToArray(); // rocks are static
         _sensorTargets = new SensorTarget[_ships.Count];
     }
@@ -69,10 +79,35 @@ public partial class CombatWorld : Node
         return ship.State.BeginLock(ToN(t.Origin), ToN(-t.Basis.Z), hostileOnly ? id => AreHostile(ship, id) : null);
     }
 
+    /// <summary>Launches a missile at the ship's locked target, if its rack, lock and range allow (a pilot control).</summary>
+    public bool LaunchMissile(ShipController ship)
+    {
+        if (ship.State.TryLaunchMissile() is not { } rack || ship.State.Sensors.LockedContact is not { } target) return false;
+        var t = ship.GlobalTransform;
+        var forward = -t.Basis.Z;
+        _missiles.Launch(ToN(t * ToGodot(rack.Muzzle)), ToN(ship.LinearVelocity + forward * 40f), ToN(forward), IdOf(ship), target.Id, rack.Definition);
+        return true;
+    }
+
+    /// <summary>Releases a decoy, alternating sides, drifting aft of the ship (a pilot control).</summary>
+    public bool DeployCountermeasure(ShipController ship)
+    {
+        if (ship.State.TryDeployCountermeasure() is not { } dispenser) return false;
+        var t = ship.GlobalTransform;
+        _decoySide = -_decoySide;
+        var kick = t.Basis * new Vector3(_decoySide * 15f, -10f, 25f);
+        _missiles.DeployDecoy(IdOf(ship), ToN(t * ToGodot(dispenser.Mount)), ToN(ship.LinearVelocity + kick),
+                              dispenser.Definition.DecoyLifetimeS, dispenser.Definition.Effectiveness);
+        return true;
+    }
+
+    /// <summary>Missiles homing on this ship (not decoyed): count and nearest range.</summary>
+    public (int Count, float NearestM) IncomingMissiles(ShipController ship) => _missiles.Incoming(IdOf(ship), ToN(ship.GlobalPosition));
+
     public override void _PhysicsProcess(double delta)
     {
         float dt = (float)delta;
-        int count = 0, sensorCount = 0;
+        int count = 0, sensorCount = 0, trackCount = 0;
         for (int id = 0; id < _ships.Count; id++)
         {
             var ship = _ships[id];
@@ -83,6 +118,7 @@ public partial class CombatWorld : Node
                 _targets[count++] = new HitTarget(id, ToN(t.Origin), ToN(t.Basis.GetRotationQuaternion()),
                                                   new NVector3(hull.Width, hull.Height, hull.Length) * 0.5f);
                 _sensorTargets[sensorCount++] = new SensorTarget(id, ToN(t.Origin), ToN(ship.LinearVelocity), hull.Signature);
+                _tracks[trackCount++] = new MissileTrack(id, ToN(t.Origin), ToN(ship.LinearVelocity));
             }
             if (_firing.Contains(ship)) Fire(id, ship, t);
         }
@@ -92,6 +128,19 @@ public partial class CombatWorld : Node
         _projectiles.Step(dt, _targets.AsSpan(0, count), _hits, _obstacles, _obstacleHits);
         foreach (var p in _obstacleHits) ObstacleHit?.Invoke(new Vector3(p.X, p.Y, p.Z));
         foreach (var hit in _hits) _ships[hit.TargetId].State.ApplyHit(hit.LocalPoint, hit.Damage, hit.OwnerId);
+
+        _detonations.Clear();
+        _missiles.Step(dt, _tracks.AsSpan(0, trackCount), _detonations, _obstacles);
+        foreach (var d in _detonations)
+        {
+            var at = new Vector3(d.Position.X, d.Position.Y, d.Position.Z);
+            if (d.TargetId >= 0 && d.Damage > 0f)
+            {
+                var target = _ships[d.TargetId];
+                target.State.ApplyHit(ToN(target.GlobalTransform.AffineInverse() * at), d.Damage, d.OwnerId);
+            }
+            MissileDetonated?.Invoke(at, d.TargetId >= 0);
+        }
 
         for (int id = 0; id < _ships.Count; id++)
         {
@@ -129,5 +178,6 @@ public partial class CombatWorld : Node
     }
 
     static NVector3 ToN(Vector3 v) => new(v.X, v.Y, v.Z);
+    static Vector3 ToGodot(NVector3 v) => new(v.X, v.Y, v.Z);
     static NQuaternion ToN(Quaternion q) => new(q.X, q.Y, q.Z, q.W);
 }

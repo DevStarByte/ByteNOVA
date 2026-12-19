@@ -50,6 +50,8 @@ public partial class PlayerShipInput : Node
         else if (e.IsActionPressed("power_shields")) Ship.State.PowerMode = Simulation.Ships.PowerMode.Shields;
         else if (e.IsActionPressed("power_weapons")) Ship.State.PowerMode = Simulation.Ships.PowerMode.Weapons;
         else if (e.IsActionPressed("cycle_weapon_group")) Ship.State.CycleWeaponGroup();
+        else if (e.IsActionPressed("launch_missile")) Combat.LaunchMissile(Ship);
+        else if (e.IsActionPressed("deploy_countermeasure")) Combat.DeployCountermeasure(Ship);
         else if (e.IsActionPressed("lock_target"))
         {
             if (Ship.State.Sensors.LockStatus != Simulation.Combat.LockStatus.None) Ship.State.Sensors.ClearLock();

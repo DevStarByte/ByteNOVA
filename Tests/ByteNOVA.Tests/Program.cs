@@ -35,7 +35,8 @@ Section("Data");
 {
     var s = NewShip();
     Check(MathF.Abs(s.DryMass - 22000f) < 0.5f, $"dry mass = hull structure + components ({s.DryMass} kg)");
-    Check(s.Components.Count == 15 && s.Weapons.Count == 3, "all 15 component mounts resolved; 3 weapons on hardpoints");
+    Check(s.Components.Count == 17 && s.Weapons.Count == 3 && s.MissileRacks.Count == 1 && s.Countermeasures.Count == 1,
+          "all 17 component mounts resolved; 3 weapons on hardpoints, a missile bay and a decoy dispenser");
     Check(Throws(() => ShipDefinition.FromJson("{\"hull\":{\"integrity\":-1}}", "bad.json")), "invalid ship definition rejected");
     Check(Throws(() => new ComponentCatalog().AddJson("[{\"type\":\"engine\",\"id\":\"x\",\"massKg\":1,\"integrity\":1,\"thrustN\":0,\"ispS\":1}]", "bad.json")),
           "invalid component rejected (zero thrust)");
@@ -644,6 +645,122 @@ Section("Energy weapons and weapon groups");
     save.Weapons.Single(w => !w.Definition.UsesAmmo).Cooldown = 0.2f;
     var loaded = ShipSave.Deserialize(ShipSave.Serialize(save), definition, catalog);
     Check(loaded.Weapons.Single(w => !w.Definition.UsesAmmo).Ammo == 0, "save round-trip keeps the plasma cannon ammo-free");
+}
+
+
+Section("Missiles and countermeasures");
+{
+    var spec = (MissileRackDefinition)catalog.Get("hw_mr4_missile_rack");
+    List<Detonation> Run(MissileSystem sys, Func<float, MissileTrack> target, float seconds, Obstacle[]? rocks = null)
+    {
+        var det = new List<Detonation>();
+        for (float time = 0; time < seconds && det.Count == 0; time += dt)
+            sys.Step(dt, new[] { target(time) }, det, rocks ?? Array.Empty<Obstacle>());
+        return det;
+    }
+    var still = new MissileSystem();
+    still.Launch(Vector3.Zero, Vector3.Zero, -Vector3.UnitZ, 0, 1, spec);
+    var d1 = Run(still, _ => new MissileTrack(1, new Vector3(0, 0, -2000), Vector3.Zero), 10f);
+    Check(d1.Count == 1 && d1[0].TargetId == 1 && d1[0].Damage == spec.Damage && Vector3.Distance(d1[0].Position, new Vector3(0, 0, -2000)) <= spec.ProximityFuseM + 1e-3f,
+          "missile flies 2 km and detonates within its fuse radius of a still target");
+
+    var crossing = new MissileSystem();
+    crossing.Launch(Vector3.Zero, Vector3.Zero, -Vector3.UnitZ, 0, 1, spec);
+    var start = new Vector3(0, 0, -2500); var vel = new Vector3(150, 0, 0);
+    var d2 = Run(crossing, time => new MissileTrack(1, start + vel * time, vel), 14f);
+    Check(d2.Count == 1 && d2[0].TargetId == 1, "proportional navigation hits a target crossing at 150 m/s");
+
+    var headOn = new MissileSystem();
+    headOn.Launch(Vector3.Zero, new Vector3(0, 0, -1500), -Vector3.UnitZ, 0, 1, spec);
+    var hv = new Vector3(0, 0, 1500); var hs = new Vector3(0, 0, -3000);
+    var d3 = Run(headOn, time => new MissileTrack(1, hs + hv * time, hv), 5f);
+    Check(d3.Count == 1 && d3[0].TargetId == 1, "3 km/s head-on closure (50 m per tick) still trips the 8 m fuse (swept test)");
+
+    var blind = new MissileSystem();
+    blind.Launch(Vector3.Zero, Vector3.Zero, -Vector3.UnitZ, 0, 1, spec);
+    var d4 = Run(blind, _ => new MissileTrack(1, new Vector3(0, 0, 2000), Vector3.Zero), 20f);
+    Check(d4.Count == 1 && d4[0].TargetId == -1 && d4[0].Damage == 0f, "target behind the seeker: missile goes dumb and self-destructs harmlessly");
+    Check(blind.Live.Count == 0, "spent missiles are removed");
+
+    var rock = new MissileSystem();
+    rock.Launch(Vector3.Zero, Vector3.Zero, -Vector3.UnitZ, 0, 1, spec);
+    var d5 = Run(rock, _ => new MissileTrack(1, new Vector3(0, 0, -2000), Vector3.Zero), 10f, new[] { new Obstacle(new Vector3(0, 0, -1000), 50f) });
+    Check(d5.Count == 1 && d5[0].TargetId == -1 && MathF.Abs(d5[0].Position.Z + 950f) < 5f, "an asteroid in the way stops the missile at its surface");
+
+    MissileSystem Decoyed(float effectiveness, int seed = 1)
+    {
+        var sys = new MissileSystem(seed);
+        sys.Launch(Vector3.Zero, Vector3.Zero, -Vector3.UnitZ, 0, 1, spec);
+        sys.DeployDecoy(1, new Vector3(30, 0, -2000), new Vector3(0, -10, 25), 5f, effectiveness);
+        return sys;
+    }
+    var fooled = Decoyed(1f);
+    Check(fooled.Incoming(1, new Vector3(0, 0, -2000)).Count == 0, "a seduced missile no longer counts as incoming");
+    var d6 = Run(fooled, _ => new MissileTrack(1, new Vector3(0, 0, -2000), Vector3.Zero), 15f);
+    Check(d6.Count == 1 && d6[0].TargetId == -1 && d6[0].Damage == 0f, "decoy (effectiveness 1) draws the missile off: harmless detonation");
+    var d7 = Run(Decoyed(0f), _ => new MissileTrack(1, new Vector3(0, 0, -2000), Vector3.Zero), 15f);
+    Check(d7.Count == 1 && d7[0].TargetId == 1, "decoy with effectiveness 0 never fools the seeker");
+    var many = new MissileSystem(seed: 3);
+    for (int i = 0; i < 200; i++) many.Launch(new Vector3(i, 0, 0), Vector3.Zero, -Vector3.UnitZ, 0, 1, spec);
+    many.DeployDecoy(1, new Vector3(0, 0, -2000), Vector3.Zero, 5f, 0.55f);
+    int seduced = 200 - many.Incoming(1, Vector3.Zero).Count;
+    Check(seduced is > 85 and < 135, $"55 % effective decoy seduces about that share of missiles ({seduced}/200)");
+    var again = new MissileSystem(seed: 3);
+    for (int i = 0; i < 200; i++) again.Launch(new Vector3(i, 0, 0), Vector3.Zero, -Vector3.UnitZ, 0, 1, spec);
+    again.DeployDecoy(1, new Vector3(0, 0, -2000), Vector3.Zero, 5f, 0.55f);
+    Check(again.Incoming(1, Vector3.Zero).Count == 200 - seduced, "decoy seduction is deterministic for a given seed");
+    var idle0 = new MissileSystem(); idle0.Launch(Vector3.Zero, Vector3.Zero, -Vector3.UnitZ, 0, 1, spec);
+    idle0.Step(float.NaN, new[] { new MissileTrack(1, Vector3.Zero, Vector3.Zero) }, new List<Detonation>());
+    Check(idle0.Live[0].Position == Vector3.Zero && idle0.Live[0].Age == 0f, "NaN tick leaves missiles untouched");
+
+    // Ship side: launching needs a lock and range; racks and dispensers count down, reload, and respect damage.
+    var s = NewShip();
+    Check(s.TryLaunchMissile() is null, "no missile without a lock");
+    var near = new[] { new SensorTarget(5, new Vector3(0, 0, -3000), Vector3.Zero, 1f) };
+    s.UpdateSensors(0, Vector3.Zero, -Vector3.UnitZ, near, dt);
+    s.BeginLock(Vector3.Zero, -Vector3.UnitZ);
+    for (int i = 0; i < 200 && s.Sensors.LockStatus != LockStatus.Locked; i++) s.UpdateSensors(0, Vector3.Zero, -Vector3.UnitZ, near, dt);
+    s.Events.DrainTo(new List<ShipEvent>());
+    var rack = s.TryLaunchMissile();
+    var evs = new List<ShipEvent>(); s.Events.DrainTo(evs);
+    Check(rack != null && rack.Missiles == spec.Missiles - 1 && evs.Any(e => e.Kind == ShipEventKind.MissileLaunched && e.TargetId == 5),
+          "locked at 3 km: missile launches, rack counts down, launch event names the target");
+    Check(s.TryLaunchMissile() is null, "rack reload time between launches");
+    rack!.Cooldown = 0; rack.Missiles = 0;
+    Check(s.TryLaunchMissile() is null, "empty rack launches nothing");
+    var far = new[] { new SensorTarget(5, new Vector3(0, 0, -5900), Vector3.Zero, 2f) };
+    var r2 = NewShip();
+    r2.UpdateSensors(0, Vector3.Zero, -Vector3.UnitZ, far, dt); r2.BeginLock(Vector3.Zero, -Vector3.UnitZ);
+    for (int i = 0; i < 200; i++) r2.UpdateSensors(0, Vector3.Zero, -Vector3.UnitZ, far, dt);
+    Check(r2.Sensors.LockStatus == LockStatus.Locked && r2.TryLaunchMissile() != null, "launch allowed inside the 6 km launch range");
+
+    var c = NewShip();
+    int charges = c.DecoysLeft;
+    Check(c.TryDeployCountermeasure() != null && c.DecoysLeft == charges - 1 && c.TryDeployCountermeasure() is null, "decoy released, then the dispenser reloads");
+    c.Countermeasures[0].Component.Damage(1e9f); c.Countermeasures[0].Cooldown = 0;
+    Check(c.TryDeployCountermeasure() is null, "destroyed dispenser releases nothing");
+
+    var sv = NewShip(); sv.MissileRacks[0].Missiles = 1; sv.Countermeasures[0].Charges = 3;
+    var json = ShipSave.Serialize(sv);
+    var back = ShipSave.Deserialize(json, definition, catalog);
+    Check(back.MissileRacks[0].Missiles == 1 && back.Countermeasures[0].Charges == 3, "save round trip keeps missiles and decoys left");
+    var oldNode = System.Text.Json.Nodes.JsonNode.Parse(json)!.AsObject(); oldNode.Remove("ordnance");
+    var old = ShipSave.Deserialize(oldNode.ToJsonString(), definition, catalog);
+    Check(old.MissilesLeft == spec.Missiles && old.DecoysLeft == charges, "older save without ordnance loads factory-full");
+
+    // AI uses the same buttons: missile when locked, on-axis and in range; decoys when one homes in.
+    var pilot = new CombatPilot();
+    Contact At(Vector3 p) => new(9, p, Vector3.Zero, p.Length());
+    var level = Quaternion.Identity;
+    var launch = pilot.Decide(level, Vector3.Zero, Vector3.Zero, At(new Vector3(0, 0, -2000)), LockStatus.Locked, 1400f, dt);
+    var again2 = pilot.Decide(level, Vector3.Zero, Vector3.Zero, At(new Vector3(0, 0, -2000)), LockStatus.Locked, 1400f, dt);
+    Check(launch.LaunchMissile && !again2.LaunchMissile, "AI launches at a locked target 2 km ahead, then waits its interval");
+    var close = new CombatPilot().Decide(level, Vector3.Zero, Vector3.Zero, At(new Vector3(0, 0, -300)), LockStatus.Locked, 1400f, dt);
+    var unlocked = new CombatPilot().Decide(level, Vector3.Zero, Vector3.Zero, At(new Vector3(0, 0, -2000)), LockStatus.Locking, 1400f, dt);
+    Check(!close.LaunchMissile && !unlocked.LaunchMissile, "AI holds missiles when too close or not yet locked");
+    var threatened = new CombatPilot().Decide(level, Vector3.Zero, Vector3.Zero, null, LockStatus.None, 1400f, dt, incomingMissileM: 900f);
+    var calm = new CombatPilot().Decide(level, Vector3.Zero, Vector3.Zero, null, LockStatus.None, 1400f, dt, incomingMissileM: 5000f);
+    Check(threatened.DeployCountermeasure && !calm.DeployCountermeasure, "AI drops decoys when a missile closes inside 1.5 km");
 }
 
 Console.WriteLine(failures == 0 ? "\nAll tests passed." : $"\n{failures} test(s) failed.");

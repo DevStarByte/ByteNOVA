@@ -20,12 +20,12 @@ public partial class CockpitAudio : Node
     /// <summary>Attenuation for events on other ships (sensor-synthesised cues), dB.</summary>
     [Export] public float ExternalDb { get; set; } = -9f;
 
-    enum Cue { Gun, ShieldHit, HullHit, LockTick, LockComplete, Warning, Explosion }
+    enum Cue { Gun, ShieldHit, HullHit, LockTick, LockComplete, Warning, Explosion, MissileLaunch, MissileWarning }
 
     readonly Dictionary<Cue, AudioStreamPlayer> _players = new();
     readonly RandomNumberGenerator _rng = new();
     AudioStreamPlayer _hum = null!;
-    double _sinceTick;
+    double _sinceTick, _sinceMissileChirp;
 
     public override void _Ready()
     {
@@ -36,12 +36,25 @@ public partial class CockpitAudio : Node
         Add(Cue.LockComplete, ProceduralSounds.LockComplete(), polyphony: 1);
         Add(Cue.Warning, ProceduralSounds.WarningBeep(), polyphony: 1);
         Add(Cue.Explosion, ProceduralSounds.Explosion(), polyphony: 3);
+        Add(Cue.MissileLaunch, ProceduralSounds.MissileLaunch(), polyphony: 2);
+        Add(Cue.MissileWarning, ProceduralSounds.MissileWarning(), polyphony: 1);
+        Combat.MissileDetonated += OnMissileDetonated;
         _hum = new AudioStreamPlayer { Stream = ProceduralSounds.BrownoutHum(), VolumeDb = -18f };
         AddChild(_hum);
         Combat.ShipEventRaised += OnShipEvent;
     }
 
-    public override void _ExitTree() => Combat.ShipEventRaised -= OnShipEvent;
+    public override void _ExitTree()
+    {
+        Combat.ShipEventRaised -= OnShipEvent;
+        Combat.MissileDetonated -= OnMissileDetonated;
+    }
+
+    void OnMissileDetonated(Vector3 at, bool hit)
+    {
+        float distance = at.DistanceTo(Ship.GlobalPosition);
+        if (distance < 3000f) Play(Cue.Explosion, ExternalDb - distance / 300f, pitch: hit ? 1.3f : 1.6f);
+    }
 
     public override void _UnhandledInput(InputEvent e)
     {
@@ -50,6 +63,15 @@ public partial class CockpitAudio : Node
 
     public override void _Process(double delta)
     {
+        // Missile warning chirps faster as the nearest missile homing on us closes in.
+        var (incoming, nearest) = Combat.IncomingMissiles(Ship);
+        _sinceMissileChirp += delta;
+        if (incoming > 0 && _sinceMissileChirp >= Mathf.Clamp(nearest / 4000f, 0.08f, 0.6f))
+        {
+            _sinceMissileChirp = 0;
+            Play(Cue.MissileWarning);
+        }
+
         // Lock tone repeats while the lock computer is working.
         if (Ship.State.Sensors.LockStatus != LockStatus.Locking) { _sinceTick = LockTickInterval; return; }
         _sinceTick += delta;
@@ -78,6 +100,12 @@ public partial class CockpitAudio : Node
                 break;
             case ShipEventKind.Destroyed:
                 Play(Cue.Explosion, own ? 0f : ExternalDb + 4f);
+                break;
+            case ShipEventKind.MissileLaunched when own:
+                Play(Cue.MissileLaunch);
+                break;
+            case ShipEventKind.CountermeasureDeployed when own:
+                Play(Cue.Gun, -4f, pitch: 0.55f);
                 break;
             case ShipEventKind.LockAcquired when own:
                 Play(Cue.LockComplete);
@@ -110,6 +138,7 @@ public partial class CockpitAudio : Node
     static float BaseDb(Cue cue) => cue switch
     {
         Cue.Gun => -10f, Cue.ShieldHit => -6f, Cue.HullHit => -4f, Cue.LockTick => -14f,
-        Cue.LockComplete => -10f, Cue.Warning => -10f, Cue.Explosion => -2f, _ => 0f,
+        Cue.LockComplete => -10f, Cue.Warning => -10f, Cue.Explosion => -2f, Cue.MissileLaunch => -6f,
+        Cue.MissileWarning => -12f, _ => 0f,
     };
 }

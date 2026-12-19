@@ -27,6 +27,7 @@ public partial class FlightSmokeTest : Node
     float _rockPhaseStart;
     Vector3 _spawnPosition;
     readonly System.Collections.Generic.List<(ShipController Ship, Simulation.Ships.ShipEvent Event)> _events = new();
+    int _missileHits;
     Gameplay.Combat.CombatWorld _combat = null!;
 
     public override void _Ready()
@@ -77,6 +78,7 @@ public partial class FlightSmokeTest : Node
         {
             _lockChecked = true;
             Check(_ship.State.Sensors.LockStatus == Simulation.Combat.LockStatus.Locked, "target ship dead ahead gets locked within the lock time");
+            Check(_combat.LaunchMissile(_ship) && _combat.Missiles.Count == 1, "missile launches at the locked target");
         }
         if (_time < 18f) { _combat.SetFiring(_ship, true); return; }
         if (_rockPhase)
@@ -105,6 +107,9 @@ public partial class FlightSmokeTest : Node
         Check(_ship.State.Weapons[0].Ammo < _ship.State.Weapons[0].Definition.AmmoCapacity && _ship.State.CapacitorCharge < _ship.State.CapacitorCapacity,
               "firing spends ammo and capacitor energy");
         Check(_ship.State.HullIntegrity == _ship.State.Definition.Hull.Integrity, "own rounds never hit the firing ship");
+        Check(_missileHits >= 1, $"the missile guided onto the target ship and detonated ({_missileHits} hit)");
+        int decoys = _ship.State.DecoysLeft;
+        Check(_combat.DeployCountermeasure(_ship) && _combat.Decoys.Count == 1 && _ship.State.DecoysLeft == decoys - 1, "decoy released in-engine");
 
         int me = _combat.IdOf(_ship);
         int Count(ShipController ship, Simulation.Ships.ShipEventKind kind, bool byMe = false) =>
@@ -226,6 +231,7 @@ public partial class FlightSmokeTest : Node
     {
         _combat = GetNode<Gameplay.Combat.CombatWorld>("../CombatWorld");
         _combat.ShipEventRaised += (ship, e) => _events.Add((ship, e));
+        _combat.MissileDetonated += (_, hit) => { if (hit) _missileHits++; };
         _enemy = GetNode<ShipController>("../EnemyShip");
         _enemy.Command = default;
         _enemy.GlobalTransform = new Transform3D(Basis.Identity, _ship.GlobalTransform * new Vector3(0f, 0f, -400f));

@@ -20,6 +20,8 @@ namespace ByteNOVA.Simulation.Ships;
 [JsonDerivedType(typeof(HardpointDefinition), "hardpoint")]
 [JsonDerivedType(typeof(CapacitorDefinition), "capacitor")]
 [JsonDerivedType(typeof(WeaponDefinition), "weapon")]
+[JsonDerivedType(typeof(MissileRackDefinition), "missile_rack")]
+[JsonDerivedType(typeof(CountermeasureDefinition), "countermeasure")]
 public abstract class ComponentDefinition
 {
     public string Id { get; set; } = "";
@@ -181,6 +183,54 @@ public sealed class WeaponDefinition : ComponentDefinition
         check.NonNegative(EnergyPerShotJ, "energyPerShotJ");
         check.NonNegative(HeatPerShotJ, "heatPerShotJ");
         check.Positive(ProjectileLifetimeS, "projectileLifetimeS");
+    }
+}
+
+/// <summary>Internal missile bay: guided missiles launched at the locked target (proportional navigation, proximity fuse).</summary>
+public sealed class MissileRackDefinition : ComponentDefinition
+{
+    public int Missiles { get; set; }
+    public float LaunchIntervalS { get; set; }
+    public float MaxLaunchRangeM { get; set; }
+    /// <summary>Warhead damage, delivered through shields then hull at the detonation point.</summary>
+    public float Damage { get; set; }
+    public float AccelerationMps2 { get; set; }
+    public float BurnTimeS { get; set; }
+    public float LifetimeS { get; set; }
+    public float ProximityFuseM { get; set; }
+    /// <summary>Half-angle the seeker can see around the missile's heading; a target outside it is lost.</summary>
+    public float SeekerConeDeg { get; set; }
+
+    public override void Validate(Check check)
+    {
+        base.Validate(check);
+        if (Missiles < 1) throw new InvalidOperationException($"{check.Source}: 'missiles' must be >= 1 (was {Missiles})");
+        check.Positive(LaunchIntervalS, "launchIntervalS");
+        check.Positive(MaxLaunchRangeM, "maxLaunchRangeM");
+        check.Positive(Damage, "damage");
+        check.Positive(AccelerationMps2, "accelerationMps2");
+        check.Positive(BurnTimeS, "burnTimeS");
+        check.Positive(LifetimeS, "lifetimeS");
+        check.Positive(ProximityFuseM, "proximityFuseM");
+        if (!(SeekerConeDeg > 0f && SeekerConeDeg <= 90f)) throw new InvalidOperationException($"{check.Source}: 'seekerConeDeg' must be in (0, 90]");
+    }
+}
+
+/// <summary>Decoy dispenser: each decoy may seduce missiles homing on the ship (chance = <see cref="Effectiveness"/>).</summary>
+public sealed class CountermeasureDefinition : ComponentDefinition
+{
+    public int Charges { get; set; }
+    public float IntervalS { get; set; }
+    public float DecoyLifetimeS { get; set; }
+    public float Effectiveness { get; set; }
+
+    public override void Validate(Check check)
+    {
+        base.Validate(check);
+        if (Charges < 1) throw new InvalidOperationException($"{check.Source}: 'charges' must be >= 1 (was {Charges})");
+        check.Positive(IntervalS, "intervalS");
+        check.Positive(DecoyLifetimeS, "decoyLifetimeS");
+        if (!(Effectiveness >= 0f && Effectiveness <= 1f)) throw new InvalidOperationException($"{check.Source}: 'effectiveness' must be in [0, 1]");
     }
 }
 
