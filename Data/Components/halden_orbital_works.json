@@ -165,5 +165,17 @@
     "powerDrawW": 8000,
     "airReserveKg": 150,
     "flowKgPerS": 0.35
+  },
+  {
+    "type": "long_range_drive",
+    "id": "hw_lr1_drive",
+    "name": "LR-1 Long-Range Drive",
+    "massKg": 300,
+    "integrity": 60,
+    "powerDrawW": 0,
+    "maxSpeedMps": 2000000000.0,
+    "spoolS": 5,
+    "rampPerS": 1.0,
+    "minJumpM": 50000
   }
 ]

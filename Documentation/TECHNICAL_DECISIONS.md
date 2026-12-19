@@ -345,3 +345,17 @@ This replaces the static backdrop planet that sat 60 km from the play area.
 **Shortcut:** no belt object yet (the rock field is just placed at the start); local space doesn't orbit the star;
 no gravity on ships; planets are plain spheres.
 
+### TD-047: Long-range drive and navigation (2026-12-19)
+Distances in the system (the belt to Veyra is ~1.5 AU) take days even at a steady 1 g, so in-system travel uses one
+deliberately speculative device: the long-range drive, a data-driven component (`long_range_drive`). After a 5 s
+spool (slower when damaged) speed grows ×e per second from 1 km/s, is capped at 2×10⁹ m/s, and decays exponentially
+into the destination (v = k·r), so arrival is exact. 1.5 AU takes ~2.5 min, a 5,000 km hop ~20 s; hops under 50 km are
+refused (main engines). Destroyed in flight, the ship drops out where it is. Everything else stays Newtonian.
+The ship is carried by the floating origin: each tick the ship moves by the step and the origin shifts by the same vector,
+so the ship stays near the engine origin and local physics, the crew and the interior never see the speed. What is left
+behind is parked (TD-045) and comes back exactly on return.
+`NavigationComputer` (seated): N picks a destination (the belt field, or a body, approached on our side at 3 radii +
+20 km, tracked as it orbits), J engages or drops out. The HUD shows a NAV line and a ring on the destination.
+**Shortcut:** no gravity, no interdiction, no fuel or power cost for the drive; nothing to visit at the planets yet
+(stations come in Phase 6); AI ships don't travel.
+

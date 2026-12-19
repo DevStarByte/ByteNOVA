@@ -22,6 +22,7 @@ public partial class FlightHud : Control
     [Export] public CombatWorld Combat { get; set; } = null!;
     [Export] public PlayerRespawn Respawn { get; set; } = null!;
     [Export] public PilotSuit Suit { get; set; } = null!;
+    [Export] public Gameplay.Ships.NavigationComputer Nav { get; set; } = null!;
 
     static readonly Color Primary = new(0.55f, 0.9f, 1f, 0.95f);
     static readonly Color Dim = new(0.55f, 0.9f, 1f, 0.35f);
@@ -157,6 +158,7 @@ public partial class FlightHud : Control
         }
 
         DrawCombat(camera);
+        DrawNavMarker(camera);
         DrawTelemetry(speed);
         if (_showHelp) DrawHelp(InputBindings.FlightHelp);
     }
@@ -182,12 +184,48 @@ public partial class FlightHud : Control
             ($"SHIELD    {state.ShieldCharge,8:F0} / {state.ShieldCapacity:F0}   HULL {state.HullHealth * 100f:F0} %", state.HullHealth < 0.5f ? Warn : Primary),
             ($"WEAPONS   {GroupText(state),-6}  CAP {CapacitorPercent(state),3:F0} %  AMMO {AmmoText(state)}  MSL {state.MissilesLeft}  DCY {state.DecoysLeft}", CapacitorPercent(state) < 20f ? Warn : Primary),
             ($"SCORE     KILLS {Respawn.Kills}   DEATHS {Respawn.Deaths}", Dim),
+            (NavText(), Nav.Ship.State.Drive?.State is Simulation.Ships.LongRangeDrive.DriveState.Idle or null ? Primary : Warn),
             ("SYSTEMS AND RADAR ON THE CONSOLE DISPLAYS", Dim),
         };
         DrawBlock(new Vector2(24, 24), lines);
     }
 
     static readonly Color Danger = new(1f, 0.25f, 0.2f, 0.95f);
+
+    string NavText()
+    {
+        var drive = Nav.Ship.State.Drive;
+        string state = drive?.State switch
+        {
+            Simulation.Ships.LongRangeDrive.DriveState.Spooling => $"SPOOLING {drive.SpoolLeftS:F1} s",
+            Simulation.Ships.LongRangeDrive.DriveState.Cruising => $"DRIVE {FormatDistance(drive.SpeedMps)}/s",
+            null => "NO DRIVE",
+            _ => "[J] ENGAGE",
+        };
+        return $"NAV       {Nav.Target.Name.ToUpperInvariant()}  {FormatDistance(Nav.DistanceM)}  {state}  [N] NEXT";
+    }
+
+    static string FormatDistance(double m) => m switch
+    {
+        < 10_000 => $"{m:F0} m",
+        < 1e7 => $"{m / 1000:F0} km",
+        < 1.5e10 => $"{m / 1e6:F0} Mm",
+        _ => $"{m / 1.495978707e11:F2} AU",
+    };
+
+    /// <summary>Destination marker: a ring on the sky where the selected destination lies.</summary>
+    void DrawNavMarker(Camera3D camera)
+    {
+        var aim = Nav.AimPoint;
+        var here = Nav.Here;
+        double dx = aim.X - here.X, dy = aim.Y - here.Y, dz = aim.Z - here.Z;
+        double d = Math.Sqrt(dx * dx + dy * dy + dz * dz);
+        if (d < 1) return;
+        var direction = new Vector3((float)(dx / d), (float)(dy / d), (float)(dz / d));
+        if (Project(camera, camera.GlobalPosition + direction * 10_000f) is not { } p) return;
+        DrawArc(p, 14f, 0f, Mathf.Tau, 24, Primary, 1.5f);
+        DrawString(_font, p + new Vector2(18f, 5f), Nav.Target.Name.ToUpperInvariant(), fontSize: FontSize, modulate: Primary);
+    }
 
     /// <summary>EVA: suit readouts relative to the ship we left, the hatch prompt, and a marker on the hatch.</summary>
     void DrawEva(Vector2 center)

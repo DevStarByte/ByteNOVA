@@ -1,4 +1,4 @@
-[gd_scene load_steps=29 format=3]
+[gd_scene load_steps=30 format=3]
 
 [ext_resource type="Script" path="res://Core/Bootstrap/GameBootstrap.cs" id="1_boot"]
 [ext_resource type="PackedScene" path="res://Scenes/Ships/Kestrel.tscn" id="2_ship"]
@@ -21,6 +21,7 @@
 [ext_resource type="Script" path="res://Gameplay/Player/EvaController.cs" id="19_eva"]
 [ext_resource type="Script" path="res://World/Universe/WorldOrigin.cs" id="20_origin"]
 [ext_resource type="Script" path="res://World/Universe/StarSystemView.cs" id="21_system"]
+[ext_resource type="Script" path="res://Gameplay/Ships/NavigationComputer.cs" id="22_nav"]
 
 [sub_resource type="ShaderMaterial" id="sky_mat"]
 shader = ExtResource("7_sky")
@@ -164,9 +165,16 @@ Player = NodePath("../Player")
 script = ExtResource("20_origin")
 Player = NodePath("../Player")
 
+[node name="NavigationComputer" type="Node" parent="." node_paths=PackedStringArray("Ship", "PilotInput", "System", "Origin")]
+script = ExtResource("22_nav")
+Ship = NodePath("../PlayerShip")
+PilotInput = NodePath("../PlayerInput")
+System = NodePath("../StarSystem")
+Origin = NodePath("../WorldOrigin")
+
 [node name="HUD" type="CanvasLayer" parent="."]
 
-[node name="FlightHud" type="Control" parent="HUD" node_paths=PackedStringArray("Ship", "PlayerInput", "Player", "Combat", "Respawn", "Suit")]
+[node name="FlightHud" type="Control" parent="HUD" node_paths=PackedStringArray("Ship", "PlayerInput", "Player", "Combat", "Respawn", "Suit", "Nav")]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
@@ -181,3 +189,4 @@ Player = NodePath("../../Player")
 Combat = NodePath("../../CombatWorld")
 Respawn = NodePath("../../PlayerRespawn")
 Suit = NodePath("../../PilotSuit")
+Nav = NodePath("../../NavigationComputer")

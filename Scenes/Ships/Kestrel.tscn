@@ -230,7 +230,7 @@ rotation = Vector3(0, 3.14159, 0)
 script = ExtResource("6_repair")
 Ship = NodePath("..")
 Title = "Engineering access"
-Slots = PackedStringArray("reactor", "main_engine", "rcs", "radiator_port", "radiator_starboard", "shield", "capacitor", "cargo", "missile_bay", "decoy_dispenser", "life_support")
+Slots = PackedStringArray("reactor", "main_engine", "rcs", "radiator_port", "radiator_starboard", "shield", "capacitor", "cargo", "missile_bay", "decoy_dispenser", "life_support", "long_range_drive")
 
 [node name="PortWingPanel" type="Node3D" parent="." node_paths=PackedStringArray("Ship")]
 position = Vector3(-1.57, 0, 1.5)

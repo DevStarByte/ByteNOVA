@@ -23,6 +23,7 @@ namespace ByteNOVA.Simulation.Ships;
 [JsonDerivedType(typeof(MissileRackDefinition), "missile_rack")]
 [JsonDerivedType(typeof(CountermeasureDefinition), "countermeasure")]
 [JsonDerivedType(typeof(LifeSupportDefinition), "life_support")]
+[JsonDerivedType(typeof(LongRangeDriveDefinition), "long_range_drive")]
 public abstract class ComponentDefinition
 {
     public string Id { get; set; } = "";
@@ -246,6 +247,26 @@ public sealed class LifeSupportDefinition : ComponentDefinition
         base.Validate(check);
         check.NonNegative(AirReserveKg, "airReserveKg");
         check.Positive(FlowKgPerS, "flowKgPerS");
+    }
+}
+
+/// <summary>In-system long-range drive (see <see cref="LongRangeDrive"/>).</summary>
+public sealed class LongRangeDriveDefinition : ComponentDefinition
+{
+    public double MaxSpeedMps { get; set; }
+    public float SpoolS { get; set; }
+    /// <summary>e-folding rate of the speed ramp and of the braking approach, 1/s.</summary>
+    public double RampPerS { get; set; }
+    /// <summary>Shorter hops are for the main engines.</summary>
+    public double MinJumpM { get; set; }
+
+    public override void Validate(Check check)
+    {
+        base.Validate(check);
+        if (!(MaxSpeedMps > LongRangeDrive.StartSpeedMps)) throw new InvalidOperationException($"{check.Source}: 'maxSpeedMps' must exceed {LongRangeDrive.StartSpeedMps}");
+        check.Positive(SpoolS, "spoolS");
+        if (!(RampPerS > 0)) throw new InvalidOperationException($"{check.Source}: 'rampPerS' must be > 0");
+        if (!(MinJumpM >= 0)) throw new InvalidOperationException($"{check.Source}: 'minJumpM' must be >= 0");
     }
 }
 

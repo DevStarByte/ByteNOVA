@@ -37,8 +37,8 @@ Section("Data");
 {
     var s = NewShip();
     Check(MathF.Abs(s.DryMass - 22000f) < 0.5f, $"dry mass = hull structure + components ({s.DryMass} kg)");
-    Check(s.Components.Count == 18 && s.Weapons.Count == 3 && s.MissileRacks.Count == 1 && s.Countermeasures.Count == 1,
-          "all 18 component mounts resolved; 3 weapons on hardpoints, a missile bay and a decoy dispenser");
+    Check(s.Components.Count == 19 && s.Weapons.Count == 3 && s.MissileRacks.Count == 1 && s.Countermeasures.Count == 1,
+          "all 19 component mounts resolved; 3 weapons on hardpoints, a missile bay and a decoy dispenser");
     Check(Throws(() => ShipDefinition.FromJson("{\"hull\":{\"integrity\":-1}}", "bad.json")), "invalid ship definition rejected");
     Check(Throws(() => new ComponentCatalog().AddJson("[{\"type\":\"engine\",\"id\":\"x\",\"massKg\":1,\"integrity\":1,\"thrustN\":0,\"ispS\":1}]", "bad.json")),
           "invalid component rejected (zero thrust)");
@@ -1017,6 +1017,39 @@ Section("Star system");
     Check(Math.Abs(halden.StartPosition.DistanceTo(default) - 3.9e11) < 1, "sessions start in the belt, 2.6 AU from the star");
     Check(Throws(() => StarSystem.FromJson("""{"star":{"radiusM":1,"massKg":1},"bodies":[{"id":"m","parent":"p","radiusM":1,"massKg":1,"orbitRadiusM":1}],"start":[0,0,0]}""", "bad.json")),
           "a body orbiting an unknown (or later-listed) parent is rejected");
+}
+
+
+Section("Long-range drive");
+{
+    (double Seconds, double Travelled) Trip(LongRangeDrive drive, double distance)
+    {
+        double left = distance, time = 0;
+        while (drive.State != LongRangeDrive.DriveState.Idle && time < 3600) { left -= drive.Step(dt, left); time += dt; }
+        return (time, distance - left);
+    }
+    var s = NewShip();
+    var drive = s.Drive!;
+    double system = 2.3e11; // belt to Veyra, ~1.5 AU
+    Check(drive.Engage(system) && drive.State == LongRangeDrive.DriveState.Spooling, "drive spools up for a 1.5 AU trip");
+    var (seconds, travelled) = Trip(drive, system);
+    Check(Math.Abs(travelled - system) < 1e-3 && seconds > 60 && seconds < 180, $"arrives exactly, in {seconds:F0} s (including the 5 s spool)");
+    var hop = NewShip().Drive!;
+    hop.Engage(5e6);
+    var (hopS, _) = Trip(hop, 5e6);
+    Check(hopS < 40, $"a 5,000 km hop takes {hopS:F0} s");
+    Check(!NewShip().Drive!.Engage(20_000), "hops under 50 km are for the main engines");
+    var hurt = NewShip(); Slot(hurt, "long_range_drive").Damage(Slot(hurt, "long_range_drive").Definition.Integrity * 0.75f); // 50 % efficiency
+    hurt.Drive!.Engage(system);
+    Check(MathF.Abs(hurt.Drive.SpoolLeftS - 10f) < 1e-4f, "a damaged drive spools slower");
+    var broken = NewShip(); var bd = broken.Drive!; bd.Engage(system);
+    double left = system; for (int i = 0; i < 60 * 20; i++) left -= bd.Step(dt, left);
+    Slot(broken, "long_range_drive").Damage(1e9f);
+    double moved = bd.Step(dt, left);
+    Check(moved == 0 && bd.State == LongRangeDrive.DriveState.Idle && left < system, "destroyed in flight: the ship drops out where it is");
+    var aborted = NewShip().Drive!; aborted.Engage(system); aborted.Disengage();
+    Check(aborted.Step(dt, system) == 0 && aborted.State == LongRangeDrive.DriveState.Idle, "disengaging stops the trip");
+    Check(NewShip().Drive!.Step(float.NaN, system) == 0, "NaN tick does nothing");
 }
 
 Console.WriteLine(failures == 0 ? "\nAll tests passed." : $"\n{failures} test(s) failed.");

@@ -23,7 +23,9 @@ public partial class FlightSmokeTest : Node
     bool _aiPhase;
     bool _respawnPhase;
     bool _rockPhase;
-    bool _breachPhase, _breachSealed, _evaPhase;
+    bool _breachPhase, _breachSealed, _evaPhase, _drivePhase;
+    float _driveStart;
+    Simulation.Universe.UniversePosition _driveFrom;
     int _evaStep;
     float _evaStart;
     Vector3 _evaStartVelocity;
@@ -86,6 +88,11 @@ public partial class FlightSmokeTest : Node
             Check(_combat.LaunchMissile(_ship) && _combat.Missiles.Count == 1, "missile launches at the locked target");
         }
         if (_time < 18f) { _combat.SetFiring(_ship, true); return; }
+        if (_drivePhase)
+        {
+            DrivePhase();
+            return;
+        }
         if (_evaPhase)
         {
             EvaPhase();
@@ -376,9 +383,8 @@ public partial class FlightSmokeTest : Node
             var local = player.Interior.ToShipLocal(player.GlobalPosition);
             Check(player.State == PlayerCharacter.Mode.OnFoot && local.DistanceTo(hatch.InnerStandPoint + Vector3.Up * 0.95f) < 0.05f && !eva.Active,
                   "back in through the hatch: standing on the deck inside");
-            GD.Print(_pass ? "SMOKE TEST PASSED" : "SMOKE TEST FAILED");
-            GetTree().Quit(_pass ? 0 : 1);
-            SetPhysicsProcess(false);
+            _evaPhase = false;
+            StartDrivePhase();
         }
     }
 
@@ -419,5 +425,36 @@ public partial class FlightSmokeTest : Node
         Check(!origin.IsParked(_enemy) && _enemy.Visible && (_enemy.GlobalPosition - _ship.GlobalPosition).DistanceTo(enemyRel) < 0.01f
               && (field.GlobalPosition - _ship.GlobalPosition).DistanceTo(fieldRel) < 0.01f && _combat.Obstacles.Length > 0,
               "back again: they return exactly where they were (to the centimetre)");
+    }
+
+    /// <summary>Long-range drive toward Veyra: spool, cruise, the belt left behind is parked, the crew rides along.</summary>
+    void StartDrivePhase()
+    {
+        _drivePhase = true;
+        _driveStart = _time;
+        var nav = GetNode<NavigationComputer>("../NavigationComputer");
+        while (nav.Target.BodyId != "veyra") nav.SelectNext();
+        _driveFrom = nav.Here;
+        Check(nav.Toggle() && _ship.State.Drive!.State == Simulation.Ships.LongRangeDrive.DriveState.Spooling, $"drive engaged toward Veyra ({nav.DistanceM / 1.496e11:F2} AU)");
+    }
+
+    void DrivePhase()
+    {
+        if (_time < _driveStart + 25f) return;
+        var nav = GetNode<NavigationComputer>("../NavigationComputer");
+        var origin = GetNode<World.Universe.WorldOrigin>("../WorldOrigin");
+        double travelled = nav.Here.DistanceTo(_driveFrom);
+        Check(_ship.State.Drive!.State == Simulation.Ships.LongRangeDrive.DriveState.Cruising && travelled > 5e9,
+              $"cruising after the spool: {travelled / 1e9:F1} million km covered in 20 s, at {_ship.State.Drive.SpeedMps / 1e6:F0} Mm/s");
+        Check(_ship.GlobalPosition.Length() < origin.ThresholdM + 1f, "the ship stays near the engine origin (the universe moves past it)");
+        Check(origin.IsParked(_enemy!) && origin.IsParked(GetNode<Node3D>("../AsteroidField")), "the belt and its pirates are parked behind us");
+        var player = GetNode<PlayerCharacter>("../Player");
+        var local = player.Interior.ToShipLocal(player.GlobalPosition);
+        Check(!_ship.State.Destroyed && Mathf.Abs(local.X) < 1.6f && local.Z > -6f && local.Z < 4.5f, "the crew rides along inside, unharmed");
+        nav.Toggle();
+        Check(_ship.State.Drive.State == Simulation.Ships.LongRangeDrive.DriveState.Idle, "J again drops out of the drive");
+        GD.Print(_pass ? "SMOKE TEST PASSED" : "SMOKE TEST FAILED");
+        GetTree().Quit(_pass ? 0 : 1);
+        SetPhysicsProcess(false);
     }
 }

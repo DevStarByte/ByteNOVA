@@ -47,6 +47,7 @@ public static class InputBindings
         ("G", "Weapon group: all / guns / plasma"),
         ("R", "Launch missile at locked target"),
         ("X", "Release decoy (countermeasure)"),
+        ("N / J", "Next destination / engage or drop out of the long-range drive"),
         ("Right mouse (hold)", "Free look"),
         ("F", "Leave seat"),
         ("F5 / F6", "Save / load ship state"),
@@ -87,6 +88,8 @@ public static class InputBindings
         Add("cycle_weapon_group", Label(Key.G));
         Add("launch_missile", Label(Key.R));
         Add("deploy_countermeasure", Label(Key.X));
+        Add("nav_next", Label(Key.N));
+        Add("drive_toggle", Label(Key.J));
         Add("quick_save", Label(Key.F5));
         Add("toggle_mute", Label(Key.M));
         Add("power_balanced", Phys(Key.Key1));

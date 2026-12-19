@@ -21,6 +21,8 @@ public sealed class ShipState
     public IReadOnlyList<WeaponState> Weapons { get; }
     public IReadOnlyList<MissileRackState> MissileRacks { get; }
     public IReadOnlyList<CountermeasureState> Countermeasures { get; }
+    /// <summary>The ship's long-range drive, if fitted.</summary>
+    public LongRangeDrive? Drive { get; }
     public float HullIntegrity { get; private set; }
     public float ShieldCharge { get; private set; }
     public float CapacitorCharge { get; private set; }
@@ -61,6 +63,7 @@ public sealed class ShipState
         Weapons = BuildWeapons(definition, components);
         MissileRacks = components.Where(c => c.Definition is MissileRackDefinition).Select(c => new MissileRackState(c, _mountPositions[c.Slot])).ToList();
         Countermeasures = components.Where(c => c.Definition is CountermeasureDefinition).Select(c => new CountermeasureState(c, _mountPositions[c.Slot])).ToList();
+        if (components.FirstOrDefault(c => c.Definition is LongRangeDriveDefinition) is { } drive) Drive = new LongRangeDrive(drive);
 
         HullIntegrity = definition.Hull.Integrity;
         Propellant = definition.PropellantCapacityKg;

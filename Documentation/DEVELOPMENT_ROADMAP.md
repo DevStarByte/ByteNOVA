@@ -51,6 +51,9 @@ Double-precision hierarchical coordinates, floating origin, star system data, ce
 gravity, streaming of sectors/asteroid fields, navigation, quantum/long-range travel concept.
 Done (2026-12-19): double-precision universe positions and a floating origin (TD-045).
 Done (2026-12-19): Halden star system data with Kepler orbits, drawn at true angular size (TD-046).
+Done (2026-12-19): parking of far-away content; long-range drive and navigation between bodies (TD-047).
+Remaining: belt pirates living in the world (replace the TD-044 timed waves), gravity, a navigation display on a
+cockpit screen, sector streaming beyond the one belt field.
 **Deliverable:** navigable star system without loading screens.
 
 ## ⬜ Phase 6: Stations and places

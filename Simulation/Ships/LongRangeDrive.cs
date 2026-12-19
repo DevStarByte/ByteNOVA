@@ -1,0 +1,66 @@
+using System;
+
+namespace ByteNOVA.Simulation.Ships;
+
+/// <summary>
+/// In-system long-range drive (speculative tech: the one deliberate break from "believable propulsion", see TD-047).
+/// After a spool-up the ship's speed grows exponentially from <see cref="StartSpeedMps"/>, is capped at
+/// <see cref="LongRangeDriveDefinition.MaxSpeedMps"/>, and decays exponentially into the destination, so short hops take
+/// seconds and crossing the system about two minutes.
+/// </summary>
+public sealed class LongRangeDrive
+{
+    public enum DriveState { Idle, Spooling, Cruising }
+
+    public const float StartSpeedMps = 1000f;
+    /// <summary>Close enough to snap onto the destination.</summary>
+    public const double ArriveM = 1000;
+
+    public ComponentState Component { get; }
+    public LongRangeDriveDefinition Definition => (LongRangeDriveDefinition)Component.Definition;
+    public DriveState State { get; private set; }
+    public float SpoolLeftS { get; private set; }
+    public double SpeedMps { get; private set; }
+
+    public LongRangeDrive(ComponentState component) => Component = component;
+
+    /// <summary>Starts spooling toward a destination this far away. False if the drive is broken or the hop is too short.</summary>
+    public bool Engage(double distanceM)
+    {
+        if (State != DriveState.Idle || Component.Efficiency <= 0f || distanceM < Definition.MinJumpM) return false;
+        State = DriveState.Spooling;
+        SpoolLeftS = Definition.SpoolS / Component.Efficiency;
+        SpeedMps = 0;
+        return true;
+    }
+
+    public void Disengage()
+    {
+        State = DriveState.Idle;
+        SpeedMps = 0;
+    }
+
+    /// <summary>Distance to move toward the destination this tick, metres. Returns to idle on arrival (or if the drive dies).</summary>
+    public double Step(float dt, double remainingM)
+    {
+        if (!(dt > 0f) || !float.IsFinite(dt) || State == DriveState.Idle) return 0;
+        if (Component.Efficiency <= 0f) { Disengage(); return 0; } // destroyed in flight: drop out where we are
+        if (State == DriveState.Spooling)
+        {
+            SpoolLeftS -= dt;
+            if (SpoolLeftS > 0f) return 0;
+            State = DriveState.Cruising;
+            SpeedMps = StartSpeedMps;
+        }
+        if (remainingM <= ArriveM)
+        {
+            Disengage();
+            return Math.Max(0, remainingM);
+        }
+        double rate = Definition.RampPerS;
+        double accelerating = SpeedMps * Math.Exp(rate * dt);
+        double braking = rate * remainingM; // v = k·r: exponential approach
+        SpeedMps = Math.Min(Definition.MaxSpeedMps * Component.Efficiency, Math.Min(accelerating, braking));
+        return Math.Min(SpeedMps * dt, remainingM);
+    }
+}

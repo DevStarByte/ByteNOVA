@@ -4,7 +4,7 @@
   "model": "Kestrel Mk I",
   "classification": "LightFighter",
   "hull": {
-    "structureMassKg": 14160,
+    "structureMassKg": 13860,
     "integrity": 700,
     "width": 11,
     "height": 3,
@@ -209,6 +209,15 @@
         1.0,
         3.5
       ]
+    },
+    {
+      "slot": "long_range_drive",
+      "component": "hw_lr1_drive",
+      "position": [
+        0,
+        0,
+        6.0
+      ]
     }
   ],
   "hullSections": [
@@ -268,7 +277,8 @@
       "slots": [
         "reactor",
         "main_engine",
-        "decoy_dispenser"
+        "decoy_dispenser",
+        "long_range_drive"
       ]
     },
     {
