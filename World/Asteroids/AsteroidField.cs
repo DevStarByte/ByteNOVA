@@ -26,6 +26,10 @@ public partial class AsteroidField : MultiMeshInstance3D
     /// <summary>World-space round stoppers, one per rock (smallest-axis radius: rounds may graze elongated tips).</summary>
     public IReadOnlyList<Obstacle> Obstacles => _obstacles;
 
+    readonly List<Obstacle> _bounds = new();
+    /// <summary>Same rocks with their largest-axis radius: what pilots must steer clear of.</summary>
+    public IReadOnlyList<Obstacle> Bounds => _bounds;
+
     public override void _Ready()
     {
         var rng = new RandomNumberGenerator { Seed = Seed };
@@ -58,6 +62,7 @@ public partial class AsteroidField : MultiMeshInstance3D
             for (int p = 0; p < points.Length; p++) points[p] = shape * unitPoints[p];
             body.AddChild(new CollisionShape3D { Shape = new ConvexPolygonShape3D { Points = points }, Position = position });
             _obstacles.Add(new Obstacle(new System.Numerics.Vector3(position.X, position.Y, position.Z), MathF.Min(scale.X, MathF.Min(scale.Y, scale.Z))));
+            _bounds.Add(new Obstacle(new System.Numerics.Vector3(position.X, position.Y, position.Z), MathF.Max(scale.X, MathF.Max(scale.Y, scale.Z))));
         }
         Multimesh = multimesh;
         AddChild(body);

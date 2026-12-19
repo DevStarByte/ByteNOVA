@@ -247,8 +247,10 @@ rock radius + 60 m of an asteroid inside 6 s, it sidesteps away from the closest
 (2) otherwise, while a missile homes in inside 2.5 km, it jinks with full lateral/vertical thrust at full forward thrust;
 (3) otherwise it attacks as before. Still only the player's controls (TD-032). A closed-loop test shows an AI Kestrel at
 200 m/s flying into a rock without avoidance and clearing it by 60 m with it.
-**Shortcut:** linear-velocity prediction only (no planning around clusters); rocks use their smallest radius like the
-round-stopping obstacles, so the 60 m margin covers elongated rocks; ships don't avoid each other.
+**Shortcut:** linear-velocity prediction only (no planning around clusters); ships don't avoid each other.
+Update (TD-044 follow-up): pilots avoid each rock's largest-axis radius (`AsteroidField.Bounds`). With the smallest
+radius, an elongated rock (up to 2.8:1) poked through the margin and the autoplay probe recorded a 120 m/s ramming;
+10 minutes of autoplay after the change: no rammings.
 
 ### TD-040: Cockpit displays (MFDs) (2026-12-19)
 Ship status moves off the screen overlay onto three physical screens in the Kestrel cockpit: SYS (power, heat, shields,

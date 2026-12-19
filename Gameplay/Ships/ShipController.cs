@@ -81,6 +81,8 @@ public partial class ShipController : RigidBody3D
         GlobalTransform = at;
         LinearVelocity = Vector3.Zero;
         AngularVelocity = Vector3.Zero;
+        _expectedVelocity = Vector3.Zero; // a teleport is not a crash: a ship that died touching a rock must not respawn into the impact
+        _touched = false;
         ResetPhysicsInterpolation();
         Visible = true;
     }

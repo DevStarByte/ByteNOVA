@@ -22,6 +22,7 @@ public partial class AutoplayReport : Node
     ShipController _player = null!;
     PlayerRespawn _respawn = null!;
     float _time, _nextReport;
+    float _collisionDamage;
     int _hitsTaken, _hitsDealt, _missilesIn, _missilesOut, _missileHitsIn, _missileHitsOut;
 
     public override void _Ready()
@@ -44,6 +45,13 @@ public partial class AutoplayReport : Node
         int me = _combat.IdOf(_player);
         bool hit = e.Kind is ShipEventKind.ShieldHit or ShipEventKind.HullHit;
         if (ship == _player && hit && e.SourceId >= 0) _hitsTaken++;
+        if (ship == _player && hit && e.SourceId < 0)
+        {
+            if (e.Amount > 100f)
+                GD.Print($"AUTOPLAY ram t={_time:F1}s  {e.Amount:F0} dmg  speed {_player.LinearVelocity.Length():F0}  nearest ship " +
+                         $"{_combat.Ships.Where(x => x != _player).Min(x => x.GlobalPosition.DistanceTo(_player.GlobalPosition)):F0} m");
+            _collisionDamage += e.Amount;
+        }
         else if (ship != _player && hit && e.SourceId == me) _hitsDealt++;
         if (e.Kind == ShipEventKind.MissileLaunched) { if (ship == _player) _missilesOut++; else if (e.TargetId == me) _missilesIn++; }
     }
@@ -55,7 +63,7 @@ public partial class AutoplayReport : Node
         _nextReport += ReportEveryS;
         var s = _player.State;
         GD.Print($"AUTOPLAY t={_time,5:F0}s  kills {_respawn.Kills}  deaths {_respawn.Deaths}  hits dealt {_hitsDealt}  taken {_hitsTaken}  " +
-                 $"missiles out {_missilesOut} in {_missilesIn}  player shield {s.ShieldCharge:F0} hull {s.HullHealth:P0} cabin {(s.Atmosphere?.PressurePa ?? 0f) / 1000f:F0} kPa");
+                 $"missiles out {_missilesOut} in {_missilesIn}  collision dmg {_collisionDamage:F0}  player shield {s.ShieldCharge:F0} hull {s.HullHealth:P0} cabin {(s.Atmosphere?.PressurePa ?? 0f) / 1000f:F0} kPa");
         foreach (var ship in _combat.Ships.Where(x => x != _player))
             GD.Print($"    {ship.Name,-11} {(ship.State.Destroyed || !ship.Visible ? "DOWN" : "up  ")} range {ship.GlobalPosition.DistanceTo(_player.GlobalPosition),7:F0} m  " +
                      $"speed {ship.LinearVelocity.Length(),5:F0}  lock {ship.State.Sensors.LockStatus,-8} contacts {ship.State.Sensors.Contacts.Count}  hull {ship.State.HullHealth:P0}  ammo {ship.State.Weapons.Sum(w => w.Ammo)}  shots {(_shots.TryGetValue(ship, out var n) ? n : 0)}");

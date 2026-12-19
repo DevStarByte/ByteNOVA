@@ -44,8 +44,11 @@ public partial class CombatWorld : Node
 
     public IReadOnlyList<Projectile> Projectiles => _projectiles.Live;
     public IReadOnlyList<Missile> Missiles => _missiles.Live;
-    /// <summary>Rocks that stop rounds and missiles (and that AI pilots steer around).</summary>
+    /// <summary>Rocks that stop rounds and missiles (smallest-axis radius).</summary>
     public ReadOnlySpan<Obstacle> Obstacles => _obstacles;
+    /// <summary>Rocks as AI pilots must avoid them (largest-axis radius).</summary>
+    public ReadOnlySpan<Obstacle> RockBounds => _rockBounds;
+    Obstacle[] _rockBounds = Array.Empty<Obstacle>();
     public IReadOnlyList<Decoy> Decoys => _missiles.Decoys;
 
     /// <summary>A missile went off at this world point; hit = it was on a ship it was homing on (presentation: blast).</summary>
@@ -62,6 +65,7 @@ public partial class CombatWorld : Node
         _targets = new HitTarget[_ships.Count];
         _tracks = new MissileTrack[_ships.Count];
         if (Asteroids != null) _obstacles = Asteroids.Obstacles.ToArray(); // rocks are static
+        if (Asteroids != null) _rockBounds = Asteroids.Bounds.ToArray();
         _sensorTargets = new SensorTarget[_ships.Count];
     }
 

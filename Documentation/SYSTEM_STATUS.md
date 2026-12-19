@@ -82,8 +82,9 @@ fighting (the AI doesn't field-repair). The stand-in aims within 0.3–0.7° but
 2–3 km, where 0.4° of aim wander misses a 3 m target. First tuning pass (TD-044): pirates join in waves (now, +60 s, +120 s),
 Kestrel hull 1500 → 700, shield regen 20 → 8/s. Result: a 1-vs-1 opening; ships die (5 player deaths in 5 min at hull 700);
 a single ship can now break shields (the stand-in took a pirate to 78 % hull and shot out its sensors). Still open: the
-stand-in loses about 2:1 once two pirates are in; at 200+ m/s it sometimes rams rocks (deaths without hits). Judge with a
-human play-test.
+stand-in loses about 2:1 once two pirates are in; two "deaths without hits" turned out to be a rock ramming (fixed: AI
+avoids rocks by their largest radius) and a respawn straight into a second death (fixed: a respawn teleport no longer
+counts as a collision). Judge the rest with a human play-test.
 
 ## Not verified
 
