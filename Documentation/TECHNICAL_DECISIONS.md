@@ -423,3 +423,10 @@ clamped Kestrel; the lift carries the player to the deck (feet at 9.95 m).
 **Shortcut:** box geometry, no atmosphere zones in the station, one lift; nothing to do in the rooms yet (trading
 terminal comes with the economy).
 
+### TD-052: Realistic space sky (2026-12-19)
+Design rule from the user: everything should look realistic. In sunlit space, eyes and cameras exposed for sunlit
+objects see space as nearly black: only a sparse scatter of faint stars, none of them glowing. The starfield shader now
+has ~4× fewer stars (density 0.0015) at about a tenth of the brightness (0.35, with a steep falloff) so they stay below
+the glow threshold and never bloom; the sun stays the one blinding light.
+**Shortcut:** fixed exposure; no dark adaptation (more stars when the sun is blocked, e.g. in a planet's shadow).
+
