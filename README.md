@@ -27,6 +27,7 @@ On foot: WASD walk, Shift run, Space jump, mouse look, F interact (look at the p
 Seated: W/S main engine/retro, A/D lateral, Space/Ctrl vertical, mouse = virtual stick (pitch/yaw), Q/E roll,
 C centre stick, Z flight assist, hold right mouse = free look, F stand up. Esc releases the mouse.
 Combat (seated): hold left mouse to fire, T to lock the target nearest the nose (diamond = lead marker), F5/F6 save/load ship state.
+M mutes audio. Hits show shield ripples/sparks, a hit-confirm pip on the reticle and cockpit shake; warnings blink top centre.
 Debug builds: F8 hits a random hull point, F9 repairs the ship. Ship status is on the cockpit console display.
 
 ## Build and test

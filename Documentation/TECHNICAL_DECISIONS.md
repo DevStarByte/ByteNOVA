@@ -143,3 +143,25 @@ clamped to definition limits. Not saved in v1: pose/velocity, projectiles, senso
 ### TD-027: `.github/` excluded locally (2026-12-19)
 The copied release pipeline from another project is excluded via `.git/info/exclude` (not committed), so it can't enter history
 by accident. Files left on disk untouched: `.github/workflows/release.yml`, `.github/actions/setup-godot/action.yml`, `.github/scripts/package.sh`.
+
+### TD-028: Guns converge on the locked target's range (2026-12-19, Step 4)
+With a lock, `CombatWorld` passes the target distance to `ShipState.FireDirection` (clamped to ≥ 50 m); without one the
+default 500 m (TD-024) applies. **Why:** wing guns 6.4 m apart converging at 500 m straddle a 3 m target at short range:
+at 120 m both streams missed (unit test). Converging at lock range puts both on target, and the convergence point lies on
+the nose axis, so the HUD lead marker (computed from the ship origin) stays accurate at short range too.
+
+### TD-029: Simulation events, presentation consumers (2026-12-19)
+`ShipState.Events` (bounded `ShipEventLog`, 256) records ShieldHit, HullHit (with component slot), ShieldsDown, Destroyed (once),
+WeaponFired, LockStarted/Acquired/Lost and BrownoutStarted/Ended, with ship-local impact point, amount and attacker id.
+`CombatWorld` drains every ship once per physics tick and raises `ShipEventRaised`; effects, audio, camera shake and the HUD
+subscribe. The simulation never references presentation; the bound protects headless/undrained use.
+
+### TD-030: Audio in vacuum (2026-12-19)
+No sound travels through space, so every cue is heard inside the player's ship: own guns and impacts through the hull at full
+level, other ships' hits/explosions as quieter "sensor" cues (-9 dB). All cues are synthesised at startup (`ProceduralSounds`,
+16-bit PCM, deterministic) as placeholders until real assets exist. M mutes the master bus.
+
+### TD-031: One-shot particles are placed before entering the tree (2026-12-19)
+`CpuParticles3D.Emitting` defaults to true, so a one-shot burst emitted at the origin the moment it was added, before being
+moved (explosions appeared inside the player's ship). Bursts are now created with `Emitting = false` and their `Position` set,
+then added and `Restart()`ed. Found with a rendered test burst and `CaptureAabb()`.

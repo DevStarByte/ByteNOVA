@@ -47,7 +47,8 @@ Simulation/
   Flight/        FlightComputer (6-DoF control law: command + limits → force/torque/propellant), FlightLimits, FlightAssistTuning
   Ships/         ShipDefinition + HullDefinition (ship JSON: mounts with positions, hull sections), ComponentDefinitions +
                  ComponentCatalog (component JSON), ComponentState, WeaponState, PowerBus (priority tiers), ThermalModel,
-                 ShipState (tick pipeline, firing, hit routing, sensors), ShipSave (versioned JSON, atomic write)
+                 ShipState (tick pipeline, firing, hit routing, sensors), ShipSave (versioned JSON, atomic write),
+                 ShipEvents (ShipEvent, bounded ShipEventLog)
   Combat/        ProjectileSystem (deterministic swept hits), SensorPicture (contacts + lock), Gunnery (lead point)
 Gameplay/
   Ships/         ShipController (RigidBody3D bridge to ShipState), ShipInterior (hull shell + grid proxy), ShipQuickSave (F5/F6)
@@ -55,8 +56,9 @@ Gameplay/
   Interaction/   Interactable (look-at + interact base), PilotSeat
   Combat/        CombatWorld (poses → projectiles/sensors, hit routing into ShipState), DroneBrain (target drone autopilot + respawn)
 Presentation/
-  Cockpit/       CockpitStatusDisplay (diegetic Label3D on the console: power, heat, shields, hull, components)
-  Effects/       ProjectileTracers (ImmediateMesh tracer lines)
+  Cockpit/       CockpitStatusDisplay (diegetic console panel), CockpitShake (trauma-based view shake on own-ship hits)
+  Effects/       ProjectileTracers (tracer lines), ImpactEffects (shield ripple shader, sparks, explosion + debris + flash)
+  Audio/         ProceduralSounds (synthesised PCM cues), CockpitAudio (event → cue, lock ticks, brownout hum, mute)
   HUD/           FlightHud (helmet HUD: on-foot prompt; seated flight telemetry and markers)
   Environment/   starfield.gdshader
 World/
@@ -89,7 +91,7 @@ Main (GameBootstrap)
 │  ├─ PilotSeat (Interactable)
 │  └─ StatusDisplay (CockpitStatusDisplay, Label3D on the console)
 ├─ TargetDrone (ShipController + DroneBrain, no interior)
-├─ CombatWorld, ProjectileTracers, ShipQuickSave
+├─ CombatWorld, ProjectileTracers, ImpactEffects, CockpitShake, CockpitAudio, ShipQuickSave
 ├─ PlayerInput (PlayerShipInput)
 ├─ Player (PlayerCharacter, CharacterBody3D in the grid proxy)
 ├─ PlayerEyes (Camera3D, the only gameplay camera)
@@ -111,7 +113,9 @@ Physics (60 Hz):
 
 Render frame:
 5. `PlayerCharacter._Process` places `PlayerEyes` from the ship's interpolated transform and the seat eye / interpolated body position.
-6. `FlightHud` draws from current state (telemetry, contacts, lock, lead marker); `ProjectileTracers` draws rounds.
+6. `CombatWorld` drains each ship's `ShipEventLog` and raises `ShipEventRaised` → `ImpactEffects`, `CockpitAudio`, `CockpitShake`, `FlightHud`.
+7. `FlightHud` draws from current state (telemetry, warnings, contacts, lock, lead marker, hit pip); `ProjectileTracers` draws rounds;
+   `CockpitShake` (process priority 100) adds shake on top of the eye transform the character placed.
 
 ## Planned (not implemented)
 

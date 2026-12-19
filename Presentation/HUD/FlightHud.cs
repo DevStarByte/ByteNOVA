@@ -30,19 +30,53 @@ public partial class FlightHud : Control
 
     readonly Font _font = new SystemFont { FontNames = new[] { "JetBrains Mono", "DejaVu Sans Mono", "Liberation Mono", "monospace" } };
     bool _showHelp = true;
+    float _hitPip;          // seconds left to show the hit-confirm pip
+    bool _hitPipHull;       // pip colour: hull hit (orange) vs shield hit (cyan)
+    float _killText;        // seconds left to show "TARGET DESTROYED"
+    float _damageFlash;     // 0..1 red edge flash when our hull is hit
+    float _time;
+
+    public override void _Ready() => Combat.ShipEventRaised += OnShipEvent;
+    public override void _ExitTree() => Combat.ShipEventRaised -= OnShipEvent;
+
+    void OnShipEvent(ShipController ship, Simulation.Ships.ShipEvent e)
+    {
+        if (ship == Ship)
+        {
+            if (e.Kind == Simulation.Ships.ShipEventKind.HullHit) _damageFlash = MathF.Min(1f, _damageFlash + 0.35f + e.Amount / 100f);
+            return;
+        }
+        if (e.SourceId < 0 || e.SourceId != Combat.IdOf(Ship)) return;
+        switch (e.Kind)
+        {
+            case Simulation.Ships.ShipEventKind.ShieldHit: _hitPip = 0.16f; _hitPipHull = false; break;
+            case Simulation.Ships.ShipEventKind.HullHit: _hitPip = 0.16f; _hitPipHull = true; break;
+            case Simulation.Ships.ShipEventKind.Destroyed: _killText = 2f; break;
+        }
+    }
 
     public override void _UnhandledInput(InputEvent e)
     {
         if (e.IsActionPressed("toggle_help")) _showHelp = !_showHelp;
     }
 
-    public override void _Process(double delta) => QueueRedraw();
+    public override void _Process(double delta)
+    {
+        float dt = (float)delta;
+        _time += dt;
+        _hitPip = MathF.Max(0f, _hitPip - dt);
+        _killText = MathF.Max(0f, _killText - dt);
+        _damageFlash = MathF.Max(0f, _damageFlash - dt * 2.5f);
+        QueueRedraw();
+    }
 
     public override void _Draw()
     {
         var camera = GetViewport().GetCamera3D();
         if (camera == null || Ship.State == null) return;
         var center = Size / 2f;
+        DrawDamageFlash();
+        DrawWarnings(center);
         if (Player.State == PlayerCharacter.Mode.OnFoot)
         {
             DrawCircle(center, 2.5f, Dim);
@@ -70,6 +104,19 @@ public partial class FlightHud : Control
             DrawLine(nose + new Vector2(-14, 0), nose + new Vector2(-5, 0), Primary, 2f);
             DrawLine(nose + new Vector2(5, 0), nose + new Vector2(14, 0), Primary, 2f);
             DrawLine(nose + new Vector2(0, 5), nose + new Vector2(0, 12), Primary, 2f);
+            if (_hitPip > 0f)
+            {
+                // Hit-confirm pip: four diagonal ticks around the reticle.
+                var c = _hitPipHull ? Warn : Primary;
+                foreach (var d in new[] { new Vector2(1, 1), new Vector2(-1, 1), new Vector2(1, -1), new Vector2(-1, -1) })
+                    DrawLine(nose + d * 7f, nose + d * 15f, c, 2.5f);
+            }
+        }
+        if (_killText > 0f)
+        {
+            const string kill = "TARGET DESTROYED";
+            float w = _font.GetStringSize(kill, fontSize: FontSize + 4).X;
+            DrawString(_font, center + new Vector2(-w / 2f, -70f), kill, fontSize: FontSize + 4, modulate: Warn);
         }
         var velocity = Ship.LinearVelocity;
         float speed = velocity.Length();
@@ -124,6 +171,41 @@ public partial class FlightHud : Control
             ($"MASS      {Ship.Mass,8:F0} kg", Primary),
         };
         DrawBlock(new Vector2(24, 24), lines);
+    }
+
+    static readonly Color Danger = new(1f, 0.25f, 0.2f, 0.95f);
+
+    /// <summary>Blinking master-caution line, top centre: what is wrong with our ship right now.</summary>
+    void DrawWarnings(Vector2 center)
+    {
+        var s = Ship.State;
+        var warnings = new System.Collections.Generic.List<(string, Color)>();
+        if (s.ShieldCapacity > 0f && s.ShieldCharge <= 0f) warnings.Add(("SHIELDS DOWN", Danger));
+        else if (s.ShieldCapacity > 0f && s.ShieldCharge < 0.25f * s.ShieldCapacity) warnings.Add(("SHIELDS LOW", Warn));
+        if (s.Brownout) warnings.Add(("POWER BROWNOUT", Warn));
+        if (s.HullHealth < 0.5f) warnings.Add(("HULL DAMAGE", Danger));
+        if (s.Thermal.Temperature > s.Definition.Hull.MaxTemperatureK * 0.9f) warnings.Add(("OVERHEAT", Danger));
+        if (warnings.Count == 0 || (_time % 0.8f) > 0.55f) return; // blink
+        float y = 30f;
+        foreach (var (text, color) in warnings)
+        {
+            float w = _font.GetStringSize(text, fontSize: FontSize + 2).X;
+            DrawRect(new Rect2(center.X - w / 2f - 10f, y - FontSize - 4f, w + 20f, FontSize + 12f), Panel);
+            DrawString(_font, new Vector2(center.X - w / 2f, y), text, fontSize: FontSize + 2, modulate: color);
+            y += FontSize + 16f;
+        }
+    }
+
+    /// <summary>Brief red edge flash when our hull takes damage.</summary>
+    void DrawDamageFlash()
+    {
+        if (_damageFlash <= 0f) return;
+        var c = new Color(1f, 0.1f, 0.05f, 0.35f * _damageFlash);
+        float edge = MathF.Min(Size.X, Size.Y) * 0.08f;
+        DrawRect(new Rect2(0, 0, Size.X, edge), c);
+        DrawRect(new Rect2(0, Size.Y - edge, Size.X, edge), c);
+        DrawRect(new Rect2(0, edge, edge, Size.Y - 2 * edge), c);
+        DrawRect(new Rect2(Size.X - edge, edge, edge, Size.Y - 2 * edge), c);
     }
 
     void DrawCombat(Camera3D camera)

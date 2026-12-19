@@ -1,4 +1,4 @@
-[gd_scene load_steps=21 format=3]
+[gd_scene load_steps=25 format=3]
 
 [ext_resource type="Script" path="res://Core/Bootstrap/GameBootstrap.cs" id="1_boot"]
 [ext_resource type="PackedScene" path="res://Scenes/Ships/PlayerShip.tscn" id="2_ship"]
@@ -12,6 +12,10 @@
 [ext_resource type="Script" path="res://Presentation/Effects/ProjectileTracers.cs" id="10_tracers"]
 [ext_resource type="PackedScene" path="res://Scenes/Ships/TargetDrone.tscn" id="11_drone"]
 [ext_resource type="Script" path="res://Gameplay/Ships/ShipQuickSave.cs" id="12_save"]
+[ext_resource type="Script" path="res://Presentation/Effects/ImpactEffects.cs" id="13_impacts"]
+[ext_resource type="Shader" path="res://Presentation/Effects/shield_ripple.gdshader" id="14_shield"]
+[ext_resource type="Script" path="res://Presentation/Cockpit/CockpitShake.cs" id="15_shake"]
+[ext_resource type="Script" path="res://Presentation/Audio/CockpitAudio.cs" id="16_audio"]
 
 [sub_resource type="ShaderMaterial" id="sky_mat"]
 shader = ExtResource("7_sky")
@@ -72,6 +76,22 @@ script = ExtResource("9_combat")
 [node name="ProjectileTracers" type="MeshInstance3D" parent="." node_paths=PackedStringArray("Combat")]
 script = ExtResource("10_tracers")
 Combat = NodePath("../CombatWorld")
+
+[node name="ImpactEffects" type="Node3D" parent="." node_paths=PackedStringArray("Combat")]
+script = ExtResource("13_impacts")
+Combat = NodePath("../CombatWorld")
+ShieldShader = ExtResource("14_shield")
+
+[node name="CockpitShake" type="Node" parent="." node_paths=PackedStringArray("Combat", "Ship", "Eyes")]
+script = ExtResource("15_shake")
+Combat = NodePath("../CombatWorld")
+Ship = NodePath("../PlayerShip")
+Eyes = NodePath("../PlayerEyes")
+
+[node name="CockpitAudio" type="Node" parent="." node_paths=PackedStringArray("Combat", "Ship")]
+script = ExtResource("16_audio")
+Combat = NodePath("../CombatWorld")
+Ship = NodePath("../PlayerShip")
 
 [node name="ShipQuickSave" type="Node" parent="." node_paths=PackedStringArray("Ship")]
 script = ExtResource("12_save")

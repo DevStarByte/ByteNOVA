@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using ByteNOVA.Gameplay.Player;
 using ByteNOVA.Gameplay.Ships;
 using ByteNOVA.Simulation.Flight;
@@ -19,6 +20,7 @@ public partial class FlightSmokeTest : Node
     bool _pass = true;
     ShipController? _drone;
     bool _lockChecked;
+    readonly System.Collections.Generic.List<(ShipController Ship, Simulation.Ships.ShipEvent Event)> _events = new();
     Gameplay.Combat.CombatWorld _combat = null!;
 
     public override void _Ready()
@@ -76,6 +78,18 @@ public partial class FlightSmokeTest : Node
         Check(_ship.State.Weapons[0].Ammo < _ship.State.Weapons[0].Definition.AmmoCapacity && _ship.State.CapacitorCharge < _ship.State.CapacitorCapacity,
               "firing spends ammo and capacitor energy");
         Check(_ship.State.HullIntegrity == _ship.State.Definition.Hull.Integrity, "own rounds never hit the firing ship");
+
+        int me = _combat.IdOf(_ship);
+        int Count(ShipController ship, Simulation.Ships.ShipEventKind kind, bool byMe = false) =>
+            _events.Count(x => x.Ship == ship && x.Event.Kind == kind && (!byMe || x.Event.SourceId == me));
+        Check(Count(_ship, Simulation.Ships.ShipEventKind.LockStarted) == 1 && Count(_ship, Simulation.Ships.ShipEventKind.LockAcquired) == 1,
+              "lock events reach presentation (started, acquired)");
+        Check(Count(_ship, Simulation.Ships.ShipEventKind.WeaponFired) > 10, $"weapon-fired events reach presentation ({Count(_ship, Simulation.Ships.ShipEventKind.WeaponFired)})");
+        int shieldHits = Count(_drone, Simulation.Ships.ShipEventKind.ShieldHit, byMe: true), hullHits = Count(_drone, Simulation.Ships.ShipEventKind.HullHit, byMe: true);
+        Check(shieldHits > 0 && hullHits > 0, $"drone hit events are attributed to the player ({shieldHits} shield, {hullHits} hull)");
+        Check(Count(_drone, Simulation.Ships.ShipEventKind.Destroyed) <= 1, $"Destroyed raised at most once ({Count(_drone, Simulation.Ships.ShipEventKind.Destroyed)})");
+        Check(_drone.GetChildren().OfType<MeshInstance3D>().Any(m => m.MaterialOverride is ShaderMaterial),
+              "shield ripple effect was built on the drone");
         GD.Print(_pass ? "SMOKE TEST PASSED" : "SMOKE TEST FAILED");
         GetTree().Quit(_pass ? 0 : 1);
         SetPhysicsProcess(false);
@@ -84,6 +98,7 @@ public partial class FlightSmokeTest : Node
     void StartCombat()
     {
         _combat = GetNode<Gameplay.Combat.CombatWorld>("../CombatWorld");
+        _combat.ShipEventRaised += (ship, e) => _events.Add((ship, e));
         _drone = GetNode<ShipController>("../TargetDrone");
         _drone.GetNode("DroneBrain").ProcessMode = ProcessModeEnum.Disabled;
         _drone.Command = default;

@@ -27,7 +27,10 @@ public sealed class ShipState
     public float Mass => DryMass + Propellant;
     public PowerBus Power { get; } = new();
     public ThermalModel Thermal { get; }
-    public SensorPicture Sensors { get; } = new();
+    public SensorPicture Sensors { get; }
+    public ShipEventLog Events { get; } = new();
+    /// <summary>True while the power bus sheds load or propulsion is throttled for lack of power.</summary>
+    public bool Brownout { get; private set; }
     public FlightLimits Limits { get; private set; }
     public FlightOutput LastOutput { get; private set; }
     public bool Destroyed => HullIntegrity <= 0f;
@@ -41,6 +44,7 @@ public sealed class ShipState
     public ShipState(ShipDefinition definition, ComponentCatalog catalog)
     {
         Definition = definition;
+        Sensors = new SensorPicture(Events);
         var components = definition.Components.Select(m => new ComponentState(catalog.Get(m.Component), m.Slot)).ToList();
         Components = components;
         if (!components.Any(c => c.Definition is EngineDefinition) || !components.Any(c => c.Definition is RcsDefinition) ||
@@ -79,6 +83,7 @@ public sealed class ShipState
         // shortcut: conservative, assumes engines and RCS may all run flat out at once.
         float propulsionPower = _propulsionMaxDraw <= 0f ? 1f : MathF.Min(1f, Power.TierAvailable(PowerTier.Propulsion) / _propulsionMaxDraw);
         Limits = ComputeLimits(propulsionPower, damaged: true);
+        bool throttled = propulsionPower < 0.999f;
         var flight = new FlightState(localVelocity, localAngularVelocity, Mass, Definition.InertiaFor(Mass), Propellant);
         var output = FlightComputer.Step(Limits, Definition.Assist, flight, command, assist, dt);
         Propellant = MathF.Max(0f, Propellant - output.PropellantUsed);
@@ -130,6 +135,9 @@ public sealed class ShipState
             }
         }
         Power.Resolve(supply, _tierDemand);
+        bool brownout = throttled || Power.Satisfaction < 0.999f;
+        if (brownout != Brownout) Events.Add(new ShipEvent(brownout ? ShipEventKind.BrownoutStarted : ShipEventKind.BrownoutEnded));
+        Brownout = brownout;
 
         // 4. Shields and capacitor charge with whatever power their tier got.
         float regen = Sum<ShieldDefinition>((s, c) => s.RegenPerSecond * c.Efficiency) * Power.TierSatisfaction(PowerTier.Shields);
@@ -171,12 +179,23 @@ public sealed class ShipState
         weapon.Cooldown = def.FireIntervalS / efficiency;
         CapacitorCharge -= def.EnergyPerShotJ;
         _pendingHeatJ += def.HeatPerShotJ;
+        Events.Add(new ShipEvent(ShipEventKind.WeaponFired, weapon.Muzzle, Slot: weapon.Component.Slot));
         return true;
     }
 
-    /// <summary>Ship-local unit fire direction of a weapon: fixed guns converge on a point <see cref="ShipDefinition.WeaponConvergenceM"/> ahead.</summary>
-    public Vector3 FireDirection(WeaponState weapon) =>
-        Vector3.Normalize(new Vector3(0f, 0f, -Definition.WeaponConvergenceM) - weapon.Muzzle);
+    /// <summary>Closest range guns will converge at; nearer than this the fire lines would cross at extreme angles.</summary>
+    public const float MinConvergenceM = 50f;
+
+    /// <summary>
+    /// Ship-local unit fire direction of a weapon. Fixed guns converge on a point ahead of the nose: at
+    /// <paramref name="convergenceM"/> when given (e.g. the locked target's range), otherwise at the ship's default
+    /// <see cref="ShipDefinition.WeaponConvergenceM"/>.
+    /// </summary>
+    public Vector3 FireDirection(WeaponState weapon, float? convergenceM = null)
+    {
+        float range = convergenceM is { } c && float.IsFinite(c) ? MathF.Max(MinConvergenceM, c) : Definition.WeaponConvergenceM;
+        return Vector3.Normalize(new Vector3(0f, 0f, -range) - weapon.Muzzle);
+    }
 
     /// <summary>Updates contacts and lock. Positions/velocities in the world frame; forward is the ship's nose direction.</summary>
     public void UpdateSensors(int selfId, Vector3 position, Vector3 forward, ReadOnlySpan<SensorTarget> targets, float dt)
@@ -188,25 +207,35 @@ public sealed class ShipState
     public bool BeginLock(Vector3 position, Vector3 forward) => Sensor is { } s && Sensors.BeginLock(position, forward, s.LockConeDeg);
 
     /// <summary>Incoming damage: shields absorb first, the rest hits the hull and (if given) the component at the impact point.</summary>
-    public void ApplyDamage(float amount, ComponentState? component = null)
+    public void ApplyDamage(float amount, ComponentState? component = null) =>
+        ApplyDamage(amount, component, component != null ? _mountPositions[component.Slot] : Vector3.Zero, sourceId: -1);
+
+    void ApplyDamage(float amount, ComponentState? component, Vector3 localPoint, int sourceId)
     {
-        if (!(amount > 0f) || !float.IsFinite(amount)) return;
+        if (!(amount > 0f) || !float.IsFinite(amount) || Destroyed) return;
         float absorbed = MathF.Min(ShieldCharge, amount);
-        ShieldCharge -= absorbed;
+        if (absorbed > 0f)
+        {
+            ShieldCharge -= absorbed;
+            Events.Add(new ShipEvent(ShipEventKind.ShieldHit, localPoint, absorbed, SourceId: sourceId));
+            if (ShieldCharge <= 0f) Events.Add(new ShipEvent(ShipEventKind.ShieldsDown, localPoint, SourceId: sourceId));
+        }
         float rest = amount - absorbed;
         if (rest <= 0f) return;
         HullIntegrity = MathF.Max(0f, HullIntegrity - rest);
         component?.Damage(rest);
+        Events.Add(new ShipEvent(ShipEventKind.HullHit, localPoint, rest, component?.Slot, sourceId));
+        if (Destroyed) Events.Add(new ShipEvent(ShipEventKind.Destroyed, localPoint, SourceId: sourceId));
     }
 
     /// <summary>
     /// Damage at a ship-local impact point: the hull section containing it (or the nearest one) picks the closest of its
     /// components. Returns the component that took the hit, or null if it only hit hull structure.
     /// </summary>
-    public ComponentState? ApplyHit(Vector3 localPoint, float damage)
+    public ComponentState? ApplyHit(Vector3 localPoint, float damage, int sourceId = -1)
     {
         var target = ComponentAt(localPoint);
-        ApplyDamage(damage, target);
+        ApplyDamage(damage, target, localPoint, sourceId);
         return target;
     }
 

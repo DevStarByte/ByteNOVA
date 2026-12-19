@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Numerics;
+using ByteNOVA.Simulation.Ships;
 
 namespace ByteNOVA.Simulation.Combat;
 
@@ -19,6 +20,9 @@ public enum LockStatus { None, Locking, Locked }
 public sealed class SensorPicture
 {
     readonly List<Contact> _contacts = new();
+    readonly ShipEventLog? _events;
+
+    public SensorPicture(ShipEventLog? events = null) => _events = events;
 
     public IReadOnlyList<Contact> Contacts => _contacts;
     public int? LockTargetId { get; private set; }
@@ -47,7 +51,11 @@ public sealed class SensorPicture
         if (LockStatus == LockStatus.Locking && dt > 0f)
         {
             LockProgress = MathF.Min(1f, LockProgress + dt / lockTimeS);
-            if (LockProgress >= 1f) LockStatus = LockStatus.Locked;
+            if (LockProgress >= 1f)
+            {
+                LockStatus = LockStatus.Locked;
+                _events?.Add(new ShipEvent(ShipEventKind.LockAcquired, TargetId: lockId));
+            }
         }
     }
 
@@ -66,11 +74,13 @@ public sealed class SensorPicture
         LockTargetId = chosen.Id;
         LockStatus = LockStatus.Locking;
         LockProgress = 0f;
+        _events?.Add(new ShipEvent(ShipEventKind.LockStarted, TargetId: chosen.Id));
         return true;
     }
 
     public void ClearLock()
     {
+        if (LockTargetId is { } id) _events?.Add(new ShipEvent(ShipEventKind.LockLost, TargetId: id));
         LockTargetId = null;
         LockStatus = LockStatus.None;
         LockProgress = 0f;

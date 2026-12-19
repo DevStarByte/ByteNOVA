@@ -16,6 +16,7 @@ public static class InputBindings
         ("Mouse", "Look"),
         ("F", "Interact"),
         ("Esc", "Release / capture mouse"),
+        ("M", "Mute / unmute audio"),
         ("F1", "Show / hide this help"),
     };
 
@@ -33,6 +34,7 @@ public static class InputBindings
         ("Right mouse (hold)", "Free look"),
         ("F", "Leave seat"),
         ("F5 / F6", "Save / load ship state"),
+        ("M", "Mute / unmute audio"),
         ("F8 / F9", "Debug: damage / repair ship"),
         ("F1", "Show / hide this help"),
     };
@@ -67,6 +69,7 @@ public static class InputBindings
         Add("fire_primary", new InputEventMouseButton { ButtonIndex = MouseButton.Left });
         Add("lock_target", Label(Key.T));
         Add("quick_save", Label(Key.F5));
+        Add("toggle_mute", Label(Key.M));
         Add("quick_load", Label(Key.F6));
         Add("debug_damage", Label(Key.F8));
         Add("debug_repair", Label(Key.F9));

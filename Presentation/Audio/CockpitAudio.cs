@@ -1,0 +1,115 @@
+using System.Collections.Generic;
+using ByteNOVA.Gameplay.Combat;
+using ByteNOVA.Gameplay.Ships;
+using ByteNOVA.Simulation.Combat;
+using ByteNOVA.Simulation.Ships;
+using Godot;
+
+namespace ByteNOVA.Presentation.Audio;
+
+/// <summary>
+/// Cockpit audio cues from ship events. Hard sci-fi: no sound travels through vacuum, so everything is heard inside the
+/// player's ship: own guns and impacts through the hull, other ships' hits and destruction as quieter sensor cues.
+/// M toggles mute (master bus).
+/// </summary>
+public partial class CockpitAudio : Node
+{
+    [Export] public CombatWorld Combat { get; set; } = null!;
+    [Export] public ShipController Ship { get; set; } = null!;
+    [Export] public float LockTickInterval { get; set; } = 0.22f;
+    /// <summary>Attenuation for events on other ships (sensor-synthesised cues), dB.</summary>
+    [Export] public float ExternalDb { get; set; } = -9f;
+
+    enum Cue { Gun, ShieldHit, HullHit, LockTick, LockComplete, Warning, Explosion }
+
+    readonly Dictionary<Cue, AudioStreamPlayer> _players = new();
+    readonly RandomNumberGenerator _rng = new();
+    AudioStreamPlayer _hum = null!;
+    double _sinceTick;
+
+    public override void _Ready()
+    {
+        Add(Cue.Gun, ProceduralSounds.Autocannon(), polyphony: 8);
+        Add(Cue.ShieldHit, ProceduralSounds.ShieldHit(), polyphony: 4);
+        Add(Cue.HullHit, ProceduralSounds.HullHit(), polyphony: 4);
+        Add(Cue.LockTick, ProceduralSounds.LockTick(), polyphony: 1);
+        Add(Cue.LockComplete, ProceduralSounds.LockComplete(), polyphony: 1);
+        Add(Cue.Warning, ProceduralSounds.WarningBeep(), polyphony: 1);
+        Add(Cue.Explosion, ProceduralSounds.Explosion(), polyphony: 3);
+        _hum = new AudioStreamPlayer { Stream = ProceduralSounds.BrownoutHum(), VolumeDb = -18f };
+        AddChild(_hum);
+        Combat.ShipEventRaised += OnShipEvent;
+    }
+
+    public override void _ExitTree() => Combat.ShipEventRaised -= OnShipEvent;
+
+    public override void _UnhandledInput(InputEvent e)
+    {
+        if (e.IsActionPressed("toggle_mute")) AudioServer.SetBusMute(0, !AudioServer.IsBusMute(0));
+    }
+
+    public override void _Process(double delta)
+    {
+        // Lock tone repeats while the lock computer is working.
+        if (Ship.State.Sensors.LockStatus != LockStatus.Locking) { _sinceTick = LockTickInterval; return; }
+        _sinceTick += delta;
+        if (_sinceTick < LockTickInterval) return;
+        _sinceTick = 0;
+        Play(Cue.LockTick);
+    }
+
+    void OnShipEvent(ShipController ship, ShipEvent e)
+    {
+        bool own = ship == Ship;
+        bool byPlayer = e.SourceId >= 0 && e.SourceId == Combat.IdOf(Ship);
+        switch (e.Kind)
+        {
+            case ShipEventKind.WeaponFired when own:
+                Play(Cue.Gun, pitch: _rng.RandfRange(0.94f, 1.06f));
+                break;
+            case ShipEventKind.ShieldHit when own || byPlayer:
+                Play(Cue.ShieldHit, own ? 0f : ExternalDb, _rng.RandfRange(0.95f, 1.05f));
+                break;
+            case ShipEventKind.HullHit when own || byPlayer:
+                Play(Cue.HullHit, own ? 0f : ExternalDb, _rng.RandfRange(0.9f, 1.1f));
+                break;
+            case ShipEventKind.ShieldsDown when own:
+                Play(Cue.Warning, pitch: 0.75f);
+                break;
+            case ShipEventKind.Destroyed:
+                Play(Cue.Explosion, own ? 0f : ExternalDb + 4f);
+                break;
+            case ShipEventKind.LockAcquired when own:
+                Play(Cue.LockComplete);
+                break;
+            case ShipEventKind.BrownoutStarted when own:
+                Play(Cue.Warning);
+                _hum.Play();
+                break;
+            case ShipEventKind.BrownoutEnded when own:
+                _hum.Stop();
+                break;
+        }
+    }
+
+    void Add(Cue cue, AudioStream stream, int polyphony)
+    {
+        var player = new AudioStreamPlayer { Stream = stream, MaxPolyphony = polyphony, VolumeDb = BaseDb(cue) };
+        AddChild(player);
+        _players[cue] = player;
+    }
+
+    void Play(Cue cue, float extraDb = 0f, float pitch = 1f)
+    {
+        var player = _players[cue];
+        player.PitchScale = pitch;
+        player.VolumeDb = BaseDb(cue) + extraDb;
+        player.Play();
+    }
+
+    static float BaseDb(Cue cue) => cue switch
+    {
+        Cue.Gun => -10f, Cue.ShieldHit => -6f, Cue.HullHit => -4f, Cue.LockTick => -14f,
+        Cue.LockComplete => -10f, Cue.Warning => -10f, Cue.Explosion => -2f, _ => 0f,
+    };
+}

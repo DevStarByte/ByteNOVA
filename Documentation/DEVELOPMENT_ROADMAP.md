@@ -23,6 +23,8 @@ thermal model, shields, hull, damage routing; thrust derived from components; di
 Done (Step 3, 2026-12-19): prioritised power tiers, weapon capacitor, AC-20 ballistic autocannon on hardpoints with gun
 convergence, deterministic projectiles with swept hit tests, hull-section → component damage routing, target drone,
 sensor contacts scaled by integrity/power/signature, target lock, lead marker, ship save v1 (atomic, backup, versioned).
+Done (Step 4, 2026-12-19): simulation event stream; shield ripple, hull sparks, explosion + debris; cockpit shake, HUD
+master-caution warnings, damage flash, hit-confirm pip, kill notice; procedural cockpit audio with mute; guns converge at lock range.
 Remaining:
 - Power distribution control (player-set priorities) on a physical console.
 - Weapons: ballistic and energy, weapon groups, projectile simulation, hit detection against hull sections and components.

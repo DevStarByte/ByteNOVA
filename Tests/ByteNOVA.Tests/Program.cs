@@ -368,6 +368,83 @@ Section("Save / load v1");
     finally { if (Directory.Exists(dir)) Directory.Delete(dir, recursive: true); }
 }
 
+Section("Ship events");
+{
+    List<ShipEvent> Drain(ShipState ship) { var list = new List<ShipEvent>(); ship.Events.DrainTo(list); return list; }
+    var nose = new Vector3(0f, 0f, -7f);
+
+    var s = NewShip(); Drain(s);
+    s.ApplyHit(nose, 50f, sourceId: 3);
+    var e1 = Drain(s);
+    Check(e1.Count == 1 && e1[0] is { Kind: ShipEventKind.ShieldHit, Amount: 50f, SourceId: 3 } && e1[0].LocalPoint == nose,
+          "absorbed hit raises one ShieldHit with amount, impact point and attacker");
+    Check(Drain(s).Count == 0, "draining clears the buffer");
+
+    s.ApplyHit(nose, s.ShieldCharge + 40f, sourceId: 3);
+    var e2 = Drain(s).Select(e => e.Kind).ToList();
+    Check(e2.SequenceEqual(new[] { ShipEventKind.ShieldHit, ShipEventKind.ShieldsDown, ShipEventKind.HullHit }),
+          $"shield-breaking hit: ShieldHit, ShieldsDown, HullHit ({string.Join(", ", e2)})");
+    s.ApplyHit(nose, 10f, sourceId: 3);
+    var e3 = Drain(s);
+    Check(e3.Count == 1 && e3[0] is { Kind: ShipEventKind.HullHit, Amount: 10f, Slot: "sensors", SourceId: 3 },
+          "unshielded hit raises HullHit naming the component hit");
+
+    s.ApplyHit(nose, 1e9f, sourceId: 3);
+    s.ApplyHit(nose, 50f, sourceId: 3);
+    var e4 = Drain(s);
+    Check(e4.Count(e => e.Kind == ShipEventKind.Destroyed) == 1 && e4.Last().Kind == ShipEventKind.Destroyed,
+          "killing hit raises Destroyed exactly once; hits on a wreck raise nothing");
+
+    var f = NewShip(); Drain(f);
+    f.TryFire(f.Weapons[0]);
+    var e5 = Drain(f);
+    Check(e5.Count == 1 && e5[0].Kind == ShipEventKind.WeaponFired && e5[0].Slot == "weapon_port" && e5[0].LocalPoint == f.Weapons[0].Muzzle,
+          "firing raises WeaponFired with slot and muzzle");
+
+    var l = NewShip(); Drain(l);
+    var drone = new[] { new SensorTarget(7, new Vector3(0, 0, -2000), Vector3.Zero, 1f) };
+    l.UpdateSensors(0, Vector3.Zero, -Vector3.UnitZ, drone, dt);
+    l.BeginLock(Vector3.Zero, -Vector3.UnitZ);
+    for (int i = 0; i < 130; i++) l.UpdateSensors(0, Vector3.Zero, -Vector3.UnitZ, drone, dt);
+    l.UpdateSensors(0, Vector3.Zero, -Vector3.UnitZ, Array.Empty<SensorTarget>(), dt);
+    var e6 = Drain(l).Select(e => (e.Kind, e.TargetId)).ToList();
+    Check(e6.SequenceEqual(new[] { (ShipEventKind.LockStarted, 7), (ShipEventKind.LockAcquired, 7), (ShipEventKind.LockLost, 7) }),
+          "lock raises LockStarted, LockAcquired, LockLost with the target id");
+
+    var b = NewShip(); var bb = new Body(); Drain(b);
+    Fly(b, bb, forward, false, 0.5f);
+    Check(!b.Brownout && !Drain(b).Any(e => e.Kind == ShipEventKind.BrownoutStarted), "healthy reactor: no brownout events");
+    Slot(b, "reactor").SetIntegrity(Slot(b, "reactor").Definition.Integrity * 0.3f);
+    Fly(b, bb, forward, false, 0.5f);
+    Check(b.Brownout && Drain(b).Count(e => e.Kind == ShipEventKind.BrownoutStarted) == 1, "reactor damage under burn raises BrownoutStarted once");
+    Slot(b, "reactor").Repair(1e9f);
+    Fly(b, bb, forward, false, 0.5f);
+    Check(!b.Brownout && Drain(b).Count(e => e.Kind == ShipEventKind.BrownoutEnded) == 1, "repaired reactor raises BrownoutEnded once");
+
+    var flood = NewShip();
+    for (int i = 0; i < 1000; i++) { flood.Weapons[0].Cooldown = 0; flood.TryFire(flood.Weapons[0]); }
+    Check(flood.Events.Pending.Count <= ShipEventLog.Capacity, $"undrained event buffer stays bounded ({flood.Events.Pending.Count})");
+}
+
+Section("Short-range convergence");
+{
+    // Locked target 120 m dead ahead: fixed 500 m convergence straddles a 3 m box; converging at target range hits it.
+    var s = NewShip();
+    var box = new HitTarget(1, new Vector3(0, 0, -120), Quaternion.Identity, new Vector3(1.5f));
+    int Hits(float? convergence)
+    {
+        var sys = new ProjectileSystem(); var hits = new List<ProjectileHit>();
+        foreach (var w in s.Weapons)
+            sys.Spawn(new Projectile { Position = w.Muzzle, Velocity = s.FireDirection(w, convergence) * w.Definition.MuzzleVelocityMps, Damage = 1, Lifetime = 1, OwnerId = 0 });
+        for (int i = 0; i < 60; i++) sys.Step(dt, new[] { box }, hits);
+        return hits.Count;
+    }
+    Check(Hits(null) == 0, "default 500 m convergence misses a small target at 120 m (both guns straddle it)");
+    Check(Hits(120f) == 2, "converging at the locked range puts both guns on target");
+    Check(s.FireDirection(s.Weapons[0], 5f) == s.FireDirection(s.Weapons[0], ShipState.MinConvergenceM), $"convergence clamps to {ShipState.MinConvergenceM} m minimum");
+    Check(s.FireDirection(s.Weapons[0], float.NaN) == s.FireDirection(s.Weapons[0]), "non-finite convergence falls back to the default");
+}
+
 Console.WriteLine(failures == 0 ? "\nAll tests passed." : $"\n{failures} test(s) failed.");
 return failures == 0 ? 0 : 1;
 
