@@ -20,6 +20,7 @@
 [ext_resource type="Script" path="res://Gameplay/Player/PilotSuit.cs" id="18_suit"]
 [ext_resource type="Script" path="res://Gameplay/Player/EvaController.cs" id="19_eva"]
 [ext_resource type="Script" path="res://World/Universe/WorldOrigin.cs" id="20_origin"]
+[ext_resource type="Script" path="res://World/Universe/StarSystemView.cs" id="21_system"]
 
 [sub_resource type="ShaderMaterial" id="sky_mat"]
 shader = ExtResource("7_sky")
@@ -34,16 +35,6 @@ ambient_light_source = 2
 ambient_light_color = Color(0.05, 0.06, 0.08, 1)
 tonemap_mode = 4
 glow_enabled = true
-
-[sub_resource type="SphereMesh" id="planet_mesh"]
-radius = 8000.0
-height = 16000.0
-radial_segments = 128
-rings = 64
-
-[sub_resource type="StandardMaterial3D" id="planet_mat"]
-albedo_color = Color(0.46, 0.4, 0.33, 1)
-roughness = 1.0
 
 [sub_resource type="CapsuleShape3D" id="player_shape"]
 radius = 0.3
@@ -61,10 +52,9 @@ light_energy = 2.0
 shadow_enabled = true
 directional_shadow_max_distance = 600.0
 
-[node name="Planet" type="MeshInstance3D" parent="." groups=["world_space"]]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 12000, -3000, -60000)
-mesh = SubResource("planet_mesh")
-surface_material_override/0 = SubResource("planet_mat")
+[node name="StarSystem" type="Node3D" parent="." node_paths=PackedStringArray("Sun")]
+script = ExtResource("21_system")
+Sun = NodePath("../Sun")
 
 [node name="AsteroidField" type="MultiMeshInstance3D" parent="."]
 script = ExtResource("6_rocks")

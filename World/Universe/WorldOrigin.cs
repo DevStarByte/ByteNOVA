@@ -33,7 +33,8 @@ public partial class WorldOrigin : Node
         return new Vector3(local.X, local.Y, local.Z);
     }
 
-    public override void _EnterTree() => Offset = default; // a fresh session starts at the universe origin
+    /// <summary>Puts the engine origin at a universe position (session start; no nodes move).</summary>
+    public static void Reset(UniversePosition at) => Offset = at;
 
     public override void _PhysicsProcess(double delta)
     {

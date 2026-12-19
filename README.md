@@ -30,6 +30,8 @@ Combat (seated): hold left mouse to fire, G cycles weapon group (all / wing guns
 capacitor energy instead of ammo: 3 shots per full charge), R launches a guided missile at the locked target, X drops a decoy (a missile homing on you shows MISSILE and chirps;
 drop a few decoys), T to lock the target nearest the nose (diamonds = lead markers: amber guns, blue plasma), F5/F6 save/load ship state.
 M mutes audio. Hits show shield ripples/sparks, a hit-confirm pip on the reticle and cockpit shake; warnings blink top centre.
+You start in the asteroid belt of the Halden system, 2.6 AU from its star; the planets Ores, Veyra (with its moon
+Tull) and the gas giant Aurax orbit on real Kepler periods and show at their true size in the sky.
 Three pirate Kestrels (the same ship you fly, AI at the controls) start 7–9 km ahead and join in waves (one at once,
 the second after 60 s, the third after 120 s);
 each respawns 10 s after being destroyed. Keys 1/2/3 (seated) set power priority: balanced / shields / weapons.

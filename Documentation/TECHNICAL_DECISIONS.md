@@ -327,3 +327,15 @@ The smoke test shifts the origin by 5 km mid-combat with rounds in flight and th
 rock collision, breach, EVA) passes in the shifted frame.
 **Shortcut:** a node added to the world later must join the group itself; a forgotten node would visibly jump 5 km.
 
+### TD-046: Star system data and angular-size rendering (2026-12-19)
+`Data/Systems/halden.json` defines the Halden system (original): a star at the universe origin; Ores (0.56 AU), Veyra
+(1.08 AU) with its moon Tull, the gas giant Aurax (5.3 AU). Sessions start at 2.6 AU, in the asteroid belt where the
+current rocks and pirates are. `StarSystem` (Simulation/Universe) gives each body's position at any game time from
+circular, coplanar orbits whose periods follow Kepler's law from the parent's mass (1 AU around a solar mass checks out
+at 365.2 days). `StarSystemView` owns game time, puts the floating origin at the start position, and draws every body:
+beyond 100 km it is placed 100 km from the camera along its true direction and scaled to keep its true angular size,
+never below 0.06° so distant planets stay visible as discs. The sunlight points away from the star.
+This replaces the static backdrop planet that sat 60 km from the play area.
+**Shortcut:** no belt object yet (the rock field is just placed at the start); local space doesn't orbit the star;
+no gravity on ships; planets are plain spheres.
+

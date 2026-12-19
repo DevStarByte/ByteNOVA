@@ -997,6 +997,28 @@ Section("Universe positions");
     Check(Math.Abs(far.DistanceTo(near) - new Vector3(0.25f, -3f, 1000f).Length()) < 1e-3, "distances in double");
 }
 
+
+Section("Star system");
+{
+    var halden = StarSystem.FromJson(File.ReadAllText(Path.Combine(root, "Data/Systems/halden.json")), "halden.json");
+    var earthLike = StarSystem.FromJson("""
+        {"star":{"radiusM":7e8,"massKg":1.989e30},"bodies":[{"id":"e","radiusM":6.4e6,"massKg":6e24,"orbitRadiusM":1.496e11}],"start":[0,0,0]}
+        """, "sol.json");
+    double year = earthLike.PeriodS(earthLike.Body("e")) / 86400;
+    Check(Math.Abs(year - 365.25) < 0.5, $"Kepler: 1 AU around a solar mass takes {year:F1} days");
+    var veyra = halden.Body("veyra");
+    double t = halden.PeriodS(veyra);
+    Check(halden.PositionOf("veyra", t).DistanceTo(halden.PositionOf("veyra", 0)) < 1, "after one period a planet is back where it started");
+    Check(halden.PositionOf("veyra", t / 2).DistanceTo(halden.PositionOf("veyra", 0)) > 1.9 * veyra.OrbitRadiusM, "half a period later it is across the star");
+    bool moonHolds = true;
+    for (double s2 = 0; s2 < 3e7; s2 += 1e6)
+        moonHolds &= Math.Abs(halden.PositionOf("tull", s2).DistanceTo(halden.PositionOf("veyra", s2)) - halden.Body("tull").OrbitRadiusM) < 1;
+    Check(moonHolds, "the moon stays at its orbit radius from its planet as both move");
+    Check(Math.Abs(halden.StartPosition.DistanceTo(default) - 3.9e11) < 1, "sessions start in the belt, 2.6 AU from the star");
+    Check(Throws(() => StarSystem.FromJson("""{"star":{"radiusM":1,"massKg":1},"bodies":[{"id":"m","parent":"p","radiusM":1,"massKg":1,"orbitRadiusM":1}],"start":[0,0,0]}""", "bad.json")),
+          "a body orbiting an unknown (or later-listed) parent is rejected");
+}
+
 Console.WriteLine(failures == 0 ? "\nAll tests passed." : $"\n{failures} test(s) failed.");
 return failures == 0 ? 0 : 1;
 
