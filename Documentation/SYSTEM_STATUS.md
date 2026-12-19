@@ -73,6 +73,15 @@ Totals: 231 unit checks across 25 sections, 50 smoke checks.
 - HUD redraws every frame; console display every 0.2 s.
 - Every tick path guards dt ≤ 0, NaN and ∞; non-finite commands become zero; all divisions have validated non-zero denominators.
 
+## Balance probe (`--autoplay`, 2026-12-19)
+
+`godot-mono --headless --fixed-fps 60 -- --autoplay=180` puts the pirates' AI in the player's seat and prints kills,
+deaths, hits, missiles, ranges, ammo and shots every 15 s (180 s of game time in ~15 s). First run: in 3-vs-1 the
+stand-in dealt 3 hits (its missiles) and took 106 in 75 s; its sensors were shot out, and with no lock it stopped
+fighting (the AI doesn't field-repair). The stand-in aims within 0.3–0.7° but spent most of its early rounds at
+2–3 km, where 0.4° of aim wander misses a 3 m target. Not yet tuned: likely levers are fewer pirates, a shorter AI fire
+range, or less pirate accuracy. Decide after a human play-test.
+
 ## Not verified
 
 - **No human play-test.** Firing with the mouse, T lock, F5/F6, lead marker, shake feel and audio levels are untested by hand.

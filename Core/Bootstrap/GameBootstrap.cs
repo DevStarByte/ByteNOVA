@@ -16,6 +16,12 @@ public partial class GameBootstrap : Node3D
             AddChild(new FlightSmokeTest());
             return;
         }
+        if (OS.GetCmdlineUserArgs().FirstOrDefault(a => a.StartsWith("--autoplay")) is { } autoplay)
+        {
+            float seconds = autoplay.Contains('=') && float.TryParse(autoplay[(autoplay.IndexOf('=') + 1)..], System.Globalization.CultureInfo.InvariantCulture, out var s) ? s : 180f;
+            AddChild(new AutoplayReport { DurationS = seconds });
+            return;
+        }
         Input.MouseMode = Input.MouseModeEnum.Captured;
         // Quick start for testing: begin in the pilot seat instead of standing in the cabin.
         if (OS.GetCmdlineUserArgs().Contains("--seated")) Callable.From(SitPlayer).CallDeferred();

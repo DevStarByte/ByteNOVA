@@ -4,6 +4,9 @@
     <EnableDynamicLoading>true</EnableDynamicLoading>
     <Nullable>enable</Nullable>
     <RootNamespace>ByteNOVA</RootNamespace>
+    <!-- Godot loads this as a library; `dotnet run` starts the editor/runtime instead. -->
+    <RunCommand>godot-mono</RunCommand>
+    <RunArguments>--path "$(MSBuildProjectDirectory)"</RunArguments>
   </PropertyGroup>
   <ItemGroup>
     <!-- Engine-free test project builds these sources itself. -->
