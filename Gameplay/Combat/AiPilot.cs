@@ -41,7 +41,8 @@ public partial class AiPilot : Node
         var state = Ship.State;
         var sensors = state.Sensors;
         var t = Ship.GlobalTransform;
-        float muzzleSpeed = state.Weapons.Count > 0 ? state.Weapons[0].Definition.MuzzleVelocityMps : 1000f;
+        state.WeaponGroup = 1; // guns only: one muzzle velocity, so one lead point is right for every round fired
+        float muzzleSpeed = state.AimMuzzleVelocity ?? 1000f;
         var q = t.Basis.GetRotationQuaternion();
         var decision = _pilot.Decide(new NQuaternion(q.X, q.Y, q.Z, q.W), ToN(t.Origin), ToN(Ship.LinearVelocity),
                                      CombatPilot.PickTarget(sensors.Contacts, sensors.LockedContact, id => Combat.AreHostile(Ship, id)), sensors.LockStatus, muzzleSpeed, (float)delta);

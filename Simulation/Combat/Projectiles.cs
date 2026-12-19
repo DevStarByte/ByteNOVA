@@ -12,6 +12,8 @@ public struct Projectile
     public float Age;
     public float Lifetime;
     public int OwnerId;
+    /// <summary>Energy bolt rather than a ballistic round (presentation only).</summary>
+    public bool Energy;
 }
 
 /// <summary>Something projectiles can hit: an oriented box (the hull bounds) at a world pose.</summary>

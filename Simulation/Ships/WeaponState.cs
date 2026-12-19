@@ -12,12 +12,15 @@ public sealed class WeaponState
     public Vector3 Muzzle { get; }
     public int Ammo { get; internal set; }
     public float Cooldown { get; internal set; }
+    /// <summary>Fire group (1 or 2); see <see cref="ShipState.WeaponGroup"/>.</summary>
+    public int Group { get; }
 
-    public WeaponState(ComponentState component, ComponentState hardpoint, Vector3 muzzle)
+    public WeaponState(ComponentState component, ComponentState hardpoint, Vector3 muzzle, int group = 1)
     {
         Component = component;
         Hardpoint = hardpoint;
         Muzzle = muzzle;
+        Group = group;
         Ammo = Definition.AmmoCapacity;
     }
 

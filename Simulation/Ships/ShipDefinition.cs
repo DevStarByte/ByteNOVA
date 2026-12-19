@@ -33,6 +33,8 @@ public sealed class ShipDefinition
         public float[] Position { get; set; } = { 0f, 0f, 0f };
         /// <summary>Weapons only: slot of the hardpoint the weapon is fitted to.</summary>
         public string? Hardpoint { get; set; }
+        /// <summary>Weapons only: fire group (1 or 2) the trigger selects with the group key.</summary>
+        public int Group { get; set; } = 1;
 
         public Vector3 LocalPosition => new(Position[0], Position[1], Position[2]);
     }

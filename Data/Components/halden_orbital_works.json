@@ -110,5 +110,21 @@
     "heatPerShotJ": 30000,
     "ammoCapacity": 600,
     "projectileLifetimeS": 3.0
+  },
+  {
+    "type": "weapon",
+    "id": "hw_pc5_plasma_cannon",
+    "name": "PC-5 Plasma Cannon",
+    "massKg": 340,
+    "integrity": 60,
+    "powerDrawW": 0,
+    "size": 2,
+    "muzzleVelocityMps": 900,
+    "fireIntervalS": 0.45,
+    "damage": 40,
+    "energyPerShotJ": 80000,
+    "heatPerShotJ": 110000,
+    "ammoCapacity": 0,
+    "projectileLifetimeS": 3.5
   }
 ]

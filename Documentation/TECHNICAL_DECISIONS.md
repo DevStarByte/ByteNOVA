@@ -210,3 +210,16 @@ the ship as an optional field: older saves without it load as Balanced, so no ve
 `ShipController.Faction` (string). Ships of different factions are hostile, same faction friendly. AI pilots pick targets with
 `CombatPilot.PickTarget` (locked hostile, else nearest hostile) and lock hostiles only; the player can lock anything.
 **Shortcut:** no diplomacy, neutrals or reputation yet (NPC & faction phase); friendly fire is possible if a wingman crosses the line of fire.
+
+### TD-037: Energy weapons and weapon groups (2026-12-19)
+An energy weapon is a `WeaponDefinition` with `ammoCapacity: 0`: no magazine, every shot is paid from the capacitor alone
+(validation rejects one with no shot energy). It reuses the projectile system: the PC-5 plasma cannon fires bolts at
+900 m/s for 40 damage, 80 kJ and 110 kJ heat a shot, so a full 300 kJ capacitor holds 3 shots and then fires at the
+recharge rate. Weapon mounts carry a fire `group` (1 or 2); `ShipState.WeaponGroup` (0 = all) selects what the trigger
+fires (key G cycles). The HUD draws one lead marker per selected weapon type (amber guns, blue plasma) because the rounds
+fly at different speeds. AI pilots select group 1 so a single lead point is right for everything they fire.
+The Kestrel's hull structure mass dropped by the added 440 kg (nose hardpoint + cannon) so dry mass, and the tuned
+flight model, stay at 22 t.
+**Shortcut:** bolts are straight-line projectiles like rounds (no beam weapons, no damage falloff, no shield/hull
+damage multipliers); group selection is not saved; group names on the HUD (GUNS/PLASMA) fit the Kestrel loadout only.
+

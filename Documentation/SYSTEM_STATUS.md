@@ -46,7 +46,10 @@ Read this first when resuming work in a new session.
 | Factions: nearest-hostile target choice, keeps locked hostile, drops friendly, hostile-only lock | unit tests |
 | In-engine: two pirates fight together and only ever lock the player | smoke test |
 
-Totals: 141 unit checks across 19 sections, 30 smoke checks.
+| Energy weapons: plasma cannon fires without ammo from the capacitor (3 shots per full charge), recharge resumes fire; groups select guns/plasma; lead speed follows the selection; bad data rejected | unit tests |
+| In-engine: player's plasma cannon fires with the guns; AI fires its gun group only | smoke test |
+
+Totals: 155 unit checks across 20 sections, 33 smoke checks.
 
 ## Playtest readiness review (done before Step 3)
 

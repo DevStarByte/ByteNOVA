@@ -4,7 +4,7 @@
   "model": "Kestrel Mk I",
   "classification": "LightFighter",
   "hull": {
-    "structureMassKg": 14960,
+    "structureMassKg": 14520,
     "integrity": 1500,
     "width": 11,
     "height": 3,
@@ -136,7 +136,8 @@
         -3.2,
         -0.6,
         0.0
-      ]
+      ],
+      "group": 1
     },
     {
       "slot": "weapon_starboard",
@@ -146,6 +147,27 @@
         3.2,
         -0.6,
         0.0
+      ],
+      "group": 1
+    },
+    {
+      "slot": "hardpoint_nose",
+      "component": "hw_hp_s2",
+      "position": [
+        0,
+        -1.4,
+        -5.6
+      ]
+    },
+    {
+      "slot": "weapon_nose",
+      "component": "hw_pc5_plasma_cannon",
+      "hardpoint": "hardpoint_nose",
+      "group": 2,
+      "position": [
+        0,
+        -1.4,
+        -6.4
       ]
     }
   ],
@@ -163,7 +185,9 @@
         -3.5
       ],
       "slots": [
-        "sensors"
+        "sensors",
+        "hardpoint_nose",
+        "weapon_nose"
       ]
     },
     {

@@ -123,6 +123,7 @@ public partial class CombatWorld : Node
                 Damage = weapon.Definition.Damage,
                 Lifetime = weapon.Definition.ProjectileLifetimeS,
                 OwnerId = id,
+                Energy = !weapon.Definition.UsesAmmo,
             });
         }
     }

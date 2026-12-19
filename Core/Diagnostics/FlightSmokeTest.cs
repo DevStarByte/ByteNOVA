@@ -111,6 +111,8 @@ public partial class FlightSmokeTest : Node
             _events.Count(x => x.Ship == ship && x.Event.Kind == kind && (!byMe || x.Event.SourceId == me));
         Check(Count(_ship, Simulation.Ships.ShipEventKind.LockStarted) == 1 && Count(_ship, Simulation.Ships.ShipEventKind.LockAcquired) == 1,
               "lock events reach presentation (started, acquired)");
+        int plasmaShots = _events.Count(x => x.Ship == _ship && x.Event.Kind == Simulation.Ships.ShipEventKind.WeaponFired && x.Event.Slot == "weapon_nose");
+        Check(plasmaShots > 0, $"plasma cannon fires in-engine alongside the guns ({plasmaShots} bolts)");
         Check(Count(_ship, Simulation.Ships.ShipEventKind.WeaponFired) > 10, $"weapon-fired events reach presentation ({Count(_ship, Simulation.Ships.ShipEventKind.WeaponFired)})");
         int shieldHits = Count(_enemy, Simulation.Ships.ShipEventKind.ShieldHit, byMe: true), hullHits = Count(_enemy, Simulation.Ships.ShipEventKind.HullHit, byMe: true);
         bool shieldsBroke = _enemy.State.ShieldCharge <= 0f;
@@ -151,6 +153,8 @@ public partial class FlightSmokeTest : Node
               "AI ship locks the player with the same lock rules");
         Check(_events.Count(x => x.Ship == _enemy && x.Event.Kind == Simulation.Ships.ShipEventKind.WeaponFired) > 0,
               "AI ship fires its own guns");
+        Check(!_events.Any(x => x.Ship == _enemy && x.Event.Kind == Simulation.Ships.ShipEventKind.WeaponFired && x.Event.Slot == "weapon_nose"),
+              "AI fires the gun group only (one muzzle velocity, so its lead is right)");
         Check(hitsOnUs > 0, $"AI ship's rounds hit the player ({hitsOnUs} hits, player shield {_ship.State.ShieldCharge:F0})");
         Check(_enemy!.State.Definition.Id == _ship.State.Definition.Id, "AI flies the same ship model the player flies");
         var wing = GetNode<ShipController>("../EnemyShip2");

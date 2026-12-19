@@ -150,7 +150,10 @@ public sealed class CapacitorDefinition : ComponentDefinition
     }
 }
 
-/// <summary>Ballistic projectile weapon, fitted to a hardpoint of at least its size.</summary>
+/// <summary>
+/// Projectile weapon fitted to a hardpoint of at least its size: ballistic (magazine, <see cref="AmmoCapacity"/> &gt; 0)
+/// or energy-fed (<see cref="AmmoCapacity"/> = 0: every shot comes from the capacitor alone).
+/// </summary>
 public sealed class WeaponDefinition : ComponentDefinition
 {
     public int Size { get; set; }
@@ -161,14 +164,17 @@ public sealed class WeaponDefinition : ComponentDefinition
     public float EnergyPerShotJ { get; set; }
     /// <summary>Heat dumped into the ship per shot.</summary>
     public float HeatPerShotJ { get; set; }
+    /// <summary>Rounds per magazine; 0 means an energy weapon that needs no ammunition.</summary>
     public int AmmoCapacity { get; set; }
     public float ProjectileLifetimeS { get; set; }
+    public bool UsesAmmo => AmmoCapacity > 0;
 
     public override void Validate(Check check)
     {
         base.Validate(check);
         if (Size < 1) throw new InvalidOperationException($"{check.Source}: 'size' must be >= 1 (was {Size})");
-        if (AmmoCapacity < 1) throw new InvalidOperationException($"{check.Source}: 'ammoCapacity' must be >= 1 (was {AmmoCapacity})");
+        if (AmmoCapacity < 0) throw new InvalidOperationException($"{check.Source}: 'ammoCapacity' must be >= 0 (was {AmmoCapacity})");
+        if (!UsesAmmo && EnergyPerShotJ <= 0f) throw new InvalidOperationException($"{check.Source}: an energy weapon (ammoCapacity 0) needs 'energyPerShotJ' > 0");
         check.Positive(MuzzleVelocityMps, "muzzleVelocityMps");
         check.Positive(FireIntervalS, "fireIntervalS");
         check.Positive(Damage, "damage");

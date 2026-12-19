@@ -174,7 +174,7 @@ public partial class FlightHud : Control
             ($"POWER     {state.Power.Satisfaction * 100f,7:F0} %   {state.Power.Delivered / 1e6f:F2}/{state.Power.Supply / 1e6f:F2} MW  {state.PowerMode.ToString().ToUpperInvariant()}", state.Power.Satisfaction < 1f ? Warn : Primary),
             ($"TEMP      {state.Thermal.Temperature,8:F0} K", hot ? Warn : Primary),
             ($"SHIELD    {state.ShieldCharge,8:F0} / {state.ShieldCapacity:F0}   HULL {state.HullHealth * 100f:F0} %", state.HullHealth < 0.5f ? Warn : Primary),
-            ($"CAPACITOR {CapacitorPercent(state),7:F0} %   AMMO {AmmoText(state)}", CapacitorPercent(state) < 20f ? Warn : Primary),
+            ($"CAPACITOR {CapacitorPercent(state),7:F0} %   AMMO {AmmoText(state)}   GRP {GroupText(state)}", CapacitorPercent(state) < 20f ? Warn : Primary),
             ($"SCORE     KILLS {Respawn.Kills}   DEATHS {Respawn.Deaths}", Dim),
             ($"SENSORS   {state.SensorRange / 1000f,7:F1} km  {state.Sensors.Contacts.Count} contact(s)", state.SensorRange <= 0f ? Warn : Primary),
             ($"MASS      {Ship.Mass,8:F0} kg", Primary),
@@ -238,19 +238,27 @@ public partial class FlightHud : Control
                 DrawString(_font, p + new Vector2(r + 6f, 12f), $"SHD {target.ShieldCharge:F0}  HULL {target.HullHealth * 100f:F0} %", fontSize: FontSize, modulate: color);
         }
 
-        // Lead marker: where to point the nose so rounds meet the locked target.
-        if (sensors.LockStatus != LockStatus.Locked || sensors.LockedContact is not { } locked || Ship.State.Weapons.Count == 0) return;
+        // Lead markers: where to point the nose so rounds meet the locked target, one per selected weapon type
+        // (amber for ballistic guns, blue for energy weapons, which fly slower and need more lead).
+        if (sensors.LockStatus != LockStatus.Locked || sensors.LockedContact is not { } locked) return;
         var origin = Ship.GlobalPosition;
-        var lead = Gunnery.LeadPoint(ToN(origin), ToN(Ship.LinearVelocity), locked.Position, locked.Velocity,
-                                     Ship.State.Weapons[0].Definition.MuzzleVelocityMps);
-        if (lead is { } aim && Project(camera, ToGodot(aim)) is { } lp)
+        foreach (bool energy in new[] { false, true })
         {
-            DrawLine(lp + new Vector2(0, -9), lp + new Vector2(9, 0), Warn, 2f);
-            DrawLine(lp + new Vector2(9, 0), lp + new Vector2(0, 9), Warn, 2f);
-            DrawLine(lp + new Vector2(0, 9), lp + new Vector2(-9, 0), Warn, 2f);
-            DrawLine(lp + new Vector2(-9, 0), lp + new Vector2(0, -9), Warn, 2f);
+            float? speed = null;
+            foreach (var w in Ship.State.Weapons)
+                if (Ship.State.IsSelected(w) && w.Definition.UsesAmmo != energy) { speed = w.Definition.MuzzleVelocityMps; break; }
+            if (speed is not { } muzzle) continue;
+            var lead = Gunnery.LeadPoint(ToN(origin), ToN(Ship.LinearVelocity), locked.Position, locked.Velocity, muzzle);
+            if (lead is not { } aim || Project(camera, ToGodot(aim)) is not { } lp) continue;
+            var c = energy ? new Color(0.45f, 0.8f, 1f) : Warn;
+            DrawLine(lp + new Vector2(0, -9), lp + new Vector2(9, 0), c, 2f);
+            DrawLine(lp + new Vector2(9, 0), lp + new Vector2(0, 9), c, 2f);
+            DrawLine(lp + new Vector2(0, 9), lp + new Vector2(-9, 0), c, 2f);
+            DrawLine(lp + new Vector2(-9, 0), lp + new Vector2(0, -9), c, 2f);
         }
     }
+
+    static string GroupText(Simulation.Ships.ShipState s) => s.WeaponGroup switch { 1 => "GUNS", 2 => "PLASMA", _ => "ALL" };
 
     static float CapacitorPercent(Simulation.Ships.ShipState s) => s.CapacitorCapacity <= 0f ? 0f : s.CapacitorCharge / s.CapacitorCapacity * 100f;
 

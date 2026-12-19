@@ -26,7 +26,8 @@ Controls are shown in-game (F1 toggles the panel).
 On foot: WASD walk, Shift run, Space jump, mouse look, F interact (look at the pilot seat and press F to sit).
 Seated: W/S main engine/retro, A/D lateral, Space/Ctrl vertical, mouse = virtual stick (pitch/yaw), Q/E roll,
 C centre stick, Z flight assist, hold right mouse = free look, F stand up. Esc releases the mouse.
-Combat (seated): hold left mouse to fire, T to lock the target nearest the nose (diamond = lead marker), F5/F6 save/load ship state.
+Combat (seated): hold left mouse to fire, G cycles weapon group (all / wing guns / nose plasma cannon, which runs on
+capacitor energy instead of ammo: 3 shots per full charge), T to lock the target nearest the nose (diamonds = lead markers: amber guns, blue plasma), F5/F6 save/load ship state.
 M mutes audio. Hits show shield ripples/sparks, a hit-confirm pip on the reticle and cockpit shake; warnings blink top centre.
 Three pirate Kestrels (the same ship you fly, AI at the controls) start 7–9 km ahead and attack together once they close;
 each respawns 10 s after being destroyed. Keys 1/2/3 (seated) set power priority: balanced / shields / weapons.

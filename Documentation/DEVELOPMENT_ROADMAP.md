@@ -29,8 +29,8 @@ Done (Step 5, 2026-12-19): AI-flown Kestrel that locks, attacks and shoots back 
 (TD-032); the special target drone was removed.
 Done (2026-12-19): player respawn and score, AI aim skill, solid asteroids with collision damage and cover, pilot power
 modes (balanced / shields / weapons, keys 1–3, saved), factions so AI wingmen fly together, three pirate Kestrels.
+Done (2026-12-19): PC-5 nose plasma cannon (capacitor-fed, no ammo) and weapon groups (G: all / guns / plasma) (TD-037).
 Remaining:
-- Energy weapon (laser/plasma) drawing from the capacitor; weapon groups.
 - Missiles and countermeasures.
 - Cockpit instruments on physical in-cockpit displays (MFDs) instead of the screen overlay.
 - AI obstacle avoidance and evasive manoeuvres.

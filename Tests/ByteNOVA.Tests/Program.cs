@@ -35,7 +35,7 @@ Section("Data");
 {
     var s = NewShip();
     Check(MathF.Abs(s.DryMass - 22000f) < 0.5f, $"dry mass = hull structure + components ({s.DryMass} kg)");
-    Check(s.Components.Count == 13 && s.Weapons.Count == 2, "all 13 component mounts resolved; 2 weapons on hardpoints");
+    Check(s.Components.Count == 15 && s.Weapons.Count == 3, "all 15 component mounts resolved; 3 weapons on hardpoints");
     Check(Throws(() => ShipDefinition.FromJson("{\"hull\":{\"integrity\":-1}}", "bad.json")), "invalid ship definition rejected");
     Check(Throws(() => new ComponentCatalog().AddJson("[{\"type\":\"engine\",\"id\":\"x\",\"massKg\":1,\"integrity\":1,\"thrustN\":0,\"ispS\":1}]", "bad.json")),
           "invalid component rejected (zero thrust)");
@@ -440,7 +440,7 @@ Section("Short-range convergence");
     int Hits(float? convergence)
     {
         var sys = new ProjectileSystem(); var hits = new List<ProjectileHit>();
-        foreach (var w in s.Weapons)
+        foreach (var w in s.Weapons.Where(w => w.Group == 1)) // the two wing guns; the nose cannon sits on the centreline
             sys.Spawn(new Projectile { Position = w.Muzzle, Velocity = s.FireDirection(w, convergence) * w.Definition.MuzzleVelocityMps, Damage = 1, Lifetime = 1, OwnerId = 0 });
         for (int i = 0; i < 60; i++) sys.Step(dt, new[] { box }, hits);
         return hits.Count;
@@ -597,6 +597,53 @@ Section("Factions and target choice");
     Check(s.BeginLock(Vector3.Zero, -Vector3.UnitZ, Hostile) && s.Sensors.LockTargetId == 3, "hostile-only lock skips the friendly dead ahead");
     s.Sensors.ClearLock();
     Check(s.BeginLock(Vector3.Zero, -Vector3.UnitZ) && s.Sensors.LockTargetId == 1, "unfiltered lock (player) takes the contact nearest the nose");
+}
+
+
+Section("Energy weapons and weapon groups");
+{
+    var s = NewShip();
+    var plasma = s.Weapons.Single(w => !w.Definition.UsesAmmo);
+    Check(plasma.Group == 2 && s.Weapons.Count(w => w.Group == 1) == 2, "Kestrel: two guns in group 1, plasma cannon in group 2");
+    float before = s.CapacitorCharge;
+    Check(s.TryFire(plasma) && plasma.Ammo == 0 && MathF.Abs(s.CapacitorCharge - (before - plasma.Definition.EnergyPerShotJ)) < 1f,
+          "energy weapon fires with no ammunition, paying the shot from the capacitor");
+    int shots = 1;
+    for (int i = 0; i < 100; i++) { plasma.Cooldown = 0; if (s.TryFire(plasma)) shots++; }
+    Check(shots == (int)(s.CapacitorCapacity / plasma.Definition.EnergyPerShotJ) && s.CapacitorCharge < plasma.Definition.EnergyPerShotJ,
+          $"a full capacitor holds {shots} plasma shots, then the cannon waits for charge");
+    var b = new Body();
+    for (int i = 0; i < 120; i++) Fly(s, b, idle, true, dt);
+    plasma.Cooldown = 0;
+    Check(s.TryFire(plasma), "capacitor recharge lets the plasma cannon fire again");
+
+    var g = NewShip();
+    var gun = g.Weapons.First(w => w.Group == 1);
+    var bolt = g.Weapons.First(w => w.Group == 2);
+    g.WeaponGroup = 2;
+    Check(!g.TryFire(gun) && g.TryFire(bolt), "group 2 selected: guns hold fire, plasma fires");
+    g.WeaponGroup = 1; bolt.Cooldown = 0;
+    Check(g.TryFire(gun) && !g.TryFire(bolt), "group 1 selected: guns fire, plasma holds");
+    g.CycleWeaponGroup(); Check(g.WeaponGroup == 2, "cycle 1 → 2");
+    g.CycleWeaponGroup(); Check(g.WeaponGroup == 0, "cycle 2 → all");
+    Check(g.AimMuzzleVelocity == bolt.Definition.MuzzleVelocityMps, "all selected: lead with the slowest round (plasma)");
+    g.WeaponGroup = 1;
+    Check(g.AimMuzzleVelocity == gun.Definition.MuzzleVelocityMps, "guns selected: lead with the gun muzzle velocity");
+    foreach (var w in g.Weapons.Where(w => w.Group == 1)) w.Ammo = 0;
+    Check(g.AimMuzzleVelocity is null, "guns dry: nothing selected can fire, no lead speed");
+
+    var bad = """
+    [{"type":"weapon","id":"e","massKg":1,"integrity":1,"size":1,"muzzleVelocityMps":1,"fireIntervalS":1,"damage":1,"ammoCapacity":0,"energyPerShotJ":0,"projectileLifetimeS":1}]
+    """;
+    Check(Throws(() => new ComponentCatalog().AddJson(bad, "e.json")), "energy weapon with no shot energy rejected (it would fire for free)");
+    var badGroup = ShipDefinition.FromJson(File.ReadAllText(Path.Combine(root, "Data/Ships/kestrel_mk1.json")), "k.json");
+    badGroup.Components.First(m => m.Slot == "weapon_nose").Group = 3;
+    Check(Throws(() => new ShipState(badGroup, catalog)), "weapon group outside 1–2 rejected");
+
+    var save = NewShip();
+    save.Weapons.Single(w => !w.Definition.UsesAmmo).Cooldown = 0.2f;
+    var loaded = ShipSave.Deserialize(ShipSave.Serialize(save), definition, catalog);
+    Check(loaded.Weapons.Single(w => !w.Definition.UsesAmmo).Ammo == 0, "save round-trip keeps the plasma cannon ammo-free");
 }
 
 Console.WriteLine(failures == 0 ? "\nAll tests passed." : $"\n{failures} test(s) failed.");

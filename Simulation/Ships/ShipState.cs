@@ -176,13 +176,38 @@ public sealed class ShipState
     {
         var def = weapon.Definition;
         float efficiency = weapon.Efficiency;
-        if (Destroyed || efficiency <= 0f || weapon.Ammo <= 0 || weapon.Cooldown > 0f || CapacitorCharge < def.EnergyPerShotJ) return false;
-        weapon.Ammo--;
+        if (Destroyed || !IsSelected(weapon) || efficiency <= 0f || (def.UsesAmmo && weapon.Ammo <= 0) || weapon.Cooldown > 0f
+            || CapacitorCharge < def.EnergyPerShotJ) return false;
+        if (def.UsesAmmo) weapon.Ammo--;
         weapon.Cooldown = def.FireIntervalS / efficiency;
         CapacitorCharge -= def.EnergyPerShotJ;
         _pendingHeatJ += def.HeatPerShotJ;
         Events.Add(new ShipEvent(ShipEventKind.WeaponFired, weapon.Muzzle, Slot: weapon.Component.Slot));
         return true;
+    }
+
+    /// <summary>Fire group the trigger fires: 0 = all weapons, otherwise only weapons whose <see cref="WeaponState.Group"/> matches.</summary>
+    public int WeaponGroup { get; set; }
+
+    public bool IsSelected(WeaponState weapon) => WeaponGroup == 0 || weapon.Group == WeaponGroup;
+
+    /// <summary>Cycles all → group 1 → group 2 → all.</summary>
+    public void CycleWeaponGroup() => WeaponGroup = (WeaponGroup + 1) % 3;
+
+    /// <summary>
+    /// Muzzle velocity to lead targets with: the slowest selected weapon that can fire, since a slower round needs more
+    /// lead (null when nothing selected can fire).
+    /// </summary>
+    public float? AimMuzzleVelocity
+    {
+        get
+        {
+            float? best = null;
+            foreach (var w in Weapons)
+                if (IsSelected(w) && w.Efficiency > 0f && (!w.Definition.UsesAmmo || w.Ammo > 0))
+                    best = MathF.Min(best ?? float.MaxValue, w.Definition.MuzzleVelocityMps);
+            return best;
+        }
     }
 
     /// <summary>Closest range guns will converge at; nearer than this the fire lines would cross at extreme angles.</summary>
@@ -305,7 +330,9 @@ public sealed class ShipState
                 throw new InvalidOperationException($"Ship '{definition.Id}': size-{weapon.Size} weapon '{mount.Slot}' doesn't fit size-{hp.Size} hardpoint '{hardpoint.Slot}'");
             if (weapons.Any(w => w.Hardpoint == hardpoint))
                 throw new InvalidOperationException($"Ship '{definition.Id}': hardpoint '{hardpoint.Slot}' carries two weapons");
-            weapons.Add(new WeaponState(component, hardpoint, mount.LocalPosition));
+            if (mount.Group is < 1 or > 2)
+                throw new InvalidOperationException($"Ship '{definition.Id}': weapon '{mount.Slot}' group must be 1 or 2 (was {mount.Group})");
+            weapons.Add(new WeaponState(component, hardpoint, mount.LocalPosition, mount.Group));
         }
         return weapons;
     }

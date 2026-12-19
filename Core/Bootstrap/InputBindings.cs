@@ -30,8 +30,9 @@ public static class InputBindings
         ("C", "Centre virtual stick"),
         ("Z", "Flight assist on/off"),
         ("1 / 2 / 3", "Power: balanced / shields / weapons"),
-        ("Left mouse (hold)", "Fire guns"),
+        ("Left mouse (hold)", "Fire selected weapon group"),
         ("T", "Lock target / release lock"),
+        ("G", "Weapon group: all / guns / plasma"),
         ("Right mouse (hold)", "Free look"),
         ("F", "Leave seat"),
         ("F5 / F6", "Save / load ship state"),
@@ -69,6 +70,7 @@ public static class InputBindings
         Add("interact", Label(Key.F));
         Add("fire_primary", new InputEventMouseButton { ButtonIndex = MouseButton.Left });
         Add("lock_target", Label(Key.T));
+        Add("cycle_weapon_group", Label(Key.G));
         Add("quick_save", Label(Key.F5));
         Add("toggle_mute", Label(Key.M));
         Add("power_balanced", Phys(Key.Key1));
