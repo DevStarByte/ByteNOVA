@@ -36,6 +36,9 @@ If your ship is destroyed it respawns at the start after 5 s with you aboard; ki
 Asteroids are solid: ramming one hurts (gentle bumps are free, 100 m/s is fatal), and they stop rounds, so use them as cover.
 Hull hits in the cabin punch breaches: air vents (hiss, mist, CABIN kPa warning) and your suit switches to its own
 10 minutes of oxygen below 50 kPa. Walk to the mist and hold F at the hole to seal it; life support then refills the cabin.
+EVA: look up at the hatch in the cabin ceiling (aft of the seat) and press F to go outside. WASD/Space/Ctrl fire the
+suit thrusters (Newtonian, 40 m/s of Δv), Q/E roll, hold Shift to match the ship's velocity; the circle marks the hatch,
+F there takes you back in. Your suit oxygen runs while you're out.
 Damaged? Leave the seat and hold F at an access panel (engineering at the back, wing panels on the side walls, avionics
 on the console; a red lamp means something there needs work) to field-repair components up to 60 %.
 Debug builds: F8 hits a random hull point, F9 repairs the ship. Ship status is on the cockpit console display.

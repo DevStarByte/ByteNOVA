@@ -1,4 +1,4 @@
-[gd_scene load_steps=27 format=3]
+[gd_scene load_steps=28 format=3]
 
 [ext_resource type="Script" path="res://Core/Bootstrap/GameBootstrap.cs" id="1_boot"]
 [ext_resource type="PackedScene" path="res://Scenes/Ships/Kestrel.tscn" id="2_ship"]
@@ -18,6 +18,7 @@
 [ext_resource type="Script" path="res://Presentation/Cockpit/CockpitShake.cs" id="15_shake"]
 [ext_resource type="Script" path="res://Presentation/Audio/CockpitAudio.cs" id="16_audio"]
 [ext_resource type="Script" path="res://Gameplay/Player/PilotSuit.cs" id="18_suit"]
+[ext_resource type="Script" path="res://Gameplay/Player/EvaController.cs" id="19_eva"]
 
 [sub_resource type="ShaderMaterial" id="sky_mat"]
 shader = ExtResource("7_sky")
@@ -135,10 +136,16 @@ script = ExtResource("3_input")
 Ship = NodePath("../PlayerShip")
 Combat = NodePath("../CombatWorld")
 
-[node name="Player" type="CharacterBody3D" parent="." node_paths=PackedStringArray("Interior", "FlightInput", "Eyes")]
+[node name="Player" type="CharacterBody3D" parent="." node_paths=PackedStringArray("Interior", "FlightInput", "Eyes", "Eva")]
 script = ExtResource("4_player")
 Interior = NodePath("../PlayerShip/Hull")
 FlightInput = NodePath("../PlayerInput")
+Eyes = NodePath("../PlayerEyes")
+Eva = NodePath("../PlayerEva")
+
+[node name="PlayerEva" type="CharacterBody3D" parent="." node_paths=PackedStringArray("Player", "Eyes")]
+script = ExtResource("19_eva")
+Player = NodePath("../Player")
 Eyes = NodePath("../PlayerEyes")
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="Player"]
@@ -154,10 +161,11 @@ far = 250000.0
 script = ExtResource("8_debug")
 Ship = NodePath("../PlayerShip")
 
-[node name="PilotSuit" type="Node" parent="." node_paths=PackedStringArray("Ship", "Respawn")]
+[node name="PilotSuit" type="Node" parent="." node_paths=PackedStringArray("Ship", "Respawn", "Player")]
 script = ExtResource("18_suit")
 Ship = NodePath("../PlayerShip")
 Respawn = NodePath("../PlayerRespawn")
+Player = NodePath("../Player")
 
 [node name="HUD" type="CanvasLayer" parent="."]
 

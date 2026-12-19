@@ -12,11 +12,12 @@ namespace ByteNOVA.Gameplay.Player;
 /// </summary>
 public partial class PlayerCharacter : CharacterBody3D
 {
-    public enum Mode { OnFoot, Seated }
+    public enum Mode { OnFoot, Seated, Eva }
 
     [Export] public ShipInterior Interior { get; set; } = null!;
     [Export] public PlayerShipInput FlightInput { get; set; } = null!;
     [Export] public Camera3D Eyes { get; set; } = null!;
+    [Export] public EvaController Eva { get; set; } = null!;
     [Export] public float WalkSpeed { get; set; } = 3.2f;
     [Export] public float RunSpeed { get; set; } = 5.5f;
     [Export] public float GroundAcceleration { get; set; } = 30f;
@@ -50,6 +51,7 @@ public partial class PlayerCharacter : CharacterBody3D
 
     public override void _UnhandledInput(InputEvent e)
     {
+        if (State == Mode.Eva) return; // the EVA body handles input outside
         bool captured = Input.MouseMode == Input.MouseModeEnum.Captured;
         if (e is InputEventMouseMotion m && captured)
         {
@@ -103,6 +105,7 @@ public partial class PlayerCharacter : CharacterBody3D
 
     public override void _Process(double delta)
     {
+        if (State == Mode.Eva) return; // the EVA body places the eyes
         Transform3D view;
         if (State == Mode.Seated && Seat != null)
         {
@@ -144,6 +147,45 @@ public partial class PlayerCharacter : CharacterBody3D
         Seat = null;
         State = Mode.OnFoot;
         LeaveControls();
+    }
+
+    /// <summary>Out through a hatch: the body leaves the ship's interior and floats in world space with the ship's velocity.</summary>
+    public void BeginEva(Airlock hatch)
+    {
+        if (State != Mode.OnFoot) return;
+        var ship = hatch.Ship;
+        var outside = ship.GlobalTransform * hatch.OuterOffset;
+        var facing = ship.GlobalBasis * Basis.FromEuler(new Vector3(_pitch, _yaw, 0f));
+        var velocity = ship.LinearVelocity + ship.AngularVelocity.Cross(outside - ship.GlobalPosition);
+        State = Mode.Eva;
+        Focus = null;
+        Velocity = Vector3.Zero;
+        Eva.Begin(ship, new Transform3D(facing.Orthonormalized(), outside), velocity);
+    }
+
+    /// <summary>In through a hatch: back on the deck inside, facing the way the head was looking (yaw only).</summary>
+    public void EndEva(Airlock hatch)
+    {
+        if (State != Mode.Eva) return;
+        var lookShip = Ship.GlobalBasis.Inverse() * (Eva.GlobalBasis * Vector3.Forward);
+        _yaw = MathF.Atan2(-lookShip.X, -lookShip.Z);
+        _pitch = 0f;
+        Eva.End();
+        GlobalPosition = Interior.ToProxy(hatch.InnerStandPoint + Vector3.Up * 0.95f);
+        ResetPhysicsInterpolation();
+        Velocity = Vector3.Zero;
+        State = Mode.OnFoot;
+    }
+
+    /// <summary>Back aboard without a hatch (the ship respawned while the player was outside): spawn point.</summary>
+    public void ReturnAboard()
+    {
+        if (State != Mode.Eva) return;
+        Eva.End();
+        GlobalPosition = Interior.ToProxy((Interior.SpawnPoint?.Position ?? Vector3.Zero) + Vector3.Up * 0.95f);
+        ResetPhysicsInterpolation();
+        Velocity = Vector3.Zero;
+        State = Mode.OnFoot;
     }
 
     /// <summary>Unattended ship coasts (assist off, so it doesn't brake) while still holding attitude.</summary>

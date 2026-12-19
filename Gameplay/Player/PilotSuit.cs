@@ -13,6 +13,7 @@ public partial class PilotSuit : Node
 {
     [Export] public ShipController Ship { get; set; } = null!;
     [Export] public PlayerRespawn Respawn { get; set; } = null!;
+    [Export] public PlayerCharacter Player { get; set; } = null!;
     [Export] public float OxygenSeconds { get; set; } = 600f;
 
     public SuitOxygen Oxygen { get; private set; } = null!;
@@ -24,7 +25,8 @@ public partial class PilotSuit : Node
     {
         if (Ship.State != _state) { _state = Ship.State; Oxygen.Reset(); } // respawned or loaded: fresh suit
         if (Respawn.RespawnIn > 0f) return;
-        Oxygen.Step((float)delta, Ship.State.Atmosphere?.PressurePa ?? 0f);
+        float ambient = Player.State == PlayerCharacter.Mode.Eva ? 0f : Ship.State.Atmosphere?.PressurePa ?? 0f; // vacuum outside
+        Oxygen.Step((float)delta, ambient);
         if (Oxygen.Incapacitated) Respawn.PilotLost();
     }
 }

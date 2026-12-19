@@ -23,7 +23,10 @@ public partial class FlightSmokeTest : Node
     bool _aiPhase;
     bool _respawnPhase;
     bool _rockPhase;
-    bool _breachPhase, _breachSealed;
+    bool _breachPhase, _breachSealed, _evaPhase;
+    int _evaStep;
+    float _evaStart;
+    Vector3 _evaStartVelocity;
     float _breachStart, _sealedPressure;
     Simulation.Combat.Obstacle _rock;
     float _rockPhaseStart;
@@ -83,6 +86,11 @@ public partial class FlightSmokeTest : Node
             Check(_combat.LaunchMissile(_ship) && _combat.Missiles.Count == 1, "missile launches at the locked target");
         }
         if (_time < 18f) { _combat.SetFiring(_ship, true); return; }
+        if (_evaPhase)
+        {
+            EvaPhase();
+            return;
+        }
         if (_breachPhase)
         {
             BreachPhase();
@@ -312,8 +320,62 @@ public partial class FlightSmokeTest : Node
         Check(air.PressurePa > _sealedPressure + 1000f, $"life support repressurises the sealed cabin ({_sealedPressure / 1000f:F0} → {air.PressurePa / 1000f:F0} kPa)");
         var suit = GetNode<PilotSuit>("../PilotSuit");
         Check(!suit.Oxygen.Incapacitated, "pilot survived the breach");
-        GD.Print(_pass ? "SMOKE TEST PASSED" : "SMOKE TEST FAILED");
-        GetTree().Quit(_pass ? 0 : 1);
-        SetPhysicsProcess(false);
+        _breachPhase = false;
+        StartEvaPhase();
+    }
+
+    /// <summary>Out through the dorsal hatch, fly the suit, match the ship, come back in.</summary>
+    void StartEvaPhase()
+    {
+        _evaPhase = true;
+        _evaStart = _time;
+        var player = GetNode<PlayerCharacter>("../Player");
+        var hatch = _ship.GetNode<Gameplay.Interaction.Airlock>("DorsalHatch");
+        hatch.Interact(player);
+        var eva = player.Eva;
+        Check(player.State == PlayerCharacter.Mode.Eva && eva.GlobalPosition.DistanceTo(hatch.OuterWorldPoint) < 0.05f,
+              "out through the hatch: the body floats outside, on the roof");
+        Check((eva.Velocity - eva.ShipPointVelocity()).Length() < 0.01f, "EVA starts at rest relative to the ship");
+        eva.InputEnabled = false;
+        eva.Command = new Vector3(0f, 0f, -1f);
+        _evaStartVelocity = eva.Velocity;
+    }
+
+    void EvaPhase()
+    {
+        var player = GetNode<PlayerCharacter>("../Player");
+        var eva = player.Eva;
+        var hatch = _ship.GetNode<Gameplay.Interaction.Airlock>("DorsalHatch");
+        float rel = (eva.Velocity - eva.ShipPointVelocity()).Length();
+        if (_evaStep == 0 && _time >= _evaStart + 2f)
+        {
+            _evaStep = 1;
+            float gained = (eva.Velocity - _evaStartVelocity).Length();
+            float spent = eva.Pack.DeltaVCapacityMps - eva.Pack.RemainingDeltaV;
+            Check(Mathf.Abs(gained - 2.4f) < 0.1f && Mathf.Abs(spent - 2.4f) < 0.1f,
+                  $"suit thrusters: 2 s at 1.2 m/s² → +{gained:F2} m/s (Δv spent {spent:F2}; {rel:F2} m/s relative to the spinning ship, ω {_ship.AngularVelocity.Length():F3} rad/s)");
+            Check(GetNode<PilotSuit>("../PilotSuit").Oxygen.OnSuitSupply, "in vacuum the pilot breathes suit oxygen");
+            eva.Command = Vector3.Zero;
+            eva.MatchShip = true;
+        }
+        else if (_evaStep == 1 && _time >= _evaStart + 4.5f)
+        {
+            _evaStep = 2;
+            Check(rel < 0.05f, $"match-velocity brings the pilot to rest relative to the ship ({rel:F3} m/s)");
+            eva.MatchShip = false;
+            eva.GlobalPosition = hatch.OuterWorldPoint; // drift back to the hatch
+            eva.Velocity = eva.ShipPointVelocity();
+        }
+        else if (_evaStep == 2 && _time >= _evaStart + 4.8f)
+        {
+            Check(eva.NearHatch == hatch, "the hatch is offered when within reach outside");
+            hatch.Enter(player);
+            var local = player.Interior.ToShipLocal(player.GlobalPosition);
+            Check(player.State == PlayerCharacter.Mode.OnFoot && local.DistanceTo(hatch.InnerStandPoint + Vector3.Up * 0.95f) < 0.05f && !eva.Active,
+                  "back in through the hatch: standing on the deck inside");
+            GD.Print(_pass ? "SMOKE TEST PASSED" : "SMOKE TEST FAILED");
+            GetTree().Quit(_pass ? 0 : 1);
+            SetPhysicsProcess(false);
+        }
     }
 }

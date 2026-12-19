@@ -21,6 +21,17 @@ public static class InputBindings
         ("F1", "Show / hide this help"),
     };
 
+    public static readonly (string Binding, string Description)[] EvaHelp =
+    {
+        ("W A S D", "Suit thrusters: forward / back / left / right"),
+        ("Space / Ctrl", "Suit thrusters: up / down"),
+        ("Q / E", "Roll"),
+        ("Mouse", "Look (suit gyros turn you)"),
+        ("Shift (hold)", "Match the ship's velocity"),
+        ("F", "Enter through the hatch (circle marks it)"),
+        ("F1", "Show / hide this help"),
+    };
+
     public static readonly (string Binding, string Description)[] FlightHelp =
     {
         ("W / S", "Main engine / retro thrust"),

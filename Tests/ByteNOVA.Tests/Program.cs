@@ -948,6 +948,42 @@ Section("Cabin atmosphere and suit");
     Check(!lost.Incapacitated && lost.RemainingS == 5f, "fresh suit after respawn");
 }
 
+
+Section("EVA thruster pack");
+{
+    var pack = new ManeuveringPack(accelerationMps2: 1.2f, deltaVCapacityMps: 40f);
+    var v = Vector3.Zero;
+    for (int i = 0; i < 120; i++) v += pack.Step(new Vector3(0, 0, -1), Quaternion.Identity, v, false, Vector3.Zero, dt);
+    Check(MathF.Abs(v.Z + 2.4f) < 1e-3f && MathF.Abs(pack.RemainingDeltaV - 37.6f) < 1e-3f, "2 s forward at 1.2 m/s² → 2.4 m/s, Δv spent");
+    var turned = Quaternion.CreateFromAxisAngle(Vector3.UnitY, MathF.PI / 2f); // facing -X
+    var side = pack.Step(new Vector3(0, 0, -1), turned, Vector3.Zero, false, Vector3.Zero, dt);
+    Check(side.X < 0f && MathF.Abs(side.Z) < 1e-5f, "thrust follows where the wearer faces");
+    var diag = new ManeuveringPack().Step(new Vector3(1, 1, -1), Quaternion.Identity, Vector3.Zero, false, Vector3.Zero, 1f);
+    Check(MathF.Abs(diag.Length() - 1.2f) < 1e-4f, "diagonal input is not faster than straight");
+
+    var m = new ManeuveringPack();
+    var mv = new Vector3(3, -1, 2); var shipV = new Vector3(5, 0, 0);
+    for (int i = 0; i < 60 * 10; i++) mv += m.Step(Vector3.Zero, Quaternion.Identity, mv, true, shipV, dt);
+    Check(Vector3.Distance(mv, shipV) < 1e-3f && MathF.Abs(40f - m.RemainingDeltaV - 3f) < 1e-3f,
+          "match: nulls a 3 m/s difference to the ship, spending exactly 3 m/s");
+    var far = new ManeuveringPack(); var fv = Vector3.Zero;
+    for (int i = 0; i < 60 * 120; i++) fv += far.Step(Vector3.Zero, Quaternion.Identity, fv, true, new Vector3(100, 0, 0), dt);
+    Check(far.RemainingDeltaV <= 0f && MathF.Abs(fv.X - 40f) < 1e-2f, "a 100 m/s difference is out of reach: the pack runs dry at 40 m/s");
+    var near = new ManeuveringPack(); var nv = new Vector3(0.01f, 0, 0);
+    nv += near.Step(Vector3.Zero, Quaternion.Identity, nv, true, Vector3.Zero, dt);
+    Check(nv == Vector3.Zero && MathF.Abs(near.RemainingDeltaV - (40f - 0.01f)) < 1e-4f, "match never overshoots: tiny error closed exactly");
+    var empty = new ManeuveringPack(deltaVCapacityMps: 0.5f);
+    var ev = Vector3.Zero;
+    for (int i = 0; i < 120; i++) ev += empty.Step(new Vector3(0, 0, -1), Quaternion.Identity, ev, false, Vector3.Zero, dt);
+    Check(MathF.Abs(ev.Length() - 0.5f) < 1e-4f && empty.RemainingDeltaV == 0f, "pack dry: no more thrust");
+    empty.Refill();
+    Check(empty.RemainingDeltaV == 0.5f, "pack refills aboard");
+    var bad = new ManeuveringPack();
+    Check(bad.Step(new Vector3(float.NaN, 0, 0), Quaternion.Identity, Vector3.Zero, false, Vector3.Zero, dt) == Vector3.Zero
+          && bad.Step(new Vector3(0, 0, -1), Quaternion.Identity, Vector3.Zero, false, Vector3.Zero, float.NaN) == Vector3.Zero
+          && bad.RemainingDeltaV == bad.DeltaVCapacityMps, "NaN command or tick: nothing happens");
+}
+
 Console.WriteLine(failures == 0 ? "\nAll tests passed." : $"\n{failures} test(s) failed.");
 return failures == 0 ? 0 : 1;
 

@@ -292,3 +292,17 @@ AI pilots don't breathe; the suit is always worn (no helmet on/off).
 The cabin light (`CabinLighting`) reports the ship's state without a screen: flicker in a brownout, pulsing red on a
 breach, low pressure or hull under 50 %, dim red with no reactor power. `--breach` starts a session with a holed cabin.
 
+### TD-043: EVA through a dorsal hatch (2026-12-19)
+Going outside swaps the player's body: the walking body stays parked in the ship's grid proxy and an `EvaController`
+(a floating `CharacterBody3D` in world space, colliding with hulls and rocks) takes over the eyes. It starts at the
+hatch's outer point with the hull's velocity at that point (linear + ω × r), so leaving a moving or spinning ship is
+seamless. The suit's `ManeuveringPack` (Simulation/Crew) gives 1.2 m/s² along the wearer's axes from a 40 m/s Δv budget,
+refilled aboard; Shift spends it to null velocity relative to the ship without overshoot. Suit gyros turn the view
+directly (no angular momentum for the body). Outside, ambient pressure is vacuum, so suit oxygen counts down.
+The Kestrel's airlock is a dorsal hatch: inner handle on the cabin ceiling, outer point above the roof. The ship's
+collision volume is one box including the wings, so a side door would put the EVA body inside it. Within 2.5 m of the
+outer point, F goes back in; a circle on the HUD marks the hatch. If the ship respawns while the pilot is outside, the
+pilot respawns aboard.
+**Shortcut:** no airlock cycle time or air loss; you can only enter your own ship (boarding needs per-ship interiors for
+the player); no EVA body model; the suit doesn't take damage from rounds or impacts yet.
+

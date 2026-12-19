@@ -1,4 +1,4 @@
-[gd_scene load_steps=29 format=3]
+[gd_scene load_steps=30 format=3]
 
 [ext_resource type="Script" path="res://Gameplay/Ships/ShipController.cs" id="1_ctrl"]
 [ext_resource type="Script" path="res://Gameplay/Ships/ShipInterior.cs" id="2_interior"]
@@ -7,6 +7,7 @@
 [ext_resource type="Script" path="res://Gameplay/Interaction/RepairPanel.cs" id="6_repair"]
 [ext_resource type="Script" path="res://Gameplay/Ships/CabinBreaches.cs" id="7_breaches"]
 [ext_resource type="Script" path="res://Presentation/Cockpit/CabinLighting.cs" id="8_light"]
+[ext_resource type="Script" path="res://Gameplay/Interaction/Airlock.cs" id="9_airlock"]
 
 [sub_resource type="StandardMaterial3D" id="hull_mat"]
 albedo_color = Color(0.34, 0.36, 0.38, 1)
@@ -98,6 +99,11 @@ height = 0.1
 
 [sub_resource type="BoxShape3D" id="hull_shape"]
 size = Vector3(11, 3, 14)
+
+[sub_resource type="CylinderMesh" id="hatch_mesh"]
+top_radius = 0.45
+bottom_radius = 0.45
+height = 0.06
 
 [node name="Kestrel" type="RigidBody3D"]
 can_sleep = false
@@ -253,3 +259,18 @@ Slots = PackedStringArray("sensors", "hardpoint_nose", "weapon_nose")
 [node name="CabinBreaches" type="Node3D" parent="." node_paths=PackedStringArray("Ship")]
 script = ExtResource("7_breaches")
 Ship = NodePath("..")
+
+[node name="DorsalHatch" type="Node3D" parent="." node_paths=PackedStringArray("Ship")]
+position = Vector3(0, 1.15, 3.4)
+script = ExtResource("9_airlock")
+Ship = NodePath("..")
+OuterOffset = Vector3(0, 2.6, 3.4)
+InnerStandPoint = Vector3(0, -1, 3.4)
+
+[node name="HatchInner" type="MeshInstance3D" parent="."]
+position = Vector3(0, 1.18, 3.4)
+mesh = SubResource("hatch_mesh")
+
+[node name="HatchOuter" type="MeshInstance3D" parent="."]
+position = Vector3(0, 1.52, 3.4)
+mesh = SubResource("hatch_mesh")

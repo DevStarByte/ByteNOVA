@@ -89,6 +89,11 @@ public partial class FlightHud : Control
             DrawRect(new Rect2(center.X - bw / 2f - 16f, center.Y - 130f, bw + 32f, FontSize + 22f), Panel);
             DrawString(_font, new Vector2(center.X - bw / 2f, center.Y - 130f + FontSize + 10f), banner, fontSize: FontSize + 8, modulate: Danger);
         }
+        if (Player.State == PlayerCharacter.Mode.Eva)
+        {
+            DrawEva(center);
+            return;
+        }
         if (Player.State == PlayerCharacter.Mode.OnFoot)
         {
             DrawCircle(center, 2.5f, Dim);
@@ -183,6 +188,38 @@ public partial class FlightHud : Control
     }
 
     static readonly Color Danger = new(1f, 0.25f, 0.2f, 0.95f);
+
+    /// <summary>EVA: suit readouts relative to the ship we left, the hatch prompt, and a marker on the hatch.</summary>
+    void DrawEva(Vector2 center)
+    {
+        var eva = Player.Eva;
+        DrawCircle(center, 2.5f, Dim);
+        var relative = eva.Velocity - eva.ShipPointVelocity();
+        float range = eva.Ship == null ? 0f : eva.GlobalPosition.DistanceTo(eva.Ship.GlobalPosition);
+        var o2 = Suit.Oxygen;
+        var lines = new (string Text, Color Color)[]
+        {
+            ("EVA  SUIT", Dim),
+            ($"REL SPEED {relative.Length(),7:F2} m/s", relative.Length() > 3f ? Warn : Primary),
+            ($"RANGE     {range,7:F1} m", range > 100f ? Warn : Primary),
+            ($"PACK ΔV   {eva.Pack.RemainingDeltaV,7:F1} m/s", eva.Pack.RemainingDeltaV < 5f ? Warn : Primary),
+            ($"SUIT O2   {(int)o2.RemainingS / 60}:{(int)o2.RemainingS % 60:D2}", o2.RemainingS < 60f ? Danger : Primary),
+            (eva.MatchShip ? "MATCHING SHIP VELOCITY" : "", Warn),
+        };
+        DrawBlock(new Vector2(24, 24), lines);
+        if (eva.NearHatch is { } hatch)
+        {
+            string prompt = $"[F]  Enter {hatch.Ship.Name} through the hatch";
+            float width = _font.GetStringSize(prompt, fontSize: FontSize + 2).X;
+            DrawString(_font, center + new Vector2(-width / 2f, 48f), prompt, fontSize: FontSize + 2, modulate: Primary);
+        }
+        // Hatch marker: where to go to get back in.
+        if (GetViewport().GetCamera3D() is { } camera && eva.Ship != null)
+            foreach (var node in GetTree().GetNodesInGroup(Gameplay.Interaction.Airlock.Group))
+                if (node is Gameplay.Interaction.Airlock a && a.Ship == eva.Ship && Project(camera, a.OuterWorldPoint) is { } p)
+                    DrawArc(p, 10f, 0f, Mathf.Tau, 20, Primary, 2f);
+        if (_showHelp) DrawHelp(InputBindings.EvaHelp);
+    }
 
     /// <summary>Blinking master-caution line, top centre: what is wrong with our ship right now.</summary>
     void DrawWarnings(Vector2 center)
