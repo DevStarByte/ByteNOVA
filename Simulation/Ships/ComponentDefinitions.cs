@@ -18,6 +18,8 @@ namespace ByteNOVA.Simulation.Ships;
 [JsonDerivedType(typeof(SensorDefinition), "sensor")]
 [JsonDerivedType(typeof(CargoDefinition), "cargo")]
 [JsonDerivedType(typeof(HardpointDefinition), "hardpoint")]
+[JsonDerivedType(typeof(CapacitorDefinition), "capacitor")]
+[JsonDerivedType(typeof(WeaponDefinition), "weapon")]
 public abstract class ComponentDefinition
 {
     public string Id { get; set; } = "";
@@ -120,12 +122,59 @@ public sealed class ShieldDefinition : ComponentDefinition
 
 public sealed class SensorDefinition : ComponentDefinition
 {
+    /// <summary>Detection range against a signature-1.0 target.</summary>
     public float RangeM { get; set; }
+    public float LockTimeS { get; set; }
+    /// <summary>Half-angle around the nose in which a lock can be started.</summary>
+    public float LockConeDeg { get; set; }
 
     public override void Validate(Check check)
     {
         base.Validate(check);
         check.Positive(RangeM, "rangeM");
+        check.Positive(LockTimeS, "lockTimeS");
+        check.Positive(LockConeDeg, "lockConeDeg");
+    }
+}
+
+/// <summary>Weapon energy store. Charges from the power bus (Systems tier) at <see cref="ComponentDefinition.PowerDrawW"/>.</summary>
+public sealed class CapacitorDefinition : ComponentDefinition
+{
+    public float CapacityJ { get; set; }
+
+    public override void Validate(Check check)
+    {
+        base.Validate(check);
+        check.Positive(CapacityJ, "capacityJ");
+        check.Positive(PowerDrawW, "powerDrawW");
+    }
+}
+
+/// <summary>Ballistic projectile weapon, fitted to a hardpoint of at least its size.</summary>
+public sealed class WeaponDefinition : ComponentDefinition
+{
+    public int Size { get; set; }
+    public float MuzzleVelocityMps { get; set; }
+    public float FireIntervalS { get; set; }
+    public float Damage { get; set; }
+    /// <summary>Capacitor energy per shot (firing coils, feed).</summary>
+    public float EnergyPerShotJ { get; set; }
+    /// <summary>Heat dumped into the ship per shot.</summary>
+    public float HeatPerShotJ { get; set; }
+    public int AmmoCapacity { get; set; }
+    public float ProjectileLifetimeS { get; set; }
+
+    public override void Validate(Check check)
+    {
+        base.Validate(check);
+        if (Size < 1) throw new InvalidOperationException($"{check.Source}: 'size' must be >= 1 (was {Size})");
+        if (AmmoCapacity < 1) throw new InvalidOperationException($"{check.Source}: 'ammoCapacity' must be >= 1 (was {AmmoCapacity})");
+        check.Positive(MuzzleVelocityMps, "muzzleVelocityMps");
+        check.Positive(FireIntervalS, "fireIntervalS");
+        check.Positive(Damage, "damage");
+        check.NonNegative(EnergyPerShotJ, "energyPerShotJ");
+        check.NonNegative(HeatPerShotJ, "heatPerShotJ");
+        check.Positive(ProjectileLifetimeS, "projectileLifetimeS");
     }
 }
 

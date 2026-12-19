@@ -6,7 +6,8 @@ Godot 4.8 Mono (.NET 10, C#), Forward+, Linux and Windows.
 First-person only: you live in your ship, walk it, sit in its pilot seat and fly and fight from the cockpit.
 
 **Current state:** Phases 1–2 done: flight model; first-person character in a walkable ship with a physical pilot seat;
-component-based ship (power, heat, shields, hull, damage). See [Documentation/SYSTEM_STATUS.md](Documentation/SYSTEM_STATUS.md).
+component-based ship (power, heat, shields, hull, damage). Phase 3 in progress: guns, projectiles, target drone,
+sensors and lock, ship save/load. See [Documentation/SYSTEM_STATUS.md](Documentation/SYSTEM_STATUS.md).
 
 ## Requirements
 
@@ -25,14 +26,15 @@ Controls are shown in-game (F1 toggles the panel).
 On foot: WASD walk, Shift run, Space jump, mouse look, F interact (look at the pilot seat and press F to sit).
 Seated: W/S main engine/retro, A/D lateral, Space/Ctrl vertical, mouse = virtual stick (pitch/yaw), Q/E roll,
 C centre stick, Z flight assist, hold right mouse = free look, F stand up. Esc releases the mouse.
-Debug builds: F8 damages a random component, F9 repairs the ship. Ship status is on the cockpit console display.
+Combat (seated): hold left mouse to fire, T to lock the target nearest the nose (diamond = lead marker), F5/F6 save/load ship state.
+Debug builds: F8 hits a random hull point, F9 repairs the ship. Ship status is on the cockpit console display.
 
 ## Build and test
 
 ```bash
 dotnet build ByteNOVA.csproj                         # compile game assembly
 dotnet run --project Tests/ByteNOVA.Tests            # engine-free simulation tests (flight, power, heat, damage, invariants)
-godot-mono --headless --path . -- --smoke-test       # in-engine flight smoke test, exit code 0 = pass
+godot-mono --headless --path . -- --smoke-test       # in-engine flight + combat smoke test, exit code 0 = pass
 ```
 
 ## Documentation

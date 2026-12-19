@@ -26,5 +26,6 @@ public sealed class ComponentState
     public float Efficiency => Math.Clamp(Health / FullEfficiencyHealth, 0f, 1f);
 
     public void Damage(float amount) => Integrity = MathF.Max(0f, Integrity - MathF.Max(0f, amount));
+    internal void SetIntegrity(float integrity) => Integrity = Math.Clamp(integrity, 0f, Definition.Integrity);
     public void Repair(float amount) => Integrity = MathF.Min(Definition.Integrity, Integrity + MathF.Max(0f, amount));
 }

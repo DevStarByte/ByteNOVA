@@ -12,6 +12,7 @@ namespace ByteNOVA.Gameplay.Player;
 public partial class PlayerShipInput : Node
 {
     [Export] public ShipController Ship { get; set; } = null!;
+    [Export] public Combat.CombatWorld Combat { get; set; } = null!;
     /// <summary>Stick travel per pixel of mouse motion (stick radius = 1).</summary>
     [Export] public float MouseSensitivity { get; set; } = 0.003f;
     [Export] public float StickDeadzone { get; set; } = 0.05f;
@@ -27,7 +28,11 @@ public partial class PlayerShipInput : Node
         {
             _active = value;
             VirtualStick = Vector2.Zero;
-            if (!value) Ship.Command = default;
+            if (!value)
+            {
+                Ship.Command = default;
+                Combat.SetFiring(Ship, false);
+            }
         }
     }
 
@@ -41,11 +46,17 @@ public partial class PlayerShipInput : Node
         }
         else if (e.IsActionPressed("recenter_stick")) VirtualStick = Vector2.Zero;
         else if (e.IsActionPressed("toggle_flight_assist")) Ship.FlightAssist = !Ship.FlightAssist;
+        else if (e.IsActionPressed("lock_target"))
+        {
+            if (Ship.State.Sensors.LockStatus != Simulation.Combat.LockStatus.None) Ship.State.Sensors.ClearLock();
+            else Combat.BeginLock(Ship);
+        }
     }
 
     public override void _PhysicsProcess(double delta)
     {
         if (!Active) return;
+        Combat.SetFiring(Ship, Input.MouseMode == Input.MouseModeEnum.Captured && Input.IsActionPressed("fire_primary"));
         var stick = VirtualStick.Length() < StickDeadzone ? Vector2.Zero : VirtualStick;
         float pitchUp = Math.Clamp(stick.Y + Input.GetAxis("pitch_down", "pitch_up"), -1f, 1f);
         float yawRight = Math.Clamp(stick.X + Input.GetAxis("yaw_left", "yaw_right"), -1f, 1f);

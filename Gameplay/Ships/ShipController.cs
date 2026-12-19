@@ -17,6 +17,7 @@ public partial class ShipController : RigidBody3D
     [Export(PropertyHint.Dir)] public string ComponentsDirectory { get; set; } = "res://Data/Components";
 
     public ShipState State { get; private set; } = null!;
+    public ComponentCatalog Catalog { get; private set; } = null!;
     public FlightCommand Command { get; set; }
     public bool FlightAssist { get; set; } = true;
 
@@ -26,12 +27,23 @@ public partial class ShipController : RigidBody3D
     /// <summary>Thrust acceleration in the ship frame (what crew inside feel), m/s².</summary>
     public Vector3 LocalAcceleration => ToGodot(State.LastOutput.Force) / Mass;
 
+    public override void _EnterTree() => AddToGroup(Combat.CombatWorld.ShipGroup);
+
     public override void _Ready()
     {
-        var catalog = new ComponentCatalog();
+        Catalog = new ComponentCatalog();
         foreach (var file in DirAccess.GetFilesAt(ComponentsDirectory))
-            if (file.EndsWith(".json")) catalog.AddJson(ReadText($"{ComponentsDirectory}/{file}"), file);
-        State = new ShipState(ShipDefinition.FromJson(ReadText(DefinitionPath), DefinitionPath), catalog);
+            if (file.EndsWith(".json")) Catalog.AddJson(ReadText($"{ComponentsDirectory}/{file}"), file);
+        State = new ShipState(ShipDefinition.FromJson(ReadText(DefinitionPath), DefinitionPath), Catalog);
+        UpdateMassProperties();
+    }
+
+    /// <summary>Swaps in a loaded state (same ship model). Transient sensor/lock state starts fresh.</summary>
+    public void ReplaceState(ShipState state)
+    {
+        if (state.Definition.Id != State.Definition.Id)
+            throw new InvalidOperationException($"State is for '{state.Definition.Id}', ship is '{State.Definition.Id}'");
+        State = state;
         UpdateMassProperties();
     }
 

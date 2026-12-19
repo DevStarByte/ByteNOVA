@@ -17,6 +17,9 @@ public partial class FlightSmokeTest : Node
     float _time;
     float _burnSpeed;
     bool _pass = true;
+    ShipController? _drone;
+    bool _lockChecked;
+    Gameplay.Combat.CombatWorld _combat = null!;
 
     public override void _Ready()
     {
@@ -46,18 +49,54 @@ public partial class FlightSmokeTest : Node
         }
         _ship.Command = default;
         if (_time < 14f) return;
+        if (_drone == null)
+        {
+            Check(_ship.LinearVelocity.Length() < 0.5f, $"flight assist stops the ship (|v|={_ship.LinearVelocity.Length():F3} m/s)");
+            Check(_ship.AngularVelocity.Length() < 0.01f, $"flight assist stops rotation (|w|={_ship.AngularVelocity.Length():F4} rad/s)");
+            // The player stood in the cabin through a 3 g burn: they must still be inside the hull.
+            var player = GetNode<PlayerCharacter>("../Player");
+            var local = player.Interior.ToShipLocal(player.GlobalPosition);
+            Check(Mathf.Abs(local.X) < 1.6f && local.Y > -1.0f && local.Y < 1.2f && local.Z > -6f && local.Z < 4.5f,
+                  $"player stays inside the cabin during manoeuvres (ship-local {local})");
+            StartCombat();
+            return;
+        }
+        if (_time < 16.5f) return; // 2.5 s to complete the 2 s lock
+        if (!_lockChecked)
+        {
+            _lockChecked = true;
+            Check(_ship.State.Sensors.LockStatus == Simulation.Combat.LockStatus.Locked, "drone dead ahead gets locked within the lock time");
+        }
+        if (_time < 18f) { _combat.SetFiring(_ship, true); return; }
 
-        Check(_ship.LinearVelocity.Length() < 0.5f, $"flight assist stops the ship (|v|={_ship.LinearVelocity.Length():F3} m/s)");
-        Check(_ship.AngularVelocity.Length() < 0.01f, $"flight assist stops rotation (|w|={_ship.AngularVelocity.Length():F4} rad/s)");
-        // The player stood in the cabin through a 3 g burn: they must still be inside the hull.
-        var player = GetNode<PlayerCharacter>("../Player");
-        var local = player.Interior.ToShipLocal(player.GlobalPosition);
-        Check(Mathf.Abs(local.X) < 1.6f && local.Y > -1.0f && local.Y < 1.2f && local.Z > -6f && local.Z < 4.5f,
-              $"player stays inside the cabin during manoeuvres (ship-local {local})");
+        _combat.SetFiring(_ship, false);
+        var drone = _drone!.State;
+        Check(drone.ShieldCharge < drone.ShieldCapacity || drone.HullIntegrity < drone.Definition.Hull.Integrity || drone.Destroyed,
+              $"rounds reach the drone (shield {drone.ShieldCharge:F0}, hull {drone.HullHealth:P0})");
+        Check(_ship.State.Weapons[0].Ammo < _ship.State.Weapons[0].Definition.AmmoCapacity && _ship.State.CapacitorCharge < _ship.State.CapacitorCapacity,
+              "firing spends ammo and capacitor energy");
+        Check(_ship.State.HullIntegrity == _ship.State.Definition.Hull.Integrity, "own rounds never hit the firing ship");
         GD.Print(_pass ? "SMOKE TEST PASSED" : "SMOKE TEST FAILED");
         GetTree().Quit(_pass ? 0 : 1);
         SetPhysicsProcess(false);
     }
+
+    void StartCombat()
+    {
+        _combat = GetNode<Gameplay.Combat.CombatWorld>("../CombatWorld");
+        _drone = GetNode<ShipController>("../TargetDrone");
+        _drone.GetNode("DroneBrain").ProcessMode = ProcessModeEnum.Disabled;
+        _drone.Command = default;
+        _drone.GlobalTransform = new Transform3D(Basis.Identity, _ship.GlobalTransform * new Vector3(0f, 0f, -400f));
+        _drone.LinearVelocity = _ship.LinearVelocity;
+        _drone.AngularVelocity = Vector3.Zero;
+        _drone.ResetPhysicsInterpolation();
+        _ship.State.UpdateSensors(_combat.IdOf(_ship), ToN(_ship.GlobalPosition), ToN(-_ship.GlobalBasis.Z),
+            new[] { new Simulation.Combat.SensorTarget(_combat.IdOf(_drone), ToN(_drone.GlobalPosition), ToN(_drone.LinearVelocity), 1f) }, 0f);
+        Check(_combat.BeginLock(_ship), "lock started on the drone");
+    }
+
+    static System.Numerics.Vector3 ToN(Vector3 v) => new(v.X, v.Y, v.Z);
 
     void Check(bool ok, string what)
     {

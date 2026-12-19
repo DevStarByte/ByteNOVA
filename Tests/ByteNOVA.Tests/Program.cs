@@ -1,4 +1,5 @@
 using System.Numerics;
+using ByteNOVA.Simulation.Combat;
 using ByteNOVA.Simulation.Flight;
 using ByteNOVA.Simulation.Ships;
 
@@ -8,6 +9,7 @@ var catalog = new ComponentCatalog();
 foreach (var file in Directory.GetFiles(Path.Combine(root, "Data/Components"), "*.json"))
     catalog.AddJson(File.ReadAllText(file), Path.GetFileName(file));
 var definition = ShipDefinition.FromJson(File.ReadAllText(Path.Combine(root, "Data/Ships/kestrel_mk1.json")), "kestrel_mk1.json");
+var droneDefinition = ShipDefinition.FromJson(File.ReadAllText(Path.Combine(root, "Data/Ships/target_drone.json")), "target_drone.json");
 
 const float dt = 1f / 60f;
 int failures = 0;
@@ -34,7 +36,7 @@ Section("Data");
 {
     var s = NewShip();
     Check(MathF.Abs(s.DryMass - 22000f) < 0.5f, $"dry mass = hull structure + components ({s.DryMass} kg)");
-    Check(s.Components.Count == 10, "all 10 component mounts resolved from the catalog");
+    Check(s.Components.Count == 13 && s.Weapons.Count == 2, "all 13 component mounts resolved; 2 weapons on hardpoints");
     Check(Throws(() => ShipDefinition.FromJson("{\"hull\":{\"integrity\":-1}}", "bad.json")), "invalid ship definition rejected");
     Check(Throws(() => new ComponentCatalog().AddJson("[{\"type\":\"engine\",\"id\":\"x\",\"massKg\":1,\"integrity\":1,\"thrustN\":0,\"ispS\":1}]", "bad.json")),
           "invalid component rejected (zero thrust)");
@@ -111,14 +113,15 @@ Section("Power");
     var weak = NewShip(); var wb = new Body();
     Slot(weak, "reactor").Damage(0.8f * Slot(weak, "reactor").Definition.Integrity); // 20 % health → 40 % output
     Fly(weak, wb, forward, false, 1f);
-    Check(weak.Power.Satisfaction < 1f, $"damaged reactor causes brownout under full burn (satisfaction {weak.Power.Satisfaction:F2})");
+    Check(weak.Power.TierSatisfaction(PowerTier.Propulsion) == 1f && weak.Power.Delivered <= weak.Power.Supply,
+          $"damaged reactor: propulsion throttles to the available {weak.Power.Supply / 1e6:F2} MW instead of browning out");
     Check(weak.Limits.Forward < 0.85f * s.Limits.Forward, $"brownout reduces available thrust ({weak.Limits.Forward / 1e3:F0} kN vs {s.Limits.Forward / 1e3:F0} kN)");
 
     var dead = NewShip(); var db = new Body();
     Slot(dead, "reactor").Damage(1e9f);
     Fly(dead, db, forward, false, 1f);
     // One tick of thrust leaks through the one-tick power lag (ShipState step 1), then it stops.
-    Check(dead.Limits.Forward == 0f && db.V.Length() < 0.5f, $"no reactor: thrust stops after one tick (|v|={db.V.Length():F2} m/s)");
+    Check(dead.Limits.Forward == 0f && db.V.Length() < 0.5f, $"no reactor: thrust stops after one tick and stays off (|v|={db.V.Length():F2} m/s)");
 }
 
 Section("Thermal");
@@ -183,8 +186,192 @@ Section("Damage");
     Check(!wreck.Destroyed && wreck.Components.All(c => c.Health == 1f), "repair restores hull and components");
 }
 
+
+Section("Power priorities and capacitor");
+{
+    // Reactor at 30 % health = 60 % output = 1.2 MW: enough for propulsion, not for everything.
+    var s = NewShip(); var b = new Body();
+    s.ApplyDamage(s.ShieldCharge);                                   // shields want to recharge (tier 2)
+    foreach (var w in s.Weapons) while (s.TryFire(w)) w.Cooldown = 0; // drain the capacitor (tier 3)
+    Slot(s, "reactor").SetIntegrity(Slot(s, "reactor").Definition.Integrity * 0.3f);
+    Fly(s, b, forward, false, 0.5f);
+    float prop = s.Power.TierSatisfaction(PowerTier.Propulsion), shields = s.Power.TierSatisfaction(PowerTier.Shields), systems = s.Power.TierSatisfaction(PowerTier.Systems);
+    Check(s.Power.TierSatisfaction(PowerTier.Essential) == 1f && prop == 1f, $"brownout: essential and propulsion fully served (supply {s.Power.Supply / 1e6:F2} MW)");
+    Check(shields < 1f && systems == 0f, $"brownout sheds shields first partially ({shields:P0}), sensors/weapons get nothing ({systems:P0})");
+    Check(s.SensorRange == 0f, "shed Systems tier blinds the sensors");
+    Check(MathF.Abs(s.Power.Delivered - s.Power.Supply) < 1f, "the whole supply is used when demand exceeds it");
+
+    var c = NewShip(); var cb = new Body();
+    float full = c.CapacitorCapacity;
+    var gun = c.Weapons[0];
+    Check(c.TryFire(gun) && MathF.Abs(c.CapacitorCharge - (full - gun.Definition.EnergyPerShotJ)) < 1f, "firing drains the shot energy from the capacitor");
+    Check(!c.TryFire(gun), "weapon can't refire during its cooldown");
+    int shots = 0;
+    for (int i = 0; i < 600 && c.CapacitorCharge >= gun.Definition.EnergyPerShotJ; i++) { gun.Cooldown = 0; if (c.TryFire(gun)) shots++; }
+    Check(!c.TryFire(gun) && c.CapacitorCharge < gun.Definition.EnergyPerShotJ, $"empty capacitor stops fire after {shots + 1} shots");
+    Fly(c, cb, idle, true, 1f);
+    float rate = c.CapacitorCharge;
+    Check(MathF.Abs(rate - (full - (shots + 1) * gun.Definition.EnergyPerShotJ) - 200000f) < 5000f || c.CapacitorCharge == full,
+          $"capacitor recharges at its rated 200 kW ({rate / 1e3:F0} kJ after 1 s)");
+}
+
+Section("Weapons");
+{
+    var s = NewShip();
+    var w = s.Weapons[0];
+    w.Hardpoint.Damage(1e9f);
+    Check(!s.TryFire(w), "destroyed hardpoint stops its weapon");
+    var t = NewShip(); var gun = t.Weapons[1];
+    gun.Component.Damage(gun.Component.Definition.Integrity * 0.75f);
+    Check(t.TryFire(gun) && MathF.Abs(gun.Cooldown - 2f * gun.Definition.FireIntervalS) < 1e-4f, "weapon at 25 % health fires at half rate");
+    var a = NewShip(); var ag = a.Weapons[0]; ag.Ammo = 1;
+    Check(a.TryFire(ag) && !(ag.Cooldown = 0) .Equals(null) && !a.TryFire(ag), "weapon stops when out of ammo");
+    var h = NewShip(); var hb = new Body();
+    float t0 = h.Thermal.Temperature;
+    h.TryFire(h.Weapons[0]);
+    Fly(h, hb, idle, true, dt);
+    Check(h.Thermal.HeatIn > NewShipHeatIn() + 0.9f * h.Weapons[0].Definition.HeatPerShotJ / dt, "shot heat enters the thermal model next tick");
+    var bad = """
+    {"type":"weapon","id":"big","massKg":1,"integrity":1,"size":3,"muzzleVelocityMps":1,"fireIntervalS":1,"damage":1,"ammoCapacity":1,"projectileLifetimeS":1}
+    """;
+    var cat = new ComponentCatalog(); cat.AddJson("[" + bad + "]", "big.json");
+    foreach (var file in Directory.GetFiles(Path.Combine(root, "Data/Components"), "*.json")) cat.AddJson(File.ReadAllText(file), file);
+    var oversized = ShipDefinition.FromJson(File.ReadAllText(Path.Combine(root, "Data/Ships/kestrel_mk1.json")), "k.json");
+    oversized.Components.First(m => m.Slot == "weapon_port").Component = "big";
+    Check(Throws(() => new ShipState(oversized, cat)), "size-3 weapon rejected on a size-2 hardpoint");
+    var conv = NewShip();
+    var crossing = new Vector3(0, 0, -definition.WeaponConvergenceM);
+    Check(conv.Weapons.All(w =>
+          {
+              var d = conv.FireDirection(w);
+              var toPoint = crossing - w.Muzzle;
+              return Vector3.Cross(d, toPoint).Length() < 1e-2f && Vector3.Dot(d, toPoint) > 0f;
+          }), $"both guns' fire lines cross {definition.WeaponConvergenceM} m ahead of the nose");
+}
+
+Section("Projectiles");
+{
+    var target = new HitTarget(1, new Vector3(0, 0, -500), Quaternion.CreateFromYawPitchRoll(0.4f, 0.2f, 0f), new Vector3(1.5f));
+    List<ProjectileHit> Run(Vector3 velocity, float lifetime = 3f)
+    {
+        var sys = new ProjectileSystem(); var hits = new List<ProjectileHit>();
+        sys.Spawn(new Projectile { Position = Vector3.Zero, Velocity = velocity, Damage = 10, Lifetime = lifetime, OwnerId = 0 });
+        for (int i = 0; i < 400 && sys.Live.Count > 0; i++) sys.Step(dt, new[] { target }, hits);
+        return hits;
+    }
+    var h1 = Run(new Vector3(0, 0, -1400));
+    Check(h1.Count == 1 && h1[0].TargetId == 1, "round fired at a rotated box hits it");
+    Check(MathF.Abs(MathF.Max(MathF.Abs(h1[0].LocalPoint.X), MathF.Max(MathF.Abs(h1[0].LocalPoint.Y), MathF.Abs(h1[0].LocalPoint.Z))) - 1.5f) < 1e-3f,
+          $"hit point lies on the box surface (local {h1[0].LocalPoint})");
+    Check(Run(new Vector3(0, 0, -60000)).Count == 1, "1000 m per tick round can't tunnel through a 3 m box");
+    Check(Run(new Vector3(0, 0, -1400), lifetime: 0.2f).Count == 0, "round expires after its lifetime (280 m < 500 m)");
+    Check(Run(new Vector3(0, 60, -1400)).Count == 0, "miss passes by");
+    var own = new ProjectileSystem(); var ownHits = new List<ProjectileHit>();
+    own.Spawn(new Projectile { Position = target.Position, Velocity = new Vector3(0, 0, -1400), Damage = 1, Lifetime = 1, OwnerId = 1 });
+    own.Step(dt, new[] { target }, ownHits);
+    Check(ownHits.Count == 0, "rounds never hit their own ship");
+    var r1 = Run(new Vector3(3, -2, -1400)); var r2 = Run(new Vector3(3, -2, -1400));
+    Check(r1.SequenceEqual(r2), "deterministic: identical inputs give identical hits");
+
+    // Fire at the lead point of a crossing target: the round must connect.
+    var shooterV = new Vector3(0, 0, -50); var targetP = new Vector3(0, 0, -1200); var targetV = new Vector3(120, 30, 0);
+    var aim = Gunnery.LeadPoint(Vector3.Zero, shooterV, targetP, targetV, 1400f)!.Value;
+    var leadSys = new ProjectileSystem(); var leadHits = new List<ProjectileHit>();
+    leadSys.Spawn(new Projectile { Position = Vector3.Zero, Velocity = shooterV + Vector3.Normalize(aim) * 1400f, Damage = 1, Lifetime = 3, OwnerId = 0 });
+    var moving = new HitTarget(1, targetP, Quaternion.Identity, new Vector3(1.5f));
+    for (int i = 0; i < 180 && leadSys.Live.Count > 0; i++)
+    {
+        moving = moving with { Position = moving.Position + targetV * dt };
+        leadSys.Step(dt, new[] { moving }, leadHits);
+    }
+    Check(leadHits.Count == 1, "round aimed at the lead point hits a crossing target");
+}
+
+Section("Hit routing");
+{
+    var s = NewShip();
+    s.ApplyDamage(s.ShieldCharge);
+    Check(s.ApplyHit(new Vector3(-4.5f, -0.3f, 3f), 20f)?.Slot == "radiator_port", "hit on the port wing tip damages the port radiator");
+    Check(s.ApplyHit(new Vector3(-3.0f, -0.6f, 0.3f), 20f)?.Slot is "weapon_port" or "hardpoint_port", "hit at the port wing root damages the gun mount");
+    Check(s.ApplyHit(new Vector3(0f, 0.5f, 7.9f), 20f)?.Slot == "main_engine", "hit on the engine bell damages the main engine");
+    Check(s.ApplyHit(new Vector3(0f, 0f, -7f), 20f)?.Slot == "sensors", "hit on the nose damages the sensors");
+    Check(s.ApplyHit(new Vector3(0f, 0f, -20f), 20f)?.Slot == "sensors", "point outside every section routes to the nearest section");
+    Check(MathF.Abs(s.HullIntegrity - (definition.Hull.Integrity - 100f)) < 1e-3f, "every routed hit also damages the hull");
+    var shielded = NewShip();
+    Check(shielded.ApplyHit(new Vector3(0f, 0f, -7f), 20f)?.Health == 1f, "shields still absorb routed hits");
+}
+
+Section("Sensors and lock");
+{
+    var s = NewShip();
+    var drone = new SensorTarget(7, new Vector3(0, 0, -5000), Vector3.Zero, droneDefinition.Hull.Signature);
+    var far = new SensorTarget(8, new Vector3(0, 0, -9500), Vector3.Zero, droneDefinition.Hull.Signature);
+    var side = new SensorTarget(9, new Vector3(4000, 0, 0), Vector3.Zero, 1f);
+    var targets = new[] { drone, far, side };
+    s.UpdateSensors(0, Vector3.Zero, -Vector3.UnitZ, targets, dt);
+    Check(s.Sensors.Contacts.Select(c => c.Id).OrderBy(i => i).SequenceEqual(new[] { 7, 9 }),
+          $"detects within range × signature (drone range {s.SensorRange * droneDefinition.Hull.Signature:F0} m), not beyond");
+    Slot(s, "sensors").SetIntegrity(Slot(s, "sensors").Definition.Integrity * 0.2f); // 40 % efficiency → 6 km × 0.6 = 3.6 km
+    s.UpdateSensors(0, Vector3.Zero, -Vector3.UnitZ, targets, dt);
+    Check(!s.Sensors.Contacts.Any(c => c.Id == 7), "damaged sensors lose the drone at 5 km");
+    Slot(s, "sensors").SetIntegrity(Slot(s, "sensors").Definition.Integrity);
+    s.UpdateSensors(0, Vector3.Zero, -Vector3.UnitZ, targets, dt);
+
+    Check(s.BeginLock(Vector3.Zero, -Vector3.UnitZ) && s.Sensors.LockTargetId == 7, "lock picks the contact nearest the nose, ignoring one outside the cone");
+    for (int i = 0; i < 60; i++) s.UpdateSensors(0, Vector3.Zero, -Vector3.UnitZ, targets, dt);
+    Check(s.Sensors.LockStatus == LockStatus.Locking && MathF.Abs(s.Sensors.LockProgress - 0.5f) < 0.02f, "locking progresses over the 2 s lock time");
+    for (int i = 0; i < 61; i++) s.UpdateSensors(0, Vector3.Zero, -Vector3.UnitZ, targets, dt);
+    Check(s.Sensors.LockStatus == LockStatus.Locked, "locked after the lock time");
+    s.UpdateSensors(0, Vector3.Zero, Vector3.UnitX, targets, dt);
+    Check(s.Sensors.LockStatus == LockStatus.Locked, "established lock holds outside the cone");
+    s.UpdateSensors(0, Vector3.Zero, -Vector3.UnitZ, new[] { far, side }, dt);
+    Check(s.Sensors.LockStatus == LockStatus.None, "lock breaks when the target leaves sensor range");
+    s.UpdateSensors(0, Vector3.Zero, -Vector3.UnitZ, targets, dt);
+    s.BeginLock(Vector3.Zero, -Vector3.UnitZ);
+    s.UpdateSensors(0, Vector3.Zero, Vector3.UnitX, targets, dt);
+    Check(s.Sensors.LockStatus == LockStatus.None, "lock attempt breaks if the target leaves the cone before locking");
+    Check(!s.BeginLock(Vector3.Zero, Vector3.UnitY), "no lock without a contact in the cone");
+}
+
+Section("Save / load v1");
+{
+    var dir = Path.Combine(Path.GetTempPath(), "bytenova-tests-" + Guid.NewGuid().ToString("N"));
+    var path = Path.Combine(dir, "ship.json");
+    try
+    {
+        var s = NewShip(); var b = new Body();
+        Fly(s, b, forward, false, 20f);
+        s.ApplyHit(new Vector3(-4.5f, -0.3f, 3f), 600f);
+        s.TryFire(s.Weapons[1]);
+        Fly(s, b, idle, true, 0.05f);
+        var json = ShipSave.Serialize(s);
+        var r = ShipSave.Deserialize(json, definition, catalog);
+        Check(r.HullIntegrity == s.HullIntegrity && r.ShieldCharge == s.ShieldCharge && r.CapacitorCharge == s.CapacitorCharge
+              && r.Propellant == s.Propellant && r.Thermal.Temperature == s.Thermal.Temperature, "round trip keeps hull, shields, capacitor, propellant, heat");
+        Check(r.Components.Zip(s.Components).All(p => p.First.Slot == p.Second.Slot && p.First.Integrity == p.Second.Integrity), "round trip keeps every component's integrity");
+        Check(r.Weapons.Zip(s.Weapons).All(p => p.First.Ammo == p.Second.Ammo && p.First.Cooldown == p.Second.Cooldown), "round trip keeps weapon ammo and cooldown");
+        Check(ShipSave.Serialize(r) == json, "re-serialising a loaded save gives identical JSON");
+
+        ShipSave.WriteAtomic(path, json);
+        var damaged = NewShip(); damaged.ApplyDamage(1e5f);
+        ShipSave.WriteAtomic(path, ShipSave.Serialize(damaged));
+        Check(File.Exists(path + ".bak") && !File.Exists(path + ".tmp"), "second write keeps the previous save as .bak and leaves no temp file");
+        Check(ShipSave.Load(path, definition, catalog).Destroyed, "load reads the newest save");
+        File.WriteAllText(path, "{ corrupted");
+        Check(ShipSave.Load(path, definition, catalog).HullIntegrity == s.HullIntegrity, "corrupted save falls back to the backup");
+        Check(Throws(() => ShipSave.Deserialize(json.Replace("\"version\": 1", "\"version\": 99"), definition, catalog)), "unknown save version rejected");
+        Check(Throws(() => ShipSave.Deserialize(json, droneDefinition, catalog)), "save for a different ship model rejected");
+        Check(Throws(() => ShipSave.Deserialize(json.Replace("\"slot\": \"cargo\"", "\"slot\": \"nope\""), definition, catalog)), "save with an unknown slot rejected");
+        Check(Throws(() => ShipSave.Deserialize(json.Replace($"\"propellant\": {s.Propellant.ToString(System.Globalization.CultureInfo.InvariantCulture)}", "\"propellant\": \"NaN\""), definition, catalog)),
+              "save with non-numeric values rejected");
+    }
+    finally { if (Directory.Exists(dir)) Directory.Delete(dir, recursive: true); }
+}
+
 Console.WriteLine(failures == 0 ? "\nAll tests passed." : $"\n{failures} test(s) failed.");
 return failures == 0 ? 0 : 1;
+
+float NewShipHeatIn() { var n = NewShip(); var nb = new Body(); Fly(n, nb, idle, true, dt); return n.Thermal.HeatIn; }
 
 static bool Throws(Action action)
 {

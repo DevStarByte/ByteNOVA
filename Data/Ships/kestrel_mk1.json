@@ -4,17 +4,19 @@
   "model": "Kestrel Mk I",
   "classification": "LightFighter",
   "hull": {
-    "structureMassKg": 15550,
+    "structureMassKg": 14960,
     "integrity": 1500,
     "width": 11,
     "height": 3,
     "length": 14,
     "heatCapacityJPerK": 2000000,
     "maxTemperatureK": 450,
-    "overheatDamagePerKelvinSecond": 0.05
+    "overheatDamagePerKelvinSecond": 0.05,
+    "signature": 1.0
   },
   "propellantCapacityKg": 4000,
   "interiorGravity": 9.81,
+  "weaponConvergenceM": 500,
   "assist": {
     "maxForwardSpeed": 250,
     "maxReverseSpeed": 60,
@@ -27,15 +29,214 @@
     "angularGain": 6
   },
   "components": [
-    { "slot": "reactor", "component": "hw_fr2_reactor" },
-    { "slot": "main_engine", "component": "hw_md750_drive" },
-    { "slot": "rcs", "component": "hw_rcs_pack_l" },
-    { "slot": "radiator_port", "component": "hw_rad_panel_m" },
-    { "slot": "radiator_starboard", "component": "hw_rad_panel_m" },
-    { "slot": "shield", "component": "hw_sg1_shield" },
-    { "slot": "sensors", "component": "hw_sa1_sensor" },
-    { "slot": "cargo", "component": "hw_cr2_cargo" },
-    { "slot": "hardpoint_port", "component": "hw_hp_s2" },
-    { "slot": "hardpoint_starboard", "component": "hw_hp_s2" }
+    {
+      "slot": "reactor",
+      "component": "hw_fr2_reactor",
+      "position": [
+        0,
+        0.1,
+        5.2
+      ]
+    },
+    {
+      "slot": "main_engine",
+      "component": "hw_md750_drive",
+      "position": [
+        0,
+        0,
+        6.8
+      ]
+    },
+    {
+      "slot": "rcs",
+      "component": "hw_rcs_pack_l",
+      "position": [
+        0,
+        1.3,
+        0
+      ]
+    },
+    {
+      "slot": "radiator_port",
+      "component": "hw_rad_panel_m",
+      "position": [
+        -4.5,
+        -0.4,
+        3.2
+      ]
+    },
+    {
+      "slot": "radiator_starboard",
+      "component": "hw_rad_panel_m",
+      "position": [
+        4.5,
+        -0.4,
+        3.2
+      ]
+    },
+    {
+      "slot": "shield",
+      "component": "hw_sg1_shield",
+      "position": [
+        0,
+        -1.3,
+        -2.0
+      ]
+    },
+    {
+      "slot": "sensors",
+      "component": "hw_sa1_sensor",
+      "position": [
+        0,
+        0,
+        -6.6
+      ]
+    },
+    {
+      "slot": "cargo",
+      "component": "hw_cr2_cargo",
+      "position": [
+        0,
+        -1.3,
+        2.5
+      ]
+    },
+    {
+      "slot": "hardpoint_port",
+      "component": "hw_hp_s2",
+      "position": [
+        -3.2,
+        -0.6,
+        0.6
+      ]
+    },
+    {
+      "slot": "hardpoint_starboard",
+      "component": "hw_hp_s2",
+      "position": [
+        3.2,
+        -0.6,
+        0.6
+      ]
+    },
+    {
+      "slot": "capacitor",
+      "component": "hw_wc300_capacitor",
+      "position": [
+        0,
+        -1.3,
+        0.5
+      ]
+    },
+    {
+      "slot": "weapon_port",
+      "component": "hw_ac20_autocannon",
+      "hardpoint": "hardpoint_port",
+      "position": [
+        -3.2,
+        -0.6,
+        0.0
+      ]
+    },
+    {
+      "slot": "weapon_starboard",
+      "component": "hw_ac20_autocannon",
+      "hardpoint": "hardpoint_starboard",
+      "position": [
+        3.2,
+        -0.6,
+        0.0
+      ]
+    }
+  ],
+  "hullSections": [
+    {
+      "name": "nose",
+      "min": [
+        -2.25,
+        -1.5,
+        -7.0
+      ],
+      "max": [
+        2.25,
+        1.5,
+        -3.5
+      ],
+      "slots": [
+        "sensors"
+      ]
+    },
+    {
+      "name": "cabin",
+      "min": [
+        -2.25,
+        -1.5,
+        -3.5
+      ],
+      "max": [
+        2.25,
+        1.5,
+        4.5
+      ],
+      "slots": [
+        "shield",
+        "cargo",
+        "rcs",
+        "capacitor"
+      ]
+    },
+    {
+      "name": "engine",
+      "min": [
+        -2.25,
+        -1.5,
+        4.5
+      ],
+      "max": [
+        2.25,
+        1.5,
+        8.2
+      ],
+      "slots": [
+        "reactor",
+        "main_engine"
+      ]
+    },
+    {
+      "name": "wing_port",
+      "min": [
+        -5.5,
+        -0.6,
+        0.25
+      ],
+      "max": [
+        -2.25,
+        -0.2,
+        4.75
+      ],
+      "slots": [
+        "radiator_port",
+        "hardpoint_port",
+        "weapon_port"
+      ]
+    },
+    {
+      "name": "wing_starboard",
+      "min": [
+        2.25,
+        -0.6,
+        0.25
+      ],
+      "max": [
+        5.5,
+        -0.2,
+        4.75
+      ],
+      "slots": [
+        "radiator_starboard",
+        "hardpoint_starboard",
+        "weapon_starboard"
+      ]
+    }
   ]
 }

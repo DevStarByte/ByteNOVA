@@ -2,24 +2,61 @@ using System;
 
 namespace ByteNOVA.Simulation.Ships;
 
+/// <summary>Power priority tiers, served in order until supply runs out.</summary>
+public enum PowerTier
+{
+    /// <summary>Radiator pumps and other always-on hull systems.</summary>
+    Essential = 0,
+    Propulsion = 1,
+    Shields = 2,
+    /// <summary>Sensors and the weapon capacitor.</summary>
+    Systems = 3,
+}
+
 /// <summary>
-/// Balances reactor supply against consumer demand each tick.
-/// shortcut: uniform brownout (every consumer gets the same fraction); add priorities/power triangle with combat energy management.
+/// Allocates reactor supply to consumers by priority: each tier is served fully before the next gets anything.
+/// Within a tier, consumers share a shortfall evenly.
 /// </summary>
 public sealed class PowerBus
 {
+    public const int TierCount = 4;
+
+    readonly float[] _demand = new float[TierCount];
+    readonly float[] _satisfaction = { 1f, 1f, 1f, 1f };
+    readonly float[] _available = new float[TierCount];
+
     public float Supply { get; private set; }
     public float Demand { get; private set; }
-    /// <summary>Fraction of requested power actually delivered, 0..1.</summary>
-    public float Satisfaction { get; private set; } = 1f;
-    public float Delivered => MathF.Min(Supply, Demand);
+    public float Delivered { get; private set; }
+    /// <summary>Overall fraction of requested power delivered, 0..1 (for displays).</summary>
+    public float Satisfaction => Demand <= 0f ? 1f : Delivered / Demand;
 
-    public void Resolve(float supply, float demand)
+    public float TierSatisfaction(PowerTier tier) => _satisfaction[(int)tier];
+    public float TierDemand(PowerTier tier) => _demand[(int)tier];
+    /// <summary>Power left for this tier after all higher-priority tiers were served (independent of the tier's own demand).</summary>
+    public float TierAvailable(PowerTier tier) => _available[(int)tier];
+
+    /// <param name="demandByTier">Requested watts per <see cref="PowerTier"/>, in tier order.</param>
+    public void Resolve(float supply, ReadOnlySpan<float> demandByTier)
     {
         Supply = MathF.Max(0f, supply);
-        Demand = MathF.Max(0f, demand);
-        Satisfaction = Demand <= 0f ? 1f : MathF.Min(1f, Supply / Demand);
+        float remaining = Supply, demand = 0f;
+        for (int t = 0; t < TierCount; t++)
+        {
+            float d = t < demandByTier.Length ? MathF.Max(0f, demandByTier[t]) : 0f;
+            _available[t] = remaining;
+            float sat = d <= 0f ? 1f : MathF.Min(1f, remaining / d);
+            remaining = MathF.Max(0f, remaining - d * sat);
+            _demand[t] = d;
+            _satisfaction[t] = sat;
+            demand += d;
+        }
+        Demand = demand;
+        Delivered = Supply - remaining;
     }
+
+    /// <summary>Single-tier convenience: all demand at <see cref="PowerTier.Essential"/>.</summary>
+    public void Resolve(float supply, float demand) => Resolve(supply, stackalloc float[] { demand });
 }
 
 /// <summary>Lumped-capacity heat model of the whole ship.</summary>
@@ -37,6 +74,8 @@ public sealed class ThermalModel
         HeatCapacity = heatCapacityJPerK;
         Temperature = temperatureK;
     }
+
+    internal void Reset(float temperatureK) => Temperature = MathF.Max(SpaceTemperatureK, temperatureK);
 
     public void Step(float heatInW, float heatOutW, float dt)
     {

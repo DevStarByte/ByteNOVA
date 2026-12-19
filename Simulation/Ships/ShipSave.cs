@@ -1,0 +1,129 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Text.Json;
+
+namespace ByteNOVA.Simulation.Ships;
+
+/// <summary>Persisted form of a <see cref="ShipState"/>. Bump <see cref="ShipSave.CurrentVersion"/> on any schema change.</summary>
+public sealed class ShipSaveData
+{
+    public int Version { get; set; }
+    public string DefinitionId { get; set; } = "";
+    public float HullIntegrity { get; set; }
+    public float ShieldCharge { get; set; }
+    public float CapacitorCharge { get; set; }
+    public float Propellant { get; set; }
+    public float TemperatureK { get; set; }
+    public List<ComponentSave> Components { get; set; } = new();
+    public List<WeaponSave> Weapons { get; set; } = new();
+
+    public sealed class ComponentSave
+    {
+        public string Slot { get; set; } = "";
+        public float Integrity { get; set; }
+    }
+
+    public sealed class WeaponSave
+    {
+        public string Slot { get; set; } = "";
+        public int Ammo { get; set; }
+        public float Cooldown { get; set; }
+    }
+}
+
+/// <summary>
+/// Versioned JSON save/load of ship state with atomic writes and a backup fallback.
+/// Saves ship-system state only; world pose, velocity, projectiles and sensor locks are not persisted (v1).
+/// </summary>
+public static class ShipSave
+{
+    public const int CurrentVersion = 1;
+    static readonly JsonSerializerOptions WriteOptions = new(DataJson.Options) { WriteIndented = true };
+
+    public static string Serialize(ShipState ship) => JsonSerializer.Serialize(new ShipSaveData
+    {
+        Version = CurrentVersion,
+        DefinitionId = ship.Definition.Id,
+        HullIntegrity = ship.HullIntegrity,
+        ShieldCharge = ship.ShieldCharge,
+        CapacitorCharge = ship.CapacitorCharge,
+        Propellant = ship.Propellant,
+        TemperatureK = ship.Thermal.Temperature,
+        Components = ship.Components.Select(c => new ShipSaveData.ComponentSave { Slot = c.Slot, Integrity = c.Integrity }).ToList(),
+        Weapons = ship.Weapons.Select(w => new ShipSaveData.WeaponSave { Slot = w.Component.Slot, Ammo = w.Ammo, Cooldown = w.Cooldown }).ToList(),
+    }, WriteOptions);
+
+    /// <summary>Builds a ship from its definition and applies the save. Throws on version, definition or slot mismatch.</summary>
+    public static ShipState Deserialize(string json, ShipDefinition definition, ComponentCatalog catalog)
+    {
+        var data = JsonSerializer.Deserialize<ShipSaveData>(json, DataJson.Options) ?? throw new InvalidOperationException("Empty ship save");
+        // Migration point: upgrade older versions here before applying. v1 is the first format.
+        if (data.Version != CurrentVersion)
+            throw new InvalidOperationException($"Unsupported ship save version {data.Version} (expected {CurrentVersion})");
+        if (data.DefinitionId != definition.Id)
+            throw new InvalidOperationException($"Save is for ship '{data.DefinitionId}', not '{definition.Id}'");
+        if (!AllFinite(data))
+            throw new InvalidOperationException("Ship save contains non-finite numbers");
+
+        var ship = new ShipState(definition, catalog);
+        foreach (var saved in data.Components)
+        {
+            var component = ship.Components.FirstOrDefault(c => c.Slot == saved.Slot)
+                            ?? throw new InvalidOperationException($"Save references unknown slot '{saved.Slot}'");
+            component.SetIntegrity(saved.Integrity);
+        }
+        foreach (var saved in data.Weapons)
+        {
+            var weapon = ship.Weapons.FirstOrDefault(w => w.Component.Slot == saved.Slot)
+                         ?? throw new InvalidOperationException($"Save references unknown weapon slot '{saved.Slot}'");
+            weapon.Ammo = Math.Clamp(saved.Ammo, 0, weapon.Definition.AmmoCapacity);
+            weapon.Cooldown = Math.Clamp(saved.Cooldown, 0f, weapon.Definition.FireIntervalS * 10f);
+        }
+        ship.Restore(data.HullIntegrity, data.ShieldCharge, data.CapacitorCharge, data.Propellant, data.TemperatureK);
+        return ship;
+    }
+
+    /// <summary>
+    /// Writes via a flushed temp file and an atomic rename; the previous file is kept as <c>path.bak</c>.
+    /// A crash mid-write leaves either the old or the new file, never a torn one.
+    /// </summary>
+    public static void WriteAtomic(string path, string contents)
+    {
+        Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(path))!);
+        string temp = path + ".tmp";
+        using (var stream = new FileStream(temp, FileMode.Create, FileAccess.Write, FileShare.None))
+        using (var writer = new StreamWriter(stream))
+        {
+            writer.Write(contents);
+            writer.Flush();
+            stream.Flush(flushToDisk: true);
+        }
+        if (File.Exists(path)) File.Copy(path, path + ".bak", overwrite: true);
+        File.Move(temp, path, overwrite: true);
+    }
+
+    /// <summary>Loads the save, falling back to the backup if the main file is missing, unreadable or invalid.</summary>
+    public static ShipState Load(string path, ShipDefinition definition, ComponentCatalog catalog)
+    {
+        Exception? mainError = null;
+        foreach (var candidate in new[] { path, path + ".bak" })
+        {
+            try
+            {
+                return Deserialize(File.ReadAllText(candidate), definition, catalog);
+            }
+            catch (Exception e) when (e is IOException or JsonException or InvalidOperationException or UnauthorizedAccessException)
+            {
+                mainError ??= e;
+            }
+        }
+        throw new InvalidOperationException($"No valid ship save at '{path}' or its backup", mainError);
+    }
+
+    static bool AllFinite(ShipSaveData d) =>
+        float.IsFinite(d.HullIntegrity) && float.IsFinite(d.ShieldCharge) && float.IsFinite(d.CapacitorCharge) &&
+        float.IsFinite(d.Propellant) && float.IsFinite(d.TemperatureK) &&
+        d.Components.All(c => float.IsFinite(c.Integrity)) && d.Weapons.All(w => float.IsFinite(w.Cooldown));
+}

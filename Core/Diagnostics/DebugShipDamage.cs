@@ -4,7 +4,7 @@ using Godot;
 namespace ByteNOVA.Core.Diagnostics;
 
 /// <summary>
-/// Debug builds only: F8 hits a random component (shields absorb first), F9 repairs everything.
+/// Debug builds only: F8 hits a random point on the hull (routed through hull sections, shields first), F9 repairs everything.
 /// Lets damage consequences be play-tested before weapons exist.
 /// </summary>
 public partial class DebugShipDamage : Node
@@ -23,9 +23,11 @@ public partial class DebugShipDamage : Node
     {
         if (e.IsActionPressed("debug_damage"))
         {
-            var target = Ship.State.Components[_rng.RandiRange(0, Ship.State.Components.Count - 1)];
-            Ship.State.ApplyDamage(HitDamage, target);
-            GD.Print($"[debug] hit {target.Slot} for {HitDamage}: health {target.Health:P0}, shields {Ship.State.ShieldCharge:F0}");
+            var hull = Ship.State.Definition.Hull;
+            var point = new System.Numerics.Vector3(_rng.RandfRange(-0.5f, 0.5f) * hull.Width, _rng.RandfRange(-0.5f, 0.5f) * hull.Height,
+                                                    _rng.RandfRange(-0.5f, 0.5f) * hull.Length);
+            var target = Ship.State.ApplyHit(point, HitDamage);
+            GD.Print($"[debug] hit at {point} → {target?.Slot ?? "structure"} ({target?.Health:P0}), shields {Ship.State.ShieldCharge:F0}, hull {Ship.State.HullHealth:P0}");
         }
         else if (e.IsActionPressed("debug_repair"))
         {

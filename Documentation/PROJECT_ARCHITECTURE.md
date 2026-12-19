@@ -45,20 +45,26 @@ Core/
   Diagnostics/   FlightSmokeTest (in-engine check, `-- --smoke-test`), DebugShipDamage (F8/F9, debug builds)
 Simulation/
   Flight/        FlightComputer (6-DoF control law: command + limits → force/torque/propellant), FlightLimits, FlightAssistTuning
-  Ships/         ShipDefinition + HullDefinition (ship JSON), ComponentDefinitions + ComponentCatalog (component JSON),
-                 ComponentState (integrity, efficiency hook), PowerBus, ThermalModel, ShipState (one-tick pipeline)
+  Ships/         ShipDefinition + HullDefinition (ship JSON: mounts with positions, hull sections), ComponentDefinitions +
+                 ComponentCatalog (component JSON), ComponentState, WeaponState, PowerBus (priority tiers), ThermalModel,
+                 ShipState (tick pipeline, firing, hit routing, sensors), ShipSave (versioned JSON, atomic write)
+  Combat/        ProjectileSystem (deterministic swept hits), SensorPicture (contacts + lock), Gunnery (lead point)
 Gameplay/
-  Ships/         ShipController (RigidBody3D bridge to ShipState), ShipInterior (hull shell + grid proxy)
+  Ships/         ShipController (RigidBody3D bridge to ShipState), ShipInterior (hull shell + grid proxy), ShipQuickSave (F5/F6)
   Player/        PlayerCharacter (body, eyes, walk/seated modes, interaction focus), PlayerShipInput (pilot controls)
   Interaction/   Interactable (look-at + interact base), PilotSeat
+  Combat/        CombatWorld (poses → projectiles/sensors, hit routing into ShipState), DroneBrain (target drone autopilot + respawn)
 Presentation/
   Cockpit/       CockpitStatusDisplay (diegetic Label3D on the console: power, heat, shields, hull, components)
+  Effects/       ProjectileTracers (ImmediateMesh tracer lines)
   HUD/           FlightHud (helmet HUD: on-foot prompt; seated flight telemetry and markers)
   Environment/   starfield.gdshader
 World/
   Asteroids/     AsteroidField (seeded visual-only belt)
 Data/Ships/      kestrel_mk1.json (hull, assist tuning, component mounts by slot)
-Data/Components/ halden_orbital_works.json (reactor, engine, RCS, radiators, shield, sensors, cargo, hardpoints)
+Data/Ships/      target_drone.json
+Data/Components/ halden_orbital_works.json (reactor, engine, RCS, radiators, shield, sensors, cargo, hardpoints, capacitor, AC-20 autocannon)
+                 meridian_drone_systems.json (target drone parts)
 Scenes/          Main.tscn, Ships/PlayerShip.tscn
 Tests/           ByteNOVA.Tests (engine-free assert runner)
 Documentation/
@@ -82,6 +88,8 @@ Main (GameBootstrap)
 │  ├─ CabinLight
 │  ├─ PilotSeat (Interactable)
 │  └─ StatusDisplay (CockpitStatusDisplay, Label3D on the console)
+├─ TargetDrone (ShipController + DroneBrain, no interior)
+├─ CombatWorld, ProjectileTracers, ShipQuickSave
 ├─ PlayerInput (PlayerShipInput)
 ├─ Player (PlayerCharacter, CharacterBody3D in the grid proxy)
 ├─ PlayerEyes (Camera3D, the only gameplay camera)
@@ -97,15 +105,16 @@ Physics (60 Hz):
    `ShipState.Step`: limits from component efficiency × last tick's power satisfaction → `FlightComputer` →
    propulsion load → power demand vs reactor supply (`PowerBus`) → shield regen → heat in vs radiator rejection ∝ T⁴
    (`ThermalModel`) → overheat damage.
-3. `PlayerCharacter` (if on foot) → walk input + felt acceleration → `MoveAndSlide` in the grid proxy; interaction focus updated.
+3. `CombatWorld`: collects ship poses → spawns rounds for ships holding the trigger (`ShipState.TryFire`, gun convergence)
+   → `ProjectileSystem.Step` → `ShipState.ApplyHit(localPoint)` (hull section → component) → `ShipState.UpdateSensors` (contacts, lock).
+4. `PlayerCharacter` (if on foot) → walk input + felt acceleration → `MoveAndSlide` in the grid proxy; interaction focus updated.
 
 Render frame:
-4. `PlayerCharacter._Process` places `PlayerEyes` from the ship's interpolated transform and the seat eye / interpolated body position.
-5. `FlightHud` draws from current state.
+5. `PlayerCharacter._Process` places `PlayerEyes` from the ship's interpolated transform and the seat eye / interpolated body position.
+6. `FlightHud` draws from current state (telemetry, contacts, lock, lead marker); `ProjectileTracers` draws rounds.
 
 ## Planned (not implemented)
 
-- Save/load of `ShipState` (component integrity, propellant, heat, shields) as the first persistence slice.
 - Physical interfaces in the interior bound to components (repair points, breaker panel, power distribution console).
 - `Simulation/Combat`: projectiles, hit detection against hull sections/components, damage. Simulated without presentation so distant battles can run at lower detail.
 - Simulation detail levels for large ships: interior systems run full detail only when a crew member or player is aboard and nearby.

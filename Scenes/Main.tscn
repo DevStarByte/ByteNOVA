@@ -1,4 +1,4 @@
-[gd_scene load_steps=16 format=3]
+[gd_scene load_steps=21 format=3]
 
 [ext_resource type="Script" path="res://Core/Bootstrap/GameBootstrap.cs" id="1_boot"]
 [ext_resource type="PackedScene" path="res://Scenes/Ships/PlayerShip.tscn" id="2_ship"]
@@ -8,6 +8,10 @@
 [ext_resource type="Script" path="res://World/Asteroids/AsteroidField.cs" id="6_rocks"]
 [ext_resource type="Shader" path="res://Presentation/Environment/starfield.gdshader" id="7_sky"]
 [ext_resource type="Script" path="res://Core/Diagnostics/DebugShipDamage.cs" id="8_debug"]
+[ext_resource type="Script" path="res://Gameplay/Combat/CombatWorld.cs" id="9_combat"]
+[ext_resource type="Script" path="res://Presentation/Effects/ProjectileTracers.cs" id="10_tracers"]
+[ext_resource type="PackedScene" path="res://Scenes/Ships/TargetDrone.tscn" id="11_drone"]
+[ext_resource type="Script" path="res://Gameplay/Ships/ShipQuickSave.cs" id="12_save"]
 
 [sub_resource type="ShaderMaterial" id="sky_mat"]
 shader = ExtResource("7_sky")
@@ -59,9 +63,24 @@ script = ExtResource("6_rocks")
 
 [node name="PlayerShip" parent="." instance=ExtResource("2_ship")]
 
-[node name="PlayerInput" type="Node" parent="." node_paths=PackedStringArray("Ship")]
+[node name="TargetDrone" parent="." instance=ExtResource("11_drone")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 40, 10, -900)
+
+[node name="CombatWorld" type="Node" parent="."]
+script = ExtResource("9_combat")
+
+[node name="ProjectileTracers" type="MeshInstance3D" parent="." node_paths=PackedStringArray("Combat")]
+script = ExtResource("10_tracers")
+Combat = NodePath("../CombatWorld")
+
+[node name="ShipQuickSave" type="Node" parent="." node_paths=PackedStringArray("Ship")]
+script = ExtResource("12_save")
+Ship = NodePath("../PlayerShip")
+
+[node name="PlayerInput" type="Node" parent="." node_paths=PackedStringArray("Ship", "Combat")]
 script = ExtResource("3_input")
 Ship = NodePath("../PlayerShip")
+Combat = NodePath("../CombatWorld")
 
 [node name="Player" type="CharacterBody3D" parent="." node_paths=PackedStringArray("Interior", "FlightInput", "Eyes")]
 script = ExtResource("4_player")
@@ -84,7 +103,7 @@ Ship = NodePath("../PlayerShip")
 
 [node name="HUD" type="CanvasLayer" parent="."]
 
-[node name="FlightHud" type="Control" parent="HUD" node_paths=PackedStringArray("Ship", "PlayerInput", "Player")]
+[node name="FlightHud" type="Control" parent="HUD" node_paths=PackedStringArray("Ship", "PlayerInput", "Player", "Combat")]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
@@ -96,3 +115,4 @@ script = ExtResource("5_hud")
 Ship = NodePath("../../PlayerShip")
 PlayerInput = NodePath("../../PlayerInput")
 Player = NodePath("../../Player")
+Combat = NodePath("../../CombatWorld")

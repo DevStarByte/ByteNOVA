@@ -1,7 +1,9 @@
 using System;
 using ByteNOVA.Core.Bootstrap;
+using ByteNOVA.Gameplay.Combat;
 using ByteNOVA.Gameplay.Player;
 using ByteNOVA.Gameplay.Ships;
+using ByteNOVA.Simulation.Combat;
 using ByteNOVA.Simulation.Flight;
 using Godot;
 
@@ -17,6 +19,7 @@ public partial class FlightHud : Control
     [Export] public ShipController Ship { get; set; } = null!;
     [Export] public PlayerShipInput PlayerInput { get; set; } = null!;
     [Export] public PlayerCharacter Player { get; set; } = null!;
+    [Export] public CombatWorld Combat { get; set; } = null!;
 
     static readonly Color Primary = new(0.55f, 0.9f, 1f, 0.95f);
     static readonly Color Dim = new(0.55f, 0.9f, 1f, 0.35f);
@@ -89,6 +92,7 @@ public partial class FlightHud : Control
             }
         }
 
+        DrawCombat(camera);
         DrawTelemetry(speed);
         if (_showHelp) DrawHelp(InputBindings.FlightHelp);
     }
@@ -115,10 +119,59 @@ public partial class FlightHud : Control
             ($"POWER     {state.Power.Satisfaction * 100f,7:F0} %   {state.Power.Delivered / 1e6f:F2}/{state.Power.Supply / 1e6f:F2} MW", state.Power.Satisfaction < 1f ? Warn : Primary),
             ($"TEMP      {state.Thermal.Temperature,8:F0} K", hot ? Warn : Primary),
             ($"SHIELD    {state.ShieldCharge,8:F0} / {state.ShieldCapacity:F0}   HULL {state.HullHealth * 100f:F0} %", state.HullHealth < 0.5f ? Warn : Primary),
+            ($"CAPACITOR {CapacitorPercent(state),7:F0} %   AMMO {AmmoText(state)}", CapacitorPercent(state) < 20f ? Warn : Primary),
+            ($"SENSORS   {state.SensorRange / 1000f,7:F1} km  {state.Sensors.Contacts.Count} contact(s)", state.SensorRange <= 0f ? Warn : Primary),
             ($"MASS      {Ship.Mass,8:F0} kg", Primary),
         };
         DrawBlock(new Vector2(24, 24), lines);
     }
+
+    void DrawCombat(Camera3D camera)
+    {
+        var sensors = Ship.State.Sensors;
+        foreach (var contact in sensors.Contacts)
+        {
+            if (Project(camera, ToGodot(contact.Position)) is not { } p) continue;
+            bool isLock = contact.Id == sensors.LockTargetId;
+            float r = isLock ? 22f : 12f;
+            var color = isLock && sensors.LockStatus == LockStatus.Locked ? Warn : Primary;
+            DrawRect(new Rect2(p - new Vector2(r, r), new Vector2(r, r) * 2f), color, filled: false, width: isLock ? 2f : 1f);
+            if (!isLock) continue;
+
+            var target = Combat.ShipById(contact.Id)?.State;
+            string status = sensors.LockStatus == LockStatus.Locked
+                ? $"LOCK  {contact.Distance / 1000f:F2} km"
+                : $"LOCKING {sensors.LockProgress * 100f:F0} %";
+            DrawString(_font, p + new Vector2(r + 6f, -6f), status, fontSize: FontSize, modulate: color);
+            if (target != null)
+                DrawString(_font, p + new Vector2(r + 6f, 12f), $"SHD {target.ShieldCharge:F0}  HULL {target.HullHealth * 100f:F0} %", fontSize: FontSize, modulate: color);
+        }
+
+        // Lead marker: where to point the nose so rounds meet the locked target.
+        if (sensors.LockStatus != LockStatus.Locked || sensors.LockedContact is not { } locked || Ship.State.Weapons.Count == 0) return;
+        var origin = Ship.GlobalPosition;
+        var lead = Gunnery.LeadPoint(ToN(origin), ToN(Ship.LinearVelocity), locked.Position, locked.Velocity,
+                                     Ship.State.Weapons[0].Definition.MuzzleVelocityMps);
+        if (lead is { } aim && Project(camera, ToGodot(aim)) is { } lp)
+        {
+            DrawLine(lp + new Vector2(0, -9), lp + new Vector2(9, 0), Warn, 2f);
+            DrawLine(lp + new Vector2(9, 0), lp + new Vector2(0, 9), Warn, 2f);
+            DrawLine(lp + new Vector2(0, 9), lp + new Vector2(-9, 0), Warn, 2f);
+            DrawLine(lp + new Vector2(-9, 0), lp + new Vector2(0, -9), Warn, 2f);
+        }
+    }
+
+    static float CapacitorPercent(Simulation.Ships.ShipState s) => s.CapacitorCapacity <= 0f ? 0f : s.CapacitorCharge / s.CapacitorCapacity * 100f;
+
+    static string AmmoText(Simulation.Ships.ShipState s)
+    {
+        int ammo = 0;
+        foreach (var w in s.Weapons) ammo += w.Ammo;
+        return ammo.ToString();
+    }
+
+    static Vector3 ToGodot(System.Numerics.Vector3 v) => new(v.X, v.Y, v.Z);
+    static System.Numerics.Vector3 ToN(Vector3 v) => new(v.X, v.Y, v.Z);
 
     void DrawHelp((string Binding, string Description)[] help)
     {

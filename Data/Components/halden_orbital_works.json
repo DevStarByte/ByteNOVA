@@ -1,35 +1,114 @@
 [
-  { "type": "reactor", "id": "hw_fr2_reactor", "name": "FR-2 Compact Fusion Plant",
-    "massKg": 2500, "integrity": 200, "powerDrawW": 0,
-    "outputW": 2000000, "conversionEfficiency": 0.6, "idleHeatW": 200000 },
-
-  { "type": "engine", "id": "hw_md750_drive", "name": "MD-750 Magnetic Fusion Drive",
-    "massKg": 1800, "integrity": 180, "powerDrawW": 1200000,
-    "thrustN": 750000, "ispS": 20000, "driveHeatW": 800000 },
-
-  { "type": "rcs", "id": "hw_rcs_pack_l", "name": "Light Plasma RCS Cluster",
-    "massKg": 600, "integrity": 120, "powerDrawW": 300000,
-    "reverseN": 250000, "lateralN": 300000, "verticalN": 350000,
-    "pitchNm": 670000, "yawNm": 680000, "rollNm": 475000,
-    "ispS": 8000, "driveHeatW": 200000 },
-
-  { "type": "radiator", "id": "hw_rad_panel_m", "name": "Deployable Radiator Panel (M)",
-    "massKg": 250, "integrity": 80, "powerDrawW": 5000,
-    "rejectionW": 1600000, "referenceTemperatureK": 400 },
-
-  { "type": "shield", "id": "hw_sg1_shield", "name": "SG-1 Deflector Emitter",
-    "massKg": 400, "integrity": 100, "powerDrawW": 400000,
-    "capacity": 400, "regenPerSecond": 20 },
-
-  { "type": "sensor", "id": "hw_sa1_sensor", "name": "SA-1 Sensor Array",
-    "massKg": 150, "integrity": 60, "powerDrawW": 50000,
-    "rangeM": 15000 },
-
-  { "type": "cargo", "id": "hw_cr2_cargo", "name": "CR-2 Cargo Rack",
-    "massKg": 300, "integrity": 100, "powerDrawW": 0,
-    "capacityM3": 8 },
-
-  { "type": "hardpoint", "id": "hw_hp_s2", "name": "Size-2 Hardpoint",
-    "massKg": 100, "integrity": 80, "powerDrawW": 0,
-    "size": 2 }
+  {
+    "type": "reactor",
+    "id": "hw_fr2_reactor",
+    "name": "FR-2 Compact Fusion Plant",
+    "massKg": 2500,
+    "integrity": 200,
+    "powerDrawW": 0,
+    "outputW": 2000000,
+    "conversionEfficiency": 0.6,
+    "idleHeatW": 200000
+  },
+  {
+    "type": "engine",
+    "id": "hw_md750_drive",
+    "name": "MD-750 Magnetic Fusion Drive",
+    "massKg": 1800,
+    "integrity": 180,
+    "powerDrawW": 1200000,
+    "thrustN": 750000,
+    "ispS": 20000,
+    "driveHeatW": 800000
+  },
+  {
+    "type": "rcs",
+    "id": "hw_rcs_pack_l",
+    "name": "Light Plasma RCS Cluster",
+    "massKg": 600,
+    "integrity": 120,
+    "powerDrawW": 300000,
+    "reverseN": 250000,
+    "lateralN": 300000,
+    "verticalN": 350000,
+    "pitchNm": 670000,
+    "yawNm": 680000,
+    "rollNm": 475000,
+    "ispS": 8000,
+    "driveHeatW": 200000
+  },
+  {
+    "type": "radiator",
+    "id": "hw_rad_panel_m",
+    "name": "Deployable Radiator Panel (M)",
+    "massKg": 250,
+    "integrity": 80,
+    "powerDrawW": 5000,
+    "rejectionW": 1600000,
+    "referenceTemperatureK": 400
+  },
+  {
+    "type": "shield",
+    "id": "hw_sg1_shield",
+    "name": "SG-1 Deflector Emitter",
+    "massKg": 400,
+    "integrity": 100,
+    "powerDrawW": 400000,
+    "capacity": 400,
+    "regenPerSecond": 20
+  },
+  {
+    "type": "sensor",
+    "id": "hw_sa1_sensor",
+    "name": "SA-1 Sensor Array",
+    "massKg": 150,
+    "integrity": 60,
+    "powerDrawW": 50000,
+    "rangeM": 15000,
+    "lockTimeS": 2.0,
+    "lockConeDeg": 20
+  },
+  {
+    "type": "cargo",
+    "id": "hw_cr2_cargo",
+    "name": "CR-2 Cargo Rack",
+    "massKg": 300,
+    "integrity": 100,
+    "powerDrawW": 0,
+    "capacityM3": 8
+  },
+  {
+    "type": "hardpoint",
+    "id": "hw_hp_s2",
+    "name": "Size-2 Hardpoint",
+    "massKg": 100,
+    "integrity": 80,
+    "powerDrawW": 0,
+    "size": 2
+  },
+  {
+    "type": "capacitor",
+    "id": "hw_wc300_capacitor",
+    "name": "WC-300 Weapon Capacitor",
+    "massKg": 150,
+    "integrity": 60,
+    "powerDrawW": 200000,
+    "capacityJ": 300000
+  },
+  {
+    "type": "weapon",
+    "id": "hw_ac20_autocannon",
+    "name": "AC-20 Electrothermal Autocannon",
+    "massKg": 220,
+    "integrity": 70,
+    "powerDrawW": 0,
+    "size": 2,
+    "muzzleVelocityMps": 1400,
+    "fireIntervalS": 0.12,
+    "damage": 12,
+    "energyPerShotJ": 15000,
+    "heatPerShotJ": 30000,
+    "ammoCapacity": 600,
+    "projectileLifetimeS": 3.0
+  }
 ]

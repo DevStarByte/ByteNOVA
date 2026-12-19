@@ -19,8 +19,12 @@ cargo, hardpoints) with integrity and an efficiency degradation hook; engine-fre
 thermal model, shields, hull, damage routing; thrust derived from components; diegetic console status display; debug damage/repair keys.
 **Deliverable:** walk your ship, sit down, fly it, stand up while it coasts; damage to components visibly changes how it flies and heats.
 
-## ⬜ Phase 3: Combat foundation
-- Power priorities / distribution control (energy management) on a physical console; capacitor for weapons.
+## 🟡 Phase 3: Combat foundation
+Done (Step 3, 2026-12-19): prioritised power tiers, weapon capacitor, AC-20 ballistic autocannon on hardpoints with gun
+convergence, deterministic projectiles with swept hit tests, hull-section → component damage routing, target drone,
+sensor contacts scaled by integrity/power/signature, target lock, lead marker, ship save v1 (atomic, backup, versioned).
+Remaining:
+- Power distribution control (player-set priorities) on a physical console.
 - Weapons: ballistic and energy, weapon groups, projectile simulation, hit detection against hull sections and components.
 - Targeting: sensors/radar contacts, lock, lead indicator.
 - Hit locations: hull sections mapped to components (damage routing already exists in `ShipState.ApplyDamage`).

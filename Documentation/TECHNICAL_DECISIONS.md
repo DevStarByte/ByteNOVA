@@ -99,3 +99,47 @@ offline/CI, exit code drives CI. Revisit when the suite needs fixtures, parallel
 ### TD-019: Debug damage keys (2026-12-19)
 F8 (random component hit through shields) and F9 (repair all) exist only in debug builds (`OS.IsDebugBuild()`), so damage
 consequences can be play-tested before weapons exist.
+
+### TD-020: Prioritised power and availability-sized propulsion (2026-12-19, Step 3)
+`PowerBus` serves tiers in order: Essential (radiator pumps, misc) → Propulsion (engines, RCS) → Shields → Systems
+(sensors, weapon capacitor). Each tier is fully served before the next gets anything; a shortfall inside a tier is shared evenly.
+Propulsion limits are sized from the power *available to the propulsion tier* (last tick), not from its own last satisfaction.
+**Why:** the old satisfaction-based sizing oscillated when the reactor died (thrust → demand → zero satisfaction → zero
+demand → full satisfaction → thrust …), found by the "no reactor" test. Availability doesn't depend on the tier's own demand,
+so there is no self-feedback. **Effect:** a damaged reactor now throttles thrust to what it can power instead of browning out.
+**Trade-off:** conservative: assumes engines and RCS may all run flat out together.
+
+### TD-021: Weapon capacitor (2026-12-19)
+Weapons draw shot energy from a capacitor component, which charges from the Systems tier at its rated power. Kestrel: 300 kJ,
+200 kW charge, two AC-20 guns at 15 kJ/shot every 0.12 s (250 kW sustained), so sustained fire drains it in ~6 s and
+brownouts starve weapons first. Shot heat is queued and added to the next thermal tick.
+
+### TD-022: Deterministic projectiles, swept hit tests (2026-12-19)
+`ProjectileSystem` is engine-free: straight-line Newtonian rounds (inheriting the shooter's velocity), swept
+segment-vs-oriented-box tests against hull bounds, so fast rounds can't tunnel, and owner exclusion. Same inputs give the same hits
+(tested). Godot only supplies poses (`CombatWorld`) and draws tracers. Not Godot physics raycasts: keeps combat simulatable
+off-screen/headless and on a future host. **Shortcut:** sweeps against the target's end-of-tick pose.
+
+### TD-023: Hull sections route damage to components (2026-12-19)
+Ship JSON defines `hullSections` (ship-local boxes listing slots) and per-mount `position`s. A hit picks the section containing
+the impact point (or the nearest), then the section's component nearest the impact. Shields absorb first, hull always takes
+the remainder. F8 now hits a random hull point through the same path.
+
+### TD-024: Fixed-gun convergence (2026-12-19)
+Wing guns fire along lines converging `weaponConvergenceM` ahead (Kestrel: 500 m). Found by the in-engine smoke test: parallel
+guns 6.4 m apart straddled a 3 m drone dead ahead and never hit.
+
+### TD-025: Sensors and lock (2026-12-19)
+Detection: distance ≤ sensor range (× integrity efficiency × Systems-tier power) × target hull `signature`. Lock: started on
+the contact nearest the nose inside the sensor's lock cone, completes after `lockTimeS`, holds anywhere in range once locked,
+breaks when the target leaves range (or the cone while still locking). Transient: not saved.
+
+### TD-026: Ship save format v1 (2026-12-19)
+Versioned JSON (`version`, `definitionId`, hull, shields, capacitor, propellant, temperature, per-slot integrity, per-weapon
+ammo/cooldown). Atomic write: flushed temp file → copy previous to `.bak` → rename over. Load falls back to `.bak` if the main
+file is missing/corrupt/invalid. Rejects unknown versions, other ship models, unknown slots and non-finite numbers. Values are
+clamped to definition limits. Not saved in v1: pose/velocity, projectiles, sensor lock (world state belongs to a later universe save).
+
+### TD-027: `.github/` excluded locally (2026-12-19)
+The copied release pipeline from another project is excluded via `.git/info/exclude` (not committed), so it can't enter history
+by accident. Files left on disk untouched: `.github/workflows/release.yml`, `.github/actions/setup-godot/action.yml`, `.github/scripts/package.sh`.

@@ -19,12 +19,34 @@ public sealed class ShipDefinition
     /// <summary>Deck "down" pull felt by crew walking inside, m/s² (0 = weightless). See TD-013.</summary>
     public float InteriorGravity { get; set; } = 9.81f;
     public FlightAssistTuning Assist { get; set; } = new();
+    /// <summary>Distance ahead of the nose where all fixed guns' fire lines cross, m.</summary>
+    public float WeaponConvergenceM { get; set; } = 600f;
     public List<ComponentMount> Components { get; set; } = new();
+    /// <summary>Ship-local boxes that route hits to the components inside them.</summary>
+    public List<HullSection> HullSections { get; set; } = new();
 
     public sealed class ComponentMount
     {
         public string Slot { get; set; } = "";
         public string Component { get; set; } = "";
+        /// <summary>Ship-local mount point [x, y, z] (muzzle for weapons, damage locus for everything else).</summary>
+        public float[] Position { get; set; } = { 0f, 0f, 0f };
+        /// <summary>Weapons only: slot of the hardpoint the weapon is fitted to.</summary>
+        public string? Hardpoint { get; set; }
+
+        public Vector3 LocalPosition => new(Position[0], Position[1], Position[2]);
+    }
+
+    public sealed class HullSection
+    {
+        public string Name { get; set; } = "";
+        public float[] Min { get; set; } = { 0f, 0f, 0f };
+        public float[] Max { get; set; } = { 0f, 0f, 0f };
+        public List<string> Slots { get; set; } = new();
+
+        public Vector3 MinV => new(Min[0], Min[1], Min[2]);
+        public Vector3 MaxV => new(Max[0], Max[1], Max[2]);
+        public float DistanceTo(Vector3 p) => Vector3.Distance(p, Vector3.Clamp(p, MinV, MaxV));
     }
 
     /// <summary>Principal moments of inertia (pitch=X, yaw=Y, roll=Z) of a uniform box with the hull's dimensions.</summary>
@@ -52,8 +74,10 @@ public sealed class ShipDefinition
         c.Positive(Hull.HeatCapacityJPerK, "hull.heatCapacityJPerK");
         c.Positive(Hull.MaxTemperatureK, "hull.maxTemperatureK");
         c.NonNegative(Hull.OverheatDamagePerKelvinSecond, "hull.overheatDamagePerKelvinSecond");
+        c.Positive(Hull.Signature, "hull.signature");
         c.Positive(PropellantCapacityKg, "propellantCapacityKg");
         c.NonNegative(InteriorGravity, "interiorGravity");
+        c.Positive(WeaponConvergenceM, "weaponConvergenceM");
         c.Positive(Assist.MaxForwardSpeed, "assist.maxForwardSpeed"); c.Positive(Assist.MaxReverseSpeed, "assist.maxReverseSpeed");
         c.Positive(Assist.MaxLateralSpeed, "assist.maxLateralSpeed"); c.Positive(Assist.MaxVerticalSpeed, "assist.maxVerticalSpeed");
         c.Positive(Assist.MaxPitchRateDeg, "assist.maxPitchRateDeg"); c.Positive(Assist.MaxYawRateDeg, "assist.maxYawRateDeg");
@@ -63,6 +87,16 @@ public sealed class ShipDefinition
             throw new InvalidOperationException($"{source}: every component mount needs 'slot' and 'component'");
         if (Components.Select(m => m.Slot).Distinct().Count() != Components.Count)
             throw new InvalidOperationException($"{source}: duplicate component slot");
+        if (Components.Any(m => m.Position is not { Length: 3 } || m.Position.Any(v => !float.IsFinite(v))))
+            throw new InvalidOperationException($"{source}: component 'position' must be [x, y, z]");
+        var slots = Components.Select(m => m.Slot).ToHashSet();
+        foreach (var section in HullSections)
+        {
+            if (section.Min is not { Length: 3 } || section.Max is not { Length: 3 } || section.Min.Zip(section.Max).Any(p => !(p.First < p.Second)))
+                throw new InvalidOperationException($"{source}: hull section '{section.Name}' needs min < max as [x, y, z]");
+            if (section.Slots.FirstOrDefault(s => !slots.Contains(s)) is { } unknown)
+                throw new InvalidOperationException($"{source}: hull section '{section.Name}' references unknown slot '{unknown}'");
+        }
     }
 }
 
@@ -78,4 +112,6 @@ public sealed class HullDefinition
     public float MaxTemperatureK { get; set; }
     /// <summary>Integrity every component loses per second per kelvin above <see cref="MaxTemperatureK"/>.</summary>
     public float OverheatDamagePerKelvinSecond { get; set; }
+    /// <summary>Sensor signature multiplier: detection range against this hull = sensor range × signature.</summary>
+    public float Signature { get; set; } = 1f;
 }

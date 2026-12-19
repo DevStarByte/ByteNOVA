@@ -2,13 +2,14 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
+using ByteNOVA.Simulation.Combat;
 using ByteNOVA.Simulation.Flight;
 
 namespace ByteNOVA.Simulation.Ships;
 
 /// <summary>
-/// Authoritative simulation state of one ship: components, hull, shields, propellant, power and heat.
-/// <see cref="Step"/> runs one tick: component capability → flight control → power → heat → damage.
+/// Authoritative simulation state of one ship: components, hull, shields, propellant, power, heat, capacitor, weapons, sensors.
+/// <see cref="Step"/> runs one tick: component capability → flight control → prioritised power → shields/capacitor → heat → damage.
 /// Engine-free; the Godot ShipController only feeds kinematics in and applies the returned force/torque.
 /// </summary>
 public sealed class ShipState
@@ -17,47 +18,67 @@ public sealed class ShipState
 
     public ShipDefinition Definition { get; }
     public IReadOnlyList<ComponentState> Components { get; }
+    public IReadOnlyList<WeaponState> Weapons { get; }
     public float HullIntegrity { get; private set; }
     public float ShieldCharge { get; private set; }
+    public float CapacitorCharge { get; private set; }
     public float Propellant { get; private set; }
     public float DryMass { get; }
     public float Mass => DryMass + Propellant;
     public PowerBus Power { get; } = new();
     public ThermalModel Thermal { get; }
+    public SensorPicture Sensors { get; } = new();
     public FlightLimits Limits { get; private set; }
     public FlightOutput LastOutput { get; private set; }
     public bool Destroyed => HullIntegrity <= 0f;
 
     readonly FlightLimits _nominal; // undamaged, fully powered
+    readonly float _propulsionMaxDraw; // engines + RCS at full load
+    readonly Dictionary<string, Vector3> _mountPositions;
+    readonly float[] _tierDemand = new float[PowerBus.TierCount];
+    float _pendingHeatJ;            // weapon heat since the last tick
 
     public ShipState(ShipDefinition definition, ComponentCatalog catalog)
     {
         Definition = definition;
-        Components = definition.Components.Select(m => new ComponentState(catalog.Get(m.Component), m.Slot)).ToList();
-        if (!Components.Any(c => c.Definition is EngineDefinition) || !Components.Any(c => c.Definition is RcsDefinition) ||
-            !Components.Any(c => c.Definition is ReactorDefinition))
+        var components = definition.Components.Select(m => new ComponentState(catalog.Get(m.Component), m.Slot)).ToList();
+        Components = components;
+        if (!components.Any(c => c.Definition is EngineDefinition) || !components.Any(c => c.Definition is RcsDefinition) ||
+            !components.Any(c => c.Definition is ReactorDefinition))
             throw new InvalidOperationException($"Ship '{definition.Id}' needs at least one reactor, engine and RCS component");
+
+        _mountPositions = definition.Components.ToDictionary(m => m.Slot, m => m.LocalPosition);
+        Weapons = BuildWeapons(definition, components);
 
         HullIntegrity = definition.Hull.Integrity;
         Propellant = definition.PropellantCapacityKg;
-        DryMass = definition.Hull.StructureMassKg + Components.Sum(c => c.Definition.MassKg);
+        DryMass = definition.Hull.StructureMassKg + components.Sum(c => c.Definition.MassKg);
         Thermal = new ThermalModel(definition.Hull.HeatCapacityJPerK, StartTemperatureK);
-        _nominal = ComputeLimits(powerSatisfaction: 1f, damaged: false);
+        _nominal = ComputeLimits(powerFraction: 1f, damaged: false);
+        _propulsionMaxDraw = components.Where(c => c.Definition is EngineDefinition or RcsDefinition).Sum(c => c.Definition.PowerDrawW);
+        Power.Resolve(components.Sum(c => c.Definition is ReactorDefinition r ? r.OutputW : 0f), ReadOnlySpan<float>.Empty);
         ShieldCharge = ShieldCapacity;
+        CapacitorCharge = CapacitorCapacity;
         Limits = _nominal;
     }
 
     public float ShieldCapacity => Sum<ShieldDefinition>((s, c) => s.Capacity * c.Efficiency);
-    public float SensorRange => Sum<SensorDefinition>((s, c) => s.RangeM * c.Efficiency) * Power.Satisfaction;
+    public float CapacitorCapacity => Sum<CapacitorDefinition>((d, c) => d.CapacityJ * c.Efficiency);
+    public float SensorRange => Sum<SensorDefinition>((s, c) => s.RangeM * c.Efficiency) * Power.TierSatisfaction(PowerTier.Systems);
     public float HullHealth => HullIntegrity / Definition.Hull.Integrity;
+    public Vector3 MountPosition(string slot) => _mountPositions[slot];
+    SensorDefinition? Sensor => Components.FirstOrDefault(c => c.Definition is SensorDefinition && !c.Destroyed)?.Definition as SensorDefinition;
 
     /// <summary>One simulation tick. Velocities are in the ship frame.</summary>
     public FlightOutput Step(in FlightCommand command, bool assist, Vector3 localVelocity, Vector3 localAngularVelocity, float dt)
     {
         if (Destroyed || !(dt > 0f) || !float.IsFinite(dt)) return LastOutput = default;
 
-        // 1. What propulsion can deliver now. Uses last tick's power satisfaction (one-tick lag between demand and supply).
-        Limits = ComputeLimits(Power.Satisfaction, damaged: true);
+        // 1. What propulsion can deliver now: sized from the power left for the propulsion tier last tick (one-tick lag).
+        //    Using availability, not the tier's own satisfaction, avoids a thrust → demand → shortfall → no-thrust oscillation.
+        // shortcut: conservative, assumes engines and RCS may all run flat out at once.
+        float propulsionPower = _propulsionMaxDraw <= 0f ? 1f : MathF.Min(1f, Power.TierAvailable(PowerTier.Propulsion) / _propulsionMaxDraw);
+        Limits = ComputeLimits(propulsionPower, damaged: true);
         var flight = new FlightState(localVelocity, localAngularVelocity, Mass, Definition.InertiaFor(Mass), Propellant);
         var output = FlightComputer.Step(Limits, Definition.Assist, flight, command, assist, dt);
         Propellant = MathF.Max(0f, Propellant - output.PropellantUsed);
@@ -71,9 +92,11 @@ public sealed class ShipState
         float rcsLoad = MathF.Min(1f, MathF.Abs(f.X) / _nominal.Lateral + MathF.Abs(f.Y) / _nominal.Vertical + MathF.Max(0f, f.Z) / _nominal.Reverse
                                       + MathF.Abs(t.X) / _nominal.Torque.X + MathF.Abs(t.Y) / _nominal.Torque.Y + MathF.Abs(t.Z) / _nominal.Torque.Z);
 
-        // 3. Power: demand from consumers, supply from reactors.
-        float demand = 0f, driveHeat = 0f, supply = 0f, reactorIdleHeat = 0f, reactorEfficiency = 1f;
+        // 3. Power: demand per priority tier, supply from reactors.
+        Array.Clear(_tierDemand);
+        float driveHeat = 0f, supply = 0f, reactorIdleHeat = 0f, reactorEfficiency = 1f;
         bool shieldsCharging = ShieldCharge < ShieldCapacity;
+        bool capacitorCharging = CapacitorCharge < CapacitorCapacity;
         foreach (var c in Components)
         {
             if (c.Destroyed) continue;
@@ -85,30 +108,40 @@ public sealed class ShipState
                     reactorEfficiency = r.ConversionEfficiency; // shortcut: one conversion efficiency for all reactors
                     break;
                 case EngineDefinition e:
-                    demand += e.PowerDrawW * mainLoad;
+                    _tierDemand[(int)PowerTier.Propulsion] += e.PowerDrawW * mainLoad;
                     driveHeat += e.DriveHeatW * mainLoad;
                     break;
                 case RcsDefinition r:
-                    demand += r.PowerDrawW * rcsLoad;
+                    _tierDemand[(int)PowerTier.Propulsion] += r.PowerDrawW * rcsLoad;
                     driveHeat += r.DriveHeatW * rcsLoad;
                     break;
                 case ShieldDefinition s:
-                    demand += s.PowerDrawW * (shieldsCharging ? 1f : 0.1f); // full shields only need upkeep
+                    _tierDemand[(int)PowerTier.Shields] += s.PowerDrawW * (shieldsCharging ? 1f : 0.1f); // full shields only need upkeep
+                    break;
+                case CapacitorDefinition cap:
+                    _tierDemand[(int)PowerTier.Systems] += capacitorCharging ? cap.PowerDrawW : 0f;
+                    break;
+                case SensorDefinition or WeaponDefinition:
+                    _tierDemand[(int)PowerTier.Systems] += c.Definition.PowerDrawW;
                     break;
                 default:
-                    demand += c.Definition.PowerDrawW;
+                    _tierDemand[(int)PowerTier.Essential] += c.Definition.PowerDrawW;
                     break;
             }
         }
-        Power.Resolve(supply, demand);
+        Power.Resolve(supply, _tierDemand);
 
-        // 4. Shields recharge with whatever power they got.
-        float regen = Sum<ShieldDefinition>((s, c) => s.RegenPerSecond * c.Efficiency) * Power.Satisfaction;
+        // 4. Shields and capacitor charge with whatever power their tier got.
+        float regen = Sum<ShieldDefinition>((s, c) => s.RegenPerSecond * c.Efficiency) * Power.TierSatisfaction(PowerTier.Shields);
         ShieldCharge = MathF.Min(ShieldCapacity, ShieldCharge + regen * dt);
+        float charge = Sum<CapacitorDefinition>((d, c) => c.Destroyed ? 0f : d.PowerDrawW) * Power.TierSatisfaction(PowerTier.Systems);
+        CapacitorCharge = MathF.Min(CapacitorCapacity, CapacitorCharge + charge * dt);
+        foreach (var w in Weapons) w.Cooldown = MathF.Max(0f, w.Cooldown - dt);
 
-        // 5. Heat: every delivered watt becomes heat, plus reactor waste, standby and drive heat; radiators reject ∝ T⁴.
+        // 5. Heat: every delivered watt becomes heat, plus reactor waste, standby, drive and weapon heat; radiators reject ∝ T⁴.
         float delivered = Power.Delivered;
-        float heatIn = delivered + delivered * (1f / reactorEfficiency - 1f) + reactorIdleHeat + driveHeat;
+        float heatIn = delivered + delivered * (1f / reactorEfficiency - 1f) + reactorIdleHeat + driveHeat + _pendingHeatJ / dt;
+        _pendingHeatJ = 0f;
         float temperature = Thermal.Temperature;
         float heatOut = Sum<RadiatorDefinition>((r, c) =>
         {
@@ -125,10 +158,39 @@ public sealed class ShipState
         return output;
     }
 
+    /// <summary>
+    /// Fires the weapon if it is intact, loaded, off cooldown and the capacitor holds a shot's energy.
+    /// The caller spawns the projectile at <see cref="WeaponState.Muzzle"/> when this returns true.
+    /// </summary>
+    public bool TryFire(WeaponState weapon)
+    {
+        var def = weapon.Definition;
+        float efficiency = weapon.Efficiency;
+        if (Destroyed || efficiency <= 0f || weapon.Ammo <= 0 || weapon.Cooldown > 0f || CapacitorCharge < def.EnergyPerShotJ) return false;
+        weapon.Ammo--;
+        weapon.Cooldown = def.FireIntervalS / efficiency;
+        CapacitorCharge -= def.EnergyPerShotJ;
+        _pendingHeatJ += def.HeatPerShotJ;
+        return true;
+    }
+
+    /// <summary>Ship-local unit fire direction of a weapon: fixed guns converge on a point <see cref="ShipDefinition.WeaponConvergenceM"/> ahead.</summary>
+    public Vector3 FireDirection(WeaponState weapon) =>
+        Vector3.Normalize(new Vector3(0f, 0f, -Definition.WeaponConvergenceM) - weapon.Muzzle);
+
+    /// <summary>Updates contacts and lock. Positions/velocities in the world frame; forward is the ship's nose direction.</summary>
+    public void UpdateSensors(int selfId, Vector3 position, Vector3 forward, ReadOnlySpan<SensorTarget> targets, float dt)
+    {
+        var sensor = Sensor;
+        Sensors.Update(selfId, position, forward, Destroyed ? 0f : SensorRange, targets, sensor?.LockTimeS ?? 1f, sensor?.LockConeDeg ?? 0f, dt);
+    }
+
+    public bool BeginLock(Vector3 position, Vector3 forward) => Sensor is { } s && Sensors.BeginLock(position, forward, s.LockConeDeg);
+
     /// <summary>Incoming damage: shields absorb first, the rest hits the hull and (if given) the component at the impact point.</summary>
     public void ApplyDamage(float amount, ComponentState? component = null)
     {
-        if (amount <= 0f) return;
+        if (!(amount > 0f) || !float.IsFinite(amount)) return;
         float absorbed = MathF.Min(ShieldCharge, amount);
         ShieldCharge -= absorbed;
         float rest = amount - absorbed;
@@ -137,20 +199,50 @@ public sealed class ShipState
         component?.Damage(rest);
     }
 
+    /// <summary>
+    /// Damage at a ship-local impact point: the hull section containing it (or the nearest one) picks the closest of its
+    /// components. Returns the component that took the hit, or null if it only hit hull structure.
+    /// </summary>
+    public ComponentState? ApplyHit(Vector3 localPoint, float damage)
+    {
+        var target = ComponentAt(localPoint);
+        ApplyDamage(damage, target);
+        return target;
+    }
+
+    public ComponentState? ComponentAt(Vector3 localPoint)
+    {
+        var sections = Definition.HullSections;
+        if (sections.Count == 0) return null;
+        var section = sections.MinBy(s => s.DistanceTo(localPoint))!;
+        string? slot = section.Slots.MinBy(s => Vector3.DistanceSquared(_mountPositions[s], localPoint));
+        return slot == null ? null : Components.First(c => c.Slot == slot);
+    }
+
     public void RepairAll()
     {
         foreach (var c in Components) c.Repair(c.Definition.Integrity);
         HullIntegrity = Definition.Hull.Integrity;
     }
 
-    FlightLimits ComputeLimits(float powerSatisfaction, bool damaged)
+    /// <summary>Restores persisted values (used by <see cref="ShipSave"/>). Values are clamped to the definition's limits.</summary>
+    internal void Restore(float hull, float shield, float capacitor, float propellant, float temperatureK)
+    {
+        HullIntegrity = Math.Clamp(hull, 0f, Definition.Hull.Integrity);
+        Propellant = Math.Clamp(propellant, 0f, Definition.PropellantCapacityKg);
+        Thermal.Reset(temperatureK);
+        ShieldCharge = Math.Clamp(shield, 0f, ShieldCapacity);         // after component integrity is restored
+        CapacitorCharge = Math.Clamp(capacitor, 0f, CapacitorCapacity);
+    }
+
+    FlightLimits ComputeLimits(float powerFraction, bool damaged)
     {
         float fwd = 0f, rev = 0f, lat = 0f, vert = 0f;
         var torque = Vector3.Zero;
         float mainIsp = 0f, rcsIsp = 0f;
         foreach (var c in Components)
         {
-            float k = (damaged ? c.Efficiency : 1f) * powerSatisfaction;
+            float k = (damaged ? c.Efficiency : 1f) * powerFraction;
             switch (c.Definition)
             {
                 case EngineDefinition e:
@@ -165,6 +257,25 @@ public sealed class ShipState
             }
         }
         return new FlightLimits(fwd, rev, lat, vert, torque, mainIsp, rcsIsp, Definition.Hull.Length * 0.5f);
+    }
+
+    static List<WeaponState> BuildWeapons(ShipDefinition definition, List<ComponentState> components)
+    {
+        var weapons = new List<WeaponState>();
+        foreach (var mount in definition.Components)
+        {
+            var component = components.First(c => c.Slot == mount.Slot);
+            if (component.Definition is not WeaponDefinition weapon) continue;
+            var hardpoint = components.FirstOrDefault(c => c.Slot == mount.Hardpoint);
+            if (hardpoint?.Definition is not HardpointDefinition hp)
+                throw new InvalidOperationException($"Ship '{definition.Id}': weapon '{mount.Slot}' needs 'hardpoint' naming a hardpoint slot");
+            if (weapon.Size > hp.Size)
+                throw new InvalidOperationException($"Ship '{definition.Id}': size-{weapon.Size} weapon '{mount.Slot}' doesn't fit size-{hp.Size} hardpoint '{hardpoint.Slot}'");
+            if (weapons.Any(w => w.Hardpoint == hardpoint))
+                throw new InvalidOperationException($"Ship '{definition.Id}': hardpoint '{hardpoint.Slot}' carries two weapons");
+            weapons.Add(new WeaponState(component, hardpoint, mount.LocalPosition));
+        }
+        return weapons;
     }
 
     float Sum<T>(Func<T, ComponentState, float> value) where T : ComponentDefinition

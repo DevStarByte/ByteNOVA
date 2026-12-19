@@ -28,8 +28,11 @@ public static class InputBindings
         ("Q / E", "Roll"),
         ("C", "Centre virtual stick"),
         ("Z", "Flight assist on/off"),
+        ("Left mouse (hold)", "Fire guns"),
+        ("T", "Lock target / release lock"),
         ("Right mouse (hold)", "Free look"),
         ("F", "Leave seat"),
+        ("F5 / F6", "Save / load ship state"),
         ("F8 / F9", "Debug: damage / repair ship"),
         ("F1", "Show / hide this help"),
     };
@@ -61,6 +64,10 @@ public static class InputBindings
         Add("jump", Phys(Key.Space));
         Add("sprint", Phys(Key.Shift));
         Add("interact", Label(Key.F));
+        Add("fire_primary", new InputEventMouseButton { ButtonIndex = MouseButton.Left });
+        Add("lock_target", Label(Key.T));
+        Add("quick_save", Label(Key.F5));
+        Add("quick_load", Label(Key.F6));
         Add("debug_damage", Label(Key.F8));
         Add("debug_repair", Label(Key.F9));
     }
