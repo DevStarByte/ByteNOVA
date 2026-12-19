@@ -22,6 +22,7 @@ public partial class GameBootstrap : Node3D
         if (OS.GetCmdlineUserArgs().Contains("--dump-mfd")) GetTree().CreateTimer(3.0).Timeout += DumpMfds;
         // Debug: hole the cabin at start (try sealing it, see the alert lighting).
         if (OS.GetCmdlineUserArgs().Contains("--breach")) Callable.From(OpenBreach).CallDeferred();
+        if (OS.GetCmdlineUserArgs().Contains("--eva")) Callable.From(StartEva).CallDeferred();
     }
 
     /// <summary>Diagnostics: saves what each cockpit display shows to user://mfd_*.png (needs a rendering run).</summary>
@@ -38,6 +39,12 @@ public partial class GameBootstrap : Node3D
                 GD.Print($"  {mfd.Name} on screen at {camera.UnprojectPosition(mfd.GlobalPosition)} of {GetViewport().GetVisibleRect().Size}");
 
         }
+    }
+
+    void StartEva()
+    {
+        var player = GetNode<Gameplay.Player.PlayerCharacter>("Player");
+        player.Interior.Ship.GetNode<Gameplay.Interaction.Airlock>("DorsalHatch").Interact(player);
     }
 
     void OpenBreach()

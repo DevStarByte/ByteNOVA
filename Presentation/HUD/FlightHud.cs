@@ -209,7 +209,7 @@ public partial class FlightHud : Control
         DrawBlock(new Vector2(24, 24), lines);
         if (eva.NearHatch is { } hatch)
         {
-            string prompt = $"[F]  Enter {hatch.Ship.Name} through the hatch";
+            string prompt = $"[F]  Enter the {hatch.Ship.State.Definition.Model} through the hatch";
             float width = _font.GetStringSize(prompt, fontSize: FontSize + 2).X;
             DrawString(_font, center + new Vector2(-width / 2f, 48f), prompt, fontSize: FontSize + 2, modulate: Primary);
         }
