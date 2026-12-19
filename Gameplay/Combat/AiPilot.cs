@@ -1,7 +1,6 @@
 using System.Collections.Generic;
 using ByteNOVA.Gameplay.Ships;
 using ByteNOVA.Simulation.Combat;
-using ByteNOVA.Simulation.Ships;
 using Godot;
 using NQuaternion = System.Numerics.Quaternion;
 using NVector3 = System.Numerics.Vector3;
@@ -62,12 +61,7 @@ public partial class AiPilot : Node
         _deadFor += delta;
         if (_deadFor < RespawnSeconds) return;
 
-        Ship.ReplaceState(new ShipState(Ship.State.Definition, Ship.Catalog)); // fresh hull, fuel, ammo
-        Ship.GlobalTransform = _spawn;
-        Ship.LinearVelocity = Vector3.Zero;
-        Ship.AngularVelocity = Vector3.Zero;
-        Ship.ResetPhysicsInterpolation();
-        Ship.Visible = true;
+        Ship.ResetToFactory(_spawn);
     }
 
     static Contact? Nearest(IReadOnlyList<Contact> contacts)

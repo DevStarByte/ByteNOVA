@@ -482,6 +482,18 @@ Section("AI pilot");
              == p2.Decide(level, me, still, At(new Vector3(50, 20, -700)), LockStatus.Locked, 1400f, dt);
     Check(same, "deterministic: identical inputs give identical decisions");
 
+    var wobbly = new CombatPilot();
+    float maxCmd = 0f;
+    for (int i = 0; i < 600; i++)
+    {
+        var d = wobbly.Decide(level, me, still, At(new Vector3(0, 0, -600)), LockStatus.Locked, 1400f, dt);
+        maxCmd = MathF.Max(maxCmd, MathF.Max(MathF.Abs(d.Command.Rotation.X), MathF.Abs(d.Command.Rotation.Y)));
+    }
+    float bound = wobbly.TurnGain * MathF.Sin(wobbly.AimWobbleDeg * 1.5f * MathF.PI / 180f);
+    Check(maxCmd > 0f && maxCmd <= bound, $"aim wanders around a centred target but stays within the skill bound ({maxCmd:F3} ≤ {bound:F3})");
+    Check(new CombatPilot { AimWobbleDeg = 0f }.Decide(level, me, still, At(new Vector3(0, 0, -600)), LockStatus.Locked, 1400f, dt).Command.Rotation == Vector3.Zero,
+          "zero wobble: perfectly centred target needs no correction");
+
     // Closed loop: an AI-flown Kestrel (same data as the player's) turns onto a target off its beam and gets a firing solution.
     var ai = NewShip(); var body = new Body(); var orientation = Quaternion.Identity; var pos = Vector3.Zero;
     var aiPilot = new CombatPilot();

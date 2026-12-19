@@ -21,12 +21,15 @@ public partial class FlightSmokeTest : Node
     ShipController? _enemy;
     bool _lockChecked;
     bool _aiPhase;
+    bool _respawnPhase;
+    Vector3 _spawnPosition;
     readonly System.Collections.Generic.List<(ShipController Ship, Simulation.Ships.ShipEvent Event)> _events = new();
     Gameplay.Combat.CombatWorld _combat = null!;
 
     public override void _Ready()
     {
         _ship = GetNode<ShipController>("../PlayerShip");
+        _spawnPosition = _ship.GlobalPosition;
         GetNode("../PlayerInput").ProcessMode = ProcessModeEnum.Disabled;
         GetNode("../EnemyShip/AiPilot").ProcessMode = ProcessModeEnum.Disabled; // held still until the AI phase
         _ship.FlightAssist = true; // nobody is seated, so the player character switched it off
@@ -72,6 +75,12 @@ public partial class FlightSmokeTest : Node
             Check(_ship.State.Sensors.LockStatus == Simulation.Combat.LockStatus.Locked, "target ship dead ahead gets locked within the lock time");
         }
         if (_time < 18f) { _combat.SetFiring(_ship, true); return; }
+        if (_respawnPhase)
+        {
+            if (_time < 33f) return;
+            FinishRespawnPhase();
+            return;
+        }
         if (_aiPhase)
         {
             if (_time < 26f) return;
@@ -127,6 +136,27 @@ public partial class FlightSmokeTest : Node
               "AI ship fires its own guns");
         Check(hitsOnUs > 0, $"AI ship's rounds hit the player ({hitsOnUs} hits, player shield {_ship.State.ShieldCharge:F0})");
         Check(_enemy!.State.Definition.Id == _ship.State.Definition.Id, "AI flies the same ship model the player flies");
+
+        // Respawn phase: stand the AI down, destroy the player's ship, wait out the respawn timer.
+        _enemy.GetNode("AiPilot").ProcessMode = ProcessModeEnum.Disabled;
+        _combat.SetFiring(_enemy, false);
+        _ship.State.ApplyDamage(1e9f);
+        Check(_ship.State.Destroyed, "player ship can be destroyed");
+        _respawnPhase = true;
+    }
+
+    void FinishRespawnPhase()
+    {
+        var respawn = GetNode<PlayerRespawn>("../PlayerRespawn");
+        var s = _ship.State;
+        Check(!s.Destroyed && s.HullHealth == 1f && s.ShieldCharge == s.ShieldCapacity && s.Propellant == s.Definition.PropellantCapacityKg,
+              "destroyed player ship respawns factory-fresh (hull, shields, fuel)");
+        Check(_ship.GlobalPosition.DistanceTo(_spawnPosition) < 1f && _ship.LinearVelocity.Length() < 0.5f,
+              $"player ship respawns at its start point, at rest ({_ship.GlobalPosition.DistanceTo(_spawnPosition):F2} m away)");
+        Check(respawn.Deaths == 1, $"death counted ({respawn.Deaths})");
+        var player = GetNode<PlayerCharacter>("../Player");
+        var local = player.Interior.ToShipLocal(player.GlobalPosition);
+        Check(Mathf.Abs(local.X) < 1.6f && local.Y > -1.0f && local.Y < 1.2f, $"player is still aboard after respawn (ship-local {local})");
         GD.Print(_pass ? "SMOKE TEST PASSED" : "SMOKE TEST FAILED");
         GetTree().Quit(_pass ? 0 : 1);
         SetPhysicsProcess(false);

@@ -29,6 +29,7 @@ C centre stick, Z flight assist, hold right mouse = free look, F stand up. Esc r
 Combat (seated): hold left mouse to fire, T to lock the target nearest the nose (diamond = lead marker), F5/F6 save/load ship state.
 M mutes audio. Hits show shield ripples/sparks, a hit-confirm pip on the reticle and cockpit shake; warnings blink top centre.
 An AI-flown Kestrel (the same ship you fly) starts 8 km ahead and attacks once it closes; it respawns 10 s after being destroyed.
+If your ship is destroyed it respawns at the start after 5 s with you aboard; kills and deaths show in the seated HUD.
 Debug builds: F8 hits a random hull point, F9 repairs the ship. Ship status is on the cockpit console display.
 
 ## Build and test

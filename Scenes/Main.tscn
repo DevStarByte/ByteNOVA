@@ -1,4 +1,4 @@
-[gd_scene load_steps=25 format=3]
+[gd_scene load_steps=26 format=3]
 
 [ext_resource type="Script" path="res://Core/Bootstrap/GameBootstrap.cs" id="1_boot"]
 [ext_resource type="PackedScene" path="res://Scenes/Ships/Kestrel.tscn" id="2_ship"]
@@ -11,6 +11,7 @@
 [ext_resource type="Script" path="res://Gameplay/Combat/CombatWorld.cs" id="9_combat"]
 [ext_resource type="Script" path="res://Presentation/Effects/ProjectileTracers.cs" id="10_tracers"]
 [ext_resource type="Script" path="res://Gameplay/Combat/AiPilot.cs" id="11_ai"]
+[ext_resource type="Script" path="res://Gameplay/Player/PlayerRespawn.cs" id="17_respawn"]
 [ext_resource type="Script" path="res://Gameplay/Ships/ShipQuickSave.cs" id="12_save"]
 [ext_resource type="Script" path="res://Presentation/Effects/ImpactEffects.cs" id="13_impacts"]
 [ext_resource type="Shader" path="res://Presentation/Effects/shield_ripple.gdshader" id="14_shield"]
@@ -98,6 +99,11 @@ script = ExtResource("16_audio")
 Combat = NodePath("../CombatWorld")
 Ship = NodePath("../PlayerShip")
 
+[node name="PlayerRespawn" type="Node" parent="." node_paths=PackedStringArray("Ship", "Combat")]
+script = ExtResource("17_respawn")
+Ship = NodePath("../PlayerShip")
+Combat = NodePath("../CombatWorld")
+
 [node name="ShipQuickSave" type="Node" parent="." node_paths=PackedStringArray("Ship")]
 script = ExtResource("12_save")
 Ship = NodePath("../PlayerShip")
@@ -128,7 +134,7 @@ Ship = NodePath("../PlayerShip")
 
 [node name="HUD" type="CanvasLayer" parent="."]
 
-[node name="FlightHud" type="Control" parent="HUD" node_paths=PackedStringArray("Ship", "PlayerInput", "Player", "Combat")]
+[node name="FlightHud" type="Control" parent="HUD" node_paths=PackedStringArray("Ship", "PlayerInput", "Player", "Combat", "Respawn")]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
@@ -141,3 +147,4 @@ Ship = NodePath("../../PlayerShip")
 PlayerInput = NodePath("../../PlayerInput")
 Player = NodePath("../../Player")
 Combat = NodePath("../../CombatWorld")
+Respawn = NodePath("../../PlayerRespawn")

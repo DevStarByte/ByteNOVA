@@ -47,6 +47,18 @@ public partial class ShipController : RigidBody3D
         UpdateMassProperties();
     }
 
+    /// <summary>Respawn: a factory-fresh state (full hull, fuel, ammo) at <paramref name="at"/>, at rest.</summary>
+    public void ResetToFactory(Transform3D at)
+    {
+        ReplaceState(new ShipState(State.Definition, Catalog));
+        Command = default;
+        GlobalTransform = at;
+        LinearVelocity = Vector3.Zero;
+        AngularVelocity = Vector3.Zero;
+        ResetPhysicsInterpolation();
+        Visible = true;
+    }
+
     public override void _PhysicsProcess(double delta)
     {
         var basis = GlobalBasis.Orthonormalized();

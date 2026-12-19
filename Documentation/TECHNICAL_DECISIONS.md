@@ -176,3 +176,11 @@ Pilot behaviour: aim the nose at the lead point (rate commands ∝ aim error), c
 jink sideways, request a lock when none, fire only when locked, within 2° and inside 2.5 km.
 **Shortcuts:** no NPC body sits in the seat yet (crew bodies come with NPC crew); every contact is hostile (no factions);
 respawn is factory-fresh after 10 s. Walkable interiors now get proxy slots automatically (`ShipInterior`, 1 km apart).
+
+### TD-033: Player respawn, score, AI aim skill (2026-12-19)
+- When the player's ship is destroyed, `PlayerRespawn` brings it back factory-fresh at its start point after 5 s; the player
+  stays aboard (seated or standing). Shared with the AI via `ShipController.ResetToFactory`.
+- Session score: kills credited by attacker id on `Destroyed` events, deaths of the player's ship; shown in the seated HUD.
+- AI aim skill: `CombatPilot.AimWobbleDeg` (0.4°) makes the nose wander around the lead point, each axis swinging through
+  centre, so the AI hits in bursts, often up close and rarely at long range. The first version (0.6°, an axis that never
+  crossed zero) scored 0 hits at 700 m in the smoke test; the tuned one scores about half of perfect aim (18 vs 39 hits in 8 s).

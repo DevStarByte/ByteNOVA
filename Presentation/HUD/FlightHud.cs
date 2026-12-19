@@ -20,6 +20,7 @@ public partial class FlightHud : Control
     [Export] public PlayerShipInput PlayerInput { get; set; } = null!;
     [Export] public PlayerCharacter Player { get; set; } = null!;
     [Export] public CombatWorld Combat { get; set; } = null!;
+    [Export] public PlayerRespawn Respawn { get; set; } = null!;
 
     static readonly Color Primary = new(0.55f, 0.9f, 1f, 0.95f);
     static readonly Color Dim = new(0.55f, 0.9f, 1f, 0.35f);
@@ -77,6 +78,13 @@ public partial class FlightHud : Control
         var center = Size / 2f;
         DrawDamageFlash();
         DrawWarnings(center);
+        if (Ship.State.Destroyed)
+        {
+            string banner = $"SHIP DESTROYED  —  RESPAWN IN {Mathf.CeilToInt(Respawn.RespawnIn)}";
+            float bw = _font.GetStringSize(banner, fontSize: FontSize + 8).X;
+            DrawRect(new Rect2(center.X - bw / 2f - 16f, center.Y - 130f, bw + 32f, FontSize + 22f), Panel);
+            DrawString(_font, new Vector2(center.X - bw / 2f, center.Y - 130f + FontSize + 10f), banner, fontSize: FontSize + 8, modulate: Danger);
+        }
         if (Player.State == PlayerCharacter.Mode.OnFoot)
         {
             DrawCircle(center, 2.5f, Dim);
@@ -167,6 +175,7 @@ public partial class FlightHud : Control
             ($"TEMP      {state.Thermal.Temperature,8:F0} K", hot ? Warn : Primary),
             ($"SHIELD    {state.ShieldCharge,8:F0} / {state.ShieldCapacity:F0}   HULL {state.HullHealth * 100f:F0} %", state.HullHealth < 0.5f ? Warn : Primary),
             ($"CAPACITOR {CapacitorPercent(state),7:F0} %   AMMO {AmmoText(state)}", CapacitorPercent(state) < 20f ? Warn : Primary),
+            ($"SCORE     KILLS {Respawn.Kills}   DEATHS {Respawn.Deaths}", Dim),
             ($"SENSORS   {state.SensorRange / 1000f,7:F1} km  {state.Sensors.Contacts.Count} contact(s)", state.SensorRange <= 0f ? Warn : Primary),
             ($"MASS      {Ship.Mass,8:F0} kg", Primary),
         };

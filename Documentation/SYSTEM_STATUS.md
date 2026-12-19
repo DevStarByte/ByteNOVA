@@ -7,7 +7,7 @@ Read this first when resuming work in a new session.
 ## Git
 
 - `6f8b5fa` initial commit (Steps 1–2), `f1be2b4` degenerate-tick guards, `f3bc76f` Step 3 (combat foundation),
-  `db1f57d` Step 4 (combat feedback). Step 5 (AI ship that shoots back) is **uncommitted**, awaiting review.
+  `db1f57d` Step 4 (combat feedback), `d8d91f3` Step 5 (AI flies player ships), then respawn/score/AI aim (see git log).
 - `.github/` (release pipeline copied from another project) is excluded via `.git/info/exclude`; files left on disk (TD-027).
 
 ## Works (verified)
@@ -35,7 +35,10 @@ Read this first when resuming work in a new session.
 | Closed loop: AI Kestrel under the real flight model swings 67° onto a target and fires | unit test |
 | In-engine: AI Kestrel locks the player, fires, lands hits; flies the same ship model | smoke test |
 
-Totals: 116 unit checks across 16 sections, 21 smoke checks.
+| Player respawn: destroyed ship returns factory-fresh at its start point, player still aboard, death counted | smoke test |
+| AI aim wander within its skill bound; AI still lands hits in-engine (18 in 8 s at 700 m) | unit + smoke tests |
+
+Totals: 118 unit checks across 16 sections, 26 smoke checks.
 
 ## Playtest readiness review (done before Step 3)
 
@@ -57,7 +60,6 @@ Totals: 116 unit checks across 16 sections, 21 smoke checks.
 - Projectile sweep ignores target motion within a tick; tracers are not interpolated.
 - Propulsion power sizing is conservative (assumes engines + RCS at full draw together).
 - AI: no NPC body in the seat, every contact hostile (no factions), no evasion beyond sideways jinking, respawns after 10 s.
-- The player ship has no death/respawn handling yet: when destroyed it stops responding (F9 repairs in debug builds).
 - Hull-hit sparks are 4–8 cm and invisible beyond ~100 m (the hit pip covers long range).
 - Placeholder synthesised audio; no positional audio by design (TD-030).
 - Earlier limitations still apply: single walkable ship, no doors/EVA, no floating origin, placeholder art.
@@ -66,7 +68,7 @@ Totals: 116 unit checks across 16 sections, 21 smoke checks.
 
 1. Play-test Steps 3–4 by hand (feel of shake, audio mix, effect sizes at range).
 2. Physical power-distribution console (player-set priorities).
-3. Player death/respawn; AI evasion and difficulty tuning; missiles/countermeasures.
+3. AI evasion and difficulty tuning by hand; missiles/countermeasures.
 4. Save v2 with pose/velocity once a universe save exists.
 
 ## Commands

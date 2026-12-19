@@ -25,6 +25,8 @@ public sealed class CombatPilot
     /// <summary>Rotation command per unit of aim error (sine of the off-axis angle).</summary>
     public float TurnGain { get; set; } = 3f;
     public float JinkAmplitude { get; set; } = 0.7f;
+    /// <summary>How far the pilot's aim wanders around the lead point (skill: 0 = perfect aim). Makes some rounds miss.</summary>
+    public float AimWobbleDeg { get; set; } = 0.4f;
 
     float _time;
 
@@ -40,6 +42,9 @@ public sealed class CombatPilot
         var aim = Gunnery.LeadPoint(position, velocity, t.Position, t.Velocity, muzzleSpeed) ?? t.Position;
         var toAim = aim - position;
         var local = toAim.LengthSquared() > 1e-6f ? Vector3.Normalize(Vector3.Transform(toAim, Quaternion.Conjugate(orientation))) : -Vector3.UnitZ;
+        float wobble = MathF.Tan(AimWobbleDeg * MathF.PI / 180f);
+        // Each axis swings through centre, so hits come in bursts: often up close, rarely at long range.
+        local = Vector3.Normalize(local + new Vector3(MathF.Sin(_time * 1.3f), MathF.Sin(_time * 0.9f + 0.5f), 0f) * wobble);
 
         float pitchUp = Math.Clamp(local.Y * TurnGain, -1f, 1f);
         float yawLeft = Math.Clamp(-local.X * TurnGain, -1f, 1f);
