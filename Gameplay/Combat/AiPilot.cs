@@ -9,16 +9,21 @@ namespace ByteNOVA.Gameplay.Combat;
 /// <summary>
 /// Puts a <see cref="CombatPilot"/> at the controls of an ordinary ship (the same scene and data the player flies).
 /// It only writes what a pilot can: flight command, trigger, lock request. Attacks its locked hostile, else the nearest hostile.
-/// When the ship is destroyed it goes dark and respawns factory-fresh at its start point after <see cref="RespawnSeconds"/>.
+/// With nobody hostile in sensor range it patrols a loop around its home (where it started); it breaks off chases beyond
+/// <see cref="LeashM"/>. When destroyed, a factory-fresh replacement turns up at home after <see cref="RespawnSeconds"/>.
 /// shortcut: no crew body sits in the seat yet; add NPC crew later.
 /// </summary>
 public partial class AiPilot : Node
 {
     [Export] public ShipController Ship { get; set; } = null!;
     [Export] public CombatWorld Combat { get; set; } = null!;
-    [Export] public float RespawnSeconds { get; set; } = 10f;
-    /// <summary>Seconds before this pilot joins the fight (ship hidden until then): staggers the pirates into waves.</summary>
-    [Export] public float StartDelayS { get; set; }
+    [Export] public float RespawnSeconds { get; set; } = 90f;
+    /// <summary>Radius of the patrol loop around the ship's home (where it started), m.</summary>
+    [Export] public float PatrolRadiusM { get; set; } = 3000f;
+    /// <summary>Beyond this from home the pilot breaks off a chase and heads back.</summary>
+    [Export] public float LeashM { get; set; } = 15000f;
+    const int PatrolPoints = 6;
+    int _waypoint;
 
     readonly CombatPilot _pilot = new();
     Simulation.Universe.UniversePosition _spawnAt; // universe position: exact however far the player roams
@@ -35,13 +40,6 @@ public partial class AiPilot : Node
 
     public override void _PhysicsProcess(double delta)
     {
-        if (StartDelayS > 0f)
-        {
-            StartDelayS -= (float)delta;
-            Ship.Visible = StartDelayS <= 0f; // hidden ships are neither seen nor hit
-            Ship.Command = default;
-            return;
-        }
         if (Ship.State.Destroyed)
         {
             Combat.SetFiring(Ship, false);
@@ -56,14 +54,36 @@ public partial class AiPilot : Node
         state.WeaponGroup = 1; // guns only: one muzzle velocity, so one lead point is right for every round fired
         float muzzleSpeed = state.AimMuzzleVelocity ?? 1000f;
         var q = t.Basis.GetRotationQuaternion();
+        var home = World.Universe.WorldOrigin.ToWorld(_spawnAt);
+        bool leashed = t.Origin.DistanceTo(home) > LeashM;
+        var target = leashed ? null : CombatPilot.PickTarget(sensors.Contacts, sensors.LockedContact, id => Combat.AreHostile(Ship, id));
+        if (leashed && sensors.LockStatus != Simulation.Combat.LockStatus.None) sensors.ClearLock();
         var decision = _pilot.Decide(new NQuaternion(q.X, q.Y, q.Z, q.W), ToN(t.Origin), ToN(Ship.LinearVelocity),
-                                     CombatPilot.PickTarget(sensors.Contacts, sensors.LockedContact, id => Combat.AreHostile(Ship, id)), sensors.LockStatus, muzzleSpeed, (float)delta,
-                                     Combat.IncomingMissiles(Ship).NearestM, Combat.RockBounds);
+                                     target, sensors.LockStatus, muzzleSpeed, (float)delta,
+                                     Combat.IncomingMissiles(Ship).NearestM, Combat.RockBounds, ToN(NextWaypoint(home, t.Origin)));
         Ship.Command = decision.Command;
         Combat.SetFiring(Ship, decision.Fire);
         if (decision.RequestLock) Combat.BeginLock(Ship, hostileOnly: true);
         if (decision.LaunchMissile) Combat.LaunchMissile(Ship);
         if (decision.DeployCountermeasure) Combat.DeployCountermeasure(Ship);
+    }
+
+    /// <summary>Makes the ship's current position its home (patrol centre, leash anchor, where replacements turn up).</summary>
+    public void MakeHomeHere() => SetHome(Ship.GlobalPosition);
+
+    public void SetHome(Vector3 worldPosition)
+    {
+        _spawnAt = World.Universe.WorldOrigin.ToUniverse(worldPosition);
+        _spawnBasis = Ship.GlobalBasis;
+    }
+
+    /// <summary>Patrol loop: points on a circle around home; move on when within 300 m of the current one.</summary>
+    Vector3 NextWaypoint(Vector3 home, Vector3 at)
+    {
+        float angle = Mathf.Tau * _waypoint / PatrolPoints;
+        var point = home + new Vector3(Mathf.Cos(angle), 0f, Mathf.Sin(angle)) * PatrolRadiusM;
+        if (at.DistanceTo(point) < 300f) _waypoint = (_waypoint + 1) % PatrolPoints;
+        return point;
     }
 
     void Respawn(double delta)

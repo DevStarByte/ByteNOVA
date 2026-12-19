@@ -359,3 +359,13 @@ behind is parked (TD-045) and comes back exactly on return.
 **Shortcut:** no gravity, no interdiction, no fuel or power cost for the drive; nothing to visit at the planets yet
 (stations come in Phase 6); AI ships don't travel.
 
+### TD-048: Pirates live in the belt (replaces the TD-044 waves) (2026-12-19)
+ByteNOVA is one open world, so encounters come from geography, not timers. Each AI pilot has a home (where it starts,
+kept as a universe position): with no hostile in sensor range it patrols a 3 km loop of six waypoints around home;
+it engages hostiles it detects; beyond 15 km from home it drops the lock and heads back (leash). A destroyed pirate's
+factory-fresh replacement turns up at home after 90 s. The pirate den sits 22–27 km down the belt from the start field
+(rocks within 4 km of the start), so the start field is safe ground and pirate space is somewhere you choose to fly.
+The timed waves (`StartDelayS`) are gone. The autoplay probe sends its stand-in to patrol the den.
+**Shortcut:** one hand-placed den; no traffic, no faction territory data yet (NPC & faction phase); the player still
+respawns at the start field.
+

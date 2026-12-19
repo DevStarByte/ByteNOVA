@@ -31,7 +31,10 @@ public partial class AutoplayReport : Node
         _combat = root.GetNode<CombatWorld>("CombatWorld");
         _player = root.GetNode<ShipController>("PlayerShip");
         _respawn = root.GetNode<PlayerRespawn>("PlayerRespawn");
-        root.CallDeferred(Node.MethodName.AddChild, new AiPilot { Ship = _player, Combat = _combat, RespawnSeconds = 1e9f, Name = "AutoplayPilot" });
+        var pilot = new AiPilot { Ship = _player, Combat = _combat, RespawnSeconds = 1e9f, Name = "AutoplayPilot" };
+        root.CallDeferred(Node.MethodName.AddChild, pilot);
+        // Open world: pirates stay in their den, so the stand-in patrols there (respawns still happen at the start).
+        Callable.From(() => pilot.SetHome(root.GetNode<Node3D>("EnemyShip").GlobalPosition)).CallDeferred();
         _combat.ShipEventRaised += OnEvent;
         _nextReport = ReportEveryS;
         GD.Print($"AUTOPLAY: AI flies the player's ship for {DurationS:F0} s");

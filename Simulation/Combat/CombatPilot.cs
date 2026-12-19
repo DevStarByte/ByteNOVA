@@ -63,9 +63,10 @@ public sealed class CombatPilot
     /// <param name="incomingMissileM">Range of the nearest missile homing on this ship (∞ if none).</param>
     /// <param name="obstacles">Rocks to steer around (world frame).</param>
     public PilotDecision Decide(Quaternion orientation, Vector3 position, Vector3 velocity, Contact? target, LockStatus lockStatus,
-                                float muzzleSpeed, float dt, float incomingMissileM = float.PositiveInfinity, ReadOnlySpan<Obstacle> obstacles = default)
+                                float muzzleSpeed, float dt, float incomingMissileM = float.PositiveInfinity, ReadOnlySpan<Obstacle> obstacles = default,
+                                Vector3? patrolPoint = null)
     {
-        var decision = Attack(orientation, position, velocity, target, lockStatus, muzzleSpeed, dt, incomingMissileM);
+        var decision = Attack(orientation, position, velocity, target, lockStatus, muzzleSpeed, dt, incomingMissileM, patrolPoint);
         var toLocal = Quaternion.Conjugate(orientation);
         // Survival first: a rock on the flight path overrides the attack, then missile evasion.
         if (AvoidanceDirection(position, velocity, obstacles, AvoidLookaheadS, AvoidMarginM) is { } escape)
@@ -110,14 +111,23 @@ public sealed class CombatPilot
     }
 
     PilotDecision Attack(Quaternion orientation, Vector3 position, Vector3 velocity, Contact? target, LockStatus lockStatus,
-                         float muzzleSpeed, float dt, float incomingMissileM)
+                         float muzzleSpeed, float dt, float incomingMissileM, Vector3? patrolPoint)
     {
         if (dt > 0f && float.IsFinite(dt)) _time += dt;
         bool decoy = incomingMissileM < DecoyRangeM && _time - _lastDecoy >= DecoyIntervalS;
         if (decoy) _lastDecoy = _time;
         if (target is not { } t)
-            return new PilotDecision(new FlightCommand(new Vector3(0f, 0f, -0.3f), new Vector3(0f, 0.25f, 0f)), Fire: false, RequestLock: false,
+        {
+            var rotation = new Vector3(0f, 0.25f, 0f); // no waypoint: slow circle
+            if (patrolPoint is { } p && (p - position).LengthSquared() > 1f)
+            {
+                var to = Vector3.Normalize(Vector3.Transform(p - position, Quaternion.Conjugate(orientation)));
+                rotation = new Vector3(Math.Clamp(to.Y * TurnGain, -1f, 1f), Math.Clamp(-to.X * TurnGain, -1f, 1f), 0f);
+                if (to.Z > 0f && MathF.Abs(to.X) < 0.2f && MathF.Abs(to.Y) < 0.2f) rotation.Y = 1f; // waypoint behind: turn
+            }
+            return new PilotDecision(new FlightCommand(new Vector3(0f, 0f, -0.3f), rotation), Fire: false, RequestLock: false,
                                      DeployCountermeasure: decoy);
+        }
 
         var aim = Gunnery.LeadPoint(position, velocity, t.Position, t.Velocity, muzzleSpeed) ?? t.Position;
         var toAim = aim - position;

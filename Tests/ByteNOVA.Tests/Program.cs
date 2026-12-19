@@ -1052,6 +1052,19 @@ Section("Long-range drive");
     Check(NewShip().Drive!.Step(float.NaN, system) == 0, "NaN tick does nothing");
 }
 
+
+Section("AI patrol");
+{
+    var level = Quaternion.Identity;
+    var right = new CombatPilot().Decide(level, Vector3.Zero, Vector3.Zero, null, LockStatus.None, 1400f, dt, patrolPoint: new Vector3(2000, 0, -500));
+    Check(right.Command.Rotation.Y < 0f && !right.Fire && !right.RequestLock, "no contact: turns toward the patrol waypoint, weapons cold");
+    var behind = new CombatPilot().Decide(level, Vector3.Zero, Vector3.Zero, null, LockStatus.None, 1400f, dt, patrolPoint: new Vector3(0, 0, 3000));
+    Check(behind.Command.Rotation.Y == 1f, "waypoint dead astern: commits to a turn");
+    var hunt = new CombatPilot().Decide(level, Vector3.Zero, Vector3.Zero, new Contact(1, new Vector3(0, 0, -800), Vector3.Zero, 800f), LockStatus.None, 1400f, dt,
+                                        patrolPoint: new Vector3(3000, 0, 0));
+    Check(hunt.RequestLock && MathF.Abs(hunt.Command.Rotation.Y) < 0.1f, "a contact beats the patrol: it goes for the contact");
+}
+
 Console.WriteLine(failures == 0 ? "\nAll tests passed." : $"\n{failures} test(s) failed.");
 return failures == 0 ? 0 : 1;
 

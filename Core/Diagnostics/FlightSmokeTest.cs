@@ -162,6 +162,7 @@ public partial class FlightSmokeTest : Node
         _enemy!.GlobalTransform = new Transform3D(Basis.Identity, toUs).LookingAt(_ship.GlobalPosition, Vector3.Up);
         _enemy.LinearVelocity = _ship.LinearVelocity;
         _enemy.ResetPhysicsInterpolation();
+        _enemy.GetNode<Gameplay.Combat.AiPilot>("AiPilot").MakeHomeHere(); // moved out of its den for the test: hunt here
         _enemy.GetNode("AiPilot").ProcessMode = ProcessModeEnum.Inherit;
 
         // A wingman 80 m to its side: pirates must pick the player, never each other.
@@ -169,7 +170,7 @@ public partial class FlightSmokeTest : Node
         wing.GlobalTransform = _enemy.GlobalTransform.Translated(_enemy.GlobalBasis.X * 80f);
         wing.LinearVelocity = _enemy.LinearVelocity;
         wing.ResetPhysicsInterpolation();
-        wing.GetNode<Gameplay.Combat.AiPilot>("AiPilot").StartDelayS = 0f; // the test wants the wingman now, not in a later wave
+        wing.GetNode<Gameplay.Combat.AiPilot>("AiPilot").MakeHomeHere();
         wing.GetNode("AiPilot").ProcessMode = ProcessModeEnum.Inherit;
     }
 

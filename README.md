@@ -33,9 +33,9 @@ drop a few decoys), T to lock the target nearest the nose (diamonds = lead marke
 M mutes audio. Hits show shield ripples/sparks, a hit-confirm pip on the reticle and cockpit shake; warnings blink top centre.
 You start in the asteroid belt of the Halden system, 2.6 AU from its star; the planets Ores, Veyra (with its moon
 Tull) and the gas giant Aurax orbit on real Kepler periods and show at their true size in the sky.
-Three pirate Kestrels (the same ship you fly, AI at the controls) start 7–9 km ahead and join in waves (one at once,
-the second after 60 s, the third after 120 s);
-each respawns 10 s after being destroyed. Keys 1/2/3 (seated) set power priority: balanced / shields / weapons.
+Your start field is quiet; a pirate den lies 22–27 km down the belt (roughly straight ahead): three Kestrels (the same
+ship you fly, AI at the controls) patrol it, attack what they detect and chase up to 15 km from home; a destroyed
+pirate is replaced after 90 s. Keys 1/2/3 (seated) set power priority: balanced / shields / weapons.
 If your ship is destroyed it respawns at the start after 5 s with you aboard; kills and deaths show in the seated HUD.
 Asteroids are solid: ramming one hurts (gentle bumps are free, 100 m/s is fatal), and they stop rounds, so use them as cover.
 Hull hits in the cabin punch breaches: air vents (hiss, mist, CABIN kPa warning) and your suit switches to its own
