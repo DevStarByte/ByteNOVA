@@ -430,3 +430,14 @@ has ~4× fewer stars (density 0.0015) at about a tenth of the brightness (0.35, 
 the glow threshold and never bloom; the sun stays the one blinding light.
 **Shortcut:** fixed exposure; no dark adaptation (more stars when the sun is blocked, e.g. in a planet's shadow).
 
+### TD-053: Zero g in space (decided) (2026-12-19)
+The interior-gravity question is settled by the user: in space everything is weightless: ships, EVA and stations. The
+Kestrel's `interiorGravity` is 0 and station grids default to 0. Gravity is felt only from real causes: a ship's own
+thrust (it still throws loose crew aft) and, later, planetary surfaces. On a weightless grid the walking body switches to
+floating movement: WASD, Space and Ctrl move it in 3D along the view at gentle speeds (2.5 m/s² to at most half walking
+speed; suit micro-thrusters or pushing off), it keeps its momentum, and nothing pulls it to the deck. Spin gravity
+(a rotating ring) stays possible for future stations.
+Smoke test: let go 1 m above Highport's deck, the player is still floating there 2 s later.
+**Shortcut:** the body stays upright in the grid's frame (no roll or tumbling); the Highport lift is kept as a personnel
+lift.
+

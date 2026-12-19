@@ -546,13 +546,14 @@ public partial class FlightSmokeTest : Node
             Check(_ship.GlobalPosition.DistanceTo(port.GlobalPosition) < 0.01f, "the ship sits on the pad");
             _ship.GetNode<Gameplay.Interaction.Airlock>("DorsalHatch").Interact(player);
             Check(player.Interior.Host == stationBody, "docked, the hatch leads down onto the station deck (the player is on the station's grid)");
+            player.MoveToGrid(player.Interior, port.DeckStand + Vector3.Up, Vector3.Forward); // let go 1 m above the deck
         }
         else if (_stationStep == 1 && _time >= _stationStart + 2.5f)
         {
             _stationStep = 2;
             var local = player.Interior.ToShipLocal(player.GlobalPosition);
-            Check(local.Y > 0.85f && local.Y < 1.05f && local.DistanceTo(port.DeckStand + Vector3.Up * 0.95f) < 0.5f,
-                  $"standing on the hangar deck beside the ship (station-local {local})");
+            Check(Mathf.Abs(local.Y - 1.95f) < 0.05f && player.Velocity.Length() < 0.01f,
+                  $"zero g: left 1 m above the hangar deck, the player is still floating there 2 s later (station-local {local})");
             Check(DoorBlocks(player.Interior), "the hangar's inner door is shut: it blocks the way into the station");
             GetNode<Gameplay.Interaction.Door>("../VeyraHighport/Highport/HangarDoor").Interact(player);
         }

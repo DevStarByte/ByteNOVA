@@ -22,6 +22,8 @@ public partial class PlayerCharacter : CharacterBody3D
     [Export] public float RunSpeed { get; set; } = 5.5f;
     [Export] public float GroundAcceleration { get; set; } = 30f;
     [Export] public float JumpSpeed { get; set; } = 3.2f;
+    /// <summary>How quickly you can change speed when weightless, m/s².</summary>
+    [Export] public float FloatAcceleration { get; set; } = 2.5f;
     [Export] public float LookSensitivity { get; set; } = 0.0025f;
     /// <summary>Eye height above the body's centre (capsule 1.8 m tall → eyes at ~1.65 m).</summary>
     [Export] public float EyeHeight { get; set; } = 0.75f;
@@ -86,13 +88,23 @@ public partial class PlayerCharacter : CharacterBody3D
 
         var input = Input.GetVector("move_left", "move_right", "move_forward", "move_back");
         float speed = Input.IsActionPressed("sprint") ? RunSpeed : WalkSpeed;
-        var wish = new Basis(Vector3.Up, _yaw) * new Vector3(input.X, 0f, input.Y) * speed;
 
-        // Felt acceleration in the ship frame: deck pull minus the ship's own thrust acceleration.
+        // Felt acceleration in the grid frame: deck pull (none in space) minus the host's own thrust acceleration.
         var felt = Interior.FeltAcceleration;
         var v = Velocity;
-        if (IsOnFloor())
+        bool weightless = Interior.BaseGravity < 0.1f;
+        MotionMode = weightless ? MotionModeEnum.Floating : MotionModeEnum.Grounded;
+        if (weightless)
         {
+            // Zero g: move in 3D where you look (suit micro-thrusters / pushing off), gently; thrust still throws you aft.
+            float vertical = (Input.IsActionPressed("jump") ? 1f : 0f) - (Input.IsActionPressed("thrust_down") ? 1f : 0f);
+            var wish3 = Basis.FromEuler(new Vector3(_pitch, _yaw, 0f)) * new Vector3(input.X, vertical, input.Y);
+            if (wish3.LengthSquared() > 1f) wish3 = wish3.Normalized();
+            v = v.MoveToward(wish3 * speed * 0.5f, FloatAcceleration * dt);
+        }
+        else if (IsOnFloor())
+        {
+            var wish = new Basis(Vector3.Up, _yaw) * new Vector3(input.X, 0f, input.Y) * speed;
             var horizontal = new Vector3(v.X, 0f, v.Z).MoveToward(wish, GroundAcceleration * dt);
             v = new Vector3(horizontal.X, v.Y, horizontal.Z);
             if (Input.IsActionJustPressed("jump")) v.Y = JumpSpeed;

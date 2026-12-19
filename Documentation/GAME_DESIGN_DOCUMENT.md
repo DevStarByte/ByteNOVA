@@ -105,5 +105,5 @@ Only original or properly licensed assets.
 
 ## Open design questions
 
-- **Interior gravity:** currently a per-ship `interiorGravity` value (Kestrel: 9.81 m/s²) standing in for "deck grip".
+- **Interior gravity (decided, TD-053):** zero g in space (ships, EVA, stations); gravity only from thrust and planetary surfaces; spin rings possible later.
   Hard sci-fi alternatives: magnetic boots on small ships, spin gravity on large ones, true zero-g movement. Decide before Phase 4 (EVA/zero-g).

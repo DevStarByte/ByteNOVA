@@ -10,9 +10,9 @@ public static class InputBindings
 {
     public static readonly (string Binding, string Description)[] OnFootHelp =
     {
-        ("W A S D", "Walk"),
-        ("Shift (hold)", "Run"),
-        ("Space", "Jump"),
+        ("W A S D", "Move (zero g: float where you look)"),
+        ("Shift (hold)", "Faster"),
+        ("Space / Ctrl", "Up / down (zero g)"),
         ("Mouse", "Look"),
         ("F", "Interact"),
         ("F (hold)", "Repair at an access panel (lamp: red = damaged)"),
