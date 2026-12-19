@@ -96,7 +96,7 @@ height = 0.1
 [sub_resource type="BoxShape3D" id="hull_shape"]
 size = Vector3(11, 3, 14)
 
-[node name="PlayerShip" type="RigidBody3D"]
+[node name="Kestrel" type="RigidBody3D"]
 can_sleep = false
 gravity_scale = 0.0
 center_of_mass_mode = 1

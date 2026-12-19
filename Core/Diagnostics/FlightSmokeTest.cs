@@ -9,7 +9,7 @@ using NVector3 = System.Numerics.Vector3;
 namespace ByteNOVA.Core.Diagnostics;
 
 /// <summary>
-/// In-engine check that the ship flies under real Godot physics.
+/// In-engine check: flight, walking aboard, player combat against the AI ship, then the AI ship fighting back.
 /// Run: godot-mono --headless -- --smoke-test   (exit code 0 = pass)
 /// </summary>
 public partial class FlightSmokeTest : Node
@@ -18,8 +18,9 @@ public partial class FlightSmokeTest : Node
     float _time;
     float _burnSpeed;
     bool _pass = true;
-    ShipController? _drone;
+    ShipController? _enemy;
     bool _lockChecked;
+    bool _aiPhase;
     readonly System.Collections.Generic.List<(ShipController Ship, Simulation.Ships.ShipEvent Event)> _events = new();
     Gameplay.Combat.CombatWorld _combat = null!;
 
@@ -27,6 +28,7 @@ public partial class FlightSmokeTest : Node
     {
         _ship = GetNode<ShipController>("../PlayerShip");
         GetNode("../PlayerInput").ProcessMode = ProcessModeEnum.Disabled;
+        GetNode("../EnemyShip/AiPilot").ProcessMode = ProcessModeEnum.Disabled; // held still until the AI phase
         _ship.FlightAssist = true; // nobody is seated, so the player character switched it off
         Engine.TimeScale = 4.0;
         ProcessPhysicsPriority = -1; // write the command before the ship consumes it
@@ -51,7 +53,7 @@ public partial class FlightSmokeTest : Node
         }
         _ship.Command = default;
         if (_time < 14f) return;
-        if (_drone == null)
+        if (_enemy == null)
         {
             Check(_ship.LinearVelocity.Length() < 0.5f, $"flight assist stops the ship (|v|={_ship.LinearVelocity.Length():F3} m/s)");
             Check(_ship.AngularVelocity.Length() < 0.01f, $"flight assist stops rotation (|w|={_ship.AngularVelocity.Length():F4} rad/s)");
@@ -67,14 +69,20 @@ public partial class FlightSmokeTest : Node
         if (!_lockChecked)
         {
             _lockChecked = true;
-            Check(_ship.State.Sensors.LockStatus == Simulation.Combat.LockStatus.Locked, "drone dead ahead gets locked within the lock time");
+            Check(_ship.State.Sensors.LockStatus == Simulation.Combat.LockStatus.Locked, "target ship dead ahead gets locked within the lock time");
         }
         if (_time < 18f) { _combat.SetFiring(_ship, true); return; }
+        if (_aiPhase)
+        {
+            if (_time < 26f) return;
+            FinishAiPhase();
+            return;
+        }
 
         _combat.SetFiring(_ship, false);
-        var drone = _drone!.State;
+        var drone = _enemy!.State;
         Check(drone.ShieldCharge < drone.ShieldCapacity || drone.HullIntegrity < drone.Definition.Hull.Integrity || drone.Destroyed,
-              $"rounds reach the drone (shield {drone.ShieldCharge:F0}, hull {drone.HullHealth:P0})");
+              $"rounds reach the target ship (shield {drone.ShieldCharge:F0}, hull {drone.HullHealth:P0})");
         Check(_ship.State.Weapons[0].Ammo < _ship.State.Weapons[0].Definition.AmmoCapacity && _ship.State.CapacitorCharge < _ship.State.CapacitorCapacity,
               "firing spends ammo and capacitor energy");
         Check(_ship.State.HullIntegrity == _ship.State.Definition.Hull.Integrity, "own rounds never hit the firing ship");
@@ -85,11 +93,40 @@ public partial class FlightSmokeTest : Node
         Check(Count(_ship, Simulation.Ships.ShipEventKind.LockStarted) == 1 && Count(_ship, Simulation.Ships.ShipEventKind.LockAcquired) == 1,
               "lock events reach presentation (started, acquired)");
         Check(Count(_ship, Simulation.Ships.ShipEventKind.WeaponFired) > 10, $"weapon-fired events reach presentation ({Count(_ship, Simulation.Ships.ShipEventKind.WeaponFired)})");
-        int shieldHits = Count(_drone, Simulation.Ships.ShipEventKind.ShieldHit, byMe: true), hullHits = Count(_drone, Simulation.Ships.ShipEventKind.HullHit, byMe: true);
-        Check(shieldHits > 0 && hullHits > 0, $"drone hit events are attributed to the player ({shieldHits} shield, {hullHits} hull)");
-        Check(Count(_drone, Simulation.Ships.ShipEventKind.Destroyed) <= 1, $"Destroyed raised at most once ({Count(_drone, Simulation.Ships.ShipEventKind.Destroyed)})");
-        Check(_drone.GetChildren().OfType<MeshInstance3D>().Any(m => m.MaterialOverride is ShaderMaterial),
-              "shield ripple effect was built on the drone");
+        int shieldHits = Count(_enemy, Simulation.Ships.ShipEventKind.ShieldHit, byMe: true), hullHits = Count(_enemy, Simulation.Ships.ShipEventKind.HullHit, byMe: true);
+        bool shieldsBroke = _enemy.State.ShieldCharge <= 0f;
+        Check(shieldHits > 0 && (hullHits > 0) == shieldsBroke,
+              $"hit events are attributed to the player; hull hits only once shields broke ({shieldHits} shield, {hullHits} hull)");
+        Check(Count(_enemy, Simulation.Ships.ShipEventKind.Destroyed) <= 1, $"Destroyed raised at most once ({Count(_enemy, Simulation.Ships.ShipEventKind.Destroyed)})");
+        Check(_enemy.GetChildren().OfType<MeshInstance3D>().Any(m => m.MaterialOverride is ShaderMaterial),
+              "shield ripple effect was built on the target ship");
+        StartAiPhase();
+    }
+
+    /// <summary>Hand the enemy Kestrel back to its AI pilot, facing us at 700 m, and let it fight for 8 s.</summary>
+    void StartAiPhase()
+    {
+        _aiPhase = true;
+        _events.Clear();
+        _enemy!.State.RepairAll();
+        var toUs = _ship.GlobalTransform * new Vector3(0f, 0f, -700f);
+        _enemy!.GlobalTransform = new Transform3D(Basis.Identity, toUs).LookingAt(_ship.GlobalPosition, Vector3.Up);
+        _enemy.LinearVelocity = _ship.LinearVelocity;
+        _enemy.ResetPhysicsInterpolation();
+        _enemy.GetNode("AiPilot").ProcessMode = ProcessModeEnum.Inherit;
+    }
+
+    void FinishAiPhase()
+    {
+        int enemy = _combat.IdOf(_enemy!);
+        int hitsOnUs = _events.Count(x => x.Ship == _ship && x.Event.SourceId == enemy &&
+                                          x.Event.Kind is Simulation.Ships.ShipEventKind.ShieldHit or Simulation.Ships.ShipEventKind.HullHit);
+        Check(_events.Any(x => x.Ship == _enemy && x.Event.Kind == Simulation.Ships.ShipEventKind.LockAcquired),
+              "AI ship locks the player with the same lock rules");
+        Check(_events.Count(x => x.Ship == _enemy && x.Event.Kind == Simulation.Ships.ShipEventKind.WeaponFired) > 0,
+              "AI ship fires its own guns");
+        Check(hitsOnUs > 0, $"AI ship's rounds hit the player ({hitsOnUs} hits, player shield {_ship.State.ShieldCharge:F0})");
+        Check(_enemy!.State.Definition.Id == _ship.State.Definition.Id, "AI flies the same ship model the player flies");
         GD.Print(_pass ? "SMOKE TEST PASSED" : "SMOKE TEST FAILED");
         GetTree().Quit(_pass ? 0 : 1);
         SetPhysicsProcess(false);
@@ -99,16 +136,15 @@ public partial class FlightSmokeTest : Node
     {
         _combat = GetNode<Gameplay.Combat.CombatWorld>("../CombatWorld");
         _combat.ShipEventRaised += (ship, e) => _events.Add((ship, e));
-        _drone = GetNode<ShipController>("../TargetDrone");
-        _drone.GetNode("DroneBrain").ProcessMode = ProcessModeEnum.Disabled;
-        _drone.Command = default;
-        _drone.GlobalTransform = new Transform3D(Basis.Identity, _ship.GlobalTransform * new Vector3(0f, 0f, -400f));
-        _drone.LinearVelocity = _ship.LinearVelocity;
-        _drone.AngularVelocity = Vector3.Zero;
-        _drone.ResetPhysicsInterpolation();
+        _enemy = GetNode<ShipController>("../EnemyShip");
+        _enemy.Command = default;
+        _enemy.GlobalTransform = new Transform3D(Basis.Identity, _ship.GlobalTransform * new Vector3(0f, 0f, -400f));
+        _enemy.LinearVelocity = _ship.LinearVelocity;
+        _enemy.AngularVelocity = Vector3.Zero;
+        _enemy.ResetPhysicsInterpolation();
         _ship.State.UpdateSensors(_combat.IdOf(_ship), ToN(_ship.GlobalPosition), ToN(-_ship.GlobalBasis.Z),
-            new[] { new Simulation.Combat.SensorTarget(_combat.IdOf(_drone), ToN(_drone.GlobalPosition), ToN(_drone.LinearVelocity), 1f) }, 0f);
-        Check(_combat.BeginLock(_ship), "lock started on the drone");
+            new[] { new Simulation.Combat.SensorTarget(_combat.IdOf(_enemy), ToN(_enemy.GlobalPosition), ToN(_enemy.LinearVelocity), 1f) }, 0f);
+        Check(_combat.BeginLock(_ship), "lock started on the target ship");
     }
 
     static System.Numerics.Vector3 ToN(Vector3 v) => new(v.X, v.Y, v.Z);

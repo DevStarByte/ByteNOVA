@@ -9,7 +9,6 @@ var catalog = new ComponentCatalog();
 foreach (var file in Directory.GetFiles(Path.Combine(root, "Data/Components"), "*.json"))
     catalog.AddJson(File.ReadAllText(file), Path.GetFileName(file));
 var definition = ShipDefinition.FromJson(File.ReadAllText(Path.Combine(root, "Data/Ships/kestrel_mk1.json")), "kestrel_mk1.json");
-var droneDefinition = ShipDefinition.FromJson(File.ReadAllText(Path.Combine(root, "Data/Ships/target_drone.json")), "target_drone.json");
 
 const float dt = 1f / 60f;
 int failures = 0;
@@ -304,13 +303,14 @@ Section("Hit routing");
 Section("Sensors and lock");
 {
     var s = NewShip();
-    var drone = new SensorTarget(7, new Vector3(0, 0, -5000), Vector3.Zero, droneDefinition.Hull.Signature);
-    var far = new SensorTarget(8, new Vector3(0, 0, -9500), Vector3.Zero, droneDefinition.Hull.Signature);
+    const float smallSignature = 0.6f; // a small, hard-to-see hull
+    var drone = new SensorTarget(7, new Vector3(0, 0, -5000), Vector3.Zero, smallSignature);
+    var far = new SensorTarget(8, new Vector3(0, 0, -9500), Vector3.Zero, smallSignature);
     var side = new SensorTarget(9, new Vector3(4000, 0, 0), Vector3.Zero, 1f);
     var targets = new[] { drone, far, side };
     s.UpdateSensors(0, Vector3.Zero, -Vector3.UnitZ, targets, dt);
     Check(s.Sensors.Contacts.Select(c => c.Id).OrderBy(i => i).SequenceEqual(new[] { 7, 9 }),
-          $"detects within range × signature (drone range {s.SensorRange * droneDefinition.Hull.Signature:F0} m), not beyond");
+          $"detects within range × signature (small-target range {s.SensorRange * smallSignature:F0} m), not beyond");
     Slot(s, "sensors").SetIntegrity(Slot(s, "sensors").Definition.Integrity * 0.2f); // 40 % efficiency → 6 km × 0.6 = 3.6 km
     s.UpdateSensors(0, Vector3.Zero, -Vector3.UnitZ, targets, dt);
     Check(!s.Sensors.Contacts.Any(c => c.Id == 7), "damaged sensors lose the drone at 5 km");
@@ -360,7 +360,9 @@ Section("Save / load v1");
         File.WriteAllText(path, "{ corrupted");
         Check(ShipSave.Load(path, definition, catalog).HullIntegrity == s.HullIntegrity, "corrupted save falls back to the backup");
         Check(Throws(() => ShipSave.Deserialize(json.Replace("\"version\": 1", "\"version\": 99"), definition, catalog)), "unknown save version rejected");
-        Check(Throws(() => ShipSave.Deserialize(json, droneDefinition, catalog)), "save for a different ship model rejected");
+        var otherModel = ShipDefinition.FromJson(File.ReadAllText(Path.Combine(root, "Data/Ships/kestrel_mk1.json")), "k.json");
+        otherModel.Id = "some_other_ship";
+        Check(Throws(() => ShipSave.Deserialize(json, otherModel, catalog)), "save for a different ship model rejected");
         Check(Throws(() => ShipSave.Deserialize(json.Replace("\"slot\": \"cargo\"", "\"slot\": \"nope\""), definition, catalog)), "save with an unknown slot rejected");
         Check(Throws(() => ShipSave.Deserialize(json.Replace($"\"propellant\": {s.Propellant.ToString(System.Globalization.CultureInfo.InvariantCulture)}", "\"propellant\": \"NaN\""), definition, catalog)),
               "save with non-numeric values rejected");
@@ -443,6 +445,61 @@ Section("Short-range convergence");
     Check(Hits(120f) == 2, "converging at the locked range puts both guns on target");
     Check(s.FireDirection(s.Weapons[0], 5f) == s.FireDirection(s.Weapons[0], ShipState.MinConvergenceM), $"convergence clamps to {ShipState.MinConvergenceM} m minimum");
     Check(s.FireDirection(s.Weapons[0], float.NaN) == s.FireDirection(s.Weapons[0]), "non-finite convergence falls back to the default");
+}
+
+Section("AI pilot");
+{
+    var me = Vector3.Zero; var still = Vector3.Zero; var level = Quaternion.Identity; // nose along -Z
+    Contact At(Vector3 p) => new(1, p, Vector3.Zero, p.Length());
+    var pilot = new CombatPilot();
+
+    var right = pilot.Decide(level, me, still, At(new Vector3(500, 0, -500)), LockStatus.Locked, 1400f, dt);
+    Check(right.Command.Rotation.Y < 0f && !right.Fire, "target to the right: yaws right, holds fire while off-axis");
+    var above = pilot.Decide(level, me, still, At(new Vector3(0, 400, -600)), LockStatus.Locked, 1400f, dt);
+    Check(above.Command.Rotation.X > 0f, "target above: pitches up");
+    var astern = pilot.Decide(level, me, still, At(new Vector3(0, 0, 800)), LockStatus.Locked, 1400f, dt);
+    Check(astern.Command.Rotation.X == 1f, "target dead astern: commits to a full-rate turn");
+
+    var ahead = pilot.Decide(level, me, still, At(new Vector3(0, 0, -600)), LockStatus.Locked, 1400f, dt);
+    Check(ahead.Fire && !ahead.RequestLock, "locked target dead ahead in range: fires");
+    var unlocked = pilot.Decide(level, me, still, At(new Vector3(0, 0, -600)), LockStatus.None, 1400f, dt);
+    Check(!unlocked.Fire && unlocked.RequestLock, "no lock: asks for one and holds fire (same lock rules as the player)");
+    Check(!pilot.Decide(level, me, still, At(new Vector3(0, 0, -4000)), LockStatus.Locked, 1400f, dt).Fire, "out of gun range: holds fire");
+
+    Check(pilot.Decide(level, me, still, At(new Vector3(0, 0, -3000)), LockStatus.Locked, 1400f, dt).Command.Translation.Z == -1f, "far target: closes at full forward");
+    Check(pilot.Decide(level, me, still, At(new Vector3(0, 0, -100)), LockStatus.Locked, 1400f, dt).Command.Translation.Z > 0f, "too close: backs off");
+    var patrol = pilot.Decide(level, me, still, null, LockStatus.None, 1400f, dt);
+    Check(!patrol.Fire && !patrol.RequestLock, "no contact: patrols without firing");
+
+    var turned = Quaternion.CreateFromAxisAngle(Vector3.UnitY, MathF.PI / 2f); // nose now along -X
+    Check(pilot.Decide(turned, me, still, At(new Vector3(-600, 0, 0)), LockStatus.Locked, 1400f, dt).Fire,
+          "aim is computed in the ship's own frame (rotated ship, target on its nose)");
+
+    var p1 = new CombatPilot(); var p2 = new CombatPilot();
+    bool same = true;
+    for (int i = 0; i < 300; i++)
+        same &= p1.Decide(level, me, still, At(new Vector3(50, 20, -700)), LockStatus.Locked, 1400f, dt)
+             == p2.Decide(level, me, still, At(new Vector3(50, 20, -700)), LockStatus.Locked, 1400f, dt);
+    Check(same, "deterministic: identical inputs give identical decisions");
+
+    // Closed loop: an AI-flown Kestrel (same data as the player's) turns onto a target off its beam and gets a firing solution.
+    var ai = NewShip(); var body = new Body(); var orientation = Quaternion.Identity; var pos = Vector3.Zero;
+    var aiPilot = new CombatPilot();
+    var targetPos = new Vector3(700, 0, -300);
+    bool firedOnTarget = false;
+    for (int i = 0; i < 600 && !firedOnTarget; i++)
+    {
+        var d = aiPilot.Decide(orientation, pos, Vector3.Transform(body.V, orientation), At(targetPos - pos) with { Position = targetPos, Distance = Vector3.Distance(targetPos, pos) },
+                               LockStatus.Locked, 1400f, dt);
+        var o = ai.Step(d.Command, true, body.V, body.W, dt);
+        body.V += o.Force / ai.Mass * dt;
+        body.W += o.Torque / ai.Definition.InertiaFor(ai.Mass) * dt;
+        pos += Vector3.Transform(body.V, orientation) * dt;
+        var w = body.W.Length();
+        if (w > 1e-6f) orientation = Quaternion.Normalize(orientation * Quaternion.CreateFromAxisAngle(body.W / w, w * dt));
+        firedOnTarget = d.Fire;
+    }
+    Check(firedOnTarget, "closed loop: AI Kestrel under its own flight model swings onto a target 67° off the nose and fires");
 }
 
 Console.WriteLine(failures == 0 ? "\nAll tests passed." : $"\n{failures} test(s) failed.");

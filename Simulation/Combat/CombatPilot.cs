@@ -1,0 +1,57 @@
+using System;
+using System.Numerics;
+using ByteNOVA.Simulation.Flight;
+
+namespace ByteNOVA.Simulation.Combat;
+
+/// <summary>What an AI pilot does with the controls this tick: the same inputs a human pilot has.</summary>
+public readonly record struct PilotDecision(FlightCommand Command, bool Fire, bool RequestLock);
+
+/// <summary>
+/// Dogfighting AI that flies a ship only through its normal controls (flight command, trigger, lock button), so AI ships
+/// obey exactly the same flight model, power, heat, damage and sensor limits as the player (TD-032).
+/// Points the nose at the lead point, holds a standoff range, jinks sideways, fires when locked and on target.
+/// Deterministic: same inputs in the same order give the same decisions.
+/// </summary>
+public sealed class CombatPilot
+{
+    /// <summary>Beyond this the pilot closes at full speed.</summary>
+    public float EngageRangeM { get; set; } = 900f;
+    /// <summary>Inside this the pilot backs off.</summary>
+    public float MinRangeM { get; set; } = 250f;
+    public float MaxFireRangeM { get; set; } = 2500f;
+    /// <summary>Fire only when the lead point is within this angle of the nose.</summary>
+    public float FireConeDeg { get; set; } = 2f;
+    /// <summary>Rotation command per unit of aim error (sine of the off-axis angle).</summary>
+    public float TurnGain { get; set; } = 3f;
+    public float JinkAmplitude { get; set; } = 0.7f;
+
+    float _time;
+
+    /// <param name="orientation">Ship rotation (world from ship frame; ship frame -Z forward).</param>
+    /// <param name="target">Contact to attack, or null to patrol.</param>
+    public PilotDecision Decide(Quaternion orientation, Vector3 position, Vector3 velocity, Contact? target, LockStatus lockStatus,
+                                float muzzleSpeed, float dt)
+    {
+        if (dt > 0f && float.IsFinite(dt)) _time += dt;
+        if (target is not { } t)
+            return new PilotDecision(new FlightCommand(new Vector3(0f, 0f, -0.3f), new Vector3(0f, 0.25f, 0f)), Fire: false, RequestLock: false);
+
+        var aim = Gunnery.LeadPoint(position, velocity, t.Position, t.Velocity, muzzleSpeed) ?? t.Position;
+        var toAim = aim - position;
+        var local = toAim.LengthSquared() > 1e-6f ? Vector3.Normalize(Vector3.Transform(toAim, Quaternion.Conjugate(orientation))) : -Vector3.UnitZ;
+
+        float pitchUp = Math.Clamp(local.Y * TurnGain, -1f, 1f);
+        float yawLeft = Math.Clamp(-local.X * TurnGain, -1f, 1f);
+        if (local.Z > 0f && MathF.Abs(local.X) < 0.2f && MathF.Abs(local.Y) < 0.2f) pitchUp = 1f; // dead astern: commit to a turn
+
+        float range = t.Distance;
+        float forward = range > EngageRangeM ? -1f : range < MinRangeM ? 0.6f : -0.2f; // translation Z: -1 = full forward
+        float strafe = MathF.Sin(_time * 0.8f) * JinkAmplitude;
+
+        float offAxisDeg = MathF.Acos(Math.Clamp(-local.Z, -1f, 1f)) * 180f / MathF.PI;
+        bool fire = lockStatus == LockStatus.Locked && offAxisDeg < FireConeDeg && range < MaxFireRangeM;
+        return new PilotDecision(new FlightCommand(new Vector3(strafe, 0f, forward), new Vector3(pitchUp, yawLeft, 0f)),
+                                 fire, RequestLock: lockStatus == LockStatus.None);
+    }
+}

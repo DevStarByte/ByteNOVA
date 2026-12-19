@@ -165,3 +165,14 @@ level, other ships' hits/explosions as quieter "sensor" cues (-9 dB). All cues a
 `CpuParticles3D.Emitting` defaults to true, so a one-shot burst emitted at the origin the moment it was added, before being
 moved (explosions appeared inside the player's ship). Bursts are now created with `Emitting = false` and their `Position` set,
 then added and `Restart()`ed. Found with a rendered test burst and `CaptureAabb()`.
+
+### TD-032: AI ships are player ships with an AI at the controls (2026-12-19)
+Design rule: AI may only fly ships the player can fly. An AI ship is the same scene (`Scenes/Ships/Kestrel.tscn`), the same
+ship and component data and the same `ShipState`; the only difference is who writes the controls. `CombatPilot` (engine-free)
+decides a `FlightCommand`, trigger and lock request, exactly the inputs `PlayerShipInput` produces, so AI ships obey the
+same flight model, power tiers, heat, damage, sensor range and lock rules. The special target drone (its own ship file,
+parts, scene and autopilot) was removed.
+Pilot behaviour: aim the nose at the lead point (rate commands ∝ aim error), close beyond 900 m, back off inside 250 m,
+jink sideways, request a lock when none, fire only when locked, within 2° and inside 2.5 km.
+**Shortcuts:** no NPC body sits in the seat yet (crew bodies come with NPC crew); every contact is hostile (no factions);
+respawn is factory-fresh after 10 s. Walkable interiors now get proxy slots automatically (`ShipInterior`, 1 km apart).

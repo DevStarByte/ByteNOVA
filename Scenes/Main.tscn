@@ -1,7 +1,7 @@
 [gd_scene load_steps=25 format=3]
 
 [ext_resource type="Script" path="res://Core/Bootstrap/GameBootstrap.cs" id="1_boot"]
-[ext_resource type="PackedScene" path="res://Scenes/Ships/PlayerShip.tscn" id="2_ship"]
+[ext_resource type="PackedScene" path="res://Scenes/Ships/Kestrel.tscn" id="2_ship"]
 [ext_resource type="Script" path="res://Gameplay/Player/PlayerShipInput.cs" id="3_input"]
 [ext_resource type="Script" path="res://Gameplay/Player/PlayerCharacter.cs" id="4_player"]
 [ext_resource type="Script" path="res://Presentation/HUD/FlightHud.cs" id="5_hud"]
@@ -10,7 +10,7 @@
 [ext_resource type="Script" path="res://Core/Diagnostics/DebugShipDamage.cs" id="8_debug"]
 [ext_resource type="Script" path="res://Gameplay/Combat/CombatWorld.cs" id="9_combat"]
 [ext_resource type="Script" path="res://Presentation/Effects/ProjectileTracers.cs" id="10_tracers"]
-[ext_resource type="PackedScene" path="res://Scenes/Ships/TargetDrone.tscn" id="11_drone"]
+[ext_resource type="Script" path="res://Gameplay/Combat/AiPilot.cs" id="11_ai"]
 [ext_resource type="Script" path="res://Gameplay/Ships/ShipQuickSave.cs" id="12_save"]
 [ext_resource type="Script" path="res://Presentation/Effects/ImpactEffects.cs" id="13_impacts"]
 [ext_resource type="Shader" path="res://Presentation/Effects/shield_ripple.gdshader" id="14_shield"]
@@ -67,8 +67,13 @@ script = ExtResource("6_rocks")
 
 [node name="PlayerShip" parent="." instance=ExtResource("2_ship")]
 
-[node name="TargetDrone" parent="." instance=ExtResource("11_drone")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 40, 10, -900)
+[node name="EnemyShip" parent="." instance=ExtResource("2_ship")]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 120, 40, -8000)
+
+[node name="AiPilot" type="Node" parent="EnemyShip" node_paths=PackedStringArray("Ship", "Combat")]
+script = ExtResource("11_ai")
+Ship = NodePath("..")
+Combat = NodePath("../../CombatWorld")
 
 [node name="CombatWorld" type="Node" parent="."]
 script = ExtResource("9_combat")

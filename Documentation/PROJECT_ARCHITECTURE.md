@@ -13,6 +13,7 @@ Presentation helmet HUD and environment visuals. Never writes simulation state.
 Rules:
 
 - **Simulation never references Godot.** It builds and is tested without the engine (`Tests/ByteNOVA.Tests` compiles `Simulation/**` directly).
+- **AI flies only player-flyable ships** (TD-032): an AI ship is the same scene and data with `AiPilot` writing the controls.
 - **Authority writes commands, not state.** `ShipController.Command` is the only input to a ship. Whoever occupies the pilot seat (player now; NPC crew or a remote player later) produces `FlightCommand`s.
 - **Controls live on physical stations.** `PlayerShipInput` is only active while the player sits in a `PilotSeat`. Future stations (weapons, engineering, comms) follow the same pattern: an `Interactable` in the interior that grants a control context to its occupant.
 - **First-person only.** The single gameplay camera (`PlayerEyes`) is placed by `PlayerCharacter`. There is no camera rig and no third-person code.
@@ -34,7 +35,7 @@ felt acceleration   = interiorGravity·down − ship thrust acceleration (ship f
 
 - Interior and exterior cannot drift apart: collisions are generated from the same meshes that render the hull.
 - Ship rotation needs no special handling (the proxy is in ship-local space). Rotational effects (centrifugal, Euler forces) are not modelled yet.
-- Multiple ships: each needs a unique `ProxyOrigin`. A grid registry will hand these out when there is more than one walkable ship.
+- Multiple ships: each `ShipInterior` takes the next proxy slot at startup (1 km apart below play space).
 - Future: stations use the same mechanism; EVA moves the character out of a grid into world space (with floating origin, Phase 5); crossing an airlock transfers between grids.
 
 ## Folders (as implemented)
@@ -49,12 +50,13 @@ Simulation/
                  ComponentCatalog (component JSON), ComponentState, WeaponState, PowerBus (priority tiers), ThermalModel,
                  ShipState (tick pipeline, firing, hit routing, sensors), ShipSave (versioned JSON, atomic write),
                  ShipEvents (ShipEvent, bounded ShipEventLog)
-  Combat/        ProjectileSystem (deterministic swept hits), SensorPicture (contacts + lock), Gunnery (lead point)
+  Combat/        ProjectileSystem (deterministic swept hits), SensorPicture (contacts + lock), Gunnery (lead point),
+                 CombatPilot (AI pilot: decides the same controls a human has)
 Gameplay/
   Ships/         ShipController (RigidBody3D bridge to ShipState), ShipInterior (hull shell + grid proxy), ShipQuickSave (F5/F6)
   Player/        PlayerCharacter (body, eyes, walk/seated modes, interaction focus), PlayerShipInput (pilot controls)
   Interaction/   Interactable (look-at + interact base), PilotSeat
-  Combat/        CombatWorld (poses → projectiles/sensors, hit routing into ShipState), DroneBrain (target drone autopilot + respawn)
+  Combat/        CombatWorld (poses → projectiles/sensors, hit routing into ShipState), AiPilot (CombatPilot at a ship's controls + respawn)
 Presentation/
   Cockpit/       CockpitStatusDisplay (diegetic console panel), CockpitShake (trauma-based view shake on own-ship hits)
   Effects/       ProjectileTracers (tracer lines), ImpactEffects (shield ripple shader, sparks, explosion + debris + flash)
@@ -64,10 +66,8 @@ Presentation/
 World/
   Asteroids/     AsteroidField (seeded visual-only belt)
 Data/Ships/      kestrel_mk1.json (hull, assist tuning, component mounts by slot)
-Data/Ships/      target_drone.json
 Data/Components/ halden_orbital_works.json (reactor, engine, RCS, radiators, shield, sensors, cargo, hardpoints, capacitor, AC-20 autocannon)
-                 meridian_drone_systems.json (target drone parts)
-Scenes/          Main.tscn, Ships/PlayerShip.tscn
+Scenes/          Main.tscn, Ships/Kestrel.tscn (one ship scene; flown by the player or an AiPilot)
 Tests/           ByteNOVA.Tests (engine-free assert runner)
 Documentation/
 ```
@@ -84,13 +84,13 @@ Folders appear with their first real class; no empty scaffolding.
 ```
 Main (GameBootstrap)
 ├─ WorldEnvironment, Sun, Planet, AsteroidField
-├─ PlayerShip (ShipController, RigidBody3D, layer 1)
+├─ PlayerShip (Kestrel.tscn: ShipController, RigidBody3D, layer 1)
 │  ├─ Hull (ShipInterior)  ← all hull/interior meshes; generates GridProxy at startup
 │  │   └─ SpawnPoint
 │  ├─ CabinLight
 │  ├─ PilotSeat (Interactable)
 │  └─ StatusDisplay (CockpitStatusDisplay, Label3D on the console)
-├─ TargetDrone (ShipController + DroneBrain, no interior)
+├─ EnemyShip (Kestrel.tscn instance + AiPilot child: same ship, AI at the controls)
 ├─ CombatWorld, ProjectileTracers, ImpactEffects, CockpitShake, CockpitAudio, ShipQuickSave
 ├─ PlayerInput (PlayerShipInput)
 ├─ Player (PlayerCharacter, CharacterBody3D in the grid proxy)

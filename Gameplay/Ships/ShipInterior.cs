@@ -13,8 +13,10 @@ public partial class ShipInterior : Node3D
     public const uint GridLayer = 1u << 1;      // interior colliders in the proxy
     public const uint CharacterLayer = 1u << 2; // crew bodies walking in the proxy
 
-    /// <summary>Where this ship's grid proxy sits in the physics world. Must be unique per ship and far from play space.</summary>
-    [Export] public Vector3 ProxyOrigin { get; set; } = new(0f, -10000f, 0f);
+    /// <summary>Where this ship's grid proxy sits in the physics world: unique per ship, far below play space.</summary>
+    public Vector3 ProxyOrigin { get; private set; }
+
+    static int _nextProxySlot; // shortcut: never reuses slots of freed ships; fine until ships spawn/despawn at scale
     [Export] public Marker3D? SpawnPoint { get; set; }
 
     public ShipController Ship { get; private set; } = null!;
@@ -23,6 +25,7 @@ public partial class ShipInterior : Node3D
     public override void _Ready()
     {
         Ship = GetParent<ShipController>();
+        ProxyOrigin = new Vector3(0f, -10000f, 1000f * _nextProxySlot++);
         var body = new StaticBody3D { Name = "GridProxy", TopLevel = true, CollisionLayer = GridLayer, CollisionMask = 0 };
         AddChild(body);
         body.GlobalTransform = new Transform3D(Basis.Identity, ProxyOrigin);

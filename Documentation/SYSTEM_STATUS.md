@@ -1,13 +1,13 @@
 # ByteNOVA — System Status
 
-Last updated: 2026-12-19 · Phases 1–2 complete, Phase 3 (combat) Steps 3–4 done · Godot 4.8.stable.mono · .NET SDK 11.0.100 (targets net10.0)
+Last updated: 2026-12-19 · Phases 1–2 complete, Phase 3 (combat) Steps 3–5 done · Godot 4.8.stable.mono · .NET SDK 11.0.100 (targets net10.0)
 
 Read this first when resuming work in a new session.
 
 ## Git
 
-- `6f8b5fa` initial commit (Steps 1–2), `f1be2b4` degenerate-tick guards, `f3bc76f` Step 3 (combat foundation).
-  Step 4 (combat feedback) is **uncommitted** in the working tree, awaiting review.
+- `6f8b5fa` initial commit (Steps 1–2), `f1be2b4` degenerate-tick guards, `f3bc76f` Step 3 (combat foundation),
+  `db1f57d` Step 4 (combat feedback). Step 5 (AI ship that shoots back) is **uncommitted**, awaiting review.
 - `.github/` (release pipeline copied from another project) is excluded via `.git/info/exclude`; files left on disk (TD-027).
 
 ## Works (verified)
@@ -31,7 +31,11 @@ Read this first when resuming work in a new session.
 | Events reach presentation in-engine, attributed to the attacker; shield ripple built on the drone | smoke test |
 | Hit-confirm pip, TARGET DESTROYED, explosion + debris at 400 m, full HUD with warnings panel | rendered frames |
 
-Totals: 104 unit checks across 15 sections, 17 smoke checks.
+| AI pilot: turns toward targets in its own frame, fires only locked/on-axis/in range, requests lock, standoff, patrol, determinism | unit tests |
+| Closed loop: AI Kestrel under the real flight model swings 67° onto a target and fires | unit test |
+| In-engine: AI Kestrel locks the player, fires, lands hits; flies the same ship model | smoke test |
+
+Totals: 116 unit checks across 16 sections, 21 smoke checks.
 
 ## Playtest readiness review (done before Step 3)
 
@@ -52,7 +56,8 @@ Totals: 104 unit checks across 15 sections, 17 smoke checks.
 - Ship save v1 does not include pose/velocity, projectiles or locks.
 - Projectile sweep ignores target motion within a tick; tracers are not interpolated.
 - Propulsion power sizing is conservative (assumes engines + RCS at full draw together).
-- Drone is a slow circling target with no evasion or return fire; it respawns 8 s after destruction.
+- AI: no NPC body in the seat, every contact hostile (no factions), no evasion beyond sideways jinking, respawns after 10 s.
+- The player ship has no death/respawn handling yet: when destroyed it stops responding (F9 repairs in debug builds).
 - Hull-hit sparks are 4–8 cm and invisible beyond ~100 m (the hit pip covers long range).
 - Placeholder synthesised audio; no positional audio by design (TD-030).
 - Earlier limitations still apply: single walkable ship, no doors/EVA, no floating origin, placeholder art.
@@ -61,7 +66,7 @@ Totals: 104 unit checks across 15 sections, 17 smoke checks.
 
 1. Play-test Steps 3–4 by hand (feel of shake, audio mix, effect sizes at range).
 2. Physical power-distribution console (player-set priorities).
-3. Drone that evades and shoots back (lets own-ship damage feedback be tested in play); missiles/countermeasures.
+3. Player death/respawn; AI evasion and difficulty tuning; missiles/countermeasures.
 4. Save v2 with pose/velocity once a universe save exists.
 
 ## Commands

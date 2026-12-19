@@ -25,6 +25,8 @@ convergence, deterministic projectiles with swept hit tests, hull-section → co
 sensor contacts scaled by integrity/power/signature, target lock, lead marker, ship save v1 (atomic, backup, versioned).
 Done (Step 4, 2026-12-19): simulation event stream; shield ripple, hull sparks, explosion + debris; cockpit shake, HUD
 master-caution warnings, damage flash, hit-confirm pip, kill notice; procedural cockpit audio with mute; guns converge at lock range.
+Done (Step 5, 2026-12-19): AI-flown Kestrel that locks, attacks and shoots back through the player's own controls
+(TD-032); the special target drone was removed.
 Remaining:
 - Power distribution control (player-set priorities) on a physical console.
 - Weapons: ballistic and energy, weapon groups, projectile simulation, hit detection against hull sections and components.
