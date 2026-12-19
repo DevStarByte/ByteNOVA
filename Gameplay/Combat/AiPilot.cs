@@ -1,4 +1,3 @@
-using System.Collections.Generic;
 using ByteNOVA.Gameplay.Ships;
 using ByteNOVA.Simulation.Combat;
 using Godot;
@@ -9,9 +8,9 @@ namespace ByteNOVA.Gameplay.Combat;
 
 /// <summary>
 /// Puts a <see cref="CombatPilot"/> at the controls of an ordinary ship (the same scene and data the player flies).
-/// It only writes what a pilot can: flight command, trigger, lock request. Attacks its locked contact, else the nearest.
+/// It only writes what a pilot can: flight command, trigger, lock request. Attacks its locked hostile, else the nearest hostile.
 /// When the ship is destroyed it goes dark and respawns factory-fresh at its start point after <see cref="RespawnSeconds"/>.
-/// shortcut: no crew body sits in the seat and every contact is hostile; add NPC crew and factions later.
+/// shortcut: no crew body sits in the seat yet; add NPC crew later.
 /// </summary>
 public partial class AiPilot : Node
 {
@@ -45,10 +44,10 @@ public partial class AiPilot : Node
         float muzzleSpeed = state.Weapons.Count > 0 ? state.Weapons[0].Definition.MuzzleVelocityMps : 1000f;
         var q = t.Basis.GetRotationQuaternion();
         var decision = _pilot.Decide(new NQuaternion(q.X, q.Y, q.Z, q.W), ToN(t.Origin), ToN(Ship.LinearVelocity),
-                                     sensors.LockedContact ?? Nearest(sensors.Contacts), sensors.LockStatus, muzzleSpeed, (float)delta);
+                                     CombatPilot.PickTarget(sensors.Contacts, sensors.LockedContact, id => Combat.AreHostile(Ship, id)), sensors.LockStatus, muzzleSpeed, (float)delta);
         Ship.Command = decision.Command;
         Combat.SetFiring(Ship, decision.Fire);
-        if (decision.RequestLock) Combat.BeginLock(Ship);
+        if (decision.RequestLock) Combat.BeginLock(Ship, hostileOnly: true);
     }
 
     void Respawn(double delta)
@@ -62,14 +61,6 @@ public partial class AiPilot : Node
         if (_deadFor < RespawnSeconds) return;
 
         Ship.ResetToFactory(_spawn);
-    }
-
-    static Contact? Nearest(IReadOnlyList<Contact> contacts)
-    {
-        Contact? best = null;
-        foreach (var c in contacts)
-            if (best is not { } b || c.Distance < b.Distance) best = c;
-        return best;
     }
 
     static NVector3 ToN(Vector3 v) => new(v.X, v.Y, v.Z);

@@ -343,11 +343,15 @@ Section("Save / load v1");
         Fly(s, b, forward, false, 20f);
         s.ApplyHit(new Vector3(-4.5f, -0.3f, 3f), 600f);
         s.TryFire(s.Weapons[1]);
+        s.PowerMode = PowerMode.Shields;
         Fly(s, b, idle, true, 0.05f);
         var json = ShipSave.Serialize(s);
         var r = ShipSave.Deserialize(json, definition, catalog);
         Check(r.HullIntegrity == s.HullIntegrity && r.ShieldCharge == s.ShieldCharge && r.CapacitorCharge == s.CapacitorCharge
-              && r.Propellant == s.Propellant && r.Thermal.Temperature == s.Thermal.Temperature, "round trip keeps hull, shields, capacitor, propellant, heat");
+              && r.Propellant == s.Propellant && r.Thermal.Temperature == s.Thermal.Temperature && r.PowerMode == PowerMode.Shields,
+          "round trip keeps hull, shields, capacitor, propellant, heat, power mode");
+        Check(ShipSave.Deserialize(System.Text.RegularExpressions.Regex.Replace(json, @"\s*""powerMode"": \d+,", ""), definition, catalog).PowerMode == PowerMode.Balanced,
+              "older save without a power mode loads as Balanced");
         Check(r.Components.Zip(s.Components).All(p => p.First.Slot == p.Second.Slot && p.First.Integrity == p.Second.Integrity), "round trip keeps every component's integrity");
         Check(r.Weapons.Zip(s.Weapons).All(p => p.First.Ammo == p.Second.Ammo && p.First.Cooldown == p.Second.Cooldown), "round trip keeps weapon ammo and cooldown");
         Check(ShipSave.Serialize(r) == json, "re-serialising a loaded save gives identical JSON");
@@ -543,6 +547,56 @@ Section("Collisions and asteroids");
           "a 200 m step can't tunnel through a 1 m rock");
     Check(!ProjectileSystem.SegmentHitsSphere(new Vector3(0, 0, -30), new Vector3(0, 0, -60), new Obstacle(Vector3.Zero, 10f), out _),
           "a round moving away from a rock doesn't hit it");
+}
+
+Section("Power modes");
+{
+    // Reactor at 30 % health = 1.2 MW against a full burn (~1.2 MW), recharging shields (0.4 MW) and capacitor (0.2 MW).
+    ShipState Starved(PowerMode mode)
+    {
+        var s = NewShip(); var b = new Body();
+        s.PowerMode = mode;
+        s.ApplyDamage(s.ShieldCharge);
+        foreach (var w in s.Weapons) while (s.TryFire(w)) w.Cooldown = 0;
+        Slot(s, "reactor").SetIntegrity(Slot(s, "reactor").Definition.Integrity * 0.3f);
+        Fly(s, b, forward, false, 0.5f);
+        return s;
+    }
+    var balanced = Starved(PowerMode.Balanced);
+    var shields = Starved(PowerMode.Shields);
+    var weapons = Starved(PowerMode.Weapons);
+    Check(balanced.Power.TierSatisfaction(PowerTier.Propulsion) == 1f && balanced.Power.TierSatisfaction(PowerTier.Systems) == 0f,
+          "balanced: engines served first, weapons starved");
+    Check(shields.Power.TierSatisfaction(PowerTier.Shields) == 1f && shields.Limits.Forward < balanced.Limits.Forward,
+          $"shields mode: shields fully powered, thrust throttled ({shields.Limits.Forward / 1e3:F0} vs {balanced.Limits.Forward / 1e3:F0} kN)");
+    Check(weapons.Power.TierSatisfaction(PowerTier.Systems) == 1f && weapons.CapacitorCharge > balanced.CapacitorCharge && weapons.SensorRange > 0f,
+          "weapons mode: capacitor charges and sensors stay up");
+    Check(weapons.Power.TierSatisfaction(PowerTier.Shields) < balanced.Power.TierSatisfaction(PowerTier.Shields) + 1e-6f,
+          "weapons mode: shields get what's left");
+    foreach (var mode in Enum.GetValues<PowerMode>())
+        Check(PowerBus.ServeOrder(mode)[0] == PowerTier.Essential && PowerBus.ServeOrder(mode).ToArray().Distinct().Count() == PowerBus.TierCount,
+              $"{mode}: essential first, every tier served exactly once");
+    var healthy = NewShip(); var hb = new Body(); healthy.PowerMode = PowerMode.Weapons;
+    Fly(healthy, hb, forward, false, 1f);
+    Check(healthy.Limits.Forward == 750000f, "with enough power the mode changes nothing");
+}
+
+Section("Factions and target choice");
+{
+    Contact C(int id, float distance) => new(id, new Vector3(0, 0, -distance), Vector3.Zero, distance);
+    var contacts = new[] { C(1, 300), C(2, 800), C(3, 500) };
+    bool Hostile(int id) => id != 1; // 1 is a wingman
+    Check(CombatPilot.PickTarget(contacts, null, Hostile)?.Id == 3, "picks the nearest hostile, skipping a closer friendly");
+    Check(CombatPilot.PickTarget(contacts, C(2, 800), Hostile)?.Id == 2, "keeps a locked hostile even if another is closer");
+    Check(CombatPilot.PickTarget(contacts, C(1, 300), Hostile)?.Id == 3, "drops a lock on a friendly");
+    Check(CombatPilot.PickTarget(contacts, null, _ => false) == null, "no hostiles: no target");
+
+    var s = NewShip();
+    var picture = new[] { new SensorTarget(1, new Vector3(0, 0, -300), Vector3.Zero, 1f), new SensorTarget(3, new Vector3(30, 0, -900), Vector3.Zero, 1f) };
+    s.UpdateSensors(0, Vector3.Zero, -Vector3.UnitZ, picture, dt);
+    Check(s.BeginLock(Vector3.Zero, -Vector3.UnitZ, Hostile) && s.Sensors.LockTargetId == 3, "hostile-only lock skips the friendly dead ahead");
+    s.Sensors.ClearLock();
+    Check(s.BeginLock(Vector3.Zero, -Vector3.UnitZ) && s.Sensors.LockTargetId == 1, "unfiltered lock (player) takes the contact nearest the nose");
 }
 
 Console.WriteLine(failures == 0 ? "\nAll tests passed." : $"\n{failures} test(s) failed.");

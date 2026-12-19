@@ -34,7 +34,8 @@ public partial class FlightSmokeTest : Node
         _ship = GetNode<ShipController>("../PlayerShip");
         _spawnPosition = _ship.GlobalPosition;
         GetNode("../PlayerInput").ProcessMode = ProcessModeEnum.Disabled;
-        GetNode("../EnemyShip/AiPilot").ProcessMode = ProcessModeEnum.Disabled; // held still until the AI phase
+        foreach (var ai in GetTree().GetNodesInGroup(Gameplay.Combat.CombatWorld.ShipGroup))
+            if (((Node)ai).GetNodeOrNull("AiPilot") is { } pilot) pilot.ProcessMode = ProcessModeEnum.Disabled; // held still until the AI phase
         _ship.FlightAssist = true; // nobody is seated, so the player character switched it off
         Engine.TimeScale = 4.0;
         ProcessPhysicsPriority = -1; // write the command before the ship consumes it
@@ -132,6 +133,13 @@ public partial class FlightSmokeTest : Node
         _enemy.LinearVelocity = _ship.LinearVelocity;
         _enemy.ResetPhysicsInterpolation();
         _enemy.GetNode("AiPilot").ProcessMode = ProcessModeEnum.Inherit;
+
+        // A wingman 80 m to its side: pirates must pick the player, never each other.
+        var wing = GetNode<ShipController>("../EnemyShip2");
+        wing.GlobalTransform = _enemy.GlobalTransform.Translated(_enemy.GlobalBasis.X * 80f);
+        wing.LinearVelocity = _enemy.LinearVelocity;
+        wing.ResetPhysicsInterpolation();
+        wing.GetNode("AiPilot").ProcessMode = ProcessModeEnum.Inherit;
     }
 
     void FinishAiPhase()
@@ -145,10 +153,18 @@ public partial class FlightSmokeTest : Node
               "AI ship fires its own guns");
         Check(hitsOnUs > 0, $"AI ship's rounds hit the player ({hitsOnUs} hits, player shield {_ship.State.ShieldCharge:F0})");
         Check(_enemy!.State.Definition.Id == _ship.State.Definition.Id, "AI flies the same ship model the player flies");
+        var wing = GetNode<ShipController>("../EnemyShip2");
+        int me = _combat.IdOf(_ship);
+        var pirateLocks = _events.Where(x => (x.Ship == _enemy || x.Ship == wing) && x.Event.Kind == Simulation.Ships.ShipEventKind.LockStarted).ToList();
+        Check(pirateLocks.Count >= 2 && pirateLocks.All(x => x.Event.TargetId == me),
+              $"both pirates lock the player and never each other ({pirateLocks.Count} locks)");
+        foreach (var pirate in new[] { _enemy, wing })
+        {
+            pirate.GetNode("AiPilot").ProcessMode = ProcessModeEnum.Disabled;
+            _combat.SetFiring(pirate, false);
+        }
 
-        // Respawn phase: stand the AI down, destroy the player's ship, wait out the respawn timer.
-        _enemy.GetNode("AiPilot").ProcessMode = ProcessModeEnum.Disabled;
-        _combat.SetFiring(_enemy, false);
+        // Respawn phase: the AI is stood down above; destroy the player's ship, wait out the respawn timer.
         _ship.State.ApplyDamage(1e9f);
         Check(_ship.State.Destroyed, "player ship can be destroyed");
         _respawnPhase = true;

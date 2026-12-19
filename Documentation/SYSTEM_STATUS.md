@@ -42,7 +42,11 @@ Read this first when resuming work in a new session.
 | Rocks stop rounds at the surface and shield ships behind them; no tunnelling | unit tests |
 | In-engine: ship coasting at 30 m/s into an asteroid bounces off (can't pass through) and takes ~500 damage | smoke test |
 
-Totals: 126 unit checks across 17 sections, 29 smoke checks.
+| Power modes: serve order, shields-first throttles thrust, weapons-first keeps capacitor and sensors; saved; old saves load as Balanced | unit tests |
+| Factions: nearest-hostile target choice, keeps locked hostile, drops friendly, hostile-only lock | unit tests |
+| In-engine: two pirates fight together and only ever lock the player | smoke test |
+
+Totals: 141 unit checks across 19 sections, 30 smoke checks.
 
 ## Playtest readiness review (done before Step 3)
 
@@ -63,7 +67,8 @@ Totals: 126 unit checks across 17 sections, 29 smoke checks.
 - Ship save v1 does not include pose/velocity, projectiles or locks.
 - Projectile sweep ignores target motion within a tick; tracers are not interpolated.
 - Propulsion power sizing is conservative (assumes engines + RCS at full draw together).
-- AI: no NPC body in the seat, every contact hostile (no factions), no evasion beyond sideways jinking, respawns after 10 s.
+- AI: no NPC body in the seat, no evasion beyond sideways jinking, no obstacle avoidance, respawns after 10 s. Three pirates can focus
+  fire: balance not tuned by hand.
 - Hull-hit sparks are 4–8 cm and invisible beyond ~100 m (the hit pip covers long range).
 - Placeholder synthesised audio; no positional audio by design (TD-030).
 - Earlier limitations still apply: no doors/EVA, no floating origin, placeholder art.

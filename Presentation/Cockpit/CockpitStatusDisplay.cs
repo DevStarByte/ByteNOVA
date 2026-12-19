@@ -32,6 +32,7 @@ public partial class CockpitStatusDisplay : Label3D
         bool alert = s.Power.Satisfaction < 1f || s.Thermal.Temperature > s.Definition.Hull.MaxTemperatureK * 0.9f;
         _text.Clear();
         _text.AppendLine($"PWR {s.Power.Delivered / 1e6f,4:F2}/{s.Power.Supply / 1e6f,4:F2} MW  {s.Power.Satisfaction,4:P0}");
+        _text.AppendLine($"MODE {s.PowerMode.ToString().ToUpperInvariant()}  [1/2/3]");
         _text.AppendLine($"TMP {s.Thermal.Temperature,4:F0} K  MAX {s.Definition.Hull.MaxTemperatureK:F0}");
         _text.AppendLine($"SHD {s.ShieldCharge,4:F0}/{s.ShieldCapacity:F0}  HULL {s.HullHealth,4:P0}");
         foreach (var c in s.Components)

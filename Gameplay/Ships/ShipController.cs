@@ -16,6 +16,9 @@ public partial class ShipController : RigidBody3D
     [Export(PropertyHint.File, "*.json")] public string DefinitionPath { get; set; } = "res://Data/Ships/kestrel_mk1.json";
     [Export(PropertyHint.Dir)] public string ComponentsDirectory { get; set; } = "res://Data/Components";
 
+    /// <summary>Who this ship flies for. Ships of different factions are hostile to each other.</summary>
+    [Export] public string Faction { get; set; } = "independent";
+
     public ShipState State { get; private set; } = null!;
     public ComponentCatalog Catalog { get; private set; } = null!;
     public FlightCommand Command { get; set; }

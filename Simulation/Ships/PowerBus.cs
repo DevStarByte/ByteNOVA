@@ -13,6 +13,17 @@ public enum PowerTier
     Systems = 3,
 }
 
+/// <summary>Pilot-selected power distribution: which tiers get served first when the reactor can't cover everything.</summary>
+public enum PowerMode
+{
+    /// <summary>Propulsion, then shields, then sensors/weapons.</summary>
+    Balanced,
+    /// <summary>Shields first, then propulsion, then sensors/weapons.</summary>
+    Shields,
+    /// <summary>Sensors/weapons first, then propulsion, then shields.</summary>
+    Weapons,
+}
+
 /// <summary>
 /// Allocates reactor supply to consumers by priority: each tier is served fully before the next gets anything.
 /// Within a tier, consumers share a shortfall evenly.
@@ -36,13 +47,24 @@ public sealed class PowerBus
     /// <summary>Power left for this tier after all higher-priority tiers were served (independent of the tier's own demand).</summary>
     public float TierAvailable(PowerTier tier) => _available[(int)tier];
 
-    /// <param name="demandByTier">Requested watts per <see cref="PowerTier"/>, in tier order.</param>
-    public void Resolve(float supply, ReadOnlySpan<float> demandByTier)
+    static readonly PowerTier[][] Orders =
+    {
+        new[] { PowerTier.Essential, PowerTier.Propulsion, PowerTier.Shields, PowerTier.Systems },
+        new[] { PowerTier.Essential, PowerTier.Shields, PowerTier.Propulsion, PowerTier.Systems },
+        new[] { PowerTier.Essential, PowerTier.Systems, PowerTier.Propulsion, PowerTier.Shields },
+    };
+
+    /// <summary>Tiers in the order <paramref name="mode"/> serves them (Essential is always first).</summary>
+    public static ReadOnlySpan<PowerTier> ServeOrder(PowerMode mode) => Orders[(int)mode];
+
+    /// <param name="demandByTier">Requested watts per <see cref="PowerTier"/>, indexed by tier.</param>
+    public void Resolve(float supply, ReadOnlySpan<float> demandByTier, PowerMode mode = PowerMode.Balanced)
     {
         Supply = MathF.Max(0f, supply);
         float remaining = Supply, demand = 0f;
-        for (int t = 0; t < TierCount; t++)
+        foreach (var tier in ServeOrder(mode))
         {
+            int t = (int)tier;
             float d = t < demandByTier.Length ? MathF.Max(0f, demandByTier[t]) : 0f;
             _available[t] = remaining;
             float sat = d <= 0f ? 1f : MathF.Min(1f, remaining / d);

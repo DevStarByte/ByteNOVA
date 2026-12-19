@@ -27,15 +27,14 @@ Done (Step 4, 2026-12-19): simulation event stream; shield ripple, hull sparks, 
 master-caution warnings, damage flash, hit-confirm pip, kill notice; procedural cockpit audio with mute; guns converge at lock range.
 Done (Step 5, 2026-12-19): AI-flown Kestrel that locks, attacks and shoots back through the player's own controls
 (TD-032); the special target drone was removed.
+Done (2026-12-19): player respawn and score, AI aim skill, solid asteroids with collision damage and cover, pilot power
+modes (balanced / shields / weapons, keys 1–3, saved), factions so AI wingmen fly together, three pirate Kestrels.
 Remaining:
-- Power distribution control (player-set priorities) on a physical console.
-- Weapons: ballistic and energy, weapon groups, projectile simulation, hit detection against hull sections and components.
-- Targeting: sensors/radar contacts, lock, lead indicator.
-- Hit locations: hull sections mapped to components (damage routing already exists in `ShipState.ApplyDamage`).
-- First persistence slice: save/load ship state (versioned JSON, atomic write).
-- Cockpit instruments on physical in-cockpit displays (MFDs) instead of screen overlay.
-- Target drones / a simple hostile AI to fight.
-**Deliverable:** first-person dogfight against an AI ship, with component damage felt in flight.
+- Energy weapon (laser/plasma) drawing from the capacitor; weapon groups.
+- Missiles and countermeasures.
+- Cockpit instruments on physical in-cockpit displays (MFDs) instead of the screen overlay.
+- AI obstacle avoidance and evasive manoeuvres.
+**Deliverable:** first-person dogfight against an AI ship, with component damage felt in flight. ✅ reached; items above deepen it.
 
 ## ⬜ Phase 4: Interior consequences, EVA and boarding
 Doors, hatches, airlocks; per-compartment atmosphere and pressure; hull breaches; fire/heat hazards; repair interactions on

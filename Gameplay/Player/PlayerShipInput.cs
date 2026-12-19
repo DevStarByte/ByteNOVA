@@ -46,6 +46,9 @@ public partial class PlayerShipInput : Node
         }
         else if (e.IsActionPressed("recenter_stick")) VirtualStick = Vector2.Zero;
         else if (e.IsActionPressed("toggle_flight_assist")) Ship.FlightAssist = !Ship.FlightAssist;
+        else if (e.IsActionPressed("power_balanced")) Ship.State.PowerMode = Simulation.Ships.PowerMode.Balanced;
+        else if (e.IsActionPressed("power_shields")) Ship.State.PowerMode = Simulation.Ships.PowerMode.Shields;
+        else if (e.IsActionPressed("power_weapons")) Ship.State.PowerMode = Simulation.Ships.PowerMode.Weapons;
         else if (e.IsActionPressed("lock_target"))
         {
             if (Ship.State.Sensors.LockStatus != Simulation.Combat.LockStatus.None) Ship.State.Sensors.ClearLock();

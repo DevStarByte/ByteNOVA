@@ -59,10 +59,14 @@ public partial class CombatWorld : Node
         if (firing) _firing.Add(ship); else _firing.Remove(ship);
     }
 
-    public bool BeginLock(ShipController ship)
+    /// <summary>Ships of different factions are hostile. shortcut: no diplomacy or neutrals yet (faction phase).</summary>
+    public bool AreHostile(ShipController a, int otherId) => ShipById(otherId) is { } b && b.Faction != a.Faction;
+
+    /// <param name="hostileOnly">AI pilots lock hostiles only; the player may lock anything.</param>
+    public bool BeginLock(ShipController ship, bool hostileOnly = false)
     {
         var t = ship.GlobalTransform;
-        return ship.State.BeginLock(ToN(t.Origin), ToN(-t.Basis.Z));
+        return ship.State.BeginLock(ToN(t.Origin), ToN(-t.Basis.Z), hostileOnly ? id => AreHostile(ship, id) : null);
     }
 
     public override void _PhysicsProcess(double delta)

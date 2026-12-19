@@ -198,3 +198,15 @@ respawn is factory-fresh after 10 s. Walkable interiors now get proxy slots auto
   in the projectile sweep; the nearer of rock and ship wins, so rocks give cover. Dust puff on impact.
 - **Shortcuts:** AI pilots don't avoid rocks (the belt is sparse; a mean free path of several hundred km); no streaming;
   the walking player doesn't feel collision jolts.
+
+### TD-035: Pilot power modes (2026-12-19)
+`PowerMode` chooses the serve order of the power bus; Essential always first. Balanced: propulsion → shields → systems.
+Shields: shields → propulsion → systems. Weapons: systems → propulsion → shields. Only matters when demand exceeds
+supply, which a Kestrel reaches in combat (full burn ≈ 1.2 MW + shields recharging 0.4 MW + capacitor 0.2 MW + sensors vs a 2 MW
+reactor) or with reactor damage. Seated keys 1/2/3 (the pilot's console); shown on the HUD and the console display. Saved with
+the ship as an optional field: older saves without it load as Balanced, so no version bump.
+
+### TD-036: Factions (minimal) (2026-12-19)
+`ShipController.Faction` (string). Ships of different factions are hostile, same faction friendly. AI pilots pick targets with
+`CombatPilot.PickTarget` (locked hostile, else nearest hostile) and lock hostiles only; the player can lock anything.
+**Shortcut:** no diplomacy, neutrals or reputation yet (NPC & faction phase); friendly fire is possible if a wingman crosses the line of fire.

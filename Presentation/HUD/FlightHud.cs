@@ -171,7 +171,7 @@ public partial class FlightHud : Control
             ($"RATE PIT  {w.X,8:F1}   YAW {-w.Y,7:F1}   ROL {-w.Z,7:F1}  °/s", Primary),
             ($"THRUST    {accelG,8:F2} g", Primary),
             ($"PROPELLANT{propFraction * 100f,7:F1} %   {state.Propellant,6:F0} kg", propFraction < 0.15f ? Warn : Primary),
-            ($"POWER     {state.Power.Satisfaction * 100f,7:F0} %   {state.Power.Delivered / 1e6f:F2}/{state.Power.Supply / 1e6f:F2} MW", state.Power.Satisfaction < 1f ? Warn : Primary),
+            ($"POWER     {state.Power.Satisfaction * 100f,7:F0} %   {state.Power.Delivered / 1e6f:F2}/{state.Power.Supply / 1e6f:F2} MW  {state.PowerMode.ToString().ToUpperInvariant()}", state.Power.Satisfaction < 1f ? Warn : Primary),
             ($"TEMP      {state.Thermal.Temperature,8:F0} K", hot ? Warn : Primary),
             ($"SHIELD    {state.ShieldCharge,8:F0} / {state.ShieldCapacity:F0}   HULL {state.HullHealth * 100f:F0} %", state.HullHealth < 0.5f ? Warn : Primary),
             ($"CAPACITOR {CapacitorPercent(state),7:F0} %   AMMO {AmmoText(state)}", CapacitorPercent(state) < 20f ? Warn : Primary),

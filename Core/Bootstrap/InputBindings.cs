@@ -29,6 +29,7 @@ public static class InputBindings
         ("Q / E", "Roll"),
         ("C", "Centre virtual stick"),
         ("Z", "Flight assist on/off"),
+        ("1 / 2 / 3", "Power: balanced / shields / weapons"),
         ("Left mouse (hold)", "Fire guns"),
         ("T", "Lock target / release lock"),
         ("Right mouse (hold)", "Free look"),
@@ -70,6 +71,9 @@ public static class InputBindings
         Add("lock_target", Label(Key.T));
         Add("quick_save", Label(Key.F5));
         Add("toggle_mute", Label(Key.M));
+        Add("power_balanced", Phys(Key.Key1));
+        Add("power_shields", Phys(Key.Key2));
+        Add("power_weapons", Phys(Key.Key3));
         Add("quick_load", Label(Key.F6));
         Add("debug_damage", Label(Key.F8));
         Add("debug_repair", Label(Key.F9));

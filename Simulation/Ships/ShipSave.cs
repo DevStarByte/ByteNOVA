@@ -16,6 +16,8 @@ public sealed class ShipSaveData
     public float CapacitorCharge { get; set; }
     public float Propellant { get; set; }
     public float TemperatureK { get; set; }
+    /// <summary>Added after v1 shipped; older saves without it load as Balanced.</summary>
+    public PowerMode PowerMode { get; set; }
     public List<ComponentSave> Components { get; set; } = new();
     public List<WeaponSave> Weapons { get; set; } = new();
 
@@ -51,6 +53,7 @@ public static class ShipSave
         CapacitorCharge = ship.CapacitorCharge,
         Propellant = ship.Propellant,
         TemperatureK = ship.Thermal.Temperature,
+        PowerMode = ship.PowerMode,
         Components = ship.Components.Select(c => new ShipSaveData.ComponentSave { Slot = c.Slot, Integrity = c.Integrity }).ToList(),
         Weapons = ship.Weapons.Select(w => new ShipSaveData.WeaponSave { Slot = w.Component.Slot, Ammo = w.Ammo, Cooldown = w.Cooldown }).ToList(),
     }, WriteOptions);
@@ -81,6 +84,8 @@ public static class ShipSave
             weapon.Ammo = Math.Clamp(saved.Ammo, 0, weapon.Definition.AmmoCapacity);
             weapon.Cooldown = Math.Clamp(saved.Cooldown, 0f, weapon.Definition.FireIntervalS * 10f);
         }
+        if (!Enum.IsDefined(data.PowerMode)) throw new InvalidOperationException($"Unknown power mode {(int)data.PowerMode}");
+        ship.PowerMode = data.PowerMode;
         ship.Restore(data.HullIntegrity, data.ShieldCharge, data.CapacitorCharge, data.Propellant, data.TemperatureK);
         return ship;
     }

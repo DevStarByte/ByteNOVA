@@ -34,6 +34,8 @@ public sealed class ShipState
     public FlightLimits Limits { get; private set; }
     public FlightOutput LastOutput { get; private set; }
     public bool Destroyed => HullIntegrity <= 0f;
+    /// <summary>Pilot's power distribution choice (applies when demand exceeds supply).</summary>
+    public PowerMode PowerMode { get; set; } = PowerMode.Balanced;
 
     readonly FlightLimits _nominal; // undamaged, fully powered
     readonly float _propulsionMaxDraw; // engines + RCS at full load
@@ -134,7 +136,7 @@ public sealed class ShipState
                     break;
             }
         }
-        Power.Resolve(supply, _tierDemand);
+        Power.Resolve(supply, _tierDemand, PowerMode);
         bool brownout = throttled || Power.Satisfaction < 0.999f;
         if (brownout != Brownout) Events.Add(new ShipEvent(brownout ? ShipEventKind.BrownoutStarted : ShipEventKind.BrownoutEnded));
         Brownout = brownout;
@@ -204,7 +206,8 @@ public sealed class ShipState
         Sensors.Update(selfId, position, forward, Destroyed ? 0f : SensorRange, targets, sensor?.LockTimeS ?? 1f, sensor?.LockConeDeg ?? 0f, dt);
     }
 
-    public bool BeginLock(Vector3 position, Vector3 forward) => Sensor is { } s && Sensors.BeginLock(position, forward, s.LockConeDeg);
+    public bool BeginLock(Vector3 position, Vector3 forward, Func<int, bool>? eligible = null) =>
+        Sensor is { } s && Sensors.BeginLock(position, forward, s.LockConeDeg, eligible);
 
     /// <summary>Incoming damage: shields absorb first, the rest hits the hull and (if given) the component at the impact point.</summary>
     public void ApplyDamage(float amount, ComponentState? component = null) =>

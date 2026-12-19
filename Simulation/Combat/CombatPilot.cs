@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Numerics;
 using ByteNOVA.Simulation.Flight;
 
@@ -29,6 +30,16 @@ public sealed class CombatPilot
     public float AimWobbleDeg { get; set; } = 0.4f;
 
     float _time;
+
+    /// <summary>Target choice: keep a locked hostile, otherwise the nearest hostile contact (never a friendly).</summary>
+    public static Contact? PickTarget(IReadOnlyList<Contact> contacts, Contact? locked, Func<int, bool> isHostile)
+    {
+        if (locked is { } l && isHostile(l.Id)) return l;
+        Contact? best = null;
+        foreach (var c in contacts)
+            if (isHostile(c.Id) && (best is not { } b || c.Distance < b.Distance)) best = c;
+        return best;
+    }
 
     /// <param name="orientation">Ship rotation (world from ship frame; ship frame -Z forward).</param>
     /// <param name="target">Contact to attack, or null to patrol.</param>

@@ -60,12 +60,14 @@ public sealed class SensorPicture
     }
 
     /// <summary>Starts locking the contact closest to the nose within the lock cone. Returns false if none qualifies.</summary>
-    public bool BeginLock(Vector3 position, Vector3 forward, float lockConeDeg)
+    /// <param name="eligible">Optional filter on contact ids (e.g. hostiles only); null = any contact.</param>
+    public bool BeginLock(Vector3 position, Vector3 forward, float lockConeDeg, Func<int, bool>? eligible = null)
     {
         Contact? best = null;
         float bestDot = -2f;
         foreach (var c in _contacts)
         {
+            if (eligible != null && !eligible(c.Id)) continue;
             if (!InCone(position, forward, c.Position, lockConeDeg)) continue;
             float dot = Vector3.Dot(Vector3.Normalize(forward), Vector3.Normalize(c.Position - position));
             if (dot > bestDot) (best, bestDot) = (c, dot);
