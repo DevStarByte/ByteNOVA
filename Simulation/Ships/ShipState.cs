@@ -54,7 +54,7 @@ public sealed class ShipState
     /// <summary>One simulation tick. Velocities are in the ship frame.</summary>
     public FlightOutput Step(in FlightCommand command, bool assist, Vector3 localVelocity, Vector3 localAngularVelocity, float dt)
     {
-        if (Destroyed || dt <= 0f) return LastOutput = default;
+        if (Destroyed || !(dt > 0f) || !float.IsFinite(dt)) return LastOutput = default;
 
         // 1. What propulsion can deliver now. Uses last tick's power satisfaction (one-tick lag between demand and supply).
         Limits = ComputeLimits(Power.Satisfaction, damaged: true);

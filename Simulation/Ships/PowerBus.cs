@@ -40,6 +40,7 @@ public sealed class ThermalModel
 
     public void Step(float heatInW, float heatOutW, float dt)
     {
+        if (!(dt > 0f) || !float.IsFinite(dt)) return;
         HeatIn = heatInW;
         HeatOut = heatOutW;
         Temperature = MathF.Max(SpaceTemperatureK, Temperature + (heatInW - heatOutW) / HeatCapacity * dt);

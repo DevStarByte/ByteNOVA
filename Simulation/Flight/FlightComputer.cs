@@ -52,10 +52,11 @@ public static class FlightComputer
 
     public static FlightOutput Step(in FlightLimits limits, FlightAssistTuning fa, in FlightState state, in FlightCommand command, bool assist, float dt)
     {
-        if (state.Propellant <= 0f || dt <= 0f) return default;
+        if (state.Propellant <= 0f || !(dt > 0f) || !float.IsFinite(dt)) return default;
 
-        var tr = Vector3.Clamp(command.Translation, -Vector3.One, Vector3.One);
-        var rot = Vector3.Clamp(command.Rotation, -Vector3.One, Vector3.One);
+        // Commands are a trust boundary (player, AI, later network): non-finite axes count as zero.
+        var tr = Vector3.Clamp(Finite(command.Translation), -Vector3.One, Vector3.One);
+        var rot = Vector3.Clamp(Finite(command.Rotation), -Vector3.One, Vector3.One);
 
         Vector3 force;
         if (assist)
@@ -93,4 +94,6 @@ public static class FlightComputer
         }
         return new FlightOutput(force, torque, used);
     }
+
+    static Vector3 Finite(Vector3 v) => new(float.IsFinite(v.X) ? v.X : 0f, float.IsFinite(v.Y) ? v.Y : 0f, float.IsFinite(v.Z) ? v.Z : 0f);
 }

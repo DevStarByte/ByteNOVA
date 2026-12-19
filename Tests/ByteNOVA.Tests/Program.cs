@@ -85,6 +85,21 @@ Section("Invariants (2000 random commands and states)");
     Check(propellantMonotonic, "propellant never increases or goes negative");
 }
 
+Section("Degenerate ticks");
+{
+    var s = NewShip();
+    float prop = s.Propellant, temp = s.Thermal.Temperature;
+    foreach (var bad in new[] { 0f, -1f, float.NaN, float.PositiveInfinity })
+        Check(s.Step(forward, true, Vector3.Zero, Vector3.Zero, bad) == default, $"dt = {bad}: no output");
+    Check(s.Propellant == prop && s.Thermal.Temperature == temp, "degenerate dt leaves state untouched");
+    var nan = new FlightCommand(new Vector3(float.NaN, float.PositiveInfinity, -1), new Vector3(float.NaN, 0, float.NegativeInfinity));
+    var o = s.Step(nan, true, Vector3.Zero, Vector3.Zero, dt);
+    Check(float.IsFinite(o.Force.Length()) && float.IsFinite(o.Torque.Length()) && float.IsFinite(s.Propellant) && o.Force.Z < 0f,
+          "non-finite command axes are treated as zero, finite axes still work");
+    var p = new PowerBus(); p.Resolve(0f, 0f);
+    Check(p.Satisfaction == 1f, "power bus with zero supply and zero demand is satisfied (no 0/0)");
+}
+
 Section("Power");
 {
     var s = NewShip(); var b = new Body();

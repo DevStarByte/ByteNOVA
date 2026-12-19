@@ -44,6 +44,7 @@ public partial class PlayerCharacter : CharacterBody3D
         Eyes.MakeCurrent();
         var spawn = Interior.SpawnPoint?.Position ?? Vector3.Zero;
         GlobalPosition = Interior.ToProxy(spawn + Vector3.Up * 0.95f);
+        ResetPhysicsInterpolation();
         LeaveControls();
     }
 
@@ -133,6 +134,7 @@ public partial class PlayerCharacter : CharacterBody3D
     {
         if (Seat == null) return;
         GlobalPosition = Interior.ToProxy(Seat.ExitShipLocal + Vector3.Up * 0.95f);
+        ResetPhysicsInterpolation(); // teleport: don't interpolate from the old position
         var forward = Seat.EyeShipLocal.Basis * Vector3.Forward;
         _yaw = MathF.Atan2(-forward.X, -forward.Z);
         _pitch = 0f;
