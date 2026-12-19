@@ -1,0 +1,98 @@
+[gd_scene load_steps=16 format=3]
+
+[ext_resource type="Script" path="res://Core/Bootstrap/GameBootstrap.cs" id="1_boot"]
+[ext_resource type="PackedScene" path="res://Scenes/Ships/PlayerShip.tscn" id="2_ship"]
+[ext_resource type="Script" path="res://Gameplay/Player/PlayerShipInput.cs" id="3_input"]
+[ext_resource type="Script" path="res://Gameplay/Player/PlayerCharacter.cs" id="4_player"]
+[ext_resource type="Script" path="res://Presentation/HUD/FlightHud.cs" id="5_hud"]
+[ext_resource type="Script" path="res://World/Asteroids/AsteroidField.cs" id="6_rocks"]
+[ext_resource type="Shader" path="res://Presentation/Environment/starfield.gdshader" id="7_sky"]
+[ext_resource type="Script" path="res://Core/Diagnostics/DebugShipDamage.cs" id="8_debug"]
+
+[sub_resource type="ShaderMaterial" id="sky_mat"]
+shader = ExtResource("7_sky")
+
+[sub_resource type="Sky" id="sky"]
+sky_material = SubResource("sky_mat")
+
+[sub_resource type="Environment" id="env"]
+background_mode = 2
+sky = SubResource("sky")
+ambient_light_source = 2
+ambient_light_color = Color(0.05, 0.06, 0.08, 1)
+tonemap_mode = 4
+glow_enabled = true
+
+[sub_resource type="SphereMesh" id="planet_mesh"]
+radius = 8000.0
+height = 16000.0
+radial_segments = 128
+rings = 64
+
+[sub_resource type="StandardMaterial3D" id="planet_mat"]
+albedo_color = Color(0.46, 0.4, 0.33, 1)
+roughness = 1.0
+
+[sub_resource type="CapsuleShape3D" id="player_shape"]
+radius = 0.3
+height = 1.8
+
+[node name="Main" type="Node3D"]
+script = ExtResource("1_boot")
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = SubResource("env")
+
+[node name="Sun" type="DirectionalLight3D" parent="."]
+transform = Transform3D(0.53, -0.257, 0.808, 0, 0.953, 0.303, -0.848, -0.161, 0.505, 0, 0, 0)
+light_energy = 2.0
+shadow_enabled = true
+directional_shadow_max_distance = 600.0
+
+[node name="Planet" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 12000, -3000, -60000)
+mesh = SubResource("planet_mesh")
+surface_material_override/0 = SubResource("planet_mat")
+
+[node name="AsteroidField" type="MultiMeshInstance3D" parent="."]
+script = ExtResource("6_rocks")
+
+[node name="PlayerShip" parent="." instance=ExtResource("2_ship")]
+
+[node name="PlayerInput" type="Node" parent="." node_paths=PackedStringArray("Ship")]
+script = ExtResource("3_input")
+Ship = NodePath("../PlayerShip")
+
+[node name="Player" type="CharacterBody3D" parent="." node_paths=PackedStringArray("Interior", "FlightInput", "Eyes")]
+script = ExtResource("4_player")
+Interior = NodePath("../PlayerShip/Hull")
+FlightInput = NodePath("../PlayerInput")
+Eyes = NodePath("../PlayerEyes")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Player"]
+shape = SubResource("player_shape")
+
+[node name="PlayerEyes" type="Camera3D" parent="."]
+current = true
+fov = 75.0
+near = 0.05
+far = 250000.0
+
+[node name="DebugShipDamage" type="Node" parent="." node_paths=PackedStringArray("Ship")]
+script = ExtResource("8_debug")
+Ship = NodePath("../PlayerShip")
+
+[node name="HUD" type="CanvasLayer" parent="."]
+
+[node name="FlightHud" type="Control" parent="HUD" node_paths=PackedStringArray("Ship", "PlayerInput", "Player")]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("5_hud")
+Ship = NodePath("../../PlayerShip")
+PlayerInput = NodePath("../../PlayerInput")
+Player = NodePath("../../Player")

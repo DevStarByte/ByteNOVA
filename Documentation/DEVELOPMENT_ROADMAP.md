@@ -1,0 +1,69 @@
+# ByteNOVA — Development Roadmap
+
+Incremental. Each phase ends with a working, building, launchable game. ✅ done · 🟡 in progress · ⬜ not started.
+
+Reordered 2026-12-19 after the vision correction: first-person character movement, physical cockpit interaction,
+ship interiors and first-person ship combat are **foundational** and come before universe scale, economy and strategy.
+
+## ✅ Phase 1: Flight foundation
+6DOF Newtonian flight model, flight assist, propellant, data-driven ship spec, environment, HUD.
+(The original third-person chase camera was removed in the vision correction.)
+
+## ✅ Phase 2: First-person foundation
+First-person character controller (walk, run, jump, look, head bob); walkable Kestrel interior generated from the hull
+meshes; ship-grid proxy so walking is stable inside a moving ship, with thrust acceleration felt by the character;
+look-at interaction system; physical pilot seat (sit, fly, free look, stand up); unattended ship coasts with attitude hold;
+removal of all third-person camera code.
+Modular ship foundation: data-driven ship + component definitions (reactor, engine, RCS, radiators, shield, sensors,
+cargo, hardpoints) with integrity and an efficiency degradation hook; engine-free `ShipState` with power bus, lumped
+thermal model, shields, hull, damage routing; thrust derived from components; diegetic console status display; debug damage/repair keys.
+**Deliverable:** walk your ship, sit down, fly it, stand up while it coasts; damage to components visibly changes how it flies and heats.
+
+## ⬜ Phase 3: Combat foundation
+- Power priorities / distribution control (energy management) on a physical console; capacitor for weapons.
+- Weapons: ballistic and energy, weapon groups, projectile simulation, hit detection against hull sections and components.
+- Targeting: sensors/radar contacts, lock, lead indicator.
+- Hit locations: hull sections mapped to components (damage routing already exists in `ShipState.ApplyDamage`).
+- First persistence slice: save/load ship state (versioned JSON, atomic write).
+- Cockpit instruments on physical in-cockpit displays (MFDs) instead of screen overlay.
+- Target drones / a simple hostile AI to fight.
+**Deliverable:** first-person dogfight against an AI ship, with component damage felt in flight.
+
+## ⬜ Phase 4: Interior consequences, EVA and boarding
+Doors, hatches, airlocks; per-compartment atmosphere and pressure; hull breaches; fire/heat hazards; repair interactions on
+physical components; EVA outside the ship (zero-g movement, thrusters); boarding and leaving ships; escape and evacuation.
+Interior-gravity design decision (see GDD open questions).
+**Deliverable:** survive a damaged ship from the inside.
+
+## ⬜ Phase 5: Universe foundation
+Double-precision hierarchical coordinates, floating origin, star system data, celestial bodies with analytic orbits,
+gravity, streaming of sectors/asteroid fields, navigation, quantum/long-range travel concept.
+**Deliverable:** navigable star system without loading screens.
+
+## ⬜ Phase 6: Stations and places
+Station interiors (grids), docking and hangars, elevators, landing pads, walkable trading areas and shipyards, NPCs present in the world.
+**Deliverable:** fly to a station, dock, walk around it.
+
+## ⬜ Phase 7: Economy
+Commodities, inventories, production chains, dynamic pricing, mining and refining, trading through terminals and physical markets, cargo you can see in the cargo bay.
+**Deliverable:** earn money trading and mining.
+
+## ⬜ Phase 8: NPCs and factions
+NPC professions and AI pilots, autonomous trade/mining/patrol, three simulation detail levels, factions, diplomacy, military behaviour visible in space.
+**Deliverable:** autonomous universe.
+
+## ⬜ Phase 9: Crew, fleets and larger ships
+Multi-crew ships with functional stations (pilot, co-pilot, turret, engineering), NPC crew, fleet command through terminals/comms, logistics.
+**Deliverable:** command a crewed ship and a small fleet.
+
+## ⬜ Phase 10: Industrial empire
+Station construction, modules, production networks, shipyards, corporate and territory management, all operated through physical interfaces.
+**Deliverable:** player-owned industry.
+
+## ⬜ Phase 11: Multiplayer
+Steam (evaluate GodotSteam vs Steamworks.NET against the installed Godot version), lobbies, invites, transport adapter for MultiplayerAPI, host authority, replication of grids/characters/ships, multiplayer persistence, shared crew stations.
+**Deliverable:** player-hosted Steam multiplayer.
+
+## Cross-cutting (start when the first consumer exists)
+- Persistence: versioned saves, migrations, atomic writes, backups. First slice in Phase 3 (ship component state).
+- Profiling before optimisation.

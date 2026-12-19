@@ -1,0 +1,77 @@
+using Godot;
+
+namespace ByteNOVA.Core.Bootstrap;
+
+/// <summary>
+/// Default input actions, registered in code so they stay readable and reviewable.
+/// Movement keys use physical positions (WASD works on QWERTZ/AZERTY); toggles use key labels.
+/// </summary>
+public static class InputBindings
+{
+    public static readonly (string Binding, string Description)[] OnFootHelp =
+    {
+        ("W A S D", "Walk"),
+        ("Shift (hold)", "Run"),
+        ("Space", "Jump"),
+        ("Mouse", "Look"),
+        ("F", "Interact"),
+        ("Esc", "Release / capture mouse"),
+        ("F1", "Show / hide this help"),
+    };
+
+    public static readonly (string Binding, string Description)[] FlightHelp =
+    {
+        ("W / S", "Main engine / retro thrust"),
+        ("A / D", "Lateral RCS"),
+        ("Space / Ctrl", "Vertical RCS"),
+        ("Mouse or arrow keys", "Pitch / yaw (virtual stick)"),
+        ("Q / E", "Roll"),
+        ("C", "Centre virtual stick"),
+        ("Z", "Flight assist on/off"),
+        ("Right mouse (hold)", "Free look"),
+        ("F", "Leave seat"),
+        ("F8 / F9", "Debug: damage / repair ship"),
+        ("F1", "Show / hide this help"),
+    };
+
+    public static void Register()
+    {
+        Add("thrust_forward", Phys(Key.W));
+        Add("thrust_back", Phys(Key.S));
+        Add("thrust_left", Phys(Key.A));
+        Add("thrust_right", Phys(Key.D));
+        Add("thrust_up", Phys(Key.Space));
+        Add("thrust_down", Phys(Key.Ctrl));
+        Add("roll_left", Phys(Key.Q));
+        Add("roll_right", Phys(Key.E));
+        Add("pitch_up", Phys(Key.Down));
+        Add("pitch_down", Phys(Key.Up));
+        Add("yaw_left", Phys(Key.Left));
+        Add("yaw_right", Phys(Key.Right));
+        Add("recenter_stick", Label(Key.C));
+        Add("toggle_flight_assist", Label(Key.Z));
+        Add("toggle_help", Label(Key.F1));
+        Add("release_mouse", Label(Key.Escape));
+        Add("free_look", new InputEventMouseButton { ButtonIndex = MouseButton.Right });
+        // On foot (same keys as flight; only one mode reads input at a time)
+        Add("move_forward", Phys(Key.W));
+        Add("move_back", Phys(Key.S));
+        Add("move_left", Phys(Key.A));
+        Add("move_right", Phys(Key.D));
+        Add("jump", Phys(Key.Space));
+        Add("sprint", Phys(Key.Shift));
+        Add("interact", Label(Key.F));
+        Add("debug_damage", Label(Key.F8));
+        Add("debug_repair", Label(Key.F9));
+    }
+
+    static void Add(string action, InputEvent ev)
+    {
+        if (InputMap.HasAction(action)) return; // project.godot bindings win
+        InputMap.AddAction(action);
+        InputMap.ActionAddEvent(action, ev);
+    }
+
+    static InputEventKey Phys(Key key) => new() { PhysicalKeycode = key };
+    static InputEventKey Label(Key key) => new() { Keycode = key };
+}

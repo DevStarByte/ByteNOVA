@@ -1,0 +1,172 @@
+using System;
+using ByteNOVA.Gameplay.Interaction;
+using ByteNOVA.Gameplay.Ships;
+using Godot;
+
+namespace ByteNOVA.Gameplay.Player;
+
+/// <summary>
+/// The player's body. The only gameplay camera is this character's eyes: walking, seated, (later) EVA.
+/// On foot the body walks in its ship's grid proxy (ship-local space) and feels deck gravity plus the
+/// ship's thrust acceleration. Seated, the view is the seat's eye point and the seat owns the controls.
+/// </summary>
+public partial class PlayerCharacter : CharacterBody3D
+{
+    public enum Mode { OnFoot, Seated }
+
+    [Export] public ShipInterior Interior { get; set; } = null!;
+    [Export] public PlayerShipInput FlightInput { get; set; } = null!;
+    [Export] public Camera3D Eyes { get; set; } = null!;
+    [Export] public float WalkSpeed { get; set; } = 3.2f;
+    [Export] public float RunSpeed { get; set; } = 5.5f;
+    [Export] public float GroundAcceleration { get; set; } = 30f;
+    [Export] public float JumpSpeed { get; set; } = 3.2f;
+    [Export] public float LookSensitivity { get; set; } = 0.0025f;
+    /// <summary>Eye height above the body's centre (capsule 1.8 m tall → eyes at ~1.65 m).</summary>
+    [Export] public float EyeHeight { get; set; } = 0.75f;
+    [Export] public float InteractRange { get; set; } = 1.8f;
+
+    public Mode State { get; private set; } = Mode.OnFoot;
+    public PilotSeat? Seat { get; private set; }
+    public Interactable? Focus { get; private set; }
+
+    float _yaw, _pitch;      // on-foot look, ship-local
+    Vector2 _freeLook;       // seated head turn
+    float _bobPhase;
+    bool _savedAssist = true;
+    ShipController Ship => Interior.Ship;
+
+    public override void _Ready()
+    {
+        CollisionLayer = ShipInterior.CharacterLayer;
+        CollisionMask = ShipInterior.GridLayer;
+        Eyes.PhysicsInterpolationMode = PhysicsInterpolationModeEnum.Off; // placed every frame from interpolated transforms
+        Eyes.MakeCurrent();
+        var spawn = Interior.SpawnPoint?.Position ?? Vector3.Zero;
+        GlobalPosition = Interior.ToProxy(spawn + Vector3.Up * 0.95f);
+        LeaveControls();
+    }
+
+    public override void _UnhandledInput(InputEvent e)
+    {
+        bool captured = Input.MouseMode == Input.MouseModeEnum.Captured;
+        if (e is InputEventMouseMotion m && captured)
+        {
+            var delta = m.Relative * LookSensitivity;
+            if (State == Mode.OnFoot)
+            {
+                _yaw -= delta.X;
+                _pitch = Math.Clamp(_pitch - delta.Y, -1.5f, 1.5f);
+            }
+            else if (Input.IsActionPressed("free_look"))
+            {
+                _freeLook = new Vector2(Math.Clamp(_freeLook.X - delta.X, -2.4f, 2.4f), Math.Clamp(_freeLook.Y - delta.Y, -1.3f, 1.3f));
+            }
+        }
+        else if (e.IsActionPressed("interact"))
+        {
+            if (State == Mode.Seated) StandUp();
+            else Focus?.Interact(this);
+        }
+        else if (e.IsActionPressed("release_mouse"))
+            Input.MouseMode = captured ? Input.MouseModeEnum.Visible : Input.MouseModeEnum.Captured;
+        else if (!captured && e is InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left })
+            Input.MouseMode = Input.MouseModeEnum.Captured;
+    }
+
+    public override void _PhysicsProcess(double delta)
+    {
+        if (State != Mode.OnFoot) return;
+        float dt = (float)delta;
+
+        var input = Input.GetVector("move_left", "move_right", "move_forward", "move_back");
+        float speed = Input.IsActionPressed("sprint") ? RunSpeed : WalkSpeed;
+        var wish = new Basis(Vector3.Up, _yaw) * new Vector3(input.X, 0f, input.Y) * speed;
+
+        // Felt acceleration in the ship frame: deck pull minus the ship's own thrust acceleration.
+        var felt = Vector3.Down * Ship.State.Definition.InteriorGravity - Ship.LocalAcceleration;
+        var v = Velocity;
+        if (IsOnFloor())
+        {
+            var horizontal = new Vector3(v.X, 0f, v.Z).MoveToward(wish, GroundAcceleration * dt);
+            v = new Vector3(horizontal.X, v.Y, horizontal.Z);
+            if (Input.IsActionJustPressed("jump")) v.Y = JumpSpeed;
+            _bobPhase += horizontal.Length() * dt * 2.2f;
+        }
+        Velocity = v + felt * dt;
+        MoveAndSlide();
+
+        Focus = FindFocus();
+    }
+
+    public override void _Process(double delta)
+    {
+        Transform3D view;
+        if (State == Mode.Seated && Seat != null)
+        {
+            if (!Input.IsActionPressed("free_look"))
+                _freeLook = _freeLook.Lerp(Vector2.Zero, 1f - MathF.Exp(-8f * (float)delta));
+            var eye = Seat.EyeShipLocal;
+            view = new Transform3D(eye.Basis * Basis.FromEuler(new Vector3(_freeLook.Y, _freeLook.X, 0f)), eye.Origin);
+        }
+        else
+        {
+            float bob = IsOnFloor() ? MathF.Sin(_bobPhase * MathF.Tau) * 0.025f : 0f;
+            var eye = Interior.ToShipLocal(GetGlobalTransformInterpolated().Origin) + Vector3.Up * (EyeHeight + bob);
+            view = new Transform3D(Basis.FromEuler(new Vector3(_pitch, _yaw, 0f)), eye);
+        }
+        Eyes.GlobalTransform = Ship.GetGlobalTransformInterpolated() * view;
+    }
+
+    public void Sit(PilotSeat seat)
+    {
+        Seat = seat;
+        State = Mode.Seated;
+        Focus = null;
+        Velocity = Vector3.Zero;
+        _freeLook = Vector2.Zero;
+        Ship.FlightAssist = _savedAssist;
+        FlightInput.Active = true;
+    }
+
+    public void StandUp()
+    {
+        if (Seat == null) return;
+        GlobalPosition = Interior.ToProxy(Seat.ExitShipLocal + Vector3.Up * 0.95f);
+        var forward = Seat.EyeShipLocal.Basis * Vector3.Forward;
+        _yaw = MathF.Atan2(-forward.X, -forward.Z);
+        _pitch = 0f;
+        Velocity = Vector3.Zero;
+        Seat.Vacate();
+        Seat = null;
+        State = Mode.OnFoot;
+        LeaveControls();
+    }
+
+    /// <summary>Unattended ship coasts (assist off, so it doesn't brake) while still holding attitude.</summary>
+    void LeaveControls()
+    {
+        _savedAssist = Ship.FlightAssist;
+        Ship.FlightAssist = false;
+        FlightInput.Active = false;
+    }
+
+    Interactable? FindFocus()
+    {
+        var shipInverse = Ship.GlobalTransform.AffineInverse();
+        var eye = Interior.ToShipLocal(GlobalPosition) + Vector3.Up * EyeHeight;
+        var look = Basis.FromEuler(new Vector3(_pitch, _yaw, 0f)) * Vector3.Forward;
+        Interactable? best = null;
+        float bestDot = 0.9f; // within ~25° of the view centre
+        foreach (var node in GetTree().GetNodesInGroup(Interactable.Group))
+        {
+            var target = (Interactable)node;
+            var to = shipInverse * target.GlobalPosition - eye;
+            float distance = to.Length();
+            if (distance > InteractRange || distance < 0.01f) continue;
+            float dot = look.Dot(to / distance);
+            if (dot > bestDot) (best, bestDot) = (target, dot);
+        }
+        return best;
+    }
+}

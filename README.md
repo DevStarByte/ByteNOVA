@@ -1,0 +1,46 @@
+# ByteNOVA
+
+First-person hard sci-fi space simulation with a living, X4-style universe underneath, by DevStarByte.
+Godot 4.8 Mono (.NET 10, C#), Forward+, Linux and Windows.
+
+First-person only: you live in your ship, walk it, sit in its pilot seat and fly and fight from the cockpit.
+
+**Current state:** Phases 1–2 done: flight model; first-person character in a walkable ship with a physical pilot seat;
+component-based ship (power, heat, shields, hull, damage). See [Documentation/SYSTEM_STATUS.md](Documentation/SYSTEM_STATUS.md).
+
+## Requirements
+
+- Godot 4.8 **Mono** (`godot-mono`), the version this project is developed and tested with
+- .NET SDK 10 or newer (`Godot.NET.Sdk/4.8.0` targets `net10.0`)
+
+## Run
+
+```bash
+godot-mono --path . --import      # first time only
+godot-mono --path .               # play
+godot-mono --path . -e            # open the editor
+```
+
+Controls are shown in-game (F1 toggles the panel).
+On foot: WASD walk, Shift run, Space jump, mouse look, F interact (look at the pilot seat and press F to sit).
+Seated: W/S main engine/retro, A/D lateral, Space/Ctrl vertical, mouse = virtual stick (pitch/yaw), Q/E roll,
+C centre stick, Z flight assist, hold right mouse = free look, F stand up. Esc releases the mouse.
+Debug builds: F8 damages a random component, F9 repairs the ship. Ship status is on the cockpit console display.
+
+## Build and test
+
+```bash
+dotnet build ByteNOVA.csproj                         # compile game assembly
+dotnet run --project Tests/ByteNOVA.Tests            # engine-free simulation tests (flight, power, heat, damage, invariants)
+godot-mono --headless --path . -- --smoke-test       # in-engine flight smoke test, exit code 0 = pass
+```
+
+## Documentation
+
+| Document | Contents |
+|---|---|
+| [GAME_DESIGN_DOCUMENT](Documentation/GAME_DESIGN_DOCUMENT.md) | Vision, pillars, gameplay systems |
+| [PROJECT_ARCHITECTURE](Documentation/PROJECT_ARCHITECTURE.md) | Layers, folders, data flow |
+| [DEVELOPMENT_ROADMAP](Documentation/DEVELOPMENT_ROADMAP.md) | Phases 1–9 and deliverables |
+| [TECHNICAL_DECISIONS](Documentation/TECHNICAL_DECISIONS.md) | Decision log with trade-offs |
+| [SYSTEM_STATUS](Documentation/SYSTEM_STATUS.md) | What actually works today; session hand-off |

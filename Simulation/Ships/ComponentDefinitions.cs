@@ -1,0 +1,192 @@
+using System;
+using System.Collections.Generic;
+using System.Text.Json;
+using System.Text.Json.Serialization;
+
+namespace ByteNOVA.Simulation.Ships;
+
+/// <summary>
+/// Data-driven ship component, loaded from Data/Components/*.json (a JSON array per file, `type` selects the kind).
+/// SI units: kg, W, N, N·m, s, m, K. Integrity is in hit points.
+/// </summary>
+[JsonPolymorphic(TypeDiscriminatorPropertyName = "type")]
+[JsonDerivedType(typeof(ReactorDefinition), "reactor")]
+[JsonDerivedType(typeof(EngineDefinition), "engine")]
+[JsonDerivedType(typeof(RcsDefinition), "rcs")]
+[JsonDerivedType(typeof(RadiatorDefinition), "radiator")]
+[JsonDerivedType(typeof(ShieldDefinition), "shield")]
+[JsonDerivedType(typeof(SensorDefinition), "sensor")]
+[JsonDerivedType(typeof(CargoDefinition), "cargo")]
+[JsonDerivedType(typeof(HardpointDefinition), "hardpoint")]
+public abstract class ComponentDefinition
+{
+    public string Id { get; set; } = "";
+    public string Name { get; set; } = "";
+    public float MassKg { get; set; }
+    public float Integrity { get; set; }
+    /// <summary>Electrical draw at full load, W. Every consumed watt ends up as heat.</summary>
+    public float PowerDrawW { get; set; }
+
+    public virtual void Validate(Check check)
+    {
+        if (string.IsNullOrWhiteSpace(Id)) throw new InvalidOperationException($"{check.Source}: component without 'id'");
+        check.Positive(MassKg, "massKg");
+        check.Positive(Integrity, "integrity");
+        check.NonNegative(PowerDrawW, "powerDrawW");
+    }
+}
+
+public sealed class ReactorDefinition : ComponentDefinition
+{
+    public float OutputW { get; set; }
+    /// <summary>Electrical output / thermal power. Waste heat = delivered · (1/eff − 1).</summary>
+    public float ConversionEfficiency { get; set; }
+    /// <summary>Containment and standby heat, always present while the reactor works.</summary>
+    public float IdleHeatW { get; set; }
+
+    public override void Validate(Check check)
+    {
+        base.Validate(check);
+        check.Positive(OutputW, "outputW");
+        check.Positive(ConversionEfficiency, "conversionEfficiency");
+        if (ConversionEfficiency > 1f) throw new InvalidOperationException($"{check.Source}: 'conversionEfficiency' must be <= 1");
+        check.NonNegative(IdleHeatW, "idleHeatW");
+    }
+}
+
+public sealed class EngineDefinition : ComponentDefinition
+{
+    public float ThrustN { get; set; }
+    public float IspS { get; set; }
+    /// <summary>Drive heat absorbed by the ship at full thrust (on top of electrical heat), W.</summary>
+    public float DriveHeatW { get; set; }
+
+    public override void Validate(Check check)
+    {
+        base.Validate(check);
+        check.Positive(ThrustN, "thrustN");
+        check.Positive(IspS, "ispS");
+        check.NonNegative(DriveHeatW, "driveHeatW");
+    }
+}
+
+public sealed class RcsDefinition : ComponentDefinition
+{
+    public float ReverseN { get; set; }
+    public float LateralN { get; set; }
+    public float VerticalN { get; set; }
+    public float PitchNm { get; set; }
+    public float YawNm { get; set; }
+    public float RollNm { get; set; }
+    public float IspS { get; set; }
+    public float DriveHeatW { get; set; }
+
+    public override void Validate(Check check)
+    {
+        base.Validate(check);
+        check.Positive(ReverseN, "reverseN"); check.Positive(LateralN, "lateralN"); check.Positive(VerticalN, "verticalN");
+        check.Positive(PitchNm, "pitchNm"); check.Positive(YawNm, "yawNm"); check.Positive(RollNm, "rollNm");
+        check.Positive(IspS, "ispS");
+        check.NonNegative(DriveHeatW, "driveHeatW");
+    }
+}
+
+public sealed class RadiatorDefinition : ComponentDefinition
+{
+    /// <summary>Heat rejected at <see cref="ReferenceTemperatureK"/>; scales with (T/Tref)⁴ (Stefan–Boltzmann).</summary>
+    public float RejectionW { get; set; }
+    public float ReferenceTemperatureK { get; set; }
+
+    public override void Validate(Check check)
+    {
+        base.Validate(check);
+        check.Positive(RejectionW, "rejectionW");
+        check.Positive(ReferenceTemperatureK, "referenceTemperatureK");
+    }
+}
+
+public sealed class ShieldDefinition : ComponentDefinition
+{
+    public float Capacity { get; set; }
+    public float RegenPerSecond { get; set; }
+
+    public override void Validate(Check check)
+    {
+        base.Validate(check);
+        check.Positive(Capacity, "capacity");
+        check.Positive(RegenPerSecond, "regenPerSecond");
+    }
+}
+
+public sealed class SensorDefinition : ComponentDefinition
+{
+    public float RangeM { get; set; }
+
+    public override void Validate(Check check)
+    {
+        base.Validate(check);
+        check.Positive(RangeM, "rangeM");
+    }
+}
+
+public sealed class CargoDefinition : ComponentDefinition
+{
+    public float CapacityM3 { get; set; }
+
+    public override void Validate(Check check)
+    {
+        base.Validate(check);
+        check.Positive(CapacityM3, "capacityM3");
+    }
+}
+
+/// <summary>Weapon mount point. Weapons themselves arrive with combat (roadmap Phase 3).</summary>
+public sealed class HardpointDefinition : ComponentDefinition
+{
+    public int Size { get; set; }
+
+    public override void Validate(Check check)
+    {
+        base.Validate(check);
+        if (Size < 1) throw new InvalidOperationException($"{check.Source}: 'size' must be >= 1 (was {Size})");
+    }
+}
+
+/// <summary>Validation helper that names the file and field in errors.</summary>
+public readonly record struct Check(string Source)
+{
+    public void Positive(float v, string name)
+    {
+        if (!(v > 0f) || float.IsInfinity(v)) throw new InvalidOperationException($"{Source}: '{name}' must be > 0 (was {v})");
+    }
+
+    public void NonNegative(float v, string name)
+    {
+        if (!(v >= 0f) || float.IsInfinity(v)) throw new InvalidOperationException($"{Source}: '{name}' must be >= 0 (was {v})");
+    }
+}
+
+/// <summary>All known component definitions, by id.</summary>
+public sealed class ComponentCatalog
+{
+    readonly Dictionary<string, ComponentDefinition> _byId = new();
+
+    public void AddJson(string json, string source)
+    {
+        var list = JsonSerializer.Deserialize<List<ComponentDefinition>>(json, DataJson.Options)
+                   ?? throw new InvalidOperationException($"{source}: expected a JSON array of components");
+        foreach (var def in list)
+        {
+            def.Validate(new Check($"{source} [{def.Id}]"));
+            if (!_byId.TryAdd(def.Id, def)) throw new InvalidOperationException($"{source}: duplicate component id '{def.Id}'");
+        }
+    }
+
+    public ComponentDefinition Get(string id) =>
+        _byId.TryGetValue(id, out var def) ? def : throw new InvalidOperationException($"Unknown component '{id}'");
+}
+
+public static class DataJson
+{
+    public static readonly JsonSerializerOptions Options = new(JsonSerializerDefaults.Web) { AllowOutOfOrderMetadataProperties = true };
+}

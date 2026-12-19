@@ -1,0 +1,58 @@
+using System;
+using ByteNOVA.Gameplay.Ships;
+using ByteNOVA.Simulation.Flight;
+using Godot;
+
+namespace ByteNOVA.Gameplay.Player;
+
+/// <summary>
+/// Pilot controls: keyboard/mouse → <see cref="FlightCommand"/>. Only <see cref="Active"/> while the
+/// player sits in the pilot seat. Mouse drives a virtual joystick whose offset is the rotation rate demand.
+/// </summary>
+public partial class PlayerShipInput : Node
+{
+    [Export] public ShipController Ship { get; set; } = null!;
+    /// <summary>Stick travel per pixel of mouse motion (stick radius = 1).</summary>
+    [Export] public float MouseSensitivity { get; set; } = 0.003f;
+    [Export] public float StickDeadzone { get; set; } = 0.05f;
+
+    /// <summary>X = yaw right, Y = pitch up, length ≤ 1.</summary>
+    public Vector2 VirtualStick { get; private set; }
+
+    bool _active;
+    public bool Active
+    {
+        get => _active;
+        set
+        {
+            _active = value;
+            VirtualStick = Vector2.Zero;
+            if (!value) Ship.Command = default;
+        }
+    }
+
+    public override void _UnhandledInput(InputEvent e)
+    {
+        if (!Active) return;
+        if (e is InputEventMouseMotion motion)
+        {
+            if (Input.MouseMode == Input.MouseModeEnum.Captured && !Input.IsActionPressed("free_look"))
+                VirtualStick = (VirtualStick + new Vector2(motion.Relative.X, -motion.Relative.Y) * MouseSensitivity).LimitLength(1f);
+        }
+        else if (e.IsActionPressed("recenter_stick")) VirtualStick = Vector2.Zero;
+        else if (e.IsActionPressed("toggle_flight_assist")) Ship.FlightAssist = !Ship.FlightAssist;
+    }
+
+    public override void _PhysicsProcess(double delta)
+    {
+        if (!Active) return;
+        var stick = VirtualStick.Length() < StickDeadzone ? Vector2.Zero : VirtualStick;
+        float pitchUp = Math.Clamp(stick.Y + Input.GetAxis("pitch_down", "pitch_up"), -1f, 1f);
+        float yawRight = Math.Clamp(stick.X + Input.GetAxis("yaw_left", "yaw_right"), -1f, 1f);
+        float rollRight = Input.GetAxis("roll_left", "roll_right");
+
+        Ship.Command = new FlightCommand(
+            new(Input.GetAxis("thrust_left", "thrust_right"), Input.GetAxis("thrust_down", "thrust_up"), Input.GetAxis("thrust_forward", "thrust_back")),
+            new(pitchUp, -yawRight, -rollRight)); // +Y is yaw left, +Z is roll left in the ship frame
+    }
+}

@@ -1,0 +1,41 @@
+using Godot;
+
+namespace ByteNOVA.Gameplay.Ships;
+
+/// <summary>
+/// The ship's physical shell, walkable from inside. Its MeshInstance3D children are the hull you see;
+/// at startup each one also gets a matching collider in a stationary "ship grid" proxy, so crew walk
+/// in ship-local space while the real ship flies at any speed (see TD-013). Visual and collision geometry
+/// come from the same meshes, so interior and exterior cannot drift apart.
+/// </summary>
+public partial class ShipInterior : Node3D
+{
+    public const uint GridLayer = 1u << 1;      // interior colliders in the proxy
+    public const uint CharacterLayer = 1u << 2; // crew bodies walking in the proxy
+
+    /// <summary>Where this ship's grid proxy sits in the physics world. Must be unique per ship and far from play space.</summary>
+    [Export] public Vector3 ProxyOrigin { get; set; } = new(0f, -10000f, 0f);
+    [Export] public Marker3D? SpawnPoint { get; set; }
+
+    public ShipController Ship { get; private set; } = null!;
+
+    // Hull meshes must be unscaled: collision shapes inherit their transform, and physics rejects non-uniform scale.
+    public override void _Ready()
+    {
+        Ship = GetParent<ShipController>();
+        var body = new StaticBody3D { Name = "GridProxy", TopLevel = true, CollisionLayer = GridLayer, CollisionMask = 0 };
+        AddChild(body);
+        body.GlobalTransform = new Transform3D(Basis.Identity, ProxyOrigin);
+
+        var toShip = Ship.GlobalTransform.AffineInverse();
+        foreach (var node in FindChildren("*", nameof(MeshInstance3D)))
+        {
+            var mesh = (MeshInstance3D)node;
+            if (mesh.Mesh == null) continue;
+            body.AddChild(new CollisionShape3D { Shape = mesh.Mesh.CreateConvexShape(), Transform = toShip * mesh.GlobalTransform });
+        }
+    }
+
+    public Vector3 ToShipLocal(Vector3 proxyPosition) => proxyPosition - ProxyOrigin;
+    public Vector3 ToProxy(Vector3 shipLocal) => shipLocal + ProxyOrigin;
+}

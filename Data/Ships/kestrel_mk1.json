@@ -1,0 +1,41 @@
+{
+  "id": "kestrel_mk1",
+  "manufacturer": "Halden Orbital Works",
+  "model": "Kestrel Mk I",
+  "classification": "LightFighter",
+  "hull": {
+    "structureMassKg": 15550,
+    "integrity": 1500,
+    "width": 11,
+    "height": 3,
+    "length": 14,
+    "heatCapacityJPerK": 2000000,
+    "maxTemperatureK": 450,
+    "overheatDamagePerKelvinSecond": 0.05
+  },
+  "propellantCapacityKg": 4000,
+  "interiorGravity": 9.81,
+  "assist": {
+    "maxForwardSpeed": 250,
+    "maxReverseSpeed": 60,
+    "maxLateralSpeed": 80,
+    "maxVerticalSpeed": 80,
+    "maxPitchRateDeg": 60,
+    "maxYawRateDeg": 45,
+    "maxRollRateDeg": 110,
+    "linearGain": 2.5,
+    "angularGain": 6
+  },
+  "components": [
+    { "slot": "reactor", "component": "hw_fr2_reactor" },
+    { "slot": "main_engine", "component": "hw_md750_drive" },
+    { "slot": "rcs", "component": "hw_rcs_pack_l" },
+    { "slot": "radiator_port", "component": "hw_rad_panel_m" },
+    { "slot": "radiator_starboard", "component": "hw_rad_panel_m" },
+    { "slot": "shield", "component": "hw_sg1_shield" },
+    { "slot": "sensors", "component": "hw_sa1_sensor" },
+    { "slot": "cargo", "component": "hw_cr2_cargo" },
+    { "slot": "hardpoint_port", "component": "hw_hp_s2" },
+    { "slot": "hardpoint_starboard", "component": "hw_hp_s2" }
+  ]
+}

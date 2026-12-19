@@ -1,0 +1,63 @@
+using System;
+using ByteNOVA.Simulation.Flight;
+using ByteNOVA.Simulation.Ships;
+using Godot;
+using NVector3 = System.Numerics.Vector3;
+
+namespace ByteNOVA.Gameplay.Ships;
+
+/// <summary>
+/// Local-physics representation of a ship. Owns the engine-free <see cref="ShipState"/>, feeds it the
+/// current <see cref="Command"/> and kinematics each physics tick, and applies the resulting force/torque
+/// to the rigid body. Whoever holds authority (pilot seat, AI, later the network host) only writes Command.
+/// </summary>
+public partial class ShipController : RigidBody3D
+{
+    [Export(PropertyHint.File, "*.json")] public string DefinitionPath { get; set; } = "res://Data/Ships/kestrel_mk1.json";
+    [Export(PropertyHint.Dir)] public string ComponentsDirectory { get; set; } = "res://Data/Components";
+
+    public ShipState State { get; private set; } = null!;
+    public FlightCommand Command { get; set; }
+    public bool FlightAssist { get; set; } = true;
+
+    /// <summary>Velocity in the ship frame (+X right, +Y up, -Z forward).</summary>
+    public Vector3 LocalVelocity => GlobalBasis.Orthonormalized().Transposed() * LinearVelocity;
+    public Vector3 LocalAngularVelocity => GlobalBasis.Orthonormalized().Transposed() * AngularVelocity;
+    /// <summary>Thrust acceleration in the ship frame (what crew inside feel), m/s².</summary>
+    public Vector3 LocalAcceleration => ToGodot(State.LastOutput.Force) / Mass;
+
+    public override void _Ready()
+    {
+        var catalog = new ComponentCatalog();
+        foreach (var file in DirAccess.GetFilesAt(ComponentsDirectory))
+            if (file.EndsWith(".json")) catalog.AddJson(ReadText($"{ComponentsDirectory}/{file}"), file);
+        State = new ShipState(ShipDefinition.FromJson(ReadText(DefinitionPath), DefinitionPath), catalog);
+        UpdateMassProperties();
+    }
+
+    public override void _PhysicsProcess(double delta)
+    {
+        var basis = GlobalBasis.Orthonormalized();
+        var toLocal = basis.Transposed();
+        var output = State.Step(Command, FlightAssist, ToNumerics(toLocal * LinearVelocity), ToNumerics(toLocal * AngularVelocity), (float)delta);
+        ApplyCentralForce(basis * ToGodot(output.Force));
+        ApplyTorque(basis * ToGodot(output.Torque));
+        UpdateMassProperties();
+    }
+
+    void UpdateMassProperties()
+    {
+        Mass = State.Mass;
+        Inertia = ToGodot(State.Definition.InertiaFor(Mass));
+    }
+
+    static string ReadText(string path)
+    {
+        using var file = FileAccess.Open(path, FileAccess.ModeFlags.Read)
+                         ?? throw new InvalidOperationException($"Cannot open '{path}': {FileAccess.GetOpenError()}");
+        return file.GetAsText();
+    }
+
+    static NVector3 ToNumerics(Vector3 v) => new(v.X, v.Y, v.Z);
+    static Vector3 ToGodot(NVector3 v) => new(v.X, v.Y, v.Z);
+}
