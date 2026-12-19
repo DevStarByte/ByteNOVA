@@ -19,6 +19,8 @@ namespace ByteNOVA.Gameplay.Combat;
 public partial class CombatWorld : Node
 {
     public const string ShipGroup = "combat_ships";
+    /// <summary>The combat world joins this group so ship-scene nodes (cockpit displays) can find it.</summary>
+    public const string WorldGroup = "combat_world";
 
     readonly ProjectileSystem _projectiles = new();
     readonly MissileSystem _missiles = new(seed: 7);
@@ -55,6 +57,7 @@ public partial class CombatWorld : Node
 
     public override void _Ready()
     {
+        AddToGroup(WorldGroup);
         foreach (var node in GetTree().GetNodesInGroup(ShipGroup)) _ships.Add((ShipController)node);
         _targets = new HitTarget[_ships.Count];
         _tracks = new MissileTrack[_ships.Count];

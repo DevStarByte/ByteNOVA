@@ -17,5 +17,30 @@ public partial class GameBootstrap : Node3D
             return;
         }
         Input.MouseMode = Input.MouseModeEnum.Captured;
+        // Quick start for testing: begin in the pilot seat instead of standing in the cabin.
+        if (OS.GetCmdlineUserArgs().Contains("--seated")) Callable.From(SitPlayer).CallDeferred();
+        if (OS.GetCmdlineUserArgs().Contains("--dump-mfd")) GetTree().CreateTimer(3.0).Timeout += DumpMfds;
+    }
+
+    /// <summary>Diagnostics: saves what each cockpit display shows to user://mfd_*.png (needs a rendering run).</summary>
+    void DumpMfds()
+    {
+        var view = ProjectSettings.GlobalizePath("user://mfd_view.png");
+        if (GetViewport().GetTexture().GetImage().SavePng(view) == Error.Ok) GD.Print($"View snapshot: {view}");
+        foreach (var node in GetTree().GetNodesInGroup(Presentation.Cockpit.CockpitMfd.Group))
+        {
+            var mfd = (Presentation.Cockpit.CockpitMfd)node;
+            var path = ProjectSettings.GlobalizePath($"user://mfd_{mfd.GetParent().Name}_{mfd.Name}.png");
+            if (mfd.Snapshot().SavePng(path) == Error.Ok) GD.Print($"MFD snapshot: {path}");
+            if (GetViewport().GetCamera3D() is { } camera && !camera.IsPositionBehind(mfd.GlobalPosition))
+                GD.Print($"  {mfd.Name} on screen at {camera.UnprojectPosition(mfd.GlobalPosition)} of {GetViewport().GetVisibleRect().Size}");
+
+        }
+    }
+
+    void SitPlayer()
+    {
+        var player = GetNode<Gameplay.Player.PlayerCharacter>("Player");
+        player.Interior.Ship.GetNode<Gameplay.Interaction.PilotSeat>("PilotSeat").Interact(player);
     }
 }

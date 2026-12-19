@@ -1,6 +1,6 @@
 # ByteNOVA — System Status
 
-Last updated: 2026-12-19 · Phases 1–2 complete, Phase 3 (combat) Steps 3–5 done · Godot 4.8.stable.mono · .NET SDK 11.0.100 (targets net10.0)
+Last updated: 2026-12-19 · Phases 1–2 complete, Phases 1–3 complete (combat foundation) · Godot 4.8.stable.mono · .NET SDK 11.0.100 (targets net10.0)
 
 Read this first when resuming work in a new session.
 
@@ -53,6 +53,8 @@ Read this first when resuming work in a new session.
 | In-engine: player missile guides onto the target ship and detonates; decoy released | smoke test |
 
 | AI avoidance: escape direction away from rocks on the flight path, ignores rocks off-path/behind/beyond look-ahead; overrides attack; missile jinks; closed loop clears a rock it would otherwise hit | unit tests |
+
+| Cockpit MFDs: systems, radar (contacts, lock) and damage pages render; side screens inside the seated view | `--seated --dump-mfd` snapshots |
 
 Totals: 187 unit checks across 22 sections, 35 smoke checks.
 

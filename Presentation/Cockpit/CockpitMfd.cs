@@ -1,0 +1,226 @@
+using System;
+using ByteNOVA.Gameplay.Combat;
+using ByteNOVA.Gameplay.Ships;
+using ByteNOVA.Simulation.Combat;
+using Godot;
+
+namespace ByteNOVA.Presentation.Cockpit;
+
+/// <summary>
+/// Physical multi-function display in the cockpit: a screen in the world that renders a page (ship systems or radar)
+/// through a SubViewport onto a quad. Read-only view of the simulation. Renders only while a camera is close
+/// (AI ships carry the same cockpit but nobody is looking at their screens).
+/// </summary>
+public partial class CockpitMfd : Node3D
+{
+    public const string Group = "cockpit_mfd";
+
+    public enum PageKind { Systems, Radar, Damage }
+
+    [Export] public ShipController Ship { get; set; } = null!;
+    [Export] public PageKind Page { get; set; }
+    [Export] public Vector2 SizeM { get; set; } = new(0.5f, 0.4f);
+    [Export] public Vector2I Resolution { get; set; } = new(512, 410);
+    [Export] public float RefreshInterval { get; set; } = 0.1f;
+    [Export] public float ActiveDistanceM { get; set; } = 30f;
+    [Export] public float RadarRangeM { get; set; } = 8000f;
+
+    static readonly Color Background = new(0.01f, 0.03f, 0.05f);
+    static readonly Color Primary = new(0.55f, 0.9f, 1f);
+    static readonly Color Dim = new(0.55f, 0.9f, 1f, 0.35f);
+    static readonly Color Warn = new(1f, 0.68f, 0.25f);
+    static readonly Color Danger = new(1f, 0.3f, 0.25f);
+    static readonly Color Friendly = new(0.45f, 1f, 0.55f);
+    const int Font = 20;
+
+    readonly Font _font = new SystemFont { FontNames = new[] { "JetBrains Mono", "DejaVu Sans Mono", "Liberation Mono", "monospace" } };
+    SubViewport _viewport = null!;
+    MfdCanvas _canvas = null!;
+    CombatWorld? _combat;
+    double _sinceRefresh;
+
+    /// <summary>The last rendered page (diagnostics: <c>--dump-mfd</c>).</summary>
+    public Image Snapshot() => _viewport.GetTexture().GetImage();
+
+    public override void _Ready()
+    {
+        AddToGroup(Group);
+        _viewport = new SubViewport
+        {
+            Size = Resolution,
+            Disable3D = true,
+            TransparentBg = false,
+            RenderTargetUpdateMode = SubViewport.UpdateMode.Once,
+        };
+        _canvas = new MfdCanvas { Size = Resolution, Paint = Draw };
+        _viewport.AddChild(_canvas);
+        AddChild(_viewport);
+
+        AddChild(new MeshInstance3D
+        {
+            Mesh = new QuadMesh { Size = SizeM },
+            MaterialOverride = new StandardMaterial3D
+            {
+                ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded,
+                AlbedoTexture = _viewport.GetTexture(),
+            },
+            CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
+        });
+        AddChild(new MeshInstance3D // bezel behind the glass
+        {
+            Mesh = new BoxMesh { Size = new Vector3(SizeM.X + 0.04f, SizeM.Y + 0.04f, 0.04f) },
+            Position = new Vector3(0f, 0f, -0.025f),
+            MaterialOverride = new StandardMaterial3D { AlbedoColor = new Color(0.08f, 0.085f, 0.09f), Roughness = 0.6f, Metallic = 0.4f },
+        });
+    }
+
+    public override void _Process(double delta)
+    {
+        _sinceRefresh += delta;
+        if (_sinceRefresh < RefreshInterval || Ship.State == null) return;
+        _sinceRefresh = 0;
+        if (GetViewport().GetCamera3D() is not { } camera || camera.GlobalPosition.DistanceTo(GlobalPosition) > ActiveDistanceM) return;
+        _combat ??= GetTree().GetFirstNodeInGroup(CombatWorld.WorldGroup) as CombatWorld;
+        _canvas.QueueRedraw();
+        _viewport.RenderTargetUpdateMode = SubViewport.UpdateMode.Once;
+    }
+
+    void Draw(MfdCanvas c)
+    {
+        var size = new Vector2(Resolution.X, Resolution.Y);
+        c.DrawRect(new Rect2(Vector2.Zero, size), Background);
+        c.DrawRect(new Rect2(new Vector2(3, 3), size - new Vector2(6, 6)), Dim, filled: false, width: 2f);
+        switch (Page)
+        {
+            case PageKind.Systems: DrawSystems(c, size); break;
+            case PageKind.Radar: DrawRadar(c, size); break;
+            default: DrawDamage(c, size); break;
+        }
+    }
+
+    void Text(MfdCanvas c, Vector2 at, string text, Color color, int size = Font) =>
+        c.DrawString(_font, at, text, HorizontalAlignment.Left, -1, size, color);
+
+    void Bar(MfdCanvas c, float y, string label, float fraction, string value, Color color)
+    {
+        fraction = Mathf.Clamp(float.IsFinite(fraction) ? fraction : 0f, 0f, 1f);
+        Text(c, new Vector2(16, y), label, Dim, 17);
+        var bar = new Rect2(150, y - 15, 200, 16);
+        c.DrawRect(bar, new Color(color, 0.15f));
+        c.DrawRect(new Rect2(bar.Position, new Vector2(bar.Size.X * fraction, bar.Size.Y)), color);
+        Text(c, new Vector2(362, y), value, color, 17);
+    }
+
+    void DrawSystems(MfdCanvas c, Vector2 size)
+    {
+        var s = Ship.State;
+        var hull = s.Definition.Hull;
+        Text(c, new Vector2(16, 32), "SYS", Primary, 24);
+        Text(c, new Vector2(80, 32), Ship.FlightAssist ? "FA ON" : "FA OFF", Ship.FlightAssist ? Primary : Warn);
+        Text(c, new Vector2(200, 32), $"PWR {s.PowerMode.ToString().ToUpperInvariant()}", Primary);
+
+        float y = 76f;
+        const float step = 34f;
+        Bar(c, y, "POWER", s.Power.Satisfaction, $"{s.Power.Delivered / 1e6f:F2} MW", s.Power.Satisfaction < 0.999f ? Warn : Primary); y += step;
+        float heat = (s.Thermal.Temperature - 250f) / (hull.MaxTemperatureK - 250f);
+        Bar(c, y, "TEMP", heat, $"{s.Thermal.Temperature:F0} K", heat > 0.9f ? Danger : heat > 0.7f ? Warn : Primary); y += step;
+        Bar(c, y, "SHIELD", s.ShieldCapacity > 0f ? s.ShieldCharge / s.ShieldCapacity : 0f, $"{s.ShieldCharge:F0}", s.ShieldCharge <= 0f ? Danger : Primary); y += step;
+        Bar(c, y, "HULL", s.HullHealth, $"{s.HullHealth * 100f:F0} %", s.HullHealth < 0.5f ? Danger : Primary); y += step;
+        Bar(c, y, "CAPACITOR", s.CapacitorCapacity > 0f ? s.CapacitorCharge / s.CapacitorCapacity : 0f, $"{s.CapacitorCharge / 1000f:F0} kJ", Primary); y += step;
+        float prop = s.Propellant / s.Definition.PropellantCapacityKg;
+        Bar(c, y, "PROPELLANT", prop, $"{s.Propellant:F0} kg", prop < 0.15f ? Warn : Primary); y += step + 8f;
+
+        int ammo = 0;
+        foreach (var w in s.Weapons) ammo += w.Ammo;
+        string group = s.WeaponGroup switch { 1 => "GUNS", 2 => "PLASMA", _ => "ALL" };
+        Text(c, new Vector2(16, y), $"WPN {group,-6}  AMMO {ammo}", Primary); y += 28f;
+        Text(c, new Vector2(16, y), $"MSL {s.MissilesLeft}   DECOY {s.DecoysLeft}", s.MissilesLeft == 0 ? Dim : Primary); y += 28f;
+        int offline = 0;
+        foreach (var comp in s.Components) if (comp.Destroyed) offline++;
+        Text(c, new Vector2(16, y), offline == 0 ? "ALL SYSTEMS NOMINAL" : $"{offline} COMPONENT(S) OFFLINE", offline == 0 ? Dim : Danger);
+    }
+
+    /// <summary>Every component's integrity in two columns: where the ship is hurt and what is offline.</summary>
+    void DrawDamage(MfdCanvas c, Vector2 size)
+    {
+        var s = Ship.State;
+        Text(c, new Vector2(16, 32), "DMG", Primary, 24);
+        Text(c, new Vector2(90, 32), $"HULL {s.HullHealth * 100f:F0} %", s.HullHealth < 0.5f ? Danger : Primary);
+        int rows = (s.Components.Count + 1) / 2;
+        float rowH = Mathf.Min(34f, (size.Y - 60f) / Mathf.Max(1, rows));
+        float colW = (size.X - 24f) / 2f;
+        for (int i = 0; i < s.Components.Count; i++)
+        {
+            var comp = s.Components[i];
+            float x = 12f + (i / rows) * colW, y = 62f + (i % rows) * rowH;
+            var color = comp.Destroyed ? Danger : comp.Health < 0.5f ? Warn : Primary;
+            Text(c, new Vector2(x + 4, y + 14), comp.Slot.ToUpperInvariant().Replace('_', ' '), comp.Health < 1f ? color : Dim, 14);
+            var bar = new Rect2(x + 4, y + 18, colW - 70f, 6f);
+            c.DrawRect(bar, new Color(color, 0.15f));
+            c.DrawRect(new Rect2(bar.Position, new Vector2(bar.Size.X * Mathf.Clamp(comp.Health, 0f, 1f), bar.Size.Y)), color);
+            Text(c, new Vector2(x + colW - 60f, y + 24), comp.Destroyed ? "OFF" : $"{comp.Health * 100f:F0}%", color, 14);
+        }
+    }
+
+    void DrawRadar(MfdCanvas c, Vector2 size)
+    {
+        var s = Ship.State;
+        Text(c, new Vector2(16, 32), "RADAR", Primary, 24);
+        Text(c, new Vector2(size.X - 130, 32), $"{RadarRangeM / 1000f:F0} KM", Dim);
+
+        var center = new Vector2(size.X * 0.5f, 215f);
+        float radius = 165f;
+        for (int ring = 1; ring <= 4; ring++) c.DrawArc(center, radius * ring / 4f, 0f, Mathf.Tau, 64, Dim, 1f);
+        c.DrawLine(center + new Vector2(0, -radius), center + new Vector2(0, radius), new Color(Dim, 0.2f));
+        c.DrawLine(center + new Vector2(-radius, 0), center + new Vector2(radius, 0), new Color(Dim, 0.2f));
+        c.DrawColoredPolygon(new[] { center + new Vector2(0, -9), center + new Vector2(7, 7), center + new Vector2(-7, 7) }, Primary);
+
+        var t = Ship.GlobalTransform;
+        var toLocal = t.AffineInverse();
+        float scale = radius / RadarRangeM;
+        Vector2 Plot(System.Numerics.Vector3 world, out float up, out bool clipped)
+        {
+            var local = toLocal * new Vector3(world.X, world.Y, world.Z);
+            up = local.Y;
+            var p = new Vector2(local.X, local.Z) * scale; // nose (-Z) is up on the scope
+            clipped = p.Length() > radius;
+            if (clipped) p = p.Normalized() * radius;
+            return center + p;
+        }
+
+        int me = _combat?.IdOf(Ship) ?? -1;
+        foreach (var contact in s.Sensors.Contacts)
+        {
+            var p = Plot(contact.Position, out float up, out bool clipped);
+            bool hostile = _combat?.AreHostile(Ship, contact.Id) ?? true;
+            var color = hostile ? Danger : Friendly;
+            float stalk = Mathf.Clamp(-up * scale, -40f, 40f); // height above/below our plane
+            c.DrawLine(p, p + new Vector2(0, stalk), new Color(color, 0.6f), 1f);
+            if (clipped) c.DrawArc(p, 5f, 0f, Mathf.Tau, 12, color, 2f);
+            else c.DrawCircle(p, 5f, color);
+            if (s.Sensors.LockTargetId == contact.Id)
+                c.DrawRect(new Rect2(p - new Vector2(10, 10), new Vector2(20, 20)), s.Sensors.LockStatus == LockStatus.Locked ? Warn : Dim, false, 2f);
+        }
+
+        if (_combat != null)
+        {
+            foreach (var m in _combat.Missiles)
+            {
+                var p = Plot(m.Position, out _, out _);
+                var color = m.TargetId == me && m.DecoyId < 0 ? Danger : m.OwnerId == me ? Primary : Dim;
+                c.DrawRect(new Rect2(p - new Vector2(3, 3), new Vector2(6, 6)), color);
+            }
+            foreach (var d in _combat.Decoys) c.DrawCircle(Plot(d.Position, out _, out _), 2.5f, Warn);
+        }
+
+        if (s.Sensors.LockedContact is { } locked && s.Sensors.LockStatus == LockStatus.Locked)
+        {
+            var rel = locked.Velocity - new System.Numerics.Vector3(Ship.LinearVelocity.X, Ship.LinearVelocity.Y, Ship.LinearVelocity.Z);
+            var dir = System.Numerics.Vector3.Normalize(locked.Position - new System.Numerics.Vector3(t.Origin.X, t.Origin.Y, t.Origin.Z));
+            float closing = -System.Numerics.Vector3.Dot(rel, dir);
+            string health = _combat?.ShipById(locked.Id)?.State is { } ts ? $"SHD {ts.ShieldCharge:F0} HULL {ts.HullHealth * 100f:F0}%" : "";
+            Text(c, new Vector2(16, size.Y - 16), $"LOCK {locked.Distance:F0} m  Vc {closing:F0}  {health}", Warn, 17);
+        }
+        else Text(c, new Vector2(16, size.Y - 16), $"{s.Sensors.Contacts.Count} CONTACT(S)", Dim, 17);
+    }
+}

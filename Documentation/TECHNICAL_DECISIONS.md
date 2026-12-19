@@ -250,3 +250,15 @@ rock radius + 60 m of an asteroid inside 6 s, it sidesteps away from the closest
 **Shortcut:** linear-velocity prediction only (no planning around clusters); rocks use their smallest radius like the
 round-stopping obstacles, so the 60 m margin covers elongated rocks; ships don't avoid each other.
 
+### TD-040: Cockpit displays (MFDs) (2026-12-19)
+Ship status moves off the screen overlay onto three physical screens in the Kestrel cockpit: SYS (power, heat, shields,
+hull, capacitor, propellant, weapons and ordnance) and RADAR (top-down scope, 8 km, hostiles red / friendlies green,
+height stalks, lock box, missiles and decoys) on the glare shield either side of the forward view, DMG (every
+component's integrity) on the console face. Each is a `CockpitMfd` that draws a page into a `SubViewport` shown on a quad,
+redrawn at 10 Hz and only while a camera is within 30 m (AI ships carry the same cockpit). It replaces the Label3D
+status panel. The helmet HUD keeps what a pilot needs without looking down: flight data, shields/hull, weapons line,
+warnings, reticle, lock and lead markers.
+Placement was checked from the seat: side screens project at about 30° off-axis and 11° below the eye line; the damage
+screen needs a glance down (free look). `--seated` and `--dump-mfd` exist for this kind of check.
+**Shortcut:** pages are fixed per screen (no page switching or touch interaction yet); screens are always on.
+

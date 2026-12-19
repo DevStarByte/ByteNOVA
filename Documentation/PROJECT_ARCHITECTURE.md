@@ -58,7 +58,8 @@ Gameplay/
   Interaction/   Interactable (look-at + interact base), PilotSeat
   Combat/        CombatWorld (poses → projectiles/sensors, hit routing into ShipState), AiPilot (CombatPilot at a ship's controls + respawn)
 Presentation/
-  Cockpit/       CockpitStatusDisplay (diegetic console panel), CockpitShake (trauma-based view shake on own-ship hits)
+  Cockpit/       CockpitMfd (physical screens: systems, radar, damage pages via SubViewport; renders only when a camera is near),
+                 MfdCanvas, CockpitShake (trauma-based view shake on own-ship hits)
   Effects/       ProjectileTracers (tracer lines), ImpactEffects (shield ripple shader, sparks, explosion + debris + flash)
   Audio/         ProceduralSounds (synthesised PCM cues), CockpitAudio (event → cue, lock ticks, brownout hum, mute)
   HUD/           FlightHud (helmet HUD: on-foot prompt; seated flight telemetry and markers)
@@ -89,7 +90,7 @@ Main (GameBootstrap)
 │  │   └─ SpawnPoint
 │  ├─ CabinLight
 │  ├─ PilotSeat (Interactable)
-│  └─ StatusDisplay (CockpitStatusDisplay, Label3D on the console)
+│  └─ MfdLeft / MfdRight / MfdCenter (CockpitMfd: systems, radar, damage)
 ├─ EnemyShip (Kestrel.tscn instance + AiPilot child: same ship, AI at the controls)
 ├─ CombatWorld, ProjectileTracers, ImpactEffects, CockpitShake, CockpitAudio, ShipQuickSave
 ├─ PlayerInput (PlayerShipInput)

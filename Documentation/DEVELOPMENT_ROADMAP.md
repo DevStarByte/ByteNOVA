@@ -19,7 +19,7 @@ cargo, hardpoints) with integrity and an efficiency degradation hook; engine-fre
 thermal model, shields, hull, damage routing; thrust derived from components; diegetic console status display; debug damage/repair keys.
 **Deliverable:** walk your ship, sit down, fly it, stand up while it coasts; damage to components visibly changes how it flies and heats.
 
-## 🟡 Phase 3: Combat foundation
+## ✅ Phase 3: Combat foundation
 Done (Step 3, 2026-12-19): prioritised power tiers, weapon capacitor, AC-20 ballistic autocannon on hardpoints with gun
 convergence, deterministic projectiles with swept hit tests, hull-section → component damage routing, target drone,
 sensor contacts scaled by integrity/power/signature, target lock, lead marker, ship save v1 (atomic, backup, versioned).
@@ -32,8 +32,7 @@ modes (balanced / shields / weapons, keys 1–3, saved), factions so AI wingmen 
 Done (2026-12-19): PC-5 nose plasma cannon (capacitor-fed, no ammo) and weapon groups (G: all / guns / plasma) (TD-037).
 Done (2026-12-19): guided missiles (R) and decoys (X) for player and AI, incoming-missile warning (TD-038).
 Done (2026-12-19): AI steers around asteroids and jinks away from incoming missiles (TD-039).
-Remaining:
-- Cockpit instruments on physical in-cockpit displays (MFDs) instead of the screen overlay.
+Done (2026-12-19): physical cockpit displays: systems, radar and damage screens (TD-040). Phase 3 list complete.
 **Deliverable:** first-person dogfight against an AI ship, with component damage felt in flight. ✅ reached; items above deepen it.
 
 ## ⬜ Phase 4: Interior consequences, EVA and boarding
