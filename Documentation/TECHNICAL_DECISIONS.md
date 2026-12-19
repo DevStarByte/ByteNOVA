@@ -289,4 +289,6 @@ Feedback: HUD warnings (CABIN kPa, HULL BREACH, SUIT O2, HYPOXIA), SYS display l
 hiss whose loudness follows the leak rate.
 **Shortcut:** one compartment per ship (no doors or pressure zones yet); cabin temperature fixed; air leaves no thrust;
 AI pilots don't breathe; the suit is always worn (no helmet on/off).
+The cabin light (`CabinLighting`) reports the ship's state without a screen: flicker in a brownout, pulsing red on a
+breach, low pressure or hull under 50 %, dim red with no reactor power. `--breach` starts a session with a holed cabin.
 

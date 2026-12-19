@@ -48,6 +48,7 @@ dotnet run --project Tests/ByteNOVA.Tests            # engine-free simulation te
 godot-mono --headless --path . -- --smoke-test       # in-engine flight + combat smoke test, exit code 0 = pass
 godot-mono --path . -- --seated                      # start in the pilot seat (quick testing)
 godot-mono --path . -- --seated --dump-mfd           # also save the view and each cockpit display to user://mfd_*.png after 3 s
+godot-mono --path . -- --breach                      # debug: start with a hole in the cabin wall (try sealing it)
 ```
 
 ## Documentation

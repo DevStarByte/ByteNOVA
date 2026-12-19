@@ -40,8 +40,18 @@ public partial class BreachPatch : Interactable
             RadialAccelMax = -10f,
             ScaleAmountMin = 0.02f,
             ScaleAmountMax = 0.05f,
-            Mesh = new SphereMesh { Radius = 1f, Height = 2f, RadialSegments = 6, Rings = 3 },
-            Color = new Color(0.85f, 0.9f, 0.95f, 0.5f),
+            Mesh = new SphereMesh
+            {
+                Radius = 1f, Height = 2f, RadialSegments = 6, Rings = 3,
+                Material = new StandardMaterial3D
+                {
+                    ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded,
+                    Transparency = BaseMaterial3D.TransparencyEnum.Alpha,
+                    VertexColorUseAsAlbedo = true,
+                },
+            },
+            Color = new Color(0.85f, 0.9f, 0.95f, 0.35f),
+            CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
         };
         AddChild(_vent);
     }

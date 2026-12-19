@@ -20,6 +20,8 @@ public partial class GameBootstrap : Node3D
         // Quick start for testing: begin in the pilot seat instead of standing in the cabin.
         if (OS.GetCmdlineUserArgs().Contains("--seated")) Callable.From(SitPlayer).CallDeferred();
         if (OS.GetCmdlineUserArgs().Contains("--dump-mfd")) GetTree().CreateTimer(3.0).Timeout += DumpMfds;
+        // Debug: hole the cabin at start (try sealing it, see the alert lighting).
+        if (OS.GetCmdlineUserArgs().Contains("--breach")) Callable.From(OpenBreach).CallDeferred();
     }
 
     /// <summary>Diagnostics: saves what each cockpit display shows to user://mfd_*.png (needs a rendering run).</summary>
@@ -36,6 +38,13 @@ public partial class GameBootstrap : Node3D
                 GD.Print($"  {mfd.Name} on screen at {camera.UnprojectPosition(mfd.GlobalPosition)} of {GetViewport().GetVisibleRect().Size}");
 
         }
+    }
+
+    void OpenBreach()
+    {
+        var state = GetNode<Gameplay.Player.PlayerCharacter>("Player").Interior.Ship.State;
+        state.ApplyDamage(state.ShieldCharge);
+        state.ApplyHit(new System.Numerics.Vector3(-1.6f, 0.2f, 0.5f), 150f); // port cabin wall, beside the spawn point
     }
 
     void SitPlayer()

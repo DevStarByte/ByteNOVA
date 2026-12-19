@@ -1,4 +1,4 @@
-[gd_scene load_steps=28 format=3]
+[gd_scene load_steps=29 format=3]
 
 [ext_resource type="Script" path="res://Gameplay/Ships/ShipController.cs" id="1_ctrl"]
 [ext_resource type="Script" path="res://Gameplay/Ships/ShipInterior.cs" id="2_interior"]
@@ -6,6 +6,7 @@
 [ext_resource type="Script" path="res://Presentation/Cockpit/CockpitMfd.cs" id="5_mfd"]
 [ext_resource type="Script" path="res://Gameplay/Interaction/RepairPanel.cs" id="6_repair"]
 [ext_resource type="Script" path="res://Gameplay/Ships/CabinBreaches.cs" id="7_breaches"]
+[ext_resource type="Script" path="res://Presentation/Cockpit/CabinLighting.cs" id="8_light"]
 
 [sub_resource type="StandardMaterial3D" id="hull_mat"]
 albedo_color = Color(0.34, 0.36, 0.38, 1)
@@ -180,11 +181,13 @@ mesh = SubResource("nozzle_mesh")
 [node name="SpawnPoint" type="Marker3D" parent="Hull"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -1, 2)
 
-[node name="CabinLight" type="OmniLight3D" parent="."]
+[node name="CabinLight" type="OmniLight3D" parent="." node_paths=PackedStringArray("Ship")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.75, -1)
 light_color = Color(1, 0.9, 0.78, 1)
 light_energy = 0.6
 omni_range = 7.0
+script = ExtResource("8_light")
+Ship = NodePath("..")
 
 [node name="PilotSeat" type="Node3D" parent="." node_paths=PackedStringArray("Ship")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.5, -4.6)
