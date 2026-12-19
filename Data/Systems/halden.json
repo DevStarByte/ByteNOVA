@@ -6,7 +6,7 @@
     { "id": "ores", "name": "Ores", "kind": "planet", "parent": "star", "radiusM": 3.1e6, "massKg": 2.9e23, "orbitRadiusM": 8.4e10, "phaseDeg": 35, "color": [0.55, 0.42, 0.33] },
     { "id": "veyra", "name": "Veyra", "kind": "planet", "parent": "star", "radiusM": 6.3e6, "massKg": 5.6e24, "orbitRadiusM": 1.62e11, "phaseDeg": 10, "color": [0.35, 0.5, 0.62] },
     { "id": "tull", "name": "Tull", "kind": "moon", "parent": "veyra", "radiusM": 1.4e6, "massKg": 6.1e22, "orbitRadiusM": 4.1e8, "phaseDeg": 200, "color": [0.6, 0.58, 0.55] },
-    { "id": "aurax", "name": "Aurax", "kind": "planet", "parent": "star", "radiusM": 6.6e7, "massKg": 1.7e27, "orbitRadiusM": 7.9e11, "phaseDeg": 300, "color": [0.78, 0.66, 0.5] }
+    { "id": "aurax", "name": "Aurax", "kind": "gas_giant", "parent": "star", "radiusM": 6.6e7, "massKg": 1.7e27, "orbitRadiusM": 7.9e11, "phaseDeg": 300, "color": [0.78, 0.66, 0.5] }
   ],
   "start": [3.9e11, 0, 0]
 }

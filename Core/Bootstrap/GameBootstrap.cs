@@ -1,3 +1,4 @@
+using System;
 using System.Linq;
 using ByteNOVA.Core.Diagnostics;
 using Godot;
@@ -29,6 +30,8 @@ public partial class GameBootstrap : Node3D
         // Debug: hole the cabin at start (try sealing it, see the alert lighting).
         if (OS.GetCmdlineUserArgs().Contains("--breach")) Callable.From(OpenBreach).CallDeferred();
         if (OS.GetCmdlineUserArgs().Contains("--eva")) Callable.From(StartEva).CallDeferred();
+        if (OS.GetCmdlineUserArgs().FirstOrDefault(x => x.StartsWith("--view-body=")) is { } view)
+            Callable.From(() => ViewBody(view["--view-body=".Length..])).CallDeferred();
     }
 
     /// <summary>Diagnostics: saves what each cockpit display shows to user://mfd_*.png (needs a rendering run).</summary>
@@ -45,6 +48,21 @@ public partial class GameBootstrap : Node3D
                 GD.Print($"  {mfd.Name} on screen at {camera.UnprojectPosition(mfd.GlobalPosition)} of {GetViewport().GetVisibleRect().Size}");
 
         }
+    }
+
+    /// <summary>Diagnostics: a zoomed camera on one star-system body (check planet looks with --dump-mfd).</summary>
+    void ViewBody(string id)
+    {
+        var system = GetNode<World.Universe.StarSystemView>("StarSystem");
+        var at = system.System.PositionOf(id, system.TimeS);
+        var eye = World.Universe.WorldOrigin.Offset;
+        var to = new Vector3((float)(at.X - eye.X), (float)(at.Y - eye.Y), (float)(at.Z - eye.Z));
+        double distance = at.DistanceTo(eye);
+        float fovDeg = (float)(4.0 * Math.Max(system.System.Body(id).RadiusM / distance, Math.Tan(system.MinApparentDeg * Math.PI / 180)) * 180 / Math.PI);
+        var camera = new Camera3D { Fov = fovDeg, Far = 250_000f };
+        AddChild(camera);
+        camera.LookAtFromPosition(Vector3.Up * 30f, Vector3.Up * 30f + to.Normalized(), Mathf.Abs(to.Normalized().Y) > 0.99f ? Vector3.Right : Vector3.Up);
+        camera.MakeCurrent();
     }
 
     void StartEva()

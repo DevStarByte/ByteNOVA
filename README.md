@@ -57,6 +57,7 @@ godot-mono --path . -- --seated                      # start in the pilot seat (
 godot-mono --path . -- --seated --dump-mfd           # also save the view and each cockpit display to user://mfd_*.png after 3 s
 godot-mono --path . -- --breach                      # debug: start with a hole in the cabin wall (try sealing it)
 godot-mono --path . -- --eva                         # start outside on EVA, on the roof by the hatch
+godot-mono --path . -- --view-body=veyra --dump-mfd  # diagnostics: zoomed snapshot of a star-system body
 godot-mono --headless --fixed-fps 60 -- --autoplay=180  # balance probe: AI flies your ship, prints the fight every 15 s
 ```
 

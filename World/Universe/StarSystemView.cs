@@ -16,6 +16,7 @@ public partial class StarSystemView : Node3D
     [Export] public DirectionalLight3D Sun { get; set; } = null!;
     [Export] public float RenderDistanceM { get; set; } = 100_000f;
     [Export] public float MinApparentDeg { get; set; } = 0.06f;
+    [Export] public Shader PlanetShader { get; set; } = null!;
 
     public StarSystem System { get; private set; } = null!;
     /// <summary>Game time, seconds since the session began.</summary>
@@ -39,8 +40,15 @@ public partial class StarSystemView : Node3D
             ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded,
             AlbedoColor = new Color(star.Color[0], star.Color[1], star.Color[2]) * 1.5f,
         });
-        foreach (var body in System.Bodies)
-            Add(body.Id, body, new StandardMaterial3D { AlbedoColor = new Color(body.Color[0], body.Color[1], body.Color[2]), Roughness = 1f });
+        for (int i = 0; i < System.Bodies.Count; i++)
+        {
+            var body = System.Bodies[i];
+            var material = new ShaderMaterial { Shader = PlanetShader };
+            material.SetShaderParameter("base_color", new Color(body.Color[0], body.Color[1], body.Color[2]));
+            material.SetShaderParameter("gas_giant", body.Kind == "gas_giant");
+            material.SetShaderParameter("seed", i * 17.3f);
+            Add(body.Id, body, material);
+        }
     }
 
     void Add(string id, StarSystem.BodyDefinition body, Material material)
