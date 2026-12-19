@@ -262,3 +262,14 @@ Placement was checked from the seat: side screens project at about 30° off-axis
 screen needs a glance down (free look). `--seated` and `--dump-mfd` exist for this kind of check.
 **Shortcut:** pages are fixed per screen (no page switching or touch interaction yet); screens are always on.
 
+### TD-041: Field repair at physical access panels (2026-12-19)
+First Phase 4 slice. `ShipState.FieldRepair` restores a component's integrity at the worker's rate up to 60 % of rated
+integrity: enough to bring even a destroyed component back to full function (efficiency is full from 50 %), never to
+factory condition, so the next hit hurts sooner (a dock will restore the rest). A wrecked ship can't be repaired.
+In the Kestrel, four `RepairPanel` interactables (engineering on the aft bulkhead, port and starboard wing access on the
+side walls, avionics on the console) together reach all 17 components; the smoke test checks that coverage. Holding F at a
+panel works on its most damaged component at 8 % of integrity per second; the panel lamp shows red (repairable), amber
+(working) or green. `Interactable.Hold` is the general "takes time" interaction path.
+**Shortcut:** no spare parts or tools are consumed; repair is allowed in flight and under fire (it costs the pilot's
+time away from the seat, which is the trade-off); no repair sound yet.
+

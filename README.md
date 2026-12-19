@@ -34,6 +34,8 @@ Three pirate Kestrels (the same ship you fly, AI at the controls) start 7–9 km
 each respawns 10 s after being destroyed. Keys 1/2/3 (seated) set power priority: balanced / shields / weapons.
 If your ship is destroyed it respawns at the start after 5 s with you aboard; kills and deaths show in the seated HUD.
 Asteroids are solid: ramming one hurts (gentle bumps are free, 100 m/s is fatal), and they stop rounds, so use them as cover.
+Damaged? Leave the seat and hold F at an access panel (engineering at the back, wing panels on the side walls, avionics
+on the console; a red lamp means something there needs work) to field-repair components up to 60 %.
 Debug builds: F8 hits a random hull point, F9 repairs the ship. Ship status is on the cockpit console display.
 
 ## Build and test

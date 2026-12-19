@@ -1,6 +1,6 @@
 # ByteNOVA — System Status
 
-Last updated: 2026-12-19 · Phases 1–2 complete, Phases 1–3 complete (combat foundation) · Godot 4.8.stable.mono · .NET SDK 11.0.100 (targets net10.0)
+Last updated: 2026-12-19 · Phases 1–3 complete (combat foundation) · Godot 4.8.stable.mono · .NET SDK 11.0.100 (targets net10.0)
 
 Read this first when resuming work in a new session.
 
@@ -56,7 +56,10 @@ Read this first when resuming work in a new session.
 
 | Cockpit MFDs: systems, radar (contacts, lock) and damage pages render; side screens inside the seated view | `--seated --dump-mfd` snapshots |
 
-Totals: 187 unit checks across 22 sections, 35 smoke checks.
+| Field repair: stops at 60 %, restores full function and real thrust, ignores bad amounts, not on a wrecked ship | unit tests |
+| Kestrel access panels reach all 17 components; holding one repairs a destroyed main engine | smoke test |
+
+Totals: 196 unit checks across 23 sections, 37 smoke checks.
 
 ## Playtest readiness review (done before Step 3)
 

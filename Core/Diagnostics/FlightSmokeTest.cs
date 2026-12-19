@@ -222,6 +222,7 @@ public partial class FlightSmokeTest : Node
         int impacts = _events.Count(x => x.Ship == _ship && x.Event.SourceId == -1 &&
                                          x.Event.Kind is Simulation.Ships.ShipEventKind.ShieldHit or Simulation.Ships.ShipEventKind.HullHit);
         Check(impacts > 0, $"collision damaged the ship (shield {_ship.State.ShieldCharge:F0}, hull {_ship.State.HullHealth:P0})");
+        CheckRepairPanels();
         GD.Print(_pass ? "SMOKE TEST PASSED" : "SMOKE TEST FAILED");
         GetTree().Quit(_pass ? 0 : 1);
         SetPhysicsProcess(false);
@@ -249,5 +250,24 @@ public partial class FlightSmokeTest : Node
     {
         GD.Print($"{(ok ? "PASS" : "FAIL")}  {what}");
         _pass &= ok;
+    }
+
+    /// <summary>Access panels in the real ship scene: together they reach every component, and holding one repairs.</summary>
+    void CheckRepairPanels()
+    {
+        var panels = new System.Collections.Generic.List<Gameplay.Interaction.RepairPanel>();
+        foreach (var child in _ship.GetChildren()) if (child is Gameplay.Interaction.RepairPanel p) panels.Add(p);
+        var reachable = new System.Collections.Generic.HashSet<string>();
+        foreach (var p in panels) reachable.UnionWith(p.Slots);
+        var missing = System.Linq.Enumerable.Where(_ship.State.Components, c => !reachable.Contains(c.Slot)).Select(c => c.Slot).ToList();
+        Check(missing.Count == 0, missing.Count == 0 ? $"{panels.Count} access panels reach all {_ship.State.Components.Count} components"
+                                                     : $"components no panel reaches: {string.Join(", ", missing)}");
+        var engine = System.Linq.Enumerable.First(_ship.State.Components, c => c.Slot == "main_engine");
+        engine.Damage(1e9f);
+        var panel = panels.Find(p => System.Array.IndexOf(p.Slots, "main_engine") >= 0)!;
+        var player = GetNode<PlayerCharacter>("../Player");
+        for (int i = 0; i < 60 * 12; i++) panel.Hold(player, 1f / 60f);
+        Check(engine.Efficiency == 1f && System.MathF.Abs(engine.Health - Simulation.Ships.ShipState.FieldRepairLimit) < 0.01f,
+              $"holding interact at the engineering panel brings a destroyed main engine back ({engine.Health:P0})");
     }
 }

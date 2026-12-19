@@ -812,6 +812,38 @@ Section("AI avoidance and evasion");
     Check(blind < 0f && careful > 7f, $"closed loop: without avoidance it flies into the rock ({blind:F0} m), with it clears the surface by {careful:F0} m");
 }
 
+
+Section("Field repair");
+{
+    var s = NewShip();
+    var engine = Slot(s, "main_engine");
+    engine.Damage(1e9f);
+    Check(engine.Destroyed && engine.Efficiency == 0f, "engine destroyed: no output");
+    float limit = engine.Definition.Integrity * ShipState.FieldRepairLimit;
+    float total = 0f;
+    for (int i = 0; i < 1000; i++) total += s.FieldRepair(engine, engine.Definition.Integrity * 0.08f * dt);
+    Check(MathF.Abs(engine.Integrity - limit) < 1e-2f && MathF.Abs(total - limit) < 1e-2f, $"field repair stops at {ShipState.FieldRepairLimit:P0} ({engine.Health:P1})");
+    Check(engine.Efficiency == 1f, "field-repaired component is back to full function");
+    Check(s.FieldRepair(engine, 100f) == 0f, "no field repair above the limit");
+    var healthy = Slot(s, "reactor");
+    Check(s.FieldRepair(healthy, 10f) == 0f && healthy.Health == 1f, "undamaged component needs no repair");
+    var partial = Slot(s, "sensors");
+    partial.Damage(partial.Definition.Integrity * 0.7f); // 30 %
+    Check(MathF.Abs(s.FieldRepair(partial, 1f) - 1f) < 1e-4f, "repair is paid out at the worker's rate");
+    Check(s.FieldRepair(partial, float.NaN) == 0f && s.FieldRepair(partial, -5f) == 0f, "bad repair amounts ignored");
+    var wreck = NewShip(); var wreckEngine = Slot(wreck, "main_engine"); wreckEngine.Damage(1e9f);
+    wreck.ApplyDamage(1e9f);
+    Check(wreck.Destroyed && wreck.FieldRepair(wreckEngine, 100f) == 0f, "a destroyed ship can't be field-repaired");
+    // Thrust really comes back: compare 1 s burns.
+    var broken = NewShip(); Slot(broken, "main_engine").Damage(1e9f);
+    var b1 = new Body(); Fly(broken, b1, new FlightCommand(new Vector3(0, 0, -1), Vector3.Zero), false, 1f);
+    for (int i = 0; i < 1000; i++) broken.FieldRepair(Slot(broken, "main_engine"), 1f);
+    var b2 = new Body(); Fly(broken, b2, new FlightCommand(new Vector3(0, 0, -1), Vector3.Zero), false, 1f);
+    var fresh = NewShip(); var b3 = new Body(); Fly(fresh, b3, new FlightCommand(new Vector3(0, 0, -1), Vector3.Zero), false, 1f);
+    Check(-b2.V.Z > 5f * MathF.Max(1f, -b1.V.Z) && MathF.Abs(b2.V.Z - b3.V.Z) < 0.05f * MathF.Abs(b3.V.Z),
+          $"after field repair the main engine pushes like new ({-b2.V.Z:F1} vs {-b3.V.Z:F1} m/s; broken {-b1.V.Z:F1})");
+}
+
 Console.WriteLine(failures == 0 ? "\nAll tests passed." : $"\n{failures} test(s) failed.");
 return failures == 0 ? 0 : 1;
 

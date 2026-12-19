@@ -98,6 +98,7 @@ public partial class PlayerCharacter : CharacterBody3D
         MoveAndSlide();
 
         Focus = FindFocus();
+        if (Focus != null && Input.IsActionPressed("interact")) Focus.Hold(this, dt);
     }
 
     public override void _Process(double delta)

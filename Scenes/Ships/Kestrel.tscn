@@ -1,9 +1,10 @@
-[gd_scene load_steps=26 format=3]
+[gd_scene load_steps=27 format=3]
 
 [ext_resource type="Script" path="res://Gameplay/Ships/ShipController.cs" id="1_ctrl"]
 [ext_resource type="Script" path="res://Gameplay/Ships/ShipInterior.cs" id="2_interior"]
 [ext_resource type="Script" path="res://Gameplay/Interaction/PilotSeat.cs" id="3_seat"]
 [ext_resource type="Script" path="res://Presentation/Cockpit/CockpitMfd.cs" id="5_mfd"]
+[ext_resource type="Script" path="res://Gameplay/Interaction/RepairPanel.cs" id="6_repair"]
 
 [sub_resource type="StandardMaterial3D" id="hull_mat"]
 albedo_color = Color(0.34, 0.36, 0.38, 1)
@@ -212,3 +213,35 @@ rotation = Vector3(-0.2, -0.52, 0)
 script = ExtResource("5_mfd")
 Ship = NodePath("..")
 Page = 1
+
+[node name="EngineeringPanel" type="Node3D" parent="." node_paths=PackedStringArray("Ship")]
+position = Vector3(0.9, 0, 4.46)
+rotation = Vector3(0, 3.14159, 0)
+script = ExtResource("6_repair")
+Ship = NodePath("..")
+Title = "Engineering access"
+Slots = PackedStringArray("reactor", "main_engine", "rcs", "radiator_port", "radiator_starboard", "shield", "capacitor", "cargo", "missile_bay", "decoy_dispenser")
+
+[node name="PortWingPanel" type="Node3D" parent="." node_paths=PackedStringArray("Ship")]
+position = Vector3(-1.57, 0, 1.5)
+rotation = Vector3(0, 1.5708, 0)
+script = ExtResource("6_repair")
+Ship = NodePath("..")
+Title = "Port wing access"
+Slots = PackedStringArray("hardpoint_port", "weapon_port")
+
+[node name="StarboardWingPanel" type="Node3D" parent="." node_paths=PackedStringArray("Ship")]
+position = Vector3(1.57, 0, 1.5)
+rotation = Vector3(0, -1.5708, 0)
+script = ExtResource("6_repair")
+Ship = NodePath("..")
+Title = "Starboard wing access"
+Slots = PackedStringArray("hardpoint_starboard", "weapon_starboard")
+
+[node name="AvionicsPanel" type="Node3D" parent="." node_paths=PackedStringArray("Ship")]
+position = Vector3(-1.25, -0.55, -5.37)
+rotation = Vector3(0, 0, 0)
+script = ExtResource("6_repair")
+Ship = NodePath("..")
+Title = "Avionics access"
+Slots = PackedStringArray("sensors", "hardpoint_nose", "weapon_nose")

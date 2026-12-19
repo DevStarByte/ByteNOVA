@@ -320,6 +320,25 @@ public sealed class ShipState
         return slot == null ? null : Components.First(c => c.Slot == slot);
     }
 
+    /// <summary>
+    /// Fraction of a component's integrity a crew can restore in the field (hand tools, no spares). Enough to bring a
+    /// destroyed component back to full function (<see cref="ComponentState.FullEfficiencyHealth"/>), not to factory condition.
+    /// </summary>
+    public const float FieldRepairLimit = 0.6f;
+
+    /// <summary>
+    /// Field repair by someone working on the component: restores up to <paramref name="hitPoints"/>, never above
+    /// <see cref="FieldRepairLimit"/>. Returns the integrity restored (0 if nothing to do or the ship is wrecked).
+    /// </summary>
+    public float FieldRepair(ComponentState component, float hitPoints)
+    {
+        float limit = component.Definition.Integrity * FieldRepairLimit;
+        if (Destroyed || !(hitPoints > 0f) || component.Integrity >= limit - 1e-3f) return 0f;
+        float amount = MathF.Min(hitPoints, limit - component.Integrity);
+        component.Repair(amount);
+        return amount;
+    }
+
     public void RepairAll()
     {
         foreach (var c in Components) c.Repair(c.Definition.Integrity);

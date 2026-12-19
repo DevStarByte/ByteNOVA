@@ -16,4 +16,7 @@ public partial class Interactable : Node3D
     public override void _EnterTree() => AddToGroup(Group);
 
     public virtual void Interact(PlayerCharacter player) { }
+
+    /// <summary>Called every physics tick while the player holds interact on this (for work that takes time).</summary>
+    public virtual void Hold(PlayerCharacter player, float dt) { }
 }

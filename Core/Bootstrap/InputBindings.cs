@@ -15,6 +15,7 @@ public static class InputBindings
         ("Space", "Jump"),
         ("Mouse", "Look"),
         ("F", "Interact"),
+        ("F (hold)", "Repair at an access panel (lamp: red = damaged)"),
         ("Esc", "Release / capture mouse"),
         ("M", "Mute / unmute audio"),
         ("F1", "Show / hide this help"),

@@ -35,10 +35,11 @@ Done (2026-12-19): AI steers around asteroids and jinks away from incoming missi
 Done (2026-12-19): physical cockpit displays: systems, radar and damage screens (TD-040). Phase 3 list complete.
 **Deliverable:** first-person dogfight against an AI ship, with component damage felt in flight. ✅ reached; items above deepen it.
 
-## ⬜ Phase 4: Interior consequences, EVA and boarding
+## 🟡 Phase 4: Interior consequences, EVA and boarding
 Doors, hatches, airlocks; per-compartment atmosphere and pressure; hull breaches; fire/heat hazards; repair interactions on
 physical components; EVA outside the ship (zero-g movement, thrusters); boarding and leaving ships; escape and evacuation.
 Interior-gravity design decision (see GDD open questions).
+Done (2026-12-19): field repair at physical access panels, up to 60 % (TD-041).
 **Deliverable:** survive a damaged ship from the inside.
 
 ## ⬜ Phase 5: Universe foundation
