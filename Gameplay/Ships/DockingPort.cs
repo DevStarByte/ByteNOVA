@@ -20,6 +20,20 @@ public partial class DockingPort : Node3D
 
     public ShipController? Docked { get; private set; }
 
+    /// <summary>The station's velocity in the local frame (its orbital motion), m/s.</summary>
+    public Vector3 StationVelocity
+    {
+        get
+        {
+            for (var n = GetParent(); n != null; n = n.GetParent())
+                if (n is World.Stations.OrbitalAnchor anchor) return anchor.RelativeVelocity;
+            return Vector3.Zero;
+        }
+    }
+
+    /// <summary>A ship's speed relative to the station.</summary>
+    public float RelativeSpeed(ShipController ship) => (ship.LinearVelocity - StationVelocity).Length();
+
     public override void _EnterTree() => AddToGroup(Group);
 
     public bool InRange(ShipController ship) => IsVisibleInTree() && ship.GlobalPosition.DistanceTo(GlobalPosition) < RangeM;
@@ -32,11 +46,11 @@ public partial class DockingPort : Node3D
             Docked = null;
             ship.DockedAt = null;
             ship.Freeze = false;
-            ship.LinearVelocity = Vector3.Zero;
+            ship.LinearVelocity = StationVelocity; // released co-orbiting with the station
             ship.AngularVelocity = Vector3.Zero;
             return true;
         }
-        if (Docked != null || !InRange(ship) || ship.LinearVelocity.Length() > MaxSpeedMps) return false;
+        if (Docked != null || !InRange(ship) || RelativeSpeed(ship) > MaxSpeedMps) return false;
         Docked = ship;
         ship.DockedAt = this;
         ship.Freeze = true;
@@ -52,7 +66,7 @@ public partial class DockingPort : Node3D
     void Hold()
     {
         Docked!.GlobalTransform = GlobalTransform;
-        Docked.LinearVelocity = Vector3.Zero;
+        Docked.LinearVelocity = StationVelocity;
         Docked.AngularVelocity = Vector3.Zero;
         Docked.ResetPhysicsInterpolation();
     }

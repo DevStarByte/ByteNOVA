@@ -27,7 +27,7 @@ On foot: WASD walk, Shift run, Space jump, mouse look, F interact (look at the p
 Seated: W/S main engine/retro, A/D lateral, Space/Ctrl vertical, mouse = virtual stick (pitch/yaw), Q/E roll,
 C centre stick, Z flight assist, hold right mouse = free look, F stand up. Esc releases the mouse.
 Combat (seated): hold left mouse to fire, G cycles weapon group (all / wing guns / nose plasma cannon, which runs on
-capacitor energy instead of ammo: 3 shots per full charge), Veyra Highport orbits near Veyra: the drive drops you 3 km out; fly into the hangar, slow below 3 m/s and press K to
+capacitor energy instead of ammo: 3 shots per full charge), Veyra Highport orbits Veyra at 4.1 km/s (once every 9.3 h); the drive drops you 3 km out, matched to its orbit; fly into the hangar, slow below 3 m/s and press K to
 dock. Leave the seat and use the hatch to walk down onto the deck; the gantry by the pad takes you back aboard; K
 (seated) releases the clamps. Inside: open the door in the hangar's back wall (F), follow the corridor to the operations
 room, and take the lift (buttons by the shaft) up to the observation deck facing Veyra. Near a planet or moon its gravity pulls on you (the HUD GRAVITY line shows altitude and g); flight assist holds you in

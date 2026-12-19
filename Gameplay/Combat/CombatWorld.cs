@@ -92,8 +92,8 @@ public partial class CombatWorld : Node
     void RebuildRocks()
     {
         var live = _fields.Where(f => f.IsVisibleInTree()).ToList(); // parked fields (belt, or a station's) don't count
-        _obstacles = live.SelectMany(f => f.LocalObstacles.Select(o => o with { Center = o.Center + ToN(f.GlobalPosition) })).ToArray();
-        _rockBounds = live.SelectMany(f => f.LocalBounds.Select(o => o with { Center = o.Center + ToN(f.GlobalPosition) })).ToArray();
+        _obstacles = live.SelectMany(f => f.LocalObstacles.Select(o => o with { Center = ToN(f.GlobalTransform * ToGodot(o.Center)) })).ToArray();
+        _rockBounds = live.SelectMany(f => f.LocalBounds.Select(o => o with { Center = ToN(f.GlobalTransform * ToGodot(o.Center)) })).ToArray();
         _visibleFields = VisibleFields();
     }
 
@@ -143,7 +143,8 @@ public partial class CombatWorld : Node
 
     public override void _PhysicsProcess(double delta)
     {
-        if (VisibleFields() != _visibleFields) RebuildRocks(); // a field came into play or was parked
+        // A field came into play or was parked, or rides on something that moves (a station's orbit): refresh the rocks.
+        if (VisibleFields() != _visibleFields || _fields.Any(f => !f.FloatingOrigin && f.IsVisibleInTree())) RebuildRocks();
         float dt = (float)delta;
         int count = 0, sensorCount = 0, trackCount = 0;
         for (int id = 0; id < _ships.Count; id++)

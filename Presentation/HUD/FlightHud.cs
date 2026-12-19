@@ -198,7 +198,7 @@ public partial class FlightHud : Control
     static readonly Color Danger = new(1f, 0.25f, 0.2f, 0.95f);
 
     string DockText() => Ship.DockedAt != null ? "DOCKED    CLAMPS ON  [K] RELEASE  (leave the seat; the hatch leads to the deck)"
-        : PlayerInput.NearestPort() is { } port ? (Ship.LinearVelocity.Length() <= port.MaxSpeedMps ? "DOCK      PAD IN RANGE  [K] DOCK" : $"DOCK      PAD IN RANGE  SLOW BELOW {port.MaxSpeedMps:F0} m/s")
+        : PlayerInput.NearestPort() is { } port ? (port.RelativeSpeed(Ship) <= port.MaxSpeedMps ? "DOCK      PAD IN RANGE  [K] DOCK" : $"DOCK      PAD IN RANGE  CLOSING {port.RelativeSpeed(Ship):F1} m/s: SLOW BELOW {port.MaxSpeedMps:F0}")
         : "";
 
     string NavText()

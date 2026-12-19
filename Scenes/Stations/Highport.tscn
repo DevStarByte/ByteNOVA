@@ -184,7 +184,7 @@ size = Vector3(12.8, 0.4, 12.4)
 material = SubResource("button_mat")
 size = Vector3(0.25, 0.35, 0.1)
 
-[node name="Highport" type="StaticBody3D"]
+[node name="Highport" type="AnimatableBody3D"]
 script = ExtResource("1_colliders")
 
 [node name="Hull" type="Node3D" parent="."]

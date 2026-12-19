@@ -527,11 +527,18 @@ public partial class FlightSmokeTest : Node
         _stationPhase = true;
         _stationStart = _time;
         var station = GetNode<World.Stations.OrbitalAnchor>("../VeyraHighport");
-        var target = station.UniversePos + new System.Numerics.Vector3(0f, 1.55f, -15f); // inside the hangar, 10 m short of the pad
-        _ship.LinearVelocity = Vector3.Zero;
+        World.Universe.WorldOrigin.Reset(station.UniversePos); // the orbiting station at the engine origin
+        station.Call("_PhysicsProcess", 0.0);
+        var port = GetNode<DockingPort>("../VeyraHighport/Highport/DockingPort");
+        // Inside the hangar, 10 m short of the pad, moving with the station (it orbits at ~4 km/s).
+        // Placed mid-tick, a free body is still integrated this step while the station is already at its end-of-step pose:
+        // start the ship one step back along the shared orbital motion so the two stay together.
+        _ship.GlobalTransform = port.GlobalTransform.Translated(station.GlobalBasis * new Vector3(0f, 0f, 10f) - port.StationVelocity * (float)GetPhysicsProcessDeltaTime());
+        _ship.LinearVelocity = port.StationVelocity;
         _ship.AngularVelocity = Vector3.Zero;
-        _ship.GlobalBasis = Basis.Identity.Rotated(Vector3.Up, Mathf.Pi);
-        World.Universe.WorldOrigin.Reset(target + new System.Numerics.Vector3(-_ship.GlobalPosition.X, -_ship.GlobalPosition.Y, -_ship.GlobalPosition.Z));
+        _ship.ResetPhysicsInterpolation();
+        Check(port.StationVelocity.Length() > 4000f && port.StationVelocity.Length() < 4300f,
+              $"Veyra Highport orbits at {port.StationVelocity.Length():F0} m/s, once every {station.PeriodS / 3600:F1} h");
     }
 
     void StationPhase()

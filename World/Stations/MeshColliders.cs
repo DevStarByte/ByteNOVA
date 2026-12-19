@@ -2,8 +2,11 @@ using Godot;
 
 namespace ByteNOVA.World.Stations;
 
-/// <summary>Solid structure: one convex collider per mesh below this body (visual and collision come from the same meshes).</summary>
-public partial class MeshColliders : StaticBody3D
+/// <summary>
+/// Solid structure: one convex collider per mesh below this body (visual and collision come from the same meshes).
+/// Kinematic, so a moving (orbiting) station pushes what it touches with its real velocity.
+/// </summary>
+public partial class MeshColliders : AnimatableBody3D
 {
     public override void _Ready()
     {

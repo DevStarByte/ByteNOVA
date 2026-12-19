@@ -441,3 +441,16 @@ Smoke test: let go 1 m above Highport's deck, the player is still floating there
 **Shortcut:** the body stays upright in the grid's frame (no roll or tumbling); the Highport lift is kept as a personnel
 lift.
 
+### TD-054: Stations really orbit (2026-12-19)
+Highport no longer hovers at a fixed point: `OrbitalAnchor` flies it on a circular orbit around Veyra (radius from its
+offset, 22,000 km; period from Kepler, 9.3 h; 4.12 km/s), holding a local-vertical attitude (hangar facing away from the
+planet). The structure is an `AnimatableBody3D`, so contacts see its real motion. Everything relative to it uses
+relative motion: docking needs < 3 m/s relative to the station (the HUD shows the closing speed), a docked ship is held
+to the pad at the station's velocity, release leaves it co-orbiting, and a drive arrival at the station is matched to
+its orbit. Nearby ships feel Veyra's gravity like the station does, so they drift apart only by tides (~1e-4 m/s² at 3 km).
+The debris field rides on the anchor; rock obstacles for such fields are refreshed every tick, with the field's
+rotation. Timing rule found by the smoke test: kinematic stations are placed at end-of-step positions, so a free body
+placed mid-tick must start one step back along the shared motion (275 m at 4 km/s); docked ships are frozen and
+unaffected.
+**Shortcut:** equatorial (ecliptic) orbits only; the debris turns with the station.
+

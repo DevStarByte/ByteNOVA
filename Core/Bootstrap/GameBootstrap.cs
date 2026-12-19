@@ -78,6 +78,7 @@ public partial class GameBootstrap : Node3D
         GetNode<World.Universe.WorldOrigin>("WorldOrigin").Recenter(station.UniversePos); // the belt and its pirates get parked
         station.Call("_PhysicsProcess", 0.0); // place the station now
         ship.GlobalTransform = port.GlobalTransform;
+        ship.LinearVelocity = port.StationVelocity; // already moving with the station
         port.Toggle(ship);
         port.Disembark(player);
     }
