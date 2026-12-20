@@ -16,8 +16,8 @@ public sealed class ShipDefinition
     public string Classification { get; set; } = "";
     public HullDefinition Hull { get; set; } = new();
     public float PropellantCapacityKg { get; set; }
-    /// <summary>Deck "down" pull felt by crew inside, m/s². 0 = weightless, as ships in space are (TD-053).</summary>
-    public float InteriorGravity { get; set; }
+    /// <summary>Artificial deck gravity felt by crew inside, m/s² (TD-056; 0 = weightless).</summary>
+    public float InteriorGravity { get; set; } = 9.81f;
     public FlightAssistTuning Assist { get; set; } = new();
     /// <summary>Distance ahead of the nose where all fixed guns' fire lines cross, m.</summary>
     public float WeaponConvergenceM { get; set; } = 600f;

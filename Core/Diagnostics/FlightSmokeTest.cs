@@ -567,8 +567,8 @@ public partial class FlightSmokeTest : Node
         {
             _stationStep = 2;
             var local = player.Interior.ToShipLocal(player.GlobalPosition);
-            Check(Mathf.Abs(local.Y - 1.95f) < 0.05f && player.Velocity.Length() < 0.01f,
-                  $"zero g: left 1 m above the hangar deck, the player is still floating there 2 s later (station-local {local})");
+            Check(local.Y > 0.85f && local.Y < 1.05f,
+                  $"artificial gravity: let go 1 m above the hangar deck, the player drops onto it (station-local {local})");
             Check(DoorBlocks(player.Interior), "the hangar's inner door is shut: it blocks the way into the station");
             GetNode<Gameplay.Interaction.Door>("../VeyraHighport/Highport/HangarDoor").Interact(player);
         }
@@ -641,7 +641,7 @@ public partial class FlightSmokeTest : Node
         Input.ActionRelease("move_forward");
         var player = GetNode<PlayerCharacter>("../Player");
         var moved = player.Interior.ToShipLocal(player.GlobalPosition) - _walkFrom;
-        Check(moved.Z < -1f, $"holding W inside the ship moves the player toward the cockpit ({-moved.Z:F2} m in 1.5 s, velocity {player.Velocity})");
+        Check(moved.Z < -4f, $"holding W inside the ship walks the player toward the cockpit without stalling ({-moved.Z:F2} m in 1.5 s, velocity {player.Velocity})");
         _walkPhase = false;
         StartBreachPhase();
     }

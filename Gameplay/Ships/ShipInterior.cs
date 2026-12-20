@@ -13,7 +13,7 @@ public partial class ShipInterior : Node3D
     public const uint GridLayer = 1u << 1;      // interior colliders in the proxy
     public const uint CharacterLayer = 1u << 2; // crew bodies walking in the proxy
 
-    /// <summary>Where this ship's grid proxy sits in the physics world: unique per ship, far below play space.</summary>
+    /// <summary>Where this grid's proxy sits in the physics world: unique per grid, on its own collision layer.</summary>
     public Vector3 ProxyOrigin { get; private set; }
 
     static int _nextProxySlot; // shortcut: never reuses slots of freed ships; fine until ships spawn/despawn at scale
@@ -23,8 +23,8 @@ public partial class ShipInterior : Node3D
     public Node3D Host { get; private set; } = null!;
     /// <summary>The ship, if the host is one (null on a station).</summary>
     public ShipController? Ship => Host as ShipController;
-    /// <summary>Deck pull when the host isn't a ship (a ship takes it from its data), m/s². In space: 0 (free fall).</summary>
-    [Export] public float DeckGravity { get; set; }
+    /// <summary>Artificial deck gravity when the host isn't a ship (a ship takes it from its data), m/s² (TD-056; 0 = weightless).</summary>
+    [Export] public float DeckGravity { get; set; } = 9.81f;
 
     /// <summary>Gravity built into the grid itself (not counting thrust): 0 = weightless.</summary>
     public float BaseGravity => Ship is { } ship ? ship.State.Definition.InteriorGravity : DeckGravity;
@@ -38,7 +38,9 @@ public partial class ShipInterior : Node3D
     public override void _Ready()
     {
         Host = GetParent<Node3D>();
-        ProxyOrigin = new Vector3(0f, -10000f, 1000f * _nextProxySlot++);
+        // Near the origin: at y = -10 km floats resolve only ~1 mm, coarser than the 0.4 mm contact margin, and walking
+        // bodies locked up mid-cabin. Grids are on their own collision layers, so they needn't be far from anything.
+        ProxyOrigin = new Vector3(0f, -500f, 300f * _nextProxySlot++);
         var body = new StaticBody3D { Name = "GridProxy", TopLevel = true, CollisionLayer = GridLayer, CollisionMask = 0 };
         AddChild(body);
         _proxy = body;
@@ -49,11 +51,19 @@ public partial class ShipInterior : Node3D
         {
             var mesh = (MeshInstance3D)node;
             if (mesh.Mesh == null) continue;
-            body.AddChild(new CollisionShape3D { Shape = mesh.Mesh.CreateConvexShape(), Transform = toShip * mesh.GlobalTransform });
+            body.AddChild(new CollisionShape3D { Shape = ShapeFor(mesh.Mesh), Transform = toShip * mesh.GlobalTransform });
         }
     }
 
     StaticBody3D _proxy = null!;
+
+    /// <summary>Exact primitive shapes for primitive meshes (boxes, cylinders), a convex hull otherwise.</summary>
+    public static Shape3D ShapeFor(Mesh mesh) => mesh switch
+    {
+        BoxMesh box => new BoxShape3D { Size = box.Size },
+        CylinderMesh c => new CylinderShape3D { Radius = Mathf.Max(c.TopRadius, c.BottomRadius), Height = c.Height },
+        _ => mesh.CreateConvexShape(),
+    };
 
     /// <summary>Adds a walkable collider at a grid-local transform (things that change: doors). Returns it to switch on/off.</summary>
     public CollisionShape3D AddCollider(Shape3D shape, Transform3D local)

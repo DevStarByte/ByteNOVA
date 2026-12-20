@@ -105,5 +105,5 @@ Only original or properly licensed assets.
 
 ## Open design questions
 
-- **Interior gravity (decided, TD-053):** zero g in space (ships, EVA, stations); gravity only from thrust and planetary surfaces; spin rings possible later.
+- **Interior gravity (decided, TD-056):** artificial gravity (9.81 m/s²) in ships and stations, a deliberate exception to realism; EVA is weightless.
   Hard sci-fi alternatives: magnetic boots on small ships, spin gravity on large ones, true zero-g movement. Decide before Phase 4 (EVA/zero-g).

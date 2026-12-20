@@ -469,3 +469,14 @@ Goods are physically loaded, so trading needs your ship docked at that station.
 **Shortcut:** no NPC traders yet, so stock drifts to its limits over hours and prices pin there; credits and cargo
 are not saved yet; stations' markets don't react to each other except through you.
 
+### TD-056: Artificial gravity in ships and stations; walking-grid precision fix (2026-12-20)
+Decision by the user (replacing TD-053's zero g): ships and stations have artificial deck gravity, 9.81 m/s²
+(`interiorGravity` / `DeckGravity`). It is a deliberate, data-driven exception to realism, like the long-range drive;
+EVA stays weightless and ship thrust still adds to what crew feel. Floating movement remains for any grid set to 0 g.
+Bug fix: the player could not walk around inside the ship: they stopped dead about a metre from the spawn point with the
+key held. Cause: walking grids sat 10 km below the play area (y = -10,000 m), where single-precision floats resolve only
+~1 mm, coarser than the character's 0.4 mm contact margin; the character controller lost its floor contact and locked
+up. Grids now sit near the origin (y = -500 m, 300 m apart, ~0.03 mm resolution); they are on their own collision
+layers, so nothing else touches them. Grid and station colliders also use exact box and cylinder shapes for box and
+cylinder meshes instead of convex hulls. The smoke test now walks 4 m down the cabin with W held.
+

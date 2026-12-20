@@ -14,7 +14,7 @@ public partial class MeshColliders : AnimatableBody3D
         foreach (var node in FindChildren("*", nameof(MeshInstance3D)))
         {
             var mesh = (MeshInstance3D)node;
-            if (mesh.Mesh != null) AddChild(new CollisionShape3D { Shape = mesh.Mesh.CreateConvexShape(), Transform = toBody * mesh.GlobalTransform });
+            if (mesh.Mesh != null) AddChild(new CollisionShape3D { Shape = Gameplay.Ships.ShipInterior.ShapeFor(mesh.Mesh), Transform = toBody * mesh.GlobalTransform });
         }
     }
 }

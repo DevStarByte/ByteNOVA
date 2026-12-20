@@ -15,7 +15,7 @@
     "signature": 1.0
   },
   "propellantCapacityKg": 4000,
-  "interiorGravity": 0,
+  "interiorGravity": 9.81,
   "weaponConvergenceM": 500,
   "cabin": {
     "volumeM3": 60,
