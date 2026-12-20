@@ -137,7 +137,7 @@ public partial class FlightHud : Control
             float w = _font.GetStringSize(kill, fontSize: FontSize + 4).X;
             DrawString(_font, center + new Vector2(-w / 2f, -70f), kill, fontSize: FontSize + 4, modulate: Warn);
         }
-        var velocity = Ship.LinearVelocity;
+        var velocity = Ship.LinearVelocity - Ship.ReferenceVelocity; // relative to what flight assist holds against
         float speed = velocity.Length();
         if (speed > 0.5f)
         {
@@ -177,7 +177,7 @@ public partial class FlightHud : Control
         {
             ($"{spec.Manufacturer.ToUpperInvariant()} {spec.Model.ToUpperInvariant()}", Dim),
             (Ship.FlightAssist ? "FLIGHT ASSIST  ON   COUPLED" : "FLIGHT ASSIST  OFF  DECOUPLED", Ship.FlightAssist ? Primary : Warn),
-            ($"SPEED     {speed,8:F1} m/s", Primary),
+            ($"SPEED     {speed,8:F1} m/s  REL {(Ship.ReferenceName ?? "LOCAL FRAME").ToUpperInvariant()}", Primary),
             ($"VEL  FWD  {-v.Z,8:F1}   LAT {v.X,7:F1}   VRT {v.Y,7:F1}", Primary),
             ($"RATE PIT  {w.X,8:F1}   YAW {-w.Y,7:F1}   ROL {-w.Z,7:F1}  °/s", Primary),
             ($"THRUST    {accelG,8:F2} g", Primary),

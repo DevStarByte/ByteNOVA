@@ -545,6 +545,8 @@ public partial class FlightSmokeTest : Node
         _ship.LinearVelocity = port.StationVelocity;
         _ship.AngularVelocity = Vector3.Zero;
         _ship.ResetPhysicsInterpolation();
+        _ship.FlightAssist = true; // station-keeping must hold us to the orbiting station, not brake us to the planet's frame
+        _ship.Command = default;
         Check(port.StationVelocity.Length() > 4000f && port.StationVelocity.Length() < 4300f,
               $"Veyra Highport orbits at {port.StationVelocity.Length():F0} m/s, once every {station.PeriodS / 3600:F1} h");
     }
@@ -557,6 +559,9 @@ public partial class FlightSmokeTest : Node
         if (_stationStep == 0 && _time >= _stationStart + 0.5f)
         {
             _stationStep = 1;
+            Check(_ship.ReferenceName == "Veyra Highport" && port.RelativeSpeed(_ship) < 0.5f,
+                  $"flight assist holds the ship relative to the orbiting station ({port.RelativeSpeed(_ship):F2} m/s relative, at 4.1 km/s)");
+            _ship.FlightAssist = false;
             Check(port.InRange(_ship) && port.Toggle(_ship) && _ship.DockedAt == port && _ship.Freeze, "inside Veyra Highport's hangar: K docks, the clamps hold the ship");
             Check(_ship.GlobalPosition.DistanceTo(port.GlobalPosition) < 0.01f, "the ship sits on the pad");
             _ship.GetNode<Gameplay.Interaction.Airlock>("DorsalHatch").Interact(player);

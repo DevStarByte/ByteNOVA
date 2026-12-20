@@ -24,8 +24,17 @@ public partial class ShipController : RigidBody3D
     public FlightCommand Command { get; set; }
     public bool FlightAssist { get; set; } = true;
 
-    /// <summary>Velocity in the ship frame (+X right, +Y up, -Z forward).</summary>
-    public Vector3 LocalVelocity => GlobalBasis.Orthonormalized().Transposed() * LinearVelocity;
+    /// <summary>
+    /// What flight assist holds velocity against: the nearest station within <see cref="ReferenceRangeM"/> (station-keeping,
+    /// as real spacecraft do with their target), otherwise the local frame. World velocity, m/s.
+    /// </summary>
+    public Vector3 ReferenceVelocity { get; private set; }
+    /// <summary>Name of that reference, or null for the local frame.</summary>
+    public string? ReferenceName { get; private set; }
+    public const float ReferenceRangeM = 50_000f;
+
+    /// <summary>Velocity relative to the reference, in the ship frame (+X right, +Y up, -Z forward).</summary>
+    public Vector3 LocalVelocity => GlobalBasis.Orthonormalized().Transposed() * (LinearVelocity - ReferenceVelocity);
     public Vector3 LocalAngularVelocity => GlobalBasis.Orthonormalized().Transposed() * AngularVelocity;
     /// <summary>Thrust acceleration in the ship frame (what crew inside feel), m/s².</summary>
     public Vector3 LocalAcceleration => ToGodot(State.LastOutput.Force) / Mass;
@@ -99,7 +108,8 @@ public partial class ShipController : RigidBody3D
         ApplyCollisionDamage();
         var basis = GlobalBasis.Orthonormalized();
         var toLocal = basis.Transposed();
-        var output = State.Step(Command, FlightAssist, ToNumerics(toLocal * LinearVelocity), ToNumerics(toLocal * AngularVelocity), (float)delta);
+        UpdateReference();
+        var output = State.Step(Command, FlightAssist, ToNumerics(toLocal * (LinearVelocity - ReferenceVelocity)), ToNumerics(toLocal * AngularVelocity), (float)delta);
         var force = basis * ToGodot(output.Force);
         ApplyCentralForce(force);
         ApplyTorque(basis * ToGodot(output.Torque));
@@ -122,4 +132,18 @@ public partial class ShipController : RigidBody3D
 
     static NVector3 ToNumerics(Vector3 v) => new(v.X, v.Y, v.Z);
     static Vector3 ToGodot(NVector3 v) => new(v.X, v.Y, v.Z);
+
+    void UpdateReference()
+    {
+        World.Stations.OrbitalAnchor? best = null;
+        float bestDistance = ReferenceRangeM;
+        foreach (var node in GetTree().GetNodesInGroup(World.Stations.OrbitalAnchor.Group))
+            if (node is World.Stations.OrbitalAnchor station && station.IsInsideTree() && station.GetChildCount() > 0 && station.GetChild<Node3D>(0).Visible)
+            {
+                float d = station.GlobalPosition.DistanceTo(GlobalPosition);
+                if (d < bestDistance) (best, bestDistance) = (station, d);
+            }
+        ReferenceVelocity = best?.RelativeVelocity ?? Vector3.Zero;
+        ReferenceName = best?.DisplayName;
+    }
 }

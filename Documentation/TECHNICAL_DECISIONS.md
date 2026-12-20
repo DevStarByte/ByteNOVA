@@ -492,3 +492,11 @@ limit against 4 with no traffic. Stations' operations screens list traders docke
 **Shortcut:** abstract only (no ship in space yet, the pad is never taken); no running costs, so traders' credits only
 grow; nobody intercepts them (pirate raids come with the physical traders).
 
+### TD-058: Flight assist holds velocity relative to a nearby station (2026-12-20)
+Bug found while planning traffic: near an orbiting station (Highport moves at 4.1 km/s) flight assist held velocity
+relative to the planet's frame, so with assist on a ship matched to the station braked away from it and lost it.
+Real spacecraft station-keep relative to their target: `ShipController.ReferenceVelocity` is now the nearest station's
+velocity within 50 km (otherwise the local frame), and flight assist, the HUD speed readout (labelled with the
+reference) and `LocalVelocity` are relative to it. Applies to the player and AI pilots alike. The smoke test approaches
+Highport with assist on and holds 0.05 m/s relative while moving at 4.1 km/s.
+
