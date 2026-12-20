@@ -1133,6 +1133,55 @@ Section("Economy");
           "a market trading an unknown commodity is rejected");
 }
 
+
+Section("Traders");
+{
+    var eco = EconomyData.FromJson(File.ReadAllText(Path.Combine(root, "Data/Economy/halden_economy.json")), "halden_economy.json");
+    var markets = eco.Markets.ToDictionary(m => m.Id, m => new Market(m, eco));
+    var drive = (LongRangeDriveDefinition)catalog.Get("hw_lr1_drive");
+    double trip = LongRangeDrive.EstimateTripSeconds(drive, 2.3e11);
+    var flown = NewShip().Drive!; flown.Engage(2.3e11);
+    double left = 2.3e11, t = 0; while (flown.State != LongRangeDrive.DriveState.Idle) { left -= flown.Step(dt, left); t += dt; }
+    Check(Math.Abs(trip - t) < 2, $"trip estimate {trip:F0} s matches flying it ({t:F0} s)");
+
+    var trader = new Trader("Kessin Freight", "veyra_highport", 8, 4000, 600);
+    double food0 = markets["veyra_highport"].Stock("food"), outFood0 = markets["ores_outpost"].Stock("food");
+    trader.Tick(600, markets, eco, (_, _) => 150);
+    Check(trader.State == Trader.TraderState.Travelling && trader.Destination == "ores_outpost" && trader.Hold.UsedM3 > 0,
+          $"after turnaround it buys the most profitable cargo ({trader.Carrying}, {trader.Hold.UsedM3:F1} m³) for the outpost");
+    long paid = 4000 - trader.Account.Credits;
+    Check(paid > 0 && trader.Hold.FreeM3 < 2, $"spends {paid} cr filling the hold");
+    trader.Tick(150, markets, eco, (_, _) => 150);
+    Check(trader.State == Trader.TraderState.Docked && trader.Location == "ores_outpost" && trader.Hold.UsedM3 < 1e-9 && trader.Account.Credits > 4000,
+          $"arrives, sells everything: {trader.Account.Credits - 4000:+0} cr on the run");
+    bool movedStock = trader.Carrying == null && (markets["veyra_highport"].Stock("food") < food0 || markets["veyra_highport"].Stock("electronics") < 40 || markets["veyra_highport"].Stock("water") < 1000);
+    Check(movedStock && markets["ores_outpost"].Goods.Any(g => markets["ores_outpost"].Stock(g.Commodity) > g.Stock),
+          "real stock moved: Highport has less, the outpost more");
+
+    var flat = EconomyData.FromJson("""
+        {"commodities":[{"id":"x","basePrice":100,"volumePerTonneM3":1}],
+         "markets":[{"id":"a","goods":[{"commodity":"x","stock":100,"target":100,"capacity":200}]},{"id":"b","goods":[{"commodity":"x","stock":100,"target":100,"capacity":200}]}]}
+        """, "flat.json");
+    var flatMarkets = flat.Markets.ToDictionary(m => m.Id, m => new Market(m, flat));
+    var waiting = new Trader("Idle", "a", 8, 4000, 600);
+    waiting.Tick(600, flatMarkets, flat, (_, _) => 100);
+    Check(waiting.State == Trader.TraderState.Docked && waiting.Hold.UsedM3 == 0 && waiting.SecondsLeft == Trader.IdleRetryS, "no margin anywhere: it waits and checks again later");
+
+    // A day of traffic: six traders keep both markets away from their limits better than nobody trading.
+    var busy = eco.Markets.ToDictionary(m => m.Id, m => new Market(m, eco));
+    var quiet = eco.Markets.ToDictionary(m => m.Id, m => new Market(m, eco));
+    var fleet = Enumerable.Range(0, 6).Select(i => new Trader($"T{i}", i % 2 == 0 ? "veyra_highport" : "ores_outpost", 8, 4000, 600)).ToList();
+    for (int step = 0; step < 24 * 60; step++)
+    {
+        foreach (var m in busy.Values) m.Tick(60);
+        foreach (var m in quiet.Values) m.Tick(60);
+        foreach (var tr in fleet) tr.Tick(60, busy, eco, (_, _) => 150);
+    }
+    double Pinned(Dictionary<string, Market> ms) => ms.Values.Sum(m => m.Goods.Count(g => m.Stock(g.Commodity) <= 0.5 || m.Stock(g.Commodity) >= g.Capacity - 0.5));
+    Check(fleet.All(tr => tr.Account.Credits > 4000) && Pinned(busy) <= Pinned(quiet),
+          $"after a day the traders all made money ({string.Join(", ", fleet.Select(tr => tr.Account.Credits))}) and goods pinned at a limit: {Pinned(busy)} vs {Pinned(quiet)} without them");
+}
+
 Console.WriteLine(failures == 0 ? "\nAll tests passed." : $"\n{failures} test(s) failed.");
 return failures == 0 ? 0 : 1;
 

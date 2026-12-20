@@ -15,6 +15,7 @@ public partial class ShipQuickSave : Node
 
     public override void _UnhandledInput(InputEvent e)
     {
+        if (GetTree().Paused) return;
         string path = ProjectSettings.GlobalizePath(SavePath);
         try
         {

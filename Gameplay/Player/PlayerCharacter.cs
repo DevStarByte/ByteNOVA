@@ -57,19 +57,21 @@ public partial class PlayerCharacter : CharacterBody3D
 
     public override void _UnhandledInput(InputEvent e)
     {
+        if (GetTree().Paused) return;
         if (State == Mode.Eva || InputLocked) return; // the EVA body handles input outside; a screen has the keyboard
         bool captured = Input.MouseMode == Input.MouseModeEnum.Captured;
         if (e is InputEventMouseMotion m && captured)
         {
-            var delta = m.Relative * LookSensitivity;
+            var delta = m.Relative * (LookSensitivity * Core.Config.GameSettings.LookSensitivity);
+            float pitchDelta = Core.Config.GameSettings.InvertY ? delta.Y : -delta.Y;
             if (State == Mode.OnFoot)
             {
                 _yaw -= delta.X;
-                _pitch = Math.Clamp(_pitch - delta.Y, -1.5f, 1.5f);
+                _pitch = Math.Clamp(_pitch + pitchDelta, -1.5f, 1.5f);
             }
             else if (Input.IsActionPressed("free_look"))
             {
-                _freeLook = new Vector2(Math.Clamp(_freeLook.X - delta.X, -2.4f, 2.4f), Math.Clamp(_freeLook.Y - delta.Y, -1.3f, 1.3f));
+                _freeLook = new Vector2(Math.Clamp(_freeLook.X - delta.X, -2.4f, 2.4f), Math.Clamp(_freeLook.Y + pitchDelta, -1.3f, 1.3f));
             }
         }
         else if (e.IsActionPressed("interact"))
@@ -77,8 +79,6 @@ public partial class PlayerCharacter : CharacterBody3D
             if (State == Mode.Seated) StandUp();
             else Focus?.Interact(this);
         }
-        else if (e.IsActionPressed("release_mouse"))
-            Input.MouseMode = captured ? Input.MouseModeEnum.Visible : Input.MouseModeEnum.Captured;
         else if (!captured && e is InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left })
             Input.MouseMode = Input.MouseModeEnum.Captured;
     }

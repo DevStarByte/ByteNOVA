@@ -1,3 +1,4 @@
+using System.Linq;
 using ByteNOVA.Gameplay.Ships;
 using Godot;
 
@@ -20,9 +21,18 @@ public partial class OperationsDisplay : Label3D
         double altitude = anchor.OffsetM.Length() - body.RadiusM;
         string pad = Port.Docked is { } ship ? $"{ship.State.Definition.Model.ToUpperInvariant()}  CLAMPED" : "EMPTY";
         int minutes = (int)(anchor.System.TimeS / 60);
-        Text = $"{anchor.DisplayName.ToUpperInvariant()}  OPERATIONS\n" +
-               $"PAD 1      {pad}\n" +
-               $"STATION    {altitude / 1000:N0} km above {body.Name.ToUpperInvariant()}\n" +
-               $"CLOCK      T+{minutes / 60:D2}:{minutes % 60:D2}";
+        var text = $"{anchor.DisplayName.ToUpperInvariant()}  OPERATIONS\n" +
+                   $"PAD 1      {pad}\n" +
+                   $"STATION    {altitude / 1000:N0} km above {body.Name.ToUpperInvariant()}\n" +
+                   $"CLOCK      T+{minutes / 60:D2}:{minutes % 60:D2}\n\nTRAFFIC";
+        if (GetTree().GetFirstNodeInGroup(Economy.EconomyWorld.Group) is Economy.EconomyWorld eco)
+            foreach (var t in eco.Traders)
+            {
+                if (t.State == Simulation.Economy.Trader.TraderState.Docked && t.Location == anchor.MarketId)
+                    text += $"\n{t.Name.ToUpperInvariant(),-18} DOCKED   departs in {t.SecondsLeft / 60:F0} min";
+                else if (t.Destination == anchor.MarketId)
+                    text += $"\n{t.Name.ToUpperInvariant(),-18} INBOUND  {t.Hold.Goods.Sum(g => t.Hold.Tonnes(g)):F0} t {t.Carrying}, {t.SecondsLeft / 60:F0} min";
+            }
+        Text = text;
     }
 }

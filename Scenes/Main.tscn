@@ -1,4 +1,4 @@
-[gd_scene load_steps=37 format=3]
+[gd_scene load_steps=38 format=3]
 
 [ext_resource type="Script" path="res://Core/Bootstrap/GameBootstrap.cs" id="1_boot"]
 [ext_resource type="PackedScene" path="res://Scenes/Ships/Kestrel.tscn" id="2_ship"]
@@ -29,6 +29,7 @@
 [ext_resource type="PackedScene" path="res://Scenes/Stations/Highport.tscn" id="27_highport"]
 [ext_resource type="Script" path="res://World/Economy/EconomyWorld.cs" id="28_economy"]
 [ext_resource type="Script" path="res://Presentation/HUD/TradePanel.cs" id="29_tradepanel"]
+[ext_resource type="Script" path="res://Presentation/Menus/PauseMenu.cs" id="30_pause"]
 
 [sub_resource type="ShaderMaterial" id="sky_mat"]
 shader = ExtResource("7_sky")
@@ -246,3 +247,12 @@ grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
 script = ExtResource("29_tradepanel")
+
+[node name="PauseMenu" type="Control" parent="HUD"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("30_pause")

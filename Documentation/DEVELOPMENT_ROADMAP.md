@@ -67,6 +67,7 @@ Done (2026-12-19): station interior: door, corridor, operations room, lift, obse
 ## 🟡 Phase 7: Economy
 Commodities, inventories, production chains, dynamic pricing, mining and refining, trading through terminals and physical markets, cargo you can see in the cargo bay.
 Done (2026-12-20): commodities, station markets with supply-driven prices, trade terminal, cargo with real mass and volume; Ores Mining Outpost (TD-055).
+Done (2026-12-20): six independent traders, simulated on game time, keep stock moving; shown on station screens (TD-057).
 **Deliverable:** earn money trading and mining.
 
 ## ⬜ Phase 8: NPCs and factions

@@ -67,13 +67,14 @@ public partial class EvaController : CharacterBody3D
 
     public override void _UnhandledInput(InputEvent e)
     {
-        if (!Active || !InputEnabled) return;
+        if (!Active || !InputEnabled || GetTree().Paused) return;
         if (e is InputEventMouseMotion m && Input.MouseMode == Input.MouseModeEnum.Captured)
         {
-            var delta = m.Relative * LookSensitivity;
+            var delta = m.Relative * (LookSensitivity * Core.Config.GameSettings.LookSensitivity);
+            float pitchSign = Core.Config.GameSettings.InvertY ? 1f : -1f;
             var basis = GlobalBasis;
             basis = new Basis(basis.Y, -delta.X) * basis;            // yaw about the head's own up
-            basis = new Basis(basis.X, -delta.Y) * basis;            // pitch about its own right
+            basis = new Basis(basis.X, pitchSign * delta.Y) * basis;  // pitch about its own right
             GlobalBasis = basis.Orthonormalized();
         }
         else if (e.IsActionPressed("interact") && NearHatch != null) NearHatch.Enter(Player);

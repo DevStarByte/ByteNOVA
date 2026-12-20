@@ -480,3 +480,15 @@ up. Grids now sit near the origin (y = -500 m, 300 m apart, ~0.03 mm resolution)
 layers, so nothing else touches them. Grid and station colliders also use exact box and cylinder shapes for box and
 cylinder meshes instead of convex hulls. The smoke test now walks 4 m down the cabin with W held.
 
+### TD-057: Independent traders (abstract simulation) (2026-12-20)
+Six independent traders (Data/Economy: name, start market) run on game time wherever the player is: docked, a trader
+sells what it carries, waits out a 10-minute turnaround, then buys the whole-tonne cargo with the best total profit to
+another market (at least 5 % over its purchase price) and flies there; with nothing worth flying it checks again in
+30 minutes. Each flies a Kestrel, as AI ships must (TD-032): its hold is the Kestrel's 8 m³ and its trip time comes from
+the Kestrel's long-range drive profile over the stations' real distance at departure
+(`LongRangeDrive.EstimateTripSeconds`, within 1 s of flying it). Its trades go through `Trade.Buy/Sell` on the same
+markets, so they move real stock. Over a simulated day six traders all turn a profit and leave 1 good pinned at a stock
+limit against 4 with no traffic. Stations' operations screens list traders docked there and inbound (cargo, ETA).
+**Shortcut:** abstract only (no ship in space yet, the pad is never taken); no running costs, so traders' credits only
+grow; nobody intercepts them (pirate raids come with the physical traders).
+

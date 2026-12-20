@@ -38,11 +38,14 @@ public partial class PlayerShipInput : Node
 
     public override void _UnhandledInput(InputEvent e)
     {
-        if (!Active) return;
+        if (!Active || GetTree().Paused) return;
         if (e is InputEventMouseMotion motion)
         {
             if (Input.MouseMode == Input.MouseModeEnum.Captured && !Input.IsActionPressed("free_look"))
-                VirtualStick = (VirtualStick + new Vector2(motion.Relative.X, -motion.Relative.Y) * MouseSensitivity).LimitLength(1f);
+            {
+                float invert = Core.Config.GameSettings.InvertY ? -1f : 1f;
+                VirtualStick = (VirtualStick + new Vector2(motion.Relative.X, motion.Relative.Y * -invert) * (MouseSensitivity * Core.Config.GameSettings.LookSensitivity)).LimitLength(1f);
+            }
         }
         else if (e.IsActionPressed("recenter_stick")) VirtualStick = Vector2.Zero;
         else if (e.IsActionPressed("toggle_flight_assist")) Ship.FlightAssist = !Ship.FlightAssist;

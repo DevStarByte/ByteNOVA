@@ -24,6 +24,21 @@ public sealed class LongRangeDrive
 
     public LongRangeDrive(ComponentState component) => Component = component;
 
+    /// <summary>Flight time for a hop this long with an intact drive (same profile as flying it), s.</summary>
+    public static double EstimateTripSeconds(LongRangeDriveDefinition drive, double distanceM)
+    {
+        if (!(distanceM > ArriveM)) return 0;
+        double t = drive.SpoolS, v = StartSpeedMps, left = distanceM;
+        const double step = 0.1;
+        while (left > ArriveM && t < 1e6)
+        {
+            v = Math.Min(drive.MaxSpeedMps, Math.Min(v * Math.Exp(drive.RampPerS * step), drive.RampPerS * left));
+            left -= v * step;
+            t += step;
+        }
+        return t;
+    }
+
     /// <summary>Starts spooling toward a destination this far away. False if the drive is broken or the hop is too short.</summary>
     public bool Engage(double distanceM)
     {

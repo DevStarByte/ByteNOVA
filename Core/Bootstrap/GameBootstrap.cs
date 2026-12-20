@@ -8,7 +8,11 @@ namespace ByteNOVA.Core.Bootstrap;
 /// <summary>Root of the main scene: registers input before any child reads it, then starts the session.</summary>
 public partial class GameBootstrap : Node3D
 {
-    public override void _EnterTree() => InputBindings.Register();
+    public override void _EnterTree()
+    {
+        Config.GameSettings.Load();
+        InputBindings.Register();
+    }
 
     public override void _Ready()
     {

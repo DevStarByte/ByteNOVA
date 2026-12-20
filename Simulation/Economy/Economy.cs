@@ -41,6 +41,17 @@ public sealed class EconomyData
 {
     public List<CommodityDefinition> Commodities { get; set; } = new();
     public List<MarketDefinition> Markets { get; set; } = new();
+    /// <summary>Independent traders (each flies a ship the player could fly).</summary>
+    public List<TraderDefinition> Traders { get; set; } = new();
+    public long TraderCredits { get; set; } = 4000;
+    /// <summary>Turnaround at each station: docking, loading, paperwork, s.</summary>
+    public double DockSeconds { get; set; } = 600;
+
+    public sealed class TraderDefinition
+    {
+        public string Name { get; set; } = "";
+        public string Start { get; set; } = "";
+    }
 
     public static EconomyData FromJson(string json, string source)
     {
@@ -49,6 +60,8 @@ public sealed class EconomyData
         foreach (var c in data.Commodities)
             if (string.IsNullOrWhiteSpace(c.Id) || !ids.Add(c.Id) || !(c.BasePrice > 0) || !(c.VolumePerTonneM3 > 0))
                 throw new InvalidOperationException($"{source}: commodity '{c.Id}' needs a unique id, basePrice and volumePerTonneM3 > 0");
+        if (data.Traders.FirstOrDefault(t => data.Markets.All(m => m.Id != t.Start)) is { } lost)
+            throw new InvalidOperationException($"{source}: trader '{lost.Name}' starts at unknown market '{lost.Start}'");
         foreach (var m in data.Markets)
             foreach (var g in m.Goods)
                 if (!ids.Contains(g.Commodity) || !(g.Target > 0) || !(g.Capacity >= g.Target) || g.Stock < 0 || g.Stock > g.Capacity

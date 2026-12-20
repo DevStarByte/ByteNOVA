@@ -16,6 +16,9 @@ public partial class EconomyWorld : Node
     public EconomyData Data { get; private set; } = null!;
     public Account Account { get; private set; } = null!;
     readonly Dictionary<string, Market> _markets = new();
+    readonly List<Trader> _traders = new();
+    public IReadOnlyList<Trader> Traders => _traders;
+    Simulation.Ships.LongRangeDriveDefinition? _drive;
 
     public override void _EnterTree()
     {
@@ -28,8 +31,31 @@ public partial class EconomyWorld : Node
 
     public Market? Market(string id) => _markets.GetValueOrDefault(id);
 
+    public override void _Ready() => Callable.From(SpawnTraders).CallDeferred(); // after the ships are ready
+
+    void SpawnTraders()
+    {
+        // Traders fly the same ship the player does: its hold and its drive.
+        var reference = GetTree().GetNodesInGroup(Gameplay.Combat.CombatWorld.ShipGroup).OfType<Gameplay.Ships.ShipController>().First();
+        _drive = reference.State.Drive?.Definition;
+        foreach (var t in Data.Traders)
+            _traders.Add(new Trader(t.Name, t.Start, reference.State.Cargo.CapacityM3, Data.TraderCredits, Data.DockSeconds));
+    }
+
     public override void _PhysicsProcess(double delta)
     {
         foreach (var market in _markets.Values) market.Tick(delta);
+        foreach (var trader in _traders) trader.Tick(delta, _markets, Data, TripSeconds);
     }
+
+    /// <summary>Flight time between two stations' markets right now, from where the stations are.</summary>
+    double TripSeconds(string from, string to)
+    {
+        var a = Station(from); var b = Station(to);
+        if (a == null || b == null || _drive == null) return 3600;
+        return Simulation.Ships.LongRangeDrive.EstimateTripSeconds(_drive, a.UniversePos.DistanceTo(b.UniversePos));
+    }
+
+    public Stations.OrbitalAnchor? Station(string marketId) =>
+        GetTree().GetNodesInGroup(Stations.OrbitalAnchor.Group).OfType<Stations.OrbitalAnchor>().FirstOrDefault(s => s.MarketId == marketId);
 }

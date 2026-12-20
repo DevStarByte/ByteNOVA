@@ -16,7 +16,6 @@ public static class InputBindings
         ("Mouse", "Look"),
         ("F", "Interact"),
         ("F (hold)", "Repair at an access panel (lamp: red = damaged)"),
-        ("Esc", "Release / capture mouse"),
         ("M", "Mute / unmute audio"),
         ("F1", "Show / hide this help"),
     };
@@ -74,7 +73,6 @@ public static class InputBindings
         Add("recenter_stick", Label(Key.C));
         Add("toggle_flight_assist", Label(Key.Z));
         Add("toggle_help", Label(Key.F1));
-        Add("release_mouse", Label(Key.Escape));
         Add("free_look", new InputEventMouseButton { ButtonIndex = MouseButton.Right });
         // On foot (same keys as flight; only one mode reads input at a time)
         Add("move_forward", Phys(Key.W));

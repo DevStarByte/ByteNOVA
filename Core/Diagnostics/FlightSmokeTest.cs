@@ -578,6 +578,7 @@ public partial class FlightSmokeTest : Node
             Check(!DoorBlocks(player.Interior), "F opens it: the way into the corridor is clear");
             var ops = GetNode<Label3D>("../VeyraHighport/Highport/OpsDisplay");
             Check(ops.Text.Contains("KESTREL MK I  CLAMPED"), "the operations screen shows our ship clamped on pad 1");
+            Check(ops.Text.Contains("TRAFFIC") && ops.Text.Contains("KESSIN FREIGHT"), "the operations screen lists trader traffic (Kessin Freight is docked here)");
             var lift = GetNode<Gameplay.Interaction.Elevator>("../VeyraHighport/Highport/Lift");
             player.MoveToGrid(player.Interior, new Vector3(3.8f, 0f, -83.2f), Vector3.Forward); // onto the lift platform in the operations room
             lift.Request(1);

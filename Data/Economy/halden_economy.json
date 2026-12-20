@@ -124,5 +124,33 @@
         }
       ]
     }
-  ]
+  ],
+  "traders": [
+    {
+      "name": "Kessin Freight",
+      "start": "veyra_highport"
+    },
+    {
+      "name": "Veyra Lines",
+      "start": "ores_outpost"
+    },
+    {
+      "name": "Tull Carriers",
+      "start": "veyra_highport"
+    },
+    {
+      "name": "Halden Haulage",
+      "start": "ores_outpost"
+    },
+    {
+      "name": "Ores Supply Co.",
+      "start": "veyra_highport"
+    },
+    {
+      "name": "Belt Runner",
+      "start": "ores_outpost"
+    }
+  ],
+  "traderCredits": 4000,
+  "dockSeconds": 600
 }
