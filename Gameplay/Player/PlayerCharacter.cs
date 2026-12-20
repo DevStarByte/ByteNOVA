@@ -32,6 +32,8 @@ public partial class PlayerCharacter : CharacterBody3D
     public Mode State { get; private set; } = Mode.OnFoot;
     public PilotSeat? Seat { get; private set; }
     public Interactable? Focus { get; private set; }
+    /// <summary>A screen (trade terminal) has the keyboard: no moving, looking or interacting.</summary>
+    public bool InputLocked { get; set; }
 
     float _yaw, _pitch;      // on-foot look, ship-local
     Vector2 _freeLook;       // seated head turn
@@ -55,7 +57,7 @@ public partial class PlayerCharacter : CharacterBody3D
 
     public override void _UnhandledInput(InputEvent e)
     {
-        if (State == Mode.Eva) return; // the EVA body handles input outside
+        if (State == Mode.Eva || InputLocked) return; // the EVA body handles input outside; a screen has the keyboard
         bool captured = Input.MouseMode == Input.MouseModeEnum.Captured;
         if (e is InputEventMouseMotion m && captured)
         {
@@ -86,7 +88,7 @@ public partial class PlayerCharacter : CharacterBody3D
         if (State != Mode.OnFoot) return;
         float dt = (float)delta;
 
-        var input = Input.GetVector("move_left", "move_right", "move_forward", "move_back");
+        var input = InputLocked ? Vector2.Zero : Input.GetVector("move_left", "move_right", "move_forward", "move_back");
         float speed = Input.IsActionPressed("sprint") ? RunSpeed : WalkSpeed;
 
         // Felt acceleration in the grid frame: deck pull (none in space) minus the host's own thrust acceleration.
@@ -97,7 +99,7 @@ public partial class PlayerCharacter : CharacterBody3D
         if (weightless)
         {
             // Zero g: move in 3D where you look (suit micro-thrusters / pushing off), gently; thrust still throws you aft.
-            float vertical = (Input.IsActionPressed("jump") ? 1f : 0f) - (Input.IsActionPressed("thrust_down") ? 1f : 0f);
+            float vertical = InputLocked ? 0f : (Input.IsActionPressed("jump") ? 1f : 0f) - (Input.IsActionPressed("thrust_down") ? 1f : 0f);
             var wish3 = Basis.FromEuler(new Vector3(_pitch, _yaw, 0f)) * new Vector3(input.X, vertical, input.Y);
             if (wish3.LengthSquared() > 1f) wish3 = wish3.Normalized();
             v = v.MoveToward(wish3 * speed * 0.5f, FloatAcceleration * dt);
@@ -114,7 +116,7 @@ public partial class PlayerCharacter : CharacterBody3D
         MoveAndSlide();
 
         Focus = FindFocus();
-        if (Focus != null && Input.IsActionPressed("interact")) Focus.Hold(this, dt);
+        if (Focus != null && !InputLocked && Input.IsActionPressed("interact")) Focus.Hold(this, dt);
     }
 
     public override void _Process(double delta)

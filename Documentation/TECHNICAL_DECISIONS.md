@@ -454,3 +454,18 @@ placed mid-tick must start one step back along the shared motion (275 m at 4 km/
 unaffected.
 **Shortcut:** equatorial (ecliptic) orbits only; the debris turns with the station.
 
+### TD-055: Economy, first slice: markets and trading (2026-12-20)
+Engine-free model (Simulation/Economy): commodities are traded by the tonne with a real hold volume per tonne (ore
+0.4 m³/t, food 1.6 m³/t, ...) and real mass (a loaded Kestrel is heavier and flies so). Each station market holds stock
+per good that it produces and consumes over game time, whether or not anyone is near. Price follows scarcity:
+base · (target / stock)^0.7, kept within 0.3–3× base, with the station asking 4 % over and paying 4 % under. `Trade.Buy`
+and `Trade.Sell` change nothing unless every check passes (stock, credits, hold space, holdings, station room).
+Two markets (Data/Economy/halden_economy.json): Veyra Highport makes food, water and electronics and needs ore and metal;
+the new Ores Mining Outpost (orbiting Ores at 10,000 km, same structure for now) mines ore and refines metal and needs
+the rest. Starting stocks give 30–60 % margins between them.
+In game: `EconomyWorld` runs the markets and holds the player's account (5,000 cr). A trade terminal in each station's
+operations room opens a trading screen (Up/Down, B buy, V sell, Shift ×5, F/Esc close; movement locked while open).
+Goods are physically loaded, so trading needs your ship docked at that station.
+**Shortcut:** no NPC traders yet, so stock drifts to its limits over hours and prices pin there; credits and cargo
+are not saved yet; stations' markets don't react to each other except through you.
+

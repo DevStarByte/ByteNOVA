@@ -29,6 +29,7 @@ public partial class FlightSmokeTest : Node
     float _driveStart, _gravityStart;
     bool _gravityPhase, _stationPhase;
     int _stationStep;
+    long _creditsBefore;
     float _stationStart;
     double _gravityStartDistance;
     Simulation.Universe.UniversePosition _driveFrom;
@@ -587,6 +588,27 @@ public partial class FlightSmokeTest : Node
             var lift = GetNode<Gameplay.Interaction.Elevator>("../VeyraHighport/Highport/Lift");
             var up = player.Interior.ToShipLocal(player.GlobalPosition);
             Check(lift.AtTop && up.Y > 10.8f && up.Y < 11.1f, $"the lift carries the player up to the observation deck (feet at {up.Y - 0.95f:F2} m)");
+            var terminal = GetNode<Gameplay.Interaction.TradeTerminal>("../VeyraHighport/Highport/TradeTerminal");
+            var panel = GetNode<Presentation.HUD.TradePanel>("../HUD/TradePanel");
+            _creditsBefore = GetNode<World.Economy.EconomyWorld>("../EconomyWorld").Account.Credits;
+            terminal.Interact(player);
+            Check(panel.IsOpen && player.InputLocked && terminal.Market?.Definition.Id == "veyra_highport", "the operations room's terminal opens Highport's market (movement locked)");
+            Input.ParseInputEvent(new InputEventKey { PhysicalKeycode = Key.B, Keycode = Key.B, Pressed = true }); // buy 1 t of the first good (food)
+        }
+        else if (_stationStep == 4 && _time >= _stationStart + 11.5f)
+        {
+            _stationStep = 5;
+            var eco = GetNode<World.Economy.EconomyWorld>("../EconomyWorld");
+            var market = eco.Market("veyra_highport")!;
+            long paid = _creditsBefore - eco.Account.Credits;
+            Check(System.Math.Abs(_ship.State.Cargo.Tonnes("food") - 1) < 1e-9 && paid > 0 && paid <= market.AskPrice("food"),
+                  $"pressing B bought 1 t of food for {paid} cr: it's loaded into the docked ship's hold");
+            Input.ParseInputEvent(new InputEventKey { PhysicalKeycode = Key.Escape, Keycode = Key.Escape, Pressed = true });
+        }
+        else if (_stationStep == 5 && _time >= _stationStart + 12f)
+        {
+            _stationStep = 6;
+            Check(!GetNode<Presentation.HUD.TradePanel>("../HUD/TradePanel").IsOpen && !player.InputLocked, "Esc closes the terminal and frees movement");
             GetNode<Gameplay.Interaction.BoardingGantry>("../VeyraHighport/Highport/Gantry").Interact(player);
             Check(player.Interior.Host == _ship, "the gantry takes the player back aboard");
             Check(port.Toggle(_ship) && _ship.DockedAt == null && !_ship.Freeze, "K again releases the clamps");

@@ -81,6 +81,7 @@ public partial class GameBootstrap : Node3D
         ship.LinearVelocity = port.StationVelocity; // already moving with the station
         port.Toggle(ship);
         port.Disembark(player);
+        if (OS.GetCmdlineUserArgs().Contains("--trade")) station.GetNode<Gameplay.Interaction.TradeTerminal>("Highport/TradeTerminal").Interact(player);
     }
 
     /// <summary>Diagnostics: stand at a point (x,y,z, grid-local) on the grid the player is on, facing -Z.</summary>

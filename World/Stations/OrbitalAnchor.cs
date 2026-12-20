@@ -18,6 +18,8 @@ public partial class OrbitalAnchor : Node3D
     [Export] public string Body { get; set; } = "veyra";
     [Export] public Vector3 OffsetM { get; set; }
     [Export] public string DisplayName { get; set; } = "Station";
+    /// <summary>Id of this station's market in the economy data.</summary>
+    [Export] public string MarketId { get; set; } = "";
     [Export] public float ParkDistanceM { get; set; } = 150_000f;
 
     public UniversePosition UniversePos => System.System.PositionOf(Body, System.TimeS) + ToNumerics(RelativePosition(System.TimeS));

@@ -1,0 +1,112 @@
+using System.Linq;
+using ByteNOVA.Gameplay.Interaction;
+using ByteNOVA.Gameplay.Player;
+using ByteNOVA.Simulation.Economy;
+using Godot;
+
+namespace ByteNOVA.Presentation.HUD;
+
+/// <summary>
+/// The trading screen a terminal opens: prices, station stock, your hold and credits. Up/Down pick a good, B buys and
+/// V sells 1 t (Shift: 5 t), F or Esc closes. Movement is locked while it's open.
+/// </summary>
+public partial class TradePanel : Control
+{
+    static readonly Color Primary = new(0.55f, 0.9f, 1f, 0.95f);
+    static readonly Color Dim = new(0.55f, 0.9f, 1f, 0.4f);
+    static readonly Color Warn = new(1f, 0.68f, 0.25f, 0.95f);
+    static readonly Color Panel = new(0.02f, 0.05f, 0.08f, 0.85f);
+    const int Font = 17;
+
+    readonly Font _font = new SystemFont { FontNames = new[] { "JetBrains Mono", "DejaVu Sans Mono", "Liberation Mono", "monospace" } };
+    TradeTerminal? _terminal;
+    PlayerCharacter? _player;
+    int _row;
+    string _message = "";
+
+    public bool IsOpen => _terminal != null;
+
+    public override void _EnterTree() => AddToGroup(TradeTerminal.PanelGroup);
+
+    public void Open(TradeTerminal terminal, PlayerCharacter player)
+    {
+        _terminal = terminal;
+        _player = player;
+        player.InputLocked = true;
+        _message = terminal.Port.Docked == player.OwnShip ? "" : "Dock your ship at this station to load or unload cargo.";
+        QueueRedraw();
+    }
+
+    void Close()
+    {
+        if (_player != null) _player.InputLocked = false;
+        _terminal = null;
+        _player = null;
+        QueueRedraw();
+    }
+
+    public override void _UnhandledInput(InputEvent e)
+    {
+        if (_terminal == null || e is not InputEventKey { Pressed: true } key) return;
+        var market = _terminal.Market;
+        var goods = market?.Goods.ToList();
+        double tonnes = key.ShiftPressed ? 5 : 1;
+        switch (key.PhysicalKeycode)
+        {
+            case Key.Up: _row = goods == null ? 0 : (_row + goods.Count - 1) % goods.Count; break;
+            case Key.Down: _row = goods == null ? 0 : (_row + 1) % goods.Count; break;
+            case Key.B: Do(true, tonnes); break;
+            case Key.V: Do(false, tonnes); break;
+            case Key.F or Key.Escape: Close(); break;
+            default: return;
+        }
+        GetViewport().SetInputAsHandled();
+        QueueRedraw();
+    }
+
+    void Do(bool buy, double tonnes)
+    {
+        if (_terminal?.Market is not { } market || _player == null) return;
+        if (_terminal.Port.Docked != _player.OwnShip) { _message = "Dock your ship at this station to load or unload cargo."; return; }
+        var eco = (World.Economy.EconomyWorld)GetTree().GetFirstNodeInGroup(World.Economy.EconomyWorld.Group);
+        var good = eco.Data.Commodity(market.Goods.ElementAt(_row).Commodity);
+        var hold = _player.OwnShip.State.Cargo;
+        var result = buy ? Trade.Buy(market, hold, eco.Account, good, tonnes) : Trade.Sell(market, hold, eco.Account, good, tonnes);
+        _message = result switch
+        {
+            TradeResult.Ok => $"{(buy ? "Bought" : "Sold")} {tonnes:F0} t of {good.Name.ToLowerInvariant()}.",
+            TradeResult.NotEnoughCredits => "Not enough credits.",
+            TradeResult.NotEnoughSpace => "Not enough room in the hold.",
+            TradeResult.NotEnoughStock => "The station hasn't got that much.",
+            TradeResult.NotInHold => "You haven't got that much aboard.",
+            TradeResult.StationFull => "The station's stores are full.",
+            _ => "Can't trade that here.",
+        };
+    }
+
+    public override void _Draw()
+    {
+        if (_terminal?.Market is not { } market || _player == null) return;
+        var eco = (World.Economy.EconomyWorld)GetTree().GetFirstNodeInGroup(World.Economy.EconomyWorld.Group);
+        var hold = _player.OwnShip.State.Cargo;
+        var origin = new Vector2(Size.X / 2f - 380f, Size.Y / 2f - 200f);
+        DrawRect(new Rect2(origin, new Vector2(760f, 400f)), Panel);
+        float y = origin.Y + 34f;
+        void Line(string text, Color color) { DrawString(_font, new Vector2(origin.X + 20f, y), text, fontSize: Font, modulate: color); y += 26f; }
+        Line($"{market.Definition.Name.ToUpperInvariant()}  TRADE", Primary);
+        Line($"CREDITS {eco.Account.Credits:N0}   HOLD {hold.UsedM3:F1} / {hold.CapacityM3:F0} m³   CARGO {hold.MassKg / 1000f:F1} t", Primary);
+        y += 6f;
+        Line($"{"GOOD",-18}{"STOCK t",9}{"BUY cr/t",10}{"SELL cr/t",11}{"ABOARD t",10}", Dim);
+        int i = 0;
+        foreach (var g in market.Goods)
+        {
+            var c = eco.Data.Commodity(g.Commodity);
+            string row = $"{c.Name,-18}{market.Stock(c.Id),9:F0}{market.AskPrice(c.Id),10:N0}{market.BidPrice(c.Id),11:N0}{hold.Tonnes(c.Id),10:F0}";
+            Line((i == _row ? "> " : "  ") + row, i == _row ? Primary : Dim);
+            i++;
+        }
+        y += 8f;
+        Line(_message, Warn);
+        Line("UP/DOWN pick   B buy 1 t   V sell 1 t   SHIFT ×5   F / ESC close", Dim);
+    }
+}

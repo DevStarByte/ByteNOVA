@@ -30,7 +30,9 @@ Combat (seated): hold left mouse to fire, G cycles weapon group (all / wing guns
 capacitor energy instead of ammo: 3 shots per full charge), Veyra Highport orbits Veyra at 4.1 km/s (once every 9.3 h); the drive drops you 3 km out, matched to its orbit; fly into the hangar, slow below 3 m/s and press K to
 dock. Leave the seat and use the hatch to walk down onto the deck; the gantry by the pad takes you back aboard; K
 (seated) releases the clamps. Inside: open the door in the hangar's back wall (F), follow the corridor to the operations
-room, and take the lift (buttons by the shaft) up to the observation deck facing Veyra. Near a planet or moon its gravity pulls on you (the HUD GRAVITY line shows altitude and g); flight assist holds you in
+room, and take the lift (buttons by the shaft) up to the observation deck facing Veyra. The trade terminal in the operations
+room buys and sells goods (B / V, Shift ×5) into your docked ship's 8 m³ hold; you start with 5,000 cr. Highport sells
+food, water and electronics cheaply and pays well for ore and metal; the Ores Mining Outpost is the reverse. Near a planet or moon its gravity pulls on you (the HUD GRAVITY line shows altitude and g); flight assist holds you in
 place, with it off you fall or orbit; hitting the surface destroys the ship. N picks a destination (the belt field, Ores, Veyra, Tull, Aurax, Veyra Highport), J engages the long-range drive (1.5 AU takes about
 2.5 minutes; J again drops out). R launches a guided missile at the locked target, X drops a decoy (a missile homing on you shows MISSILE and chirps;
 drop a few decoys), T to lock the target nearest the nose (diamonds = lead markers: amber guns, blue plasma), F5/F6 save/load ship state.
@@ -62,6 +64,7 @@ godot-mono --path . -- --seated --dump-mfd           # also save the view and ea
 godot-mono --path . -- --breach                      # debug: start with a hole in the cabin wall (try sealing it)
 godot-mono --path . -- --eva                         # start outside on EVA, on the roof by the hatch
 godot-mono --path . -- --docked                      # start docked at Veyra Highport, standing on the hangar deck
+godot-mono --path . -- --docked --trade              # ...with the trade terminal open
 godot-mono --path . -- --docked --stand=0,10,-74     # diagnostics: stand at a grid-local point (here: observation deck)
 godot-mono --path . -- --view-body=veyra --dump-mfd  # diagnostics: zoomed snapshot of a star-system body
 godot-mono --headless --fixed-fps 60 -- --autoplay=180  # balance probe: AI flies your ship, prints the fight every 15 s

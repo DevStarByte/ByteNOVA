@@ -64,8 +64,9 @@ Done (2026-12-19): Veyra Highport: fly there, dock (K), walk down onto the hanga
 Done (2026-12-19): station interior: door, corridor, operations room, lift, observation deck; mining debris (TD-051).
 **Deliverable:** fly to a station, dock, walk around it.
 
-## ⬜ Phase 7: Economy
+## 🟡 Phase 7: Economy
 Commodities, inventories, production chains, dynamic pricing, mining and refining, trading through terminals and physical markets, cargo you can see in the cargo bay.
+Done (2026-12-20): commodities, station markets with supply-driven prices, trade terminal, cargo with real mass and volume; Ores Mining Outpost (TD-055).
 **Deliverable:** earn money trading and mining.
 
 ## ⬜ Phase 8: NPCs and factions

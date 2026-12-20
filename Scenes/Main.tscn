@@ -1,4 +1,4 @@
-[gd_scene load_steps=35 format=3]
+[gd_scene load_steps=37 format=3]
 
 [ext_resource type="Script" path="res://Core/Bootstrap/GameBootstrap.cs" id="1_boot"]
 [ext_resource type="PackedScene" path="res://Scenes/Ships/Kestrel.tscn" id="2_ship"]
@@ -27,6 +27,8 @@
 [ext_resource type="Script" path="res://World/Universe/GravityField.cs" id="25_gravity"]
 [ext_resource type="Script" path="res://World/Stations/OrbitalAnchor.cs" id="26_anchor"]
 [ext_resource type="PackedScene" path="res://Scenes/Stations/Highport.tscn" id="27_highport"]
+[ext_resource type="Script" path="res://World/Economy/EconomyWorld.cs" id="28_economy"]
+[ext_resource type="Script" path="res://Presentation/HUD/TradePanel.cs" id="29_tradepanel"]
 
 [sub_resource type="ShaderMaterial" id="sky_mat"]
 shader = ExtResource("7_sky")
@@ -69,6 +71,7 @@ System = NodePath("../StarSystem")
 Body = "veyra"
 OffsetM = Vector3(0, 0, 2.2e+07)
 DisplayName = "Veyra Highport"
+MarketId = "veyra_highport"
 
 [node name="Highport" parent="VeyraHighport" instance=ExtResource("27_highport")]
 
@@ -81,6 +84,19 @@ MaxSize = 40.0
 Seed = 4242
 RockMaterial = ExtResource("24_rock")
 FloatingOrigin = false
+
+[node name="OresOutpost" type="Node3D" parent="." node_paths=PackedStringArray("System")]
+script = ExtResource("26_anchor")
+System = NodePath("../StarSystem")
+Body = "ores"
+OffsetM = Vector3(1e+07, 0, 0)
+DisplayName = "Ores Mining Outpost"
+MarketId = "ores_outpost"
+
+[node name="Outpost" parent="OresOutpost" instance=ExtResource("27_highport")]
+
+[node name="EconomyWorld" type="Node" parent="."]
+script = ExtResource("28_economy")
 
 [node name="AsteroidField" type="MultiMeshInstance3D" parent="."]
 script = ExtResource("6_rocks")
@@ -220,3 +236,13 @@ Respawn = NodePath("../../PlayerRespawn")
 Suit = NodePath("../../PilotSuit")
 Nav = NodePath("../../NavigationComputer")
 Gravity = NodePath("../../GravityField")
+
+[node name="TradePanel" type="Control" parent="HUD"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("29_tradepanel")
