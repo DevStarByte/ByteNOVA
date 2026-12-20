@@ -13,6 +13,7 @@ public partial class PauseMenu : Control
 
     Control _main = null!;
     Control _settings = null!;
+    Button _resume = null!;
     bool _paused;
 
     public bool IsPaused => _paused;
@@ -23,6 +24,7 @@ public partial class PauseMenu : Control
         SetAnchorsPreset(LayoutPreset.FullRect);
         MouseFilter = MouseFilterEnum.Stop;
         Visible = false;
+        Theme = MenuTheme.Shared;
 
         var dim = new ColorRect
         {
@@ -36,19 +38,12 @@ public partial class PauseMenu : Control
         center.SetAnchorsPreset(LayoutPreset.FullRect);
         AddChild(center);
 
-        var panel = new PanelContainer { CustomMinimumSize = new Vector2(520, 0) };
+        var panel = new PanelContainer { CustomMinimumSize = new Vector2(560, 0) };
         center.AddChild(panel);
-
-        var margin = new MarginContainer();
-        margin.AddThemeConstantOverride("margin_left", 28);
-        margin.AddThemeConstantOverride("margin_right", 28);
-        margin.AddThemeConstantOverride("margin_top", 24);
-        margin.AddThemeConstantOverride("margin_bottom", 24);
-        panel.AddChild(margin);
 
         var stack = new VBoxContainer();
         stack.AddThemeConstantOverride("separation", 14);
-        margin.AddChild(stack);
+        panel.AddChild(stack);
 
         _main = BuildMain();
         _settings = BuildSettings();
@@ -61,40 +56,26 @@ public partial class PauseMenu : Control
     {
         var box = new VBoxContainer();
         box.AddThemeConstantOverride("separation", 10);
-        var title = new Label
-        {
-            Text = "PAUSED",
-            HorizontalAlignment = HorizontalAlignment.Center,
-        };
-        box.AddChild(title);
-        box.AddChild(new Label
-        {
-            Text = "ByteNOVA",
-            HorizontalAlignment = HorizontalAlignment.Center,
-            Modulate = new Color(0.65f, 0.75f, 0.85f, 0.9f),
-        });
+        box.AddChild(new Label { Text = "Paused", ThemeTypeVariation = "Heading" });
         box.AddChild(Spacer(8));
 
-        box.AddChild(Button("Resume", Resume));
+        _resume = Button("Resume", Resume);
+        box.AddChild(_resume);
         box.AddChild(Button("Settings", ShowSettings));
         box.AddChild(Button("Save ship (F5)", SaveShip));
         box.AddChild(Button("Quit to main menu", QuitToMenu));
         box.AddChild(Button("Quit to desktop", QuitDesktop));
 
-        box.AddChild(new Label
-        {
-            Text = "Esc resumes. Settings are saved automatically.",
-            HorizontalAlignment = HorizontalAlignment.Center,
-            Modulate = new Color(0.7f, 0.8f, 0.9f, 0.7f),
-            AutowrapMode = TextServer.AutowrapMode.Word,
-        });
+        box.AddChild(Spacer(8));
+        box.AddChild(new Label { Text = "Esc resumes. Settings save automatically.", ThemeTypeVariation = "Caption" });
         return box;
     }
 
     Control BuildSettings()
     {
         var box = new VBoxContainer();
-        box.AddThemeConstantOverride("separation", 12);
+        box.AddThemeConstantOverride("separation", 20);
+        box.AddChild(new Label { Text = "Settings", ThemeTypeVariation = "Heading" });
         var panel = new SettingsPanel();
         box.AddChild(panel);
         box.AddChild(Button("Back", () => { panel.Sync(); ShowMain(); }));
@@ -103,7 +84,7 @@ public partial class PauseMenu : Control
 
     static Button Button(string text, System.Action action)
     {
-        var b = new Button { Text = text, CustomMinimumSize = new Vector2(0, 38) };
+        var b = new Button { Text = text, Alignment = HorizontalAlignment.Left, SizeFlagsHorizontal = SizeFlags.ShrinkBegin };
         b.Pressed += action;
         return b;
     }
@@ -147,6 +128,7 @@ public partial class PauseMenu : Control
     {
         _main.Visible = true;
         _settings.Visible = false;
+        _resume.CallDeferred(Control.MethodName.GrabFocus);
     }
 
     void ShowSettings()

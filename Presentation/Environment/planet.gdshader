@@ -8,7 +8,12 @@ uniform float seed = 0.0;
 
 varying vec3 sphere_dir;
 
-float hash(vec3 p) { return fract(sin(dot(p, vec3(127.1, 311.7, 74.7)) + seed) * 43758.5453); }
+// sin-free hash: sin() of large arguments loses precision on GPUs and turned the high octaves into blocky shards
+float hash(vec3 p) {
+	p = fract((p + seed * 13.7) * vec3(0.1031, 0.1030, 0.0973));
+	p += dot(p, p.yxz + 33.33);
+	return fract((p.x + p.y) * p.z);
+}
 
 float noise(vec3 p) {
 	vec3 i = floor(p), f = fract(p);

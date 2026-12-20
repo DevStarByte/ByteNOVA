@@ -10,17 +10,16 @@ public partial class SettingsPanel : VBoxContainer
 {
     HSlider _look = null!;
     Label _lookValue = null!;
-    CheckBox _invertY = null!;
+    CheckButton _invertY = null!;
     HSlider _volume = null!;
     Label _volumeValue = null!;
-    CheckBox _fullscreen = null!;
+    CheckButton _fullscreen = null!;
 
     public override void _Ready()
     {
-        AddThemeConstantOverride("separation", 10);
+        AddThemeConstantOverride("separation", 6);
 
-        AddChild(Title("SETTINGS"));
-
+        AddChild(Section("Controls"));
         AddChild(Row("Look sensitivity", out _look, out _lookValue));
         _look.MinValue = GameSettings.MinLookSensitivity;
         _look.MaxValue = GameSettings.MaxLookSensitivity;
@@ -28,11 +27,12 @@ public partial class SettingsPanel : VBoxContainer
         _look.Value = GameSettings.LookSensitivity;
         _look.ValueChanged += v => { GameSettings.SetLookSensitivity((float)v); _lookValue.Text = $"{v:0.00}x"; GameSettings.Save(); };
 
-        _invertY = new CheckBox { Text = "Invert Y axis" };
+        _invertY = Toggle("Invert vertical look");
         _invertY.ButtonPressed = GameSettings.InvertY;
         _invertY.Toggled += on => { GameSettings.SetInvertY(on); GameSettings.Save(); };
         AddChild(_invertY);
 
+        AddChild(Section("Audio"));
         AddChild(Row("Master volume", out _volume, out _volumeValue));
         _volume.MinValue = 0;
         _volume.MaxValue = 1;
@@ -40,7 +40,8 @@ public partial class SettingsPanel : VBoxContainer
         _volume.Value = GameSettings.MasterVolume;
         _volume.ValueChanged += v => { GameSettings.SetMasterVolume((float)v); _volumeValue.Text = $"{v * 100:0}%"; GameSettings.Save(); };
 
-        _fullscreen = new CheckBox { Text = "Fullscreen" };
+        AddChild(Section("Display"));
+        _fullscreen = Toggle("Fullscreen");
         _fullscreen.ButtonPressed = GameSettings.Fullscreen;
         _fullscreen.Toggled += on => { GameSettings.SetFullscreen(on); GameSettings.Save(); };
         AddChild(_fullscreen);
@@ -64,20 +65,30 @@ public partial class SettingsPanel : VBoxContainer
         _volumeValue.Text = $"{_volume.Value * 100:0}%";
     }
 
-    static Label Title(string text) => new()
+    /// <summary>Put keyboard focus on the first control (menus are fully keyboard-driven).</summary>
+    public void FocusFirst() => _look.CallDeferred(Control.MethodName.GrabFocus);
+
+    static Label Section(string text) => new()
     {
         Text = text,
-        HorizontalAlignment = HorizontalAlignment.Center,
+        ThemeTypeVariation = "Section",
+        CustomMinimumSize = new Vector2(0, 40),
+        VerticalAlignment = VerticalAlignment.Bottom,
     };
+
+    // Switch on the right, label on the left, like the slider rows.
+    static CheckButton Toggle(string text) => new() { Text = text, CustomMinimumSize = new Vector2(0, 40) };
 
     static HBoxContainer Row(string label, out HSlider slider, out Label value)
     {
         var row = new HBoxContainer();
         row.AddThemeConstantOverride("separation", 12);
-        row.AddChild(new Label { Text = label, CustomMinimumSize = new Vector2(180, 0) });
-        slider = new HSlider { CustomMinimumSize = new Vector2(240, 0), SizeFlagsHorizontal = SizeFlags.ExpandFill };
+        row.CustomMinimumSize = new Vector2(0, 40);
+        row.AddChild(new Control { CustomMinimumSize = new Vector2(8, 0) }); // + separation = the buttons' 20px inset
+        row.AddChild(new Label { Text = label, CustomMinimumSize = new Vector2(220, 0) });
+        slider = new HSlider { CustomMinimumSize = new Vector2(200, 0), SizeFlagsHorizontal = SizeFlags.ExpandFill, SizeFlagsVertical = SizeFlags.ShrinkCenter };
         row.AddChild(slider);
-        value = new Label { CustomMinimumSize = new Vector2(56, 0), HorizontalAlignment = HorizontalAlignment.Right };
+        value = new Label { CustomMinimumSize = new Vector2(64, 0), HorizontalAlignment = HorizontalAlignment.Right, ThemeTypeVariation = "Readout" };
         row.AddChild(value);
         return row;
     }
