@@ -1,5 +1,6 @@
 using System.Numerics;
 using ByteNOVA.Simulation.Combat;
+using ByteNOVA.Simulation.Economy;
 using ByteNOVA.Simulation.Crew;
 using ByteNOVA.Simulation.Flight;
 using ByteNOVA.Simulation.Ships;
@@ -1085,6 +1086,51 @@ Section("Gravity and frames");
     double speed = Math.Sqrt(v.X * v.X + v.Y * v.Y + v.Z * v.Z);
     double circular = 2 * Math.PI * veyra.OrbitRadiusM / halden.PeriodS(veyra);
     Check(Math.Abs(speed - circular) < 1, $"Veyra moves at {speed / 1000:F1} km/s along its orbit");
+}
+
+
+Section("Economy");
+{
+    var eco = EconomyData.FromJson(File.ReadAllText(Path.Combine(root, "Data/Economy/halden_economy.json")), "halden_economy.json");
+    var highport = new Market(eco.Markets.First(m => m.Id == "veyra_highport"), eco);
+    var outpost = new Market(eco.Markets.First(m => m.Id == "ores_outpost"), eco);
+    var food = eco.Commodity("food"); var ore = eco.Commodity("ore");
+    Check(highport.AskPrice("food") < outpost.BidPrice("food") && outpost.AskPrice("ore") < highport.BidPrice("ore"),
+          $"trade runs both ways: food {highport.AskPrice("food")} → {outpost.BidPrice("food")} cr/t, ore {outpost.AskPrice("ore")} → {highport.BidPrice("ore")} cr/t");
+    Check(highport.AskPrice("food") > highport.BidPrice("food"), "the station charges more than it pays (spread)");
+
+    var scarce = new Market(new MarketDefinition { Id = "m", Goods = { new GoodDefinition { Commodity = "food", Stock = 400, Target = 400, Capacity = 1000 } } }, eco);
+    double atTarget = scarce.MidPrice("food");
+    Check(Math.Abs(atTarget - food.BasePrice) < 1e-6, "at target stock the price is the base price");
+    var empty = new Market(new MarketDefinition { Id = "m", Goods = { new GoodDefinition { Commodity = "food", Stock = 0, Target = 400, Capacity = 1000 } } }, eco);
+    var glut = new Market(new MarketDefinition { Id = "m", Goods = { new GoodDefinition { Commodity = "food", Stock = 1000, Target = 400, Capacity = 1000 } } }, eco);
+    Check(empty.MidPrice("food") == food.BasePrice * 3 && glut.MidPrice("food") < food.BasePrice, "scarcity raises the price (capped at 3×), a glut lowers it");
+
+    var producing = new Market(eco.Markets.First(m => m.Id == "veyra_highport"), eco);
+    double before = producing.Stock("food"), oreBefore = producing.Stock("ore");
+    producing.Tick(3600);
+    Check(Math.Abs(producing.Stock("food") - before - 18) < 1e-6 && Math.Abs(producing.Stock("ore") - (oreBefore - 25)) < 1e-6,
+          "an hour of game time: food +18 t (30 made, 12 eaten), ore −25 t used");
+    producing.Tick(3600 * 1000);
+    Check(producing.Stock("ore") == 0 && producing.Stock("food") == 1200, "stock stays within [0, capacity]");
+
+    var ship = NewShip();
+    var account = new Account(5000);
+    double dryMass = ship.Mass;
+    long ask = highport.AskPrice("food");
+    Check(Trade.Buy(highport, ship.Cargo, account, food, 2) == TradeResult.Ok, "buy 2 t of food at Highport");
+    long paid = 5000 - account.Credits;
+    Check(paid == 2 * ask && highport.AskPrice("food") >= ask, $"paid {paid} cr at the asking price; taking stock nudges the price up");
+    Check(Math.Abs(ship.Cargo.Tonnes("food") - 2) < 1e-9 && Math.Abs(ship.Cargo.UsedM3 - 3.2) < 1e-9 && Math.Abs(ship.Mass - dryMass - 2000) < 0.5,
+          "2 t of food: 3.2 m³ of the 8 m³ hold, and the ship is 2 t heavier");
+    Check(Trade.Buy(highport, ship.Cargo, account, food, 4) == TradeResult.NotEnoughSpace && ship.Cargo.Tonnes("food") == 2, "another 4 t won't fit: nothing changes");
+    Check(Trade.Buy(highport, ship.Cargo, new Account(10), food, 1) == TradeResult.NotEnoughCredits, "can't buy without the credits");
+    Check(Trade.Sell(outpost, ship.Cargo, account, food, 2) == TradeResult.Ok && ship.Cargo.Tonnes("food") == 0 && account.Credits > 5000,
+          $"sold at the outpost: {account.Credits - 5000:+0;-0} cr profit on the run");
+    Check(Trade.Sell(outpost, ship.Cargo, account, food, 1) == TradeResult.NotInHold, "can't sell what isn't in the hold");
+    Check(Trade.Buy(outpost, ship.Cargo, account, ore, double.NaN) == TradeResult.BadAmount, "nonsense amounts are refused");
+    Check(Throws(() => EconomyData.FromJson("""{"commodities":[{"id":"x","basePrice":1,"volumePerTonneM3":1}],"markets":[{"id":"m","goods":[{"commodity":"y","stock":0,"target":1,"capacity":1}]}]}""", "bad.json")),
+          "a market trading an unknown commodity is rejected");
 }
 
 Console.WriteLine(failures == 0 ? "\nAll tests passed." : $"\n{failures} test(s) failed.");

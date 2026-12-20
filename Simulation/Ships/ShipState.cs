@@ -28,7 +28,9 @@ public sealed class ShipState
     public float CapacitorCharge { get; private set; }
     public float Propellant { get; private set; }
     public float DryMass { get; }
-    public float Mass => DryMass + Propellant;
+    public float Mass => DryMass + Propellant + Cargo.MassKg;
+    /// <summary>The ship's hold (volume from its cargo racks).</summary>
+    public Economy.CargoHold Cargo { get; }
     public PowerBus Power { get; } = new();
     public ThermalModel Thermal { get; }
     public SensorPicture Sensors { get; }
@@ -68,6 +70,7 @@ public sealed class ShipState
         HullIntegrity = definition.Hull.Integrity;
         Propellant = definition.PropellantCapacityKg;
         DryMass = definition.Hull.StructureMassKg + components.Sum(c => c.Definition.MassKg);
+        Cargo = new Economy.CargoHold(components.Sum(c => c.Definition is CargoDefinition cargo ? cargo.CapacityM3 : 0f));
         Thermal = new ThermalModel(definition.Hull.HeatCapacityJPerK, StartTemperatureK);
         _nominal = ComputeLimits(powerFraction: 1f, damaged: false);
         _propulsionMaxDraw = components.Where(c => c.Definition is EngineDefinition or RcsDefinition).Sum(c => c.Definition.PowerDrawW);

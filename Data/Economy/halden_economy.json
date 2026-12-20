@@ -1,0 +1,128 @@
+{
+  "commodities": [
+    {
+      "id": "ore",
+      "name": "Iron-nickel ore",
+      "basePrice": 140,
+      "volumePerTonneM3": 0.4
+    },
+    {
+      "id": "metal",
+      "name": "Refined metal",
+      "basePrice": 950,
+      "volumePerTonneM3": 0.15
+    },
+    {
+      "id": "water",
+      "name": "Water",
+      "basePrice": 70,
+      "volumePerTonneM3": 1.05
+    },
+    {
+      "id": "food",
+      "name": "Food",
+      "basePrice": 420,
+      "volumePerTonneM3": 1.6
+    },
+    {
+      "id": "electronics",
+      "name": "Electronics",
+      "basePrice": 6200,
+      "volumePerTonneM3": 2.2
+    }
+  ],
+  "markets": [
+    {
+      "id": "veyra_highport",
+      "name": "Veyra Highport",
+      "goods": [
+        {
+          "commodity": "food",
+          "stock": 520,
+          "target": 400,
+          "capacity": 1200,
+          "productionPerHour": 30,
+          "consumptionPerHour": 12
+        },
+        {
+          "commodity": "water",
+          "stock": 1000,
+          "target": 800,
+          "capacity": 2500,
+          "productionPerHour": 40,
+          "consumptionPerHour": 25
+        },
+        {
+          "commodity": "electronics",
+          "stock": 40,
+          "target": 30,
+          "capacity": 120,
+          "productionPerHour": 2,
+          "consumptionPerHour": 0.5
+        },
+        {
+          "commodity": "ore",
+          "stock": 400,
+          "target": 600,
+          "capacity": 3000,
+          "productionPerHour": 0,
+          "consumptionPerHour": 25
+        },
+        {
+          "commodity": "metal",
+          "stock": 85,
+          "target": 120,
+          "capacity": 600,
+          "productionPerHour": 0,
+          "consumptionPerHour": 6
+        }
+      ]
+    },
+    {
+      "id": "ores_outpost",
+      "name": "Ores Mining Outpost",
+      "goods": [
+        {
+          "commodity": "ore",
+          "stock": 1300,
+          "target": 900,
+          "capacity": 4000,
+          "productionPerHour": 45,
+          "consumptionPerHour": 15
+        },
+        {
+          "commodity": "metal",
+          "stock": 160,
+          "target": 120,
+          "capacity": 600,
+          "productionPerHour": 6,
+          "consumptionPerHour": 0
+        },
+        {
+          "commodity": "food",
+          "stock": 140,
+          "target": 200,
+          "capacity": 600,
+          "productionPerHour": 0,
+          "consumptionPerHour": 9
+        },
+        {
+          "commodity": "water",
+          "stock": 280,
+          "target": 400,
+          "capacity": 1200,
+          "productionPerHour": 0,
+          "consumptionPerHour": 14
+        },
+        {
+          "commodity": "electronics",
+          "stock": 10,
+          "target": 15,
+          "capacity": 60,
+          "productionPerHour": 0,
+          "consumptionPerHour": 0.3
+        }
+      ]
+    }
+  ]
+}
