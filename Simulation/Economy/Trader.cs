@@ -39,6 +39,16 @@ public sealed class Trader
         SecondsLeft = dockSeconds;
     }
 
+    internal void Restore(TraderState state, string location, string? destination, string? carrying, double secondsLeft, long credits)
+    {
+        State = state;
+        Location = location;
+        Destination = destination;
+        Carrying = carrying;
+        SecondsLeft = secondsLeft;
+        Account.Credits = credits;
+    }
+
     /// <param name="tripSeconds">Flight time between two markets right now.</param>
     public void Tick(double dt, IReadOnlyDictionary<string, Market> markets, EconomyData data, Func<string, string, double> tripSeconds)
     {

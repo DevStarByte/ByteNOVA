@@ -30,6 +30,7 @@ public partial class EconomyWorld : Node
     }
 
     public Market? Market(string id) => _markets.GetValueOrDefault(id);
+    public IReadOnlyDictionary<string, Market> Markets => _markets;
 
     public override void _Ready() => Callable.From(SpawnTraders).CallDeferred(); // after the ships are ready
 

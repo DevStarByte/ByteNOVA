@@ -37,7 +37,7 @@ independent traders work the same routes on game time (the operations screen lis
 prices move as they buy and sell. Near a planet or moon its gravity pulls on you (the HUD GRAVITY line shows altitude and g); flight assist holds you in
 place, with it off you fall or orbit; hitting the surface destroys the ship. N picks a destination (the belt field, Ores, Veyra, Tull, Aurax, Veyra Highport), J engages the long-range drive (1.5 AU takes about
 2.5 minutes; J again drops out). R launches a guided missile at the locked target, X drops a decoy (a missile homing on you shows MISSILE and chirps;
-drop a few decoys), T to lock the target nearest the nose (diamonds = lead markers: amber guns, blue plasma), F5/F6 save/load ship state.
+drop a few decoys), T to lock the target nearest the nose (diamonds = lead markers: amber guns, blue plasma), F5/F6 save/load the world (time, credits, cargo, markets, traders, your ship and where it is).
 M mutes audio. Hits show shield ripples/sparks, a hit-confirm pip on the reticle and cockpit shake; warnings blink top centre.
 You start in the asteroid belt of the Halden system, 2.6 AU from its star; the planets Ores, Veyra (with its moon
 Tull) and the gas giant Aurax orbit on real Kepler periods and show at their true size in the sky.

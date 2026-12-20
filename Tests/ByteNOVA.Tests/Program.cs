@@ -1,6 +1,7 @@
 using System.Numerics;
 using ByteNOVA.Simulation.Combat;
 using ByteNOVA.Simulation.Economy;
+using ByteNOVA.Simulation.Persistence;
 using ByteNOVA.Simulation.Crew;
 using ByteNOVA.Simulation.Flight;
 using ByteNOVA.Simulation.Ships;
@@ -1180,6 +1181,41 @@ Section("Traders");
     double Pinned(Dictionary<string, Market> ms) => ms.Values.Sum(m => m.Goods.Count(g => m.Stock(g.Commodity) <= 0.5 || m.Stock(g.Commodity) >= g.Capacity - 0.5));
     Check(fleet.All(tr => tr.Account.Credits > 4000) && Pinned(busy) <= Pinned(quiet),
           $"after a day the traders all made money ({string.Join(", ", fleet.Select(tr => tr.Account.Credits))}) and goods pinned at a limit: {Pinned(busy)} vs {Pinned(quiet)} without them");
+}
+
+
+Section("World save");
+{
+    var eco = EconomyData.FromJson(File.ReadAllText(Path.Combine(root, "Data/Economy/halden_economy.json")), "halden_economy.json");
+    Dictionary<string, Market> Markets() => eco.Markets.ToDictionary(m => m.Id, m => new Market(m, eco));
+    List<Trader> Traders() => eco.Traders.Select(t => new Trader(t.Name, t.Start, 8, eco.TraderCredits, eco.DockSeconds)).ToList();
+
+    var markets = Markets(); var traders = Traders(); var account = new Account(5000); var ship = NewShip();
+    Trade.Buy(markets["veyra_highport"], ship.Cargo, account, eco.Commodity("food"), 3);
+    for (int i = 0; i < 90; i++) { foreach (var m in markets.Values) m.Tick(60); foreach (var t in traders) t.Tick(60, markets, eco, (_, _) => 150); }
+    var save = new WorldSaveData { TimeS = 5400, ShipJson = ShipSave.Serialize(ship), Position = new[] { 1.6e11, 0, 2.2e7 }, DockedAt = "veyra_highport" };
+    WorldSave.CaptureEconomy(save, markets, traders, account, ship.Cargo);
+    var back = WorldSave.Deserialize(WorldSave.Serialize(save));
+
+    var markets2 = Markets(); var traders2 = Traders(); var account2 = new Account(0); var ship2 = ShipSave.Deserialize(back.ShipJson, definition, catalog);
+    WorldSave.RestoreEconomy(back, eco, markets2, traders2, account2, ship2.Cargo);
+    Check(account2.Credits == account.Credits && Math.Abs(ship2.Cargo.Tonnes("food") - 3) < 1e-9 && Math.Abs(ship2.Mass - ship.Mass) < 0.5,
+          $"credits ({account2.Credits:N0}) and cargo come back; the loaded ship is as heavy as the saved one");
+    Check(markets.All(m => m.Value.Goods.All(g => Math.Abs(markets2[m.Key].Stock(g.Commodity) - m.Value.Stock(g.Commodity)) < 1e-9)), "every market's stock comes back");
+    Check(traders.Zip(traders2).All(p => p.First.State == p.Second.State && p.First.Location == p.Second.Location && p.First.Destination == p.Second.Destination
+                                        && Math.Abs(p.First.SecondsLeft - p.Second.SecondsLeft) < 1e-9 && p.First.Account.Credits == p.Second.Account.Credits
+                                        && Math.Abs(p.First.Hold.UsedM3 - p.Second.Hold.UsedM3) < 1e-9),
+          "every trader comes back mid-route: state, place, destination, time left, money, cargo");
+    Check(back.DockedAt == "veyra_highport" && back.Position[0] == 1.6e11 && back.TimeS == 5400, "position, docking and game time come back");
+    // Same future: both worlds tick on identically.
+    for (int i = 0; i < 60; i++)
+        foreach (var (ms, ts) in new[] { (markets, traders), (markets2, traders2) }) { foreach (var m in ms.Values) m.Tick(60); foreach (var t in ts) t.Tick(60, ms, eco, (_, _) => 150); }
+    Check(traders.Zip(traders2).All(p => p.First.Account.Credits == p.Second.Account.Credits && p.First.Location == p.Second.Location),
+          "a loaded world carries on exactly as the saved one would have");
+    var wrong = WorldSave.Serialize(save).Replace("\"version\": 1", "\"version\": 99");
+    Check(Throws(() => WorldSave.Deserialize(wrong)), "unknown save version rejected");
+    var nan = WorldSave.Serialize(save).Replace("\"timeS\": 5400", "\"timeS\": -1");
+    Check(Throws(() => WorldSave.Deserialize(nan)), "invalid numbers rejected");
 }
 
 Console.WriteLine(failures == 0 ? "\nAll tests passed." : $"\n{failures} test(s) failed.");

@@ -1,0 +1,114 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Text.Json;
+using ByteNOVA.Simulation.Economy;
+using ByteNOVA.Simulation.Ships;
+
+namespace ByteNOVA.Simulation.Persistence;
+
+/// <summary>Everything the world needs to pick up where the player left off (version 1).</summary>
+public sealed class WorldSaveData
+{
+    public int Version { get; set; }
+    public double TimeS { get; set; }
+    public long Credits { get; set; }
+    /// <summary>The player's ship systems (<see cref="ShipSave"/> format).</summary>
+    public string ShipJson { get; set; } = "";
+    public Dictionary<string, double> Cargo { get; set; } = new();
+    public Dictionary<string, Dictionary<string, double>> Markets { get; set; } = new();
+    public List<TraderSave> Traders { get; set; } = new();
+    /// <summary>Universe position of the ship, m (double).</summary>
+    public double[] Position { get; set; } = { 0, 0, 0 };
+    /// <summary>Ship rotation as a quaternion [x, y, z, w].</summary>
+    public float[] Rotation { get; set; } = { 0, 0, 0, 1 };
+    /// <summary>Ship velocity in the local frame it was saved in, m/s.</summary>
+    public float[] Velocity { get; set; } = { 0, 0, 0 };
+    /// <summary>Market id of the station the ship was docked at, if any.</summary>
+    public string? DockedAt { get; set; }
+
+    public sealed class TraderSave
+    {
+        public string Name { get; set; } = "";
+        public Trader.TraderState State { get; set; }
+        public string Location { get; set; } = "";
+        public string? Destination { get; set; }
+        public string? Carrying { get; set; }
+        public double SecondsLeft { get; set; }
+        public long Credits { get; set; }
+        public Dictionary<string, double> Cargo { get; set; } = new();
+    }
+}
+
+/// <summary>World save: capture and restore the economy and player data; files go through <see cref="ShipSave.WriteAtomic"/>.</summary>
+public static class WorldSave
+{
+    public const int CurrentVersion = 1;
+    static readonly JsonSerializerOptions WriteOptions = new(DataJson.Options) { WriteIndented = true };
+
+    public static void CaptureEconomy(WorldSaveData save, IReadOnlyDictionary<string, Market> markets, IEnumerable<Trader> traders, Account account, CargoHold playerCargo)
+    {
+        save.Credits = account.Credits;
+        save.Cargo = Holdings(playerCargo);
+        save.Markets = markets.ToDictionary(m => m.Key, m => m.Value.Goods.ToDictionary(g => g.Commodity, g => m.Value.Stock(g.Commodity)));
+        save.Traders = traders.Select(t => new WorldSaveData.TraderSave
+        {
+            Name = t.Name, State = t.State, Location = t.Location, Destination = t.Destination, Carrying = t.Carrying,
+            SecondsLeft = t.SecondsLeft, Credits = t.Account.Credits, Cargo = Holdings(t.Hold),
+        }).ToList();
+    }
+
+    public static void RestoreEconomy(WorldSaveData save, EconomyData data, IReadOnlyDictionary<string, Market> markets, IEnumerable<Trader> traders, Account account, CargoHold playerCargo)
+    {
+        account.Credits = save.Credits;
+        Fill(playerCargo, save.Cargo, data);
+        foreach (var (id, stocks) in save.Markets)
+            if (markets.TryGetValue(id, out var market))
+                foreach (var (good, tonnes) in stocks) market.SetStock(good, tonnes);
+        foreach (var t in traders)
+        {
+            if (save.Traders.FirstOrDefault(s => s.Name == t.Name) is not { } s || !markets.ContainsKey(s.Location)) continue;
+            t.Restore(s.State, s.Location, s.Destination is { } d && markets.ContainsKey(d) ? d : null, s.Carrying, s.SecondsLeft, s.Credits);
+            Fill(t.Hold, s.Cargo, data);
+        }
+    }
+
+    public static string Serialize(WorldSaveData save)
+    {
+        save.Version = CurrentVersion;
+        return JsonSerializer.Serialize(save, WriteOptions);
+    }
+
+    public static WorldSaveData Deserialize(string json)
+    {
+        var save = JsonSerializer.Deserialize<WorldSaveData>(json, DataJson.Options) ?? throw new InvalidOperationException("Empty world save");
+        // Migration point: upgrade older versions here. v1 is the first.
+        if (save.Version != CurrentVersion) throw new InvalidOperationException($"Unsupported world save version {save.Version} (expected {CurrentVersion})");
+        if (!double.IsFinite(save.TimeS) || save.TimeS < 0 || save.Position is not { Length: 3 } || save.Position.Any(v => !double.IsFinite(v))
+            || save.Rotation is not { Length: 4 } || save.Velocity is not { Length: 3 } || save.Rotation.Concat(save.Velocity).Any(v => !float.IsFinite(v))
+            || save.Cargo.Values.Concat(save.Markets.Values.SelectMany(m => m.Values)).Any(v => !double.IsFinite(v) || v < 0))
+            throw new InvalidOperationException("World save has invalid numbers");
+        return save;
+    }
+
+    /// <summary>Reads a save, falling back to its <c>.bak</c> (written by <see cref="ShipSave.WriteAtomic"/>) if the file is damaged.</summary>
+    public static WorldSaveData Load(string path)
+    {
+        try { return Deserialize(System.IO.File.ReadAllText(path)); }
+        catch (Exception ex) when (ex is InvalidOperationException or JsonException or System.IO.IOException)
+        {
+            string backup = path + ".bak";
+            if (!System.IO.File.Exists(backup)) throw new InvalidOperationException($"No usable save at {path}: {ex.Message}");
+            return Deserialize(System.IO.File.ReadAllText(backup));
+        }
+    }
+
+    static Dictionary<string, double> Holdings(CargoHold hold) => hold.Goods.ToDictionary(id => id, hold.Tonnes);
+
+    static void Fill(CargoHold hold, Dictionary<string, double> goods, EconomyData data)
+    {
+        foreach (var id in hold.Goods.ToList()) hold.Remove(data.Commodity(id), hold.Tonnes(id));
+        foreach (var (id, tonnes) in goods)
+            if (data.Commodities.Any(c => c.Id == id) && tonnes > 0) hold.Add(data.Commodity(id), tonnes);
+    }
+}

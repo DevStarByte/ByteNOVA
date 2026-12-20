@@ -514,3 +514,16 @@ Smoke test: a trader launched at Highport closes 387 m in 6.5 s at 75 m/s relati
 **Shortcut:** two pooled ships; traders "dock" by vanishing at the hangar mouth (one pad, the player's); pirates don't
 leave their den to hunt traffic yet.
 
+### TD-060: World save v1 (2026-12-20)
+F5/F6 (and the pause menu's Save) now save and load the world, not just the ship: game time, credits, the player's cargo,
+every market's stock, every trader mid-route (state, location, destination, time left, credits, cargo), the ship's
+systems (the existing ship save, embedded), and where the ship is: its universe position (double), rotation and
+velocity, or the station it is docked at. One versioned JSON file (`user://saves/world.json`) written atomically with a
+`.bak` fallback; invalid numbers and unknown versions are rejected. Loading validates everything that can fail before
+changing anything, then re-centres the world exactly on the saved place (`WorldOrigin.Recenter`), re-docks if the ship
+was docked, and puts the player back aboard if they were on a station deck or out on EVA.
+Unit tests: a full round trip restores every market and trader exactly, and the loaded world ticks on identically to
+the saved one. Smoke test: save docked with cargo, buy more, load: credits, cargo and the clamped ship come back.
+**Shortcut:** one save slot; pirates and AI ships' positions are not saved (they reset to their homes); the player's
+place on a deck isn't saved.
+

@@ -50,7 +50,7 @@ public static class InputBindings
         ("K", "Dock (inside a hangar, slower than 3 m/s) / release clamps"),
         ("Right mouse (hold)", "Free look"),
         ("F", "Leave seat"),
-        ("F5 / F6", "Save / load ship state"),
+        ("F5 / F6", "Save / load the world"),
         ("M", "Mute / unmute audio"),
         ("F8 / F9", "Debug: damage / repair ship"),
         ("F1", "Show / hide this help"),

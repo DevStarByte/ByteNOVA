@@ -22,6 +22,9 @@ public partial class StarSystemView : Node3D
     /// <summary>Game time, seconds since the session began.</summary>
     public double TimeS { get; private set; }
 
+    /// <summary>Jump game time (loading a save); bodies are placed from it next frame.</summary>
+    public void SetTime(double timeS) => TimeS = timeS;
+
     readonly List<(string Id, MeshInstance3D Mesh, double Radius)> _bodies = new();
 
     public override void _EnterTree()

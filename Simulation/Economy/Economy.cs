@@ -117,6 +117,11 @@ public sealed class Market
             _stock[g.Commodity] = Math.Clamp(_stock[g.Commodity] + (g.ProductionPerHour - g.ConsumptionPerHour) * seconds / 3600, 0, g.Capacity);
     }
 
+    internal void SetStock(string id, double tonnes)
+    {
+        if (_stock.ContainsKey(id)) _stock[id] = Math.Clamp(tonnes, 0, Good(id).Capacity);
+    }
+
     internal void Change(string id, double tonnes) => _stock[id] = Math.Clamp(_stock[id] + tonnes, 0, Good(id).Capacity);
     internal double Room(string id) => Good(id).Capacity - Stock(id);
 }

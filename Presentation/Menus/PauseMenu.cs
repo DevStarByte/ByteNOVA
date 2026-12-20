@@ -141,17 +141,7 @@ public partial class PauseMenu : Control
     {
         // Reuse the existing F5 action path by emitting a key event-equivalent save via the node.
         var saver = GetNodeOrNull<ByteNOVA.Gameplay.Ships.ShipQuickSave>("../../ShipQuickSave");
-        if (saver == null) return;
-        string path = ProjectSettings.GlobalizePath(saver.SavePath);
-        try
-        {
-            ByteNOVA.Simulation.Ships.ShipSave.WriteAtomic(path, ByteNOVA.Simulation.Ships.ShipSave.Serialize(saver.Ship.State));
-            GD.Print($"[save] ship saved to {path}");
-        }
-        catch (System.Exception ex)
-        {
-            GD.PushWarning($"[save] {ex.Message}");
-        }
+        saver?.Save(); // whole world (same as F5)
     }
 
     void QuitToMenu()

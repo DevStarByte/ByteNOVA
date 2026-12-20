@@ -626,6 +626,18 @@ public partial class FlightSmokeTest : Node
         {
             _stationStep = 6;
             Check(!GetNode<Presentation.HUD.TradePanel>("../HUD/TradePanel").IsOpen && !player.InputLocked, "Esc closes the terminal and frees movement");
+            // World save: save docked with cargo, change things, load: everything comes back, clamped on the pad.
+            var saver = GetNode<ShipQuickSave>("../ShipQuickSave");
+            saver.SavePath = "user://saves/smoke_world.json"; // never touch the player's save
+            var economy = GetNode<World.Economy.EconomyWorld>("../EconomyWorld");
+            long savedCredits = economy.Account.Credits;
+            double savedFood = _ship.State.Cargo.Tonnes("food");
+            Check(saver.Save(), "F5 saves the world");
+            Simulation.Economy.Trade.Buy(economy.Market("veyra_highport")!, _ship.State.Cargo, economy.Account, economy.Data.Commodity("water"), 2);
+            bool loaded = saver.Load();
+            Check(loaded && economy.Account.Credits == savedCredits && System.Math.Abs(_ship.State.Cargo.Tonnes("food") - savedFood) < 1e-9
+                  && _ship.State.Cargo.Tonnes("water") == 0 && _ship.DockedAt == port && _ship.GlobalPosition.DistanceTo(port.GlobalPosition) < 0.01f,
+                  $"F6 loads it back: {savedCredits:N0} cr, {savedFood:F0} t food, docked on Highport's pad");
             GetNode<Gameplay.Interaction.BoardingGantry>("../VeyraHighport/Highport/Gantry").Interact(player);
             Check(player.Interior.Host == _ship, "the gantry takes the player back aboard");
             Check(port.Toggle(_ship) && _ship.DockedAt == null && !_ship.Freeze, "K again releases the clamps");

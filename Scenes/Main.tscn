@@ -187,9 +187,13 @@ Ship = NodePath("../PlayerShip")
 Combat = NodePath("../CombatWorld")
 Origin = NodePath("../WorldOrigin")
 
-[node name="ShipQuickSave" type="Node" parent="." node_paths=PackedStringArray("Ship")]
+[node name="ShipQuickSave" type="Node" parent="." node_paths=PackedStringArray("Ship", "Economy", "System", "Origin", "Player")]
 script = ExtResource("12_save")
 Ship = NodePath("../PlayerShip")
+Economy = NodePath("../EconomyWorld")
+System = NodePath("../StarSystem")
+Origin = NodePath("../WorldOrigin")
+Player = NodePath("../Player")
 
 [node name="PlayerInput" type="Node" parent="." node_paths=PackedStringArray("Ship", "Combat")]
 script = ExtResource("3_input")
