@@ -20,6 +20,8 @@ public partial class TrafficController : Node
     [Export] public float BoardingRangeM { get; set; } = 300f;
     [Export] public float BoardingSeconds { get; set; } = 20f;
     [Export] public float GiveUpSeconds { get; set; } = 600f;
+    /// <summary>What a rescued trader pays (to whoever is listening: the player).</summary>
+    [Export] public long RescueReward { get; set; } = 1500;
 
     sealed class Raid
     {
@@ -92,7 +94,8 @@ public partial class TrafficController : Node
             {
                 raid.Trader.CancelRaid();
                 raid.Pilot.Release();
-                End(raid, $"{raid.Trader.Name}: pirates driven off. Jumping out with the cargo. Thank you.");
+                Economy.Account.Credits += RescueReward;
+                End(raid, $"{raid.Trader.Name}: pirates driven off. Jumping out with the cargo. Thank you: {RescueReward:N0} cr sent.");
                 continue;
             }
             foreach (var p in hunters) p.Divert(point);

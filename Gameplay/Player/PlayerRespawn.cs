@@ -18,6 +18,8 @@ public partial class PlayerRespawn : Node
     [Export] public World.Universe.WorldOrigin Origin { get; set; } = null!;
 
     public int Kills { get; private set; }
+    /// <summary>Credits the stations pay per pirate destroyed.</summary>
+    public const long PirateBounty = 750;
     public int Deaths { get; private set; }
     /// <summary>Seconds until respawn while the ship is destroyed, else 0.</summary>
     public float RespawnIn { get; private set; }
@@ -46,7 +48,12 @@ public partial class PlayerRespawn : Node
             LastCause = "SHIP DESTROYED";
             RespawnIn = RespawnSeconds;
         }
-        else if (e.SourceId >= 0 && e.SourceId == Combat.IdOf(Ship)) Kills++;
+        else if (e.SourceId >= 0 && e.SourceId == Combat.IdOf(Ship))
+        {
+            Kills++;
+            if (ship.Faction == CombatWorld.Pirates && GetTree().GetFirstNodeInGroup(World.Economy.EconomyWorld.Group) is World.Economy.EconomyWorld eco)
+                eco.Account.Credits += PirateBounty; // stations pay for pirates
+        }
     }
 
     /// <summary>The pilot died aboard an intact ship (suit oxygen ran out). Ends the life like a destroyed ship.</summary>

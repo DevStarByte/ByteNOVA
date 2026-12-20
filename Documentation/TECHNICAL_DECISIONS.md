@@ -552,6 +552,8 @@ ship is destroyed, the cargo is lost. Pirates return to their den afterwards; a 
 replaced at its real home. A raid that drags on for 10 minutes ends as a successful raid.
 Smoke test at Kessin Claim: the jammed trader calls for help; a pirate alongside for 20 s boards it; in a second raid
 the pirate is destroyed first and the trader leaves with its cargo.
+Rewards: a rescued trader pays 1,500 cr; the stations pay a 750 cr bounty for every pirate the player destroys
+(anywhere). Combat now earns money alongside trade.
 **Shortcut:** jamming is instant and unexplained (no jammer ship); pirates already locked onto the player stay on the
-player; the player gets no reward for a rescue yet.
+player; rewards are fixed amounts.
 

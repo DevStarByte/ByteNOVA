@@ -735,11 +735,13 @@ public partial class FlightSmokeTest : Node
             _raidStep = 1;
             Check(!traffic.RaidUnderway && traffic.Comms.Contains("boarded") && RaidTrader.RaidPending,
                   $"20 s with a pirate alongside: \"{traffic.Comms}\" (the cargo won't arrive)");
+            _creditsBefore = GetNode<World.Economy.EconomyWorld>("../EconomyWorld").Account.Credits;
             LaunchRaid();
             GetNode<ShipController>("../EnemyShip").State.ApplyDamage(1e9f); // the player gets there first
         }
         else if (_raidStep == 1 && _time >= _raidStart + 23f)
         {
+            Check(GetNode<World.Economy.EconomyWorld>("../EconomyWorld").Account.Credits == _creditsBefore + traffic.RescueReward, "the rescued trader pays the reward");
             Check(!traffic.RaidUnderway && traffic.Comms.Contains("driven off") && !RaidTrader.RaidPending,
                   $"destroy the pirate first: \"{traffic.Comms}\" (raid called off, cargo saved)");
             _raidPhase = false;
