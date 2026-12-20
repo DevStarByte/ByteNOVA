@@ -527,3 +527,17 @@ the saved one. Smoke test: save docked with cargo, buy more, load: credits, carg
 **Shortcut:** one save slot; pirates and AI ships' positions are not saved (they reset to their homes); the player's
 place on a deck isn't saved.
 
+### TD-061: Pirate raids on trade; Kessin Claim (2026-12-20)
+Raid zones (economy data: centre, radius, chance per pass) mark where pirates hunt. When a trader departs, every zone
+its straight route crosses gets a deterministic roll (per-trader seeded stream); a raided trip arrives with nothing:
+the cargo is taken, the ship and crew let go, so the goods never reach the market and prices there climb. Stations'
+operations screens list recent raids on their routes; a pending raid is saved.
+So that trade actually crosses pirate space, the belt gets a market: Kessin Claim, a mining claim 7 km from the start
+field (same station structure for now). It mines ore and needs food, water and electronics; a seventh trader starts
+there. The den's zone (30 km around the pirates' home, 30 % per pass) covers every route from the claim. Belt stations
+hold still like the belt's rocks (shortcut: the belt doesn't orbit). Stations are now placed before their structure
+builds its colliders: built at the origin and then moved, the kinematic structure swept through the player's ship at
+the start (found by the smoke test).
+**Shortcut:** raids are abstract (no physical ambush yet); the raid stream isn't saved, so a loaded world rolls fresh
+fates; pirates gain nothing from raids.
+

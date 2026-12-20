@@ -123,6 +123,44 @@
           "consumptionPerHour": 0.3
         }
       ]
+    },
+    {
+      "id": "kessin_claim",
+      "name": "Kessin Claim",
+      "goods": [
+        {
+          "commodity": "ore",
+          "stock": 1500,
+          "target": 800,
+          "capacity": 3000,
+          "productionPerHour": 30,
+          "consumptionPerHour": 0
+        },
+        {
+          "commodity": "food",
+          "stock": 50,
+          "target": 150,
+          "capacity": 400,
+          "productionPerHour": 0,
+          "consumptionPerHour": 6
+        },
+        {
+          "commodity": "water",
+          "stock": 90,
+          "target": 250,
+          "capacity": 800,
+          "productionPerHour": 0,
+          "consumptionPerHour": 10
+        },
+        {
+          "commodity": "electronics",
+          "stock": 4,
+          "target": 10,
+          "capacity": 40,
+          "productionPerHour": 0,
+          "consumptionPerHour": 0.2
+        }
+      ]
     }
   ],
   "traders": [
@@ -149,8 +187,24 @@
     {
       "name": "Belt Runner",
       "start": "ores_outpost"
+    },
+    {
+      "name": "Claim Runner",
+      "start": "kessin_claim"
     }
   ],
   "traderCredits": 4000,
-  "dockSeconds": 600
+  "dockSeconds": 600,
+  "raidZones": [
+    {
+      "name": "Kessin belt pirates",
+      "center": [
+        390000001000.0,
+        100,
+        -24500
+      ],
+      "radiusM": 30000,
+      "chancePerPass": 0.3
+    }
+  ]
 }

@@ -1148,16 +1148,17 @@ Section("Traders");
     var trader = new Trader("Kessin Freight", "veyra_highport", 8, 4000, 600);
     double food0 = markets["veyra_highport"].Stock("food"), outFood0 = markets["ores_outpost"].Stock("food");
     trader.Tick(600, markets, eco, (_, _) => 150);
-    Check(trader.State == Trader.TraderState.Travelling && trader.Destination == "ores_outpost" && trader.Hold.UsedM3 > 0,
-          $"after turnaround it buys the most profitable cargo ({trader.Carrying}, {trader.Hold.UsedM3:F1} m³) for the outpost");
+    string dest = trader.Destination ?? "";
+    Check(trader.State == Trader.TraderState.Travelling && dest != "veyra_highport" && markets.ContainsKey(dest) && trader.Hold.UsedM3 > 0,
+          $"after turnaround it buys the most profitable cargo ({trader.Carrying}, {trader.Hold.UsedM3:F1} m³) for {dest}");
     long paid = 4000 - trader.Account.Credits;
     Check(paid > 0 && trader.Hold.FreeM3 < 2, $"spends {paid} cr filling the hold");
     trader.Tick(150, markets, eco, (_, _) => 150);
-    Check(trader.State == Trader.TraderState.Docked && trader.Location == "ores_outpost" && trader.Hold.UsedM3 < 1e-9 && trader.Account.Credits > 4000,
+    Check(trader.State == Trader.TraderState.Docked && trader.Location == dest && trader.Hold.UsedM3 < 1e-9 && trader.Account.Credits > 4000,
           $"arrives, sells everything: {trader.Account.Credits - 4000:+0} cr on the run");
     bool movedStock = trader.Carrying == null && (markets["veyra_highport"].Stock("food") < food0 || markets["veyra_highport"].Stock("electronics") < 40 || markets["veyra_highport"].Stock("water") < 1000);
-    Check(movedStock && markets["ores_outpost"].Goods.Any(g => markets["ores_outpost"].Stock(g.Commodity) > g.Stock),
-          "real stock moved: Highport has less, the outpost more");
+    Check(movedStock && markets[dest].Goods.Any(g => markets[dest].Stock(g.Commodity) > g.Stock),
+          "real stock moved: Highport has less, the destination more");
 
     var flat = EconomyData.FromJson("""
         {"commodities":[{"id":"x","basePrice":100,"volumePerTonneM3":1}],
@@ -1216,6 +1217,42 @@ Section("World save");
     Check(Throws(() => WorldSave.Deserialize(wrong)), "unknown save version rejected");
     var nan = WorldSave.Serialize(save).Replace("\"timeS\": 5400", "\"timeS\": -1");
     Check(Throws(() => WorldSave.Deserialize(nan)), "invalid numbers rejected");
+}
+
+
+Section("Pirate raids");
+{
+    var eco = EconomyData.FromJson(File.ReadAllText(Path.Combine(root, "Data/Economy/halden_economy.json")), "halden_economy.json");
+    var zone = eco.RaidZones[0];
+    var den = new UniversePosition(zone.Center[0], zone.Center[1], zone.Center[2]);
+    Check(zone.Covers(den + new Vector3(-50000, 0, 0), den + new Vector3(50000, 0, 0)), "a route straight through the den is covered");
+    Check(!zone.Covers(den + new Vector3(-50000, 0, 40000), den + new Vector3(50000, 0, 40000)), "a route passing 40 km off isn't");
+
+    Dictionary<string, Market> Fresh() => eco.Markets.ToDictionary(m => m.Id, m => new Market(m, eco));
+    var raidedMarkets = Fresh();
+    var victim = new Trader("Victim", "veyra_highport", 8, 4000, 600);
+    victim.Tick(600, raidedMarkets, eco, (_, _) => 150, (_, _) => 1.0); // certain raid
+    string to = victim.Destination!;
+    double before = raidedMarkets[to].Stock(victim.Carrying!);
+    string good = victim.Carrying!;
+    long spent = 4000 - victim.Account.Credits;
+    victim.Tick(150, raidedMarkets, eco, (_, _) => 150, (_, _) => 1.0);
+    Check(victim.TimesRaided == 1 && victim.Hold.UsedM3 == 0 && victim.Account.Credits == 4000 - spent && raidedMarkets[to].Stock(good) <= before,
+          $"raided on the way: {spent} cr of {good} lost, nothing delivered");
+    var safe = new Trader("Victim", "veyra_highport", 8, 4000, 600);
+    var safeMarkets = Fresh();
+    safe.Tick(600, safeMarkets, eco, (_, _) => 150, (_, _) => 0.0);
+    safe.Tick(150, safeMarkets, eco, (_, _) => 150, (_, _) => 0.0);
+    Check(safe.TimesRaided == 0 && safe.Account.Credits > 4000, "a safe route delivers and pays");
+
+    int Raids(int seedRuns)
+    {
+        var t = new Trader("Same Name", "kessin_claim", 8, 4000, 600);
+        var m = Fresh();
+        for (int i = 0; i < seedRuns; i++) t.Tick(900, m, eco, (_, _) => 150, (_, _) => 0.3);
+        return t.TimesRaided;
+    }
+    Check(Raids(400) == Raids(400), "raids are deterministic for a given trader");
 }
 
 Console.WriteLine(failures == 0 ? "\nAll tests passed." : $"\n{failures} test(s) failed.");

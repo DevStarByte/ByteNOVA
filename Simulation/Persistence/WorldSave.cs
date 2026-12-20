@@ -37,6 +37,7 @@ public sealed class WorldSaveData
         public double SecondsLeft { get; set; }
         public long Credits { get; set; }
         public Dictionary<string, double> Cargo { get; set; } = new();
+        public bool RaidPending { get; set; }
     }
 }
 
@@ -54,7 +55,7 @@ public static class WorldSave
         save.Traders = traders.Select(t => new WorldSaveData.TraderSave
         {
             Name = t.Name, State = t.State, Location = t.Location, Destination = t.Destination, Carrying = t.Carrying,
-            SecondsLeft = t.SecondsLeft, Credits = t.Account.Credits, Cargo = Holdings(t.Hold),
+            SecondsLeft = t.SecondsLeft, Credits = t.Account.Credits, Cargo = Holdings(t.Hold), RaidPending = t.RaidPending,
         }).ToList();
     }
 
@@ -68,7 +69,7 @@ public static class WorldSave
         foreach (var t in traders)
         {
             if (save.Traders.FirstOrDefault(s => s.Name == t.Name) is not { } s || !markets.ContainsKey(s.Location)) continue;
-            t.Restore(s.State, s.Location, s.Destination is { } d && markets.ContainsKey(d) ? d : null, s.Carrying, s.SecondsLeft, s.Credits);
+            t.Restore(s.State, s.Location, s.Destination is { } d && markets.ContainsKey(d) ? d : null, s.Carrying, s.SecondsLeft, s.Credits, s.RaidPending);
             Fill(t.Hold, s.Cargo, data);
         }
     }

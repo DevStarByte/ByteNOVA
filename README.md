@@ -34,7 +34,9 @@ room, and take the lift (buttons by the shaft) up to the observation deck facing
 room buys and sells goods (B / V, Shift ×5) into your docked ship's 8 m³ hold; you start with 5,000 cr. Highport sells
 food, water and electronics cheaply and pays well for ore and metal; the Ores Mining Outpost is the reverse. Six
 independent traders work the same routes on game time (the operations screen lists who is docked and inbound), so
-prices move as they buy and sell. Near a planet or moon its gravity pulls on you (the HUD GRAVITY line shows altitude and g); flight assist holds you in
+prices move as they buy and sell. Kessin Claim, a mining claim 7 km from your start, sells ore cheaply but every route out of the belt
+crosses the pirates' hunting ground: traders get raided (their cargo never arrives), which you'll see on the station
+screens and in the prices. Near a planet or moon its gravity pulls on you (the HUD GRAVITY line shows altitude and g); flight assist holds you in
 place, with it off you fall or orbit; hitting the surface destroys the ship. N picks a destination (the belt field, Ores, Veyra, Tull, Aurax, Veyra Highport), J engages the long-range drive (1.5 AU takes about
 2.5 minutes; J again drops out). R launches a guided missile at the locked target, X drops a decoy (a missile homing on you shows MISSILE and chirps;
 drop a few decoys), T to lock the target nearest the nose (diamonds = lead markers: amber guns, blue plasma), F5/F6 save/load the world (time, credits, cargo, markets, traders, your ship and where it is).

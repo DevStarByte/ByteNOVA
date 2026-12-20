@@ -28,6 +28,12 @@ public sealed class Trader
     public string? Destination { get; private set; }
     public string? Carrying { get; private set; }
     public double SecondsLeft { get; private set; }
+    /// <summary>This trip will be (or was) raided: the cargo never arrives.</summary>
+    public bool RaidPending { get; private set; }
+    public int TimesRaided { get; private set; }
+    /// <summary>Market and game-trip of the last raid's destination (for station screens), or null.</summary>
+    public string? LastRaidedRoute { get; private set; }
+    readonly Random _rng;
 
     public Trader(string name, string location, double holdM3, long credits, double dockSeconds)
     {
@@ -37,10 +43,12 @@ public sealed class Trader
         Account = new Account(credits);
         DockSeconds = dockSeconds;
         SecondsLeft = dockSeconds;
+        _rng = new Random(StableHash(name)); // deterministic per trader: same world, same fate
     }
 
-    internal void Restore(TraderState state, string location, string? destination, string? carrying, double secondsLeft, long credits)
+    internal void Restore(TraderState state, string location, string? destination, string? carrying, double secondsLeft, long credits, bool raidPending = false)
     {
+        RaidPending = raidPending;
         State = state;
         Location = location;
         Destination = destination;
@@ -50,16 +58,27 @@ public sealed class Trader
     }
 
     /// <param name="tripSeconds">Flight time between two markets right now.</param>
-    public void Tick(double dt, IReadOnlyDictionary<string, Market> markets, EconomyData data, Func<string, string, double> tripSeconds)
+    /// <param name="raidChance">Chance this route gets raided (pirate zones it crosses); null = safe.</param>
+    public void Tick(double dt, IReadOnlyDictionary<string, Market> markets, EconomyData data, Func<string, string, double> tripSeconds,
+                     Func<string, string, double>? raidChance = null)
     {
         if (!(dt > 0) || !double.IsFinite(dt)) return;
         SecondsLeft -= dt;
         if (SecondsLeft > 0) return;
         if (State == TraderState.Travelling)
         {
+            string from = Location;
             Location = Destination!;
             Destination = null;
             State = TraderState.Docked;
+            if (RaidPending)
+            {
+                // Boarded on the way: the cargo is gone, the ship and crew let go.
+                foreach (var id in Hold.Goods.ToList()) Hold.Remove(data.Commodity(id), Hold.Tonnes(id));
+                RaidPending = false;
+                TimesRaided++;
+                LastRaidedRoute = $"{from}>{Location}";
+            }
             SellAll(markets[Location], data);
             SecondsLeft = DockSeconds;
             return;
@@ -69,6 +88,7 @@ public sealed class Trader
             Trade.Buy(markets[Location], Hold, Account, plan.Good, plan.Tonnes);
             Carrying = plan.Good.Id;
             Destination = plan.To;
+            RaidPending = raidChance != null && _rng.NextDouble() < raidChance(Location, plan.To);
             State = TraderState.Travelling;
             SecondsLeft = Math.Max(1, tripSeconds(Location, plan.To));
         }
@@ -83,6 +103,11 @@ public sealed class Trader
             if (tonnes > 0) Trade.Sell(market, Hold, Account, data.Commodity(id), tonnes);
         }
         Carrying = Hold.Goods.FirstOrDefault();
+    }
+
+    static int StableHash(string s)
+    {
+        unchecked { int h = 17; foreach (char c in s) h = h * 31 + c; return h; }
     }
 
     static double RoomAt(Market market, string id) => Math.Floor(market.Goods.First(g => g.Commodity == id).Capacity - market.Stock(id));

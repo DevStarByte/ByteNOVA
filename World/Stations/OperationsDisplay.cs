@@ -17,13 +17,18 @@ public partial class OperationsDisplay : Label3D
         _since = 0;
         // The station scene sits under its OrbitalAnchor.
         if (Owner?.GetParent() is not OrbitalAnchor anchor) return;
-        var body = anchor.System.System.Body(anchor.Body);
-        double altitude = anchor.OffsetM.Length() - body.RadiusM;
+        string where;
+        if (anchor.Body == OrbitalAnchor.Belt) where = "in the Kessin belt";
+        else
+        {
+            var body = anchor.System.System.Body(anchor.Body);
+            where = $"{(anchor.OffsetM.Length() - body.RadiusM) / 1000:N0} km above {body.Name.ToUpperInvariant()}";
+        }
         string pad = Port.Docked is { } ship ? $"{ship.State.Definition.Model.ToUpperInvariant()}  CLAMPED" : "EMPTY";
         int minutes = (int)(anchor.System.TimeS / 60);
         var text = $"{anchor.DisplayName.ToUpperInvariant()}  OPERATIONS\n" +
                    $"PAD 1      {pad}\n" +
-                   $"STATION    {altitude / 1000:N0} km above {body.Name.ToUpperInvariant()}\n" +
+                   $"STATION    {where}\n" +
                    $"CLOCK      T+{minutes / 60:D2}:{minutes % 60:D2}\n\nTRAFFIC";
         if (GetTree().GetFirstNodeInGroup(Economy.EconomyWorld.Group) is Economy.EconomyWorld eco)
             foreach (var t in eco.Traders)
@@ -33,6 +38,9 @@ public partial class OperationsDisplay : Label3D
                 else if (t.Destination == anchor.MarketId)
                     text += $"\n{t.Name.ToUpperInvariant(),-18} INBOUND  {t.Hold.Goods.Sum(g => t.Hold.Tonnes(g)):F0} t {t.Carrying}, {t.SecondsLeft / 60:F0} min";
             }
+        if (GetTree().GetFirstNodeInGroup(Economy.EconomyWorld.Group) is Economy.EconomyWorld world)
+            foreach (var t in world.Traders.Where(t => t.LastRaidedRoute?.Split('>').Contains(anchor.MarketId) == true))
+                text += $"\n{t.Name.ToUpperInvariant(),-18} RAIDED   {t.LastRaidedRoute!.Replace(">", " to ")} ({t.TimesRaided}x)";
         Text = text;
     }
 }

@@ -22,7 +22,14 @@ public partial class OrbitalAnchor : Node3D
     [Export] public string MarketId { get; set; } = "";
     [Export] public float ParkDistanceM { get; set; } = 150_000f;
 
-    public UniversePosition UniversePos => System.System.PositionOf(Body, System.TimeS) + ToNumerics(RelativePosition(System.TimeS));
+    /// <summary>Body value for a station held in the belt where the session starts (offset from there; no orbit).</summary>
+    public const string Belt = "belt";
+
+    bool InBelt => Body == Belt;
+
+    public UniversePosition UniversePos => InBelt
+        ? System.System.StartPosition + ToNumerics(OffsetM) // shortcut: belt stations hold still, like the belt's rocks
+        : System.System.PositionOf(Body, System.TimeS) + ToNumerics(RelativePosition(System.TimeS));
 
     /// <summary>Orbital period around the body, s.</summary>
     public double PeriodS => 2 * global::System.Math.PI * global::System.Math.Sqrt(global::System.Math.Pow(OffsetM.Length(), 3)
@@ -42,6 +49,7 @@ public partial class OrbitalAnchor : Node3D
     {
         get
         {
+            if (InBelt) return Vector3.Zero;
             double r = OffsetM.Length(), a = Angle(System.TimeS), v = 2 * global::System.Math.PI * r / PeriodS;
             return new Vector3((float)(-v * global::System.Math.Sin(a)), 0f, (float)(v * global::System.Math.Cos(a)));
         }
@@ -49,10 +57,11 @@ public partial class OrbitalAnchor : Node3D
 
     static global::System.Numerics.Vector3 ToNumerics(Vector3 v) => new(v.X, v.Y, v.Z);
 
-    public override void _EnterTree() => AddToGroup(Group);
-
-    public override void _Ready()
+    public override void _EnterTree()
     {
+        AddToGroup(Group);
+        // Placed before the structure below builds its colliders: a kinematic station built at the origin and then moved
+        // into place would sweep through whatever sits at the origin (the player's ship at the start).
         TopLevel = true;
         Place();
     }
@@ -70,6 +79,7 @@ public partial class OrbitalAnchor : Node3D
                 n.ProcessMode = near ? ProcessModeEnum.Inherit : ProcessModeEnum.Disabled;
             }
         if (!near) return;
+        if (InBelt) { GlobalTransform = new Transform3D(Basis.Identity, local); return; }
         var down = -RelativePosition(System.TimeS).Normalized(); // toward the body
         GlobalTransform = new Transform3D(Basis.LookingAt(down, Vector3.Up), local);
     }

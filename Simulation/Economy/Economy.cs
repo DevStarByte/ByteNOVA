@@ -47,6 +47,28 @@ public sealed class EconomyData
     /// <summary>Turnaround at each station: docking, loading, paperwork, s.</summary>
     public double DockSeconds { get; set; } = 600;
 
+    /// <summary>Where pirates hunt: traffic passing within the radius may be raided (chance per pass).</summary>
+    public List<RaidZone> RaidZones { get; set; } = new();
+
+    public sealed class RaidZone
+    {
+        public string Name { get; set; } = "";
+        public double[] Center { get; set; } = { 0, 0, 0 };
+        public double RadiusM { get; set; }
+        public double ChancePerPass { get; set; }
+
+        /// <summary>Does the straight route a→b come within the radius?</summary>
+        public bool Covers(Universe.UniversePosition a, Universe.UniversePosition b)
+        {
+            double abx = b.X - a.X, aby = b.Y - a.Y, abz = b.Z - a.Z;
+            double acx = Center[0] - a.X, acy = Center[1] - a.Y, acz = Center[2] - a.Z;
+            double len2 = abx * abx + aby * aby + abz * abz;
+            double t = len2 > 0 ? Math.Clamp((acx * abx + acy * aby + acz * abz) / len2, 0, 1) : 0;
+            double dx = acx - abx * t, dy = acy - aby * t, dz = acz - abz * t;
+            return dx * dx + dy * dy + dz * dz <= RadiusM * RadiusM;
+        }
+    }
+
     public sealed class TraderDefinition
     {
         public string Name { get; set; } = "";

@@ -98,6 +98,16 @@ MarketId = "ores_outpost"
 
 [node name="Outpost" parent="OresOutpost" instance=ExtResource("27_highport")]
 
+[node name="KessinClaim" type="Node3D" parent="." node_paths=PackedStringArray("System")]
+script = ExtResource("26_anchor")
+System = NodePath("../StarSystem")
+Body = "belt"
+OffsetM = Vector3(6000, 0, 4000)
+DisplayName = "Kessin Claim"
+MarketId = "kessin_claim"
+
+[node name="Claim" parent="KessinClaim" instance=ExtResource("27_highport")]
+
 [node name="EconomyWorld" type="Node" parent="."]
 script = ExtResource("28_economy")
 

@@ -52,7 +52,7 @@ public partial class EconomyWorld : Node
         foreach (var trader in _traders)
         {
             var (state, location) = (trader.State, trader.Location);
-            trader.Tick(delta, _markets, Data, TripSeconds);
+            trader.Tick(delta, _markets, Data, TripSeconds, RaidChance);
             if (trader.State == state) continue;
             if (trader.State == Trader.TraderState.Travelling) TraderMoved?.Invoke(trader, location, false);
             else TraderMoved?.Invoke(trader, trader.Location, true);
@@ -65,6 +65,17 @@ public partial class EconomyWorld : Node
         var a = Station(from); var b = Station(to);
         if (a == null || b == null || _drive == null) return 3600;
         return Simulation.Ships.LongRangeDrive.EstimateTripSeconds(_drive, a.UniversePos.DistanceTo(b.UniversePos));
+    }
+
+    /// <summary>Chance a straight route between two stations gets raided: every pirate zone it crosses gets a try.</summary>
+    double RaidChance(string from, string to)
+    {
+        var a = Station(from); var b = Station(to);
+        if (a == null || b == null) return 0;
+        double safe = 1;
+        foreach (var zone in Data.RaidZones)
+            if (zone.Covers(a.UniversePos, b.UniversePos)) safe *= 1 - zone.ChancePerPass;
+        return 1 - safe;
     }
 
     public Stations.OrbitalAnchor? Station(string marketId) =>
