@@ -541,3 +541,17 @@ the start (found by the smoke test).
 **Shortcut:** raids are abstract (no physical ambush yet); the raid stream isn't saved, so a loaded world rolls fresh
 fates; pirates gain nothing from raids.
 
+### TD-062: Raids you can see and stop (2026-12-20)
+Where the player is, a raid is physical. A trader departing a nearby station on a trip due to be raided (TD-061) flies
+out as traffic (TD-059) but its drive is jammed at the jump point: it holds there and sends a mayday (HUD comms line,
+20 s). Every active pirate is diverted (`AiPilot.Divert`: its patrol and leash centre on the trader) and comes for it
+with its normal sensors, controls and weapons. If a pirate stays within 300 m of the trader for 20 s, they board: the
+cargo is taken and the trader jumps out empty (the abstract raid stands). If every pirate on the raid is destroyed
+first, the raid is called off (`Trader.CancelRaid`): the trader jumps with its cargo and it arrives. If the trader's
+ship is destroyed, the cargo is lost. Pirates return to their den afterwards; a pirate destroyed during a raid is
+replaced at its real home. A raid that drags on for 10 minutes ends as a successful raid.
+Smoke test at Kessin Claim: the jammed trader calls for help; a pirate alongside for 20 s boards it; in a second raid
+the pirate is destroyed first and the trader leaves with its cargo.
+**Shortcut:** jamming is instant and unexplained (no jammer ship); pirates already locked onto the player stay on the
+player; the player gets no reward for a rescue yet.
+

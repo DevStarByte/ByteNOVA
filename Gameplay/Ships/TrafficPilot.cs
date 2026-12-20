@@ -25,6 +25,11 @@ public partial class TrafficPilot : Node
     Vector3 _goalLocal;
 
     public bool Busy => _station != null;
+    /// <summary>The drive is jammed: stay at the jump point instead of jumping (a raid).</summary>
+    public bool Jammed { get; set; }
+    /// <summary>Holding at the jump point, waiting for the jamming to stop.</summary>
+    public bool Waiting { get; private set; }
+    public World.Stations.OrbitalAnchor? Station => _station;
     public string? TraderName { get; private set; }
 
     public override void _Ready() => Park();
@@ -48,7 +53,13 @@ public partial class TrafficPilot : Node
         if (_station == null) return;
         if (Ship.State.Destroyed || !_station.GetChild<Node3D>(0).Visible) { Park(); return; } // lost, or the station is parked
         var goal = _station.GlobalTransform * _goalLocal;
-        if (Ship.GlobalPosition.DistanceTo(goal) < ArriveM) { Park(); return; } // docked inside / jumped out
+        if (Ship.GlobalPosition.DistanceTo(goal) < ArriveM || Waiting)
+        {
+            if (!Jammed) { Park(); return; } // docked inside / jumped out
+            Waiting = true;
+            Ship.Command = default; // flight assist holds it at the jump point
+            return;
+        }
         var t = Ship.GlobalTransform;
         var q = t.Basis.GetRotationQuaternion();
         var decision = _pilot.Decide(new NQuaternion(q.X, q.Y, q.Z, q.W), ToN(t.Origin), ToN(Ship.LinearVelocity - Ship.ReferenceVelocity),
@@ -56,8 +67,17 @@ public partial class TrafficPilot : Node
         Ship.Command = decision.Command;
     }
 
+    /// <summary>Jamming over: jump out (or, for an arrival, dock).</summary>
+    public void Release()
+    {
+        Jammed = false;
+        Park();
+    }
+
     void Park()
     {
+        Jammed = false;
+        Waiting = false;
         _station = null;
         TraderName = null;
         Ship.Command = default;

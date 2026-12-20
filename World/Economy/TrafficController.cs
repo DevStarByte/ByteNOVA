@@ -1,4 +1,6 @@
+using System.Collections.Generic;
 using System.Linq;
+using ByteNOVA.Gameplay.Combat;
 using ByteNOVA.Gameplay.Ships;
 using ByteNOVA.Simulation.Economy;
 using Godot;
@@ -7,12 +9,34 @@ namespace ByteNOVA.World.Economy;
 
 /// <summary>
 /// Makes trader traffic physical where the player can see it: when a trader arrives at or leaves a station that is near
-/// (not parked), a pooled ship flies that leg. Elsewhere traders stay abstract.
+/// (not parked), a pooled ship flies that leg. Elsewhere traders stay abstract. A departure that is due to be raided is
+/// jammed at the jump point and the pirates come for it: board it (20 s within 300 m) and the cargo is lost; destroy the
+/// pirates first and the raid is called off.
 /// </summary>
 public partial class TrafficController : Node
 {
     [Export] public EconomyWorld Economy { get; set; } = null!;
     [Export] public Universe.WorldOrigin Origin { get; set; } = null!;
+    [Export] public float BoardingRangeM { get; set; } = 300f;
+    [Export] public float BoardingSeconds { get; set; } = 20f;
+    [Export] public float GiveUpSeconds { get; set; } = 600f;
+
+    sealed class Raid
+    {
+        public required Trader Trader;
+        public required TrafficPilot Pilot;
+        public required List<AiPilot> Pirates;
+        public float Boarding, Age;
+    }
+
+    readonly List<Raid> _raids = new();
+
+    /// <summary>Latest radio traffic (maydays, outcomes) and when it came in (game time, s).</summary>
+    public string Comms { get; private set; } = "";
+    public double CommsAt { get; private set; } = double.NegativeInfinity;
+    /// <summary>Seconds since the last radio message.</summary>
+    public double CommsAge => _time - CommsAt;
+    double _time;
 
     public override void _Ready() => Economy.TraderMoved += OnTraderMoved;
     public override void _ExitTree() => Economy.TraderMoved -= OnTraderMoved;
@@ -20,18 +44,82 @@ public partial class TrafficController : Node
     void OnTraderMoved(Trader trader, string marketId, bool arrived)
     {
         if (Economy.Station(marketId) is not { } station || !station.GetChild<Node3D>(0).Visible) return;
-        Launch(station, arrived, trader.Name);
+        Launch(station, arrived, trader.Name, trader);
     }
 
     /// <summary>Fly a traffic leg at a station with a free pooled ship. False if all are busy.</summary>
-    public bool Launch(Stations.OrbitalAnchor station, bool arriving, string traderName)
+    public bool Launch(Stations.OrbitalAnchor station, bool arriving, string traderName, Trader? trader = null)
     {
         var pilot = GetChildren().OfType<TrafficPilot>().FirstOrDefault(p => !p.Busy);
         if (pilot == null) return false;
         Origin.Release(pilot.Ship); // an idle pool ship may have been parked far away
         pilot.Fly(station, arriving, traderName);
+        if (!arriving && trader is { RaidPending: true }) StartRaid(trader, pilot);
         return true;
     }
 
-    public System.Collections.Generic.IEnumerable<TrafficPilot> Pilots => GetChildren().OfType<TrafficPilot>();
+    void StartRaid(Trader trader, TrafficPilot pilot)
+    {
+        var pirates = GetTree().GetNodesInGroup(CombatWorld.ShipGroup).OfType<ShipController>()
+            .Where(s => s.Faction == CombatWorld.Pirates)
+            .Select(s => s.GetNodeOrNull<AiPilot>("AiPilot"))
+            .OfType<AiPilot>()
+            .Where(p => p.ProcessMode != ProcessModeEnum.Disabled && p.Alive)
+            .ToList();
+        if (pirates.Count == 0) return; // nobody to come: the raid stays abstract
+        pilot.Jammed = true;
+        _raids.Add(new Raid { Trader = trader, Pilot = pilot, Pirates = pirates });
+        Say($"MAYDAY: {trader.Name} jammed at the jump point off {pilot.Station!.DisplayName}. Pirates inbound.");
+    }
+
+    public override void _PhysicsProcess(double delta)
+    {
+        float dt = (float)delta;
+        _time += delta;
+        for (int i = _raids.Count - 1; i >= 0; i--)
+        {
+            var raid = _raids[i];
+            raid.Age += dt;
+            var ship = raid.Pilot.Ship;
+            if (!raid.Pilot.Busy) // the trader's ship was destroyed (or its station parked): the cargo is gone either way
+            {
+                End(raid, $"{raid.Trader.Name}: contact lost. Its cargo will not arrive.");
+                continue;
+            }
+            var point = ship.GlobalPosition;
+            var hunters = raid.Pirates.Where(p => p.Alive).ToList();
+            if (hunters.Count == 0)
+            {
+                raid.Trader.CancelRaid();
+                raid.Pilot.Release();
+                End(raid, $"{raid.Trader.Name}: pirates driven off. Jumping out with the cargo. Thank you.");
+                continue;
+            }
+            foreach (var p in hunters) p.Divert(point);
+            bool alongside = hunters.Any(p => p.Ship.GlobalPosition.DistanceTo(point) < BoardingRangeM);
+            raid.Boarding = alongside ? raid.Boarding + dt : 0f;
+            if (raid.Boarding >= BoardingSeconds || raid.Age >= GiveUpSeconds)
+            {
+                raid.Pilot.Release();
+                End(raid, $"{raid.Trader.Name}: boarded, cargo taken. Jumping out empty.");
+            }
+        }
+    }
+
+    void End(Raid raid, string message)
+    {
+        foreach (var p in raid.Pirates) p.ReturnHome();
+        _raids.Remove(raid);
+        Say(message);
+    }
+
+    void Say(string message)
+    {
+        Comms = message;
+        CommsAt = _time;
+        GD.Print($"[comms] {message}");
+    }
+
+    public bool RaidUnderway => _raids.Count > 0;
+    public IEnumerable<TrafficPilot> Pilots => GetChildren().OfType<TrafficPilot>();
 }

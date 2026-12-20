@@ -30,6 +30,9 @@ public partial class FlightSmokeTest : Node
     bool _gravityPhase, _stationPhase;
     int _stationStep;
     long _creditsBefore;
+    bool _raidPhase;
+    int _raidStep;
+    float _raidStart;
     ShipController? _trafficShip;
     float _trafficStartDistance;
     float _stationStart;
@@ -97,6 +100,11 @@ public partial class FlightSmokeTest : Node
             Check(_combat.LaunchMissile(_ship) && _combat.Missiles.Count == 1, "missile launches at the locked target");
         }
         if (_time < 18f) { _combat.SetFiring(_ship, true); return; }
+        if (_raidPhase)
+        {
+            RaidPhase();
+            return;
+        }
         if (_stationPhase)
         {
             StationPhase();
@@ -642,7 +650,7 @@ public partial class FlightSmokeTest : Node
             Check(player.Interior.Host == _ship, "the gantry takes the player back aboard");
             Check(port.Toggle(_ship) && _ship.DockedAt == null && !_ship.Freeze, "K again releases the clamps");
             _stationPhase = false;
-            StartGravityPhase();
+            StartRaidPhase();
         }
     }
 
@@ -673,5 +681,69 @@ public partial class FlightSmokeTest : Node
         Check(moved.Z < -4f, $"holding W inside the ship walks the player toward the cockpit without stalling ({-moved.Z:F2} m in 1.5 s, velocity {player.Velocity})");
         _walkPhase = false;
         StartBreachPhase();
+    }
+
+    /// <summary>A trader leaving Kessin Claim is jammed; a pirate alongside for 20 s boards it. Then: destroy the pirate first, the raid is off.</summary>
+    void StartRaidPhase()
+    {
+        _raidPhase = true;
+        _raidStart = _time;
+        var claim = GetNode<World.Stations.OrbitalAnchor>("../KessinClaim");
+        GetNode<World.Universe.WorldOrigin>("../WorldOrigin").Recenter(claim.UniversePos);
+        claim.Call("_PhysicsProcess", 0.0);
+        _ship.GlobalTransform = new Transform3D(Basis.Identity, claim.GlobalTransform * new Vector3(1500f, 0f, 2000f));
+        _ship.LinearVelocity = Vector3.Zero;
+        _ship.ResetPhysicsInterpolation();
+        foreach (var name in new[] { "EnemyShip2", "EnemyShip3" }) GetNode($"../{name}/AiPilot").ProcessMode = ProcessModeEnum.Disabled;
+        LaunchRaid();
+    }
+
+    Simulation.Economy.Trader RaidTrader => GetNode<World.Economy.EconomyWorld>("../EconomyWorld").Traders.First(t => t.Name == "Claim Runner");
+
+    void LaunchRaid()
+    {
+        var claim = GetNode<World.Stations.OrbitalAnchor>("../KessinClaim");
+        var traffic = GetNode<World.Economy.TrafficController>("../TrafficController");
+        var trader = RaidTrader;
+        trader.Restore(Simulation.Economy.Trader.TraderState.Travelling, "kessin_claim", "veyra_highport", "ore", 999, trader.Account.Credits, raidPending: true);
+        var pirate = GetNode<ShipController>("../EnemyShip");
+        GetNode("../EnemyShip/AiPilot").ProcessMode = ProcessModeEnum.Inherit;
+        var jump = claim.GlobalTransform * TrafficPilot.JumpLocal;
+        pirate.ResetToFactory(new Transform3D(Basis.Identity, jump + new Vector3(200f, 0f, 0f)));
+        Check(traffic.Launch(claim, false, trader.Name, trader) && traffic.Comms.StartsWith("MAYDAY") && traffic.RaidUnderway,
+              $"a raided departure is jammed and calls for help: \"{traffic.Comms}\"");
+        _raidTeleport = traffic.Pilots.Last(p => p.Busy); // moved to the jump point next tick (just back in physics this tick)
+        _raidJump = jump;
+        GetNode("../EnemyShip/AiPilot").ProcessMode = ProcessModeEnum.Disabled; // hold the pirate alongside (no dogfight)
+        pirate.Command = default;
+    }
+
+    TrafficPilot? _raidTeleport;
+    Vector3 _raidJump;
+
+    void RaidPhase()
+    {
+        var traffic = GetNode<World.Economy.TrafficController>("../TrafficController");
+        if (_raidTeleport != null) // skip the 40 s flight out: it's already at the jump point
+        {
+            _raidTeleport.Ship.GlobalPosition = _raidJump;
+            _raidTeleport.Ship.ResetPhysicsInterpolation();
+            _raidTeleport = null;
+        }
+        if (_raidStep == 0 && _time >= _raidStart + 22f)
+        {
+            _raidStep = 1;
+            Check(!traffic.RaidUnderway && traffic.Comms.Contains("boarded") && RaidTrader.RaidPending,
+                  $"20 s with a pirate alongside: \"{traffic.Comms}\" (the cargo won't arrive)");
+            LaunchRaid();
+            GetNode<ShipController>("../EnemyShip").State.ApplyDamage(1e9f); // the player gets there first
+        }
+        else if (_raidStep == 1 && _time >= _raidStart + 23f)
+        {
+            Check(!traffic.RaidUnderway && traffic.Comms.Contains("driven off") && !RaidTrader.RaidPending,
+                  $"destroy the pirate first: \"{traffic.Comms}\" (raid called off, cargo saved)");
+            _raidPhase = false;
+            StartGravityPhase();
+        }
     }
 }

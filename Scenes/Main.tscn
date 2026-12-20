@@ -259,7 +259,7 @@ Player = NodePath("../Player")
 
 [node name="HUD" type="CanvasLayer" parent="."]
 
-[node name="FlightHud" type="Control" parent="HUD" node_paths=PackedStringArray("Ship", "PlayerInput", "Player", "Combat", "Respawn", "Suit", "Nav", "Gravity")]
+[node name="FlightHud" type="Control" parent="HUD" node_paths=PackedStringArray("Ship", "PlayerInput", "Player", "Combat", "Respawn", "Suit", "Nav", "Gravity", "Traffic")]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
@@ -276,6 +276,7 @@ Respawn = NodePath("../../PlayerRespawn")
 Suit = NodePath("../../PilotSuit")
 Nav = NodePath("../../NavigationComputer")
 Gravity = NodePath("../../GravityField")
+Traffic = NodePath("../../TrafficController")
 
 [node name="TradePanel" type="Control" parent="HUD"]
 layout_mode = 3

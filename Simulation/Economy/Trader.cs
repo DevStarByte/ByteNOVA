@@ -46,6 +46,9 @@ public sealed class Trader
         _rng = new Random(StableHash(name)); // deterministic per trader: same world, same fate
     }
 
+    /// <summary>The raid on this trip was beaten off: the cargo will arrive.</summary>
+    public void CancelRaid() => RaidPending = false;
+
     internal void Restore(TraderState state, string location, string? destination, string? carrying, double secondsLeft, long credits, bool raidPending = false)
     {
         RaidPending = raidPending;

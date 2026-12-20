@@ -24,6 +24,7 @@ public partial class FlightHud : Control
     [Export] public PilotSuit Suit { get; set; } = null!;
     [Export] public Gameplay.Ships.NavigationComputer Nav { get; set; } = null!;
     [Export] public World.Universe.GravityField Gravity { get; set; } = null!;
+    [Export] public World.Economy.TrafficController? Traffic { get; set; }
 
     static readonly Color Primary = new(0.55f, 0.9f, 1f, 0.95f);
     static readonly Color Dim = new(0.55f, 0.9f, 1f, 0.35f);
@@ -84,6 +85,7 @@ public partial class FlightHud : Control
         if (Suit.Oxygen.HypoxiaS > 0f)
             DrawRect(new Rect2(Vector2.Zero, Size), new Color(0f, 0f, 0f, MathF.Min(0.97f, Suit.Oxygen.HypoxiaS / Suit.Oxygen.ConsciousSeconds)));
         DrawWarnings(center);
+        DrawComms();
         if (Respawn.RespawnIn > 0f)
         {
             string banner = $"{Respawn.LastCause}  —  RESPAWN IN {Mathf.CeilToInt(Respawn.RespawnIn)}";
@@ -196,6 +198,17 @@ public partial class FlightHud : Control
     }
 
     static readonly Color Danger = new(1f, 0.25f, 0.2f, 0.95f);
+
+    /// <summary>Radio traffic (maydays, outcomes): top centre, below the warnings, for 20 s.</summary>
+    void DrawComms()
+    {
+        if (Traffic == null || string.IsNullOrEmpty(Traffic.Comms) || Traffic.CommsAge > 20) return;
+        string line = $"COMMS  {Traffic.Comms}";
+        float width = _font.GetStringSize(line, fontSize: FontSize + 2).X;
+        var at = new Vector2(Size.X / 2f - width / 2f, 96f);
+        DrawRect(new Rect2(at - new Vector2(12f, FontSize + 8f), new Vector2(width + 24f, FontSize + 16f)), Panel);
+        DrawString(_font, at, line, fontSize: FontSize + 2, modulate: Traffic.Comms.StartsWith("MAYDAY") ? Danger : Primary);
+    }
 
     string DockText() => Ship.DockedAt != null ? "DOCKED    CLAMPS ON  [K] RELEASE  (leave the seat; the hatch leads to the deck)"
         : PlayerInput.NearestPort() is { } port ? (port.RelativeSpeed(Ship) <= port.MaxSpeedMps ? "DOCK      PAD IN RANGE  [K] DOCK" : $"DOCK      PAD IN RANGE  CLOSING {port.RelativeSpeed(Ship):F1} m/s: SLOW BELOW {port.MaxSpeedMps:F0}")

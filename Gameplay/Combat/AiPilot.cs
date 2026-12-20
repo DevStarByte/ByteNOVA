@@ -71,6 +71,23 @@ public partial class AiPilot : Node
     /// <summary>Makes the ship's current position its home (patrol centre, leash anchor, where replacements turn up).</summary>
     public void MakeHomeHere() => SetHome(Ship.GlobalPosition);
 
+    Simulation.Universe.UniversePosition? _realHome; // set while diverted to a raid
+
+    public bool Alive => !Ship.State.Destroyed && Ship.Visible;
+
+    /// <summary>Send this pilot to hunt around a point (a raid): its patrol and leash centre on it until it returns home.</summary>
+    public void Divert(Vector3 worldPoint)
+    {
+        _realHome ??= _spawnAt;
+        _spawnAt = World.Universe.WorldOrigin.ToUniverse(worldPoint);
+    }
+
+    public void ReturnHome()
+    {
+        if (_realHome is { } home) _spawnAt = home;
+        _realHome = null;
+    }
+
     public void SetHome(Vector3 worldPosition)
     {
         _spawnAt = World.Universe.WorldOrigin.ToUniverse(worldPosition);
@@ -96,6 +113,7 @@ public partial class AiPilot : Node
         _deadFor += delta;
         if (_deadFor < RespawnSeconds) return;
 
+        ReturnHome(); // replacements turn up at the real home, not at a raid
         Ship.ResetToFactory(new Transform3D(_spawnBasis, World.Universe.WorldOrigin.ToWorld(_spawnAt)));
     }
 
