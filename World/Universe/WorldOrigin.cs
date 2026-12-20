@@ -28,6 +28,9 @@ public partial class WorldOrigin : Node
 
     public bool IsParked(Node3D node) => _parked.ContainsKey(node);
 
+    /// <summary>Forget a parked node because something put it back into play itself (a pooled ship launched nearby).</summary>
+    public void Release(Node3D node) => _parked.Remove(node);
+
     /// <summary>Universe position of the engine's origin.</summary>
     public static UniversePosition Offset { get; private set; }
     /// <summary>Raised after a shift with the vector every world position was moved by (subtract it to follow).</summary>

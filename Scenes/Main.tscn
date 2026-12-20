@@ -1,4 +1,4 @@
-[gd_scene load_steps=38 format=3]
+[gd_scene load_steps=40 format=3]
 
 [ext_resource type="Script" path="res://Core/Bootstrap/GameBootstrap.cs" id="1_boot"]
 [ext_resource type="PackedScene" path="res://Scenes/Ships/Kestrel.tscn" id="2_ship"]
@@ -30,6 +30,8 @@
 [ext_resource type="Script" path="res://World/Economy/EconomyWorld.cs" id="28_economy"]
 [ext_resource type="Script" path="res://Presentation/HUD/TradePanel.cs" id="29_tradepanel"]
 [ext_resource type="Script" path="res://Presentation/Menus/PauseMenu.cs" id="30_pause"]
+[ext_resource type="Script" path="res://World/Economy/TrafficController.cs" id="30_traffic"]
+[ext_resource type="Script" path="res://Gameplay/Ships/TrafficPilot.cs" id="31_trafficpilot"]
 
 [sub_resource type="ShaderMaterial" id="sky_mat"]
 shader = ExtResource("7_sky")
@@ -98,6 +100,29 @@ MarketId = "ores_outpost"
 
 [node name="EconomyWorld" type="Node" parent="."]
 script = ExtResource("28_economy")
+
+[node name="TrafficShip1" parent="." instance=ExtResource("2_ship")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 40, -200, 0)
+Faction = "traders"
+
+[node name="TrafficShip2" parent="." instance=ExtResource("2_ship")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 80, -200, 0)
+Faction = "traders"
+
+[node name="TrafficController" type="Node" parent="." node_paths=PackedStringArray("Economy", "Origin")]
+script = ExtResource("30_traffic")
+Economy = NodePath("../EconomyWorld")
+Origin = NodePath("../WorldOrigin")
+
+[node name="Pilot1" type="Node" parent="TrafficController" node_paths=PackedStringArray("Ship", "Combat")]
+script = ExtResource("31_trafficpilot")
+Ship = NodePath("../../TrafficShip1")
+Combat = NodePath("../../CombatWorld")
+
+[node name="Pilot2" type="Node" parent="TrafficController" node_paths=PackedStringArray("Ship", "Combat")]
+script = ExtResource("31_trafficpilot")
+Ship = NodePath("../../TrafficShip2")
+Combat = NodePath("../../CombatWorld")
 
 [node name="AsteroidField" type="MultiMeshInstance3D" parent="."]
 script = ExtResource("6_rocks")

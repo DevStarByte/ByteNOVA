@@ -42,10 +42,20 @@ public partial class EconomyWorld : Node
             _traders.Add(new Trader(t.Name, t.Start, reference.State.Cargo.CapacityM3, Data.TraderCredits, Data.DockSeconds));
     }
 
+    /// <summary>A trader arrived at (true) or left (false) a market; presentation and traffic listen.</summary>
+    public event System.Action<Trader, string, bool>? TraderMoved;
+
     public override void _PhysicsProcess(double delta)
     {
         foreach (var market in _markets.Values) market.Tick(delta);
-        foreach (var trader in _traders) trader.Tick(delta, _markets, Data, TripSeconds);
+        foreach (var trader in _traders)
+        {
+            var (state, location) = (trader.State, trader.Location);
+            trader.Tick(delta, _markets, Data, TripSeconds);
+            if (trader.State == state) continue;
+            if (trader.State == Trader.TraderState.Travelling) TraderMoved?.Invoke(trader, location, false);
+            else TraderMoved?.Invoke(trader, trader.Location, true);
+        }
     }
 
     /// <summary>Flight time between two stations' markets right now, from where the stations are.</summary>

@@ -30,6 +30,8 @@ public partial class FlightSmokeTest : Node
     bool _gravityPhase, _stationPhase;
     int _stationStep;
     long _creditsBefore;
+    ShipController? _trafficShip;
+    float _trafficStartDistance;
     float _stationStart;
     double _gravityStartDistance;
     Simulation.Universe.UniversePosition _driveFrom;
@@ -584,6 +586,10 @@ public partial class FlightSmokeTest : Node
             var ops = GetNode<Label3D>("../VeyraHighport/Highport/OpsDisplay");
             Check(ops.Text.Contains("KESTREL MK I  CLAMPED"), "the operations screen shows our ship clamped on pad 1");
             Check(ops.Text.Contains("TRAFFIC") && ops.Text.Contains("KESSIN FREIGHT"), "the operations screen lists trader traffic (Kessin Freight is docked here)");
+            var stationAnchor = GetNode<World.Stations.OrbitalAnchor>("../VeyraHighport");
+            Check(GetNode<World.Economy.TrafficController>("../TrafficController").Launch(stationAnchor, true, "Test Trader"), "a trader arriving at Highport becomes a real ship 3 km out");
+            _trafficShip = GetNode<ShipController>("../TrafficShip1");
+            _trafficStartDistance = _trafficShip.GlobalPosition.DistanceTo(stationAnchor.GlobalTransform * Gameplay.Ships.TrafficPilot.MouthLocal);
             var lift = GetNode<Gameplay.Interaction.Elevator>("../VeyraHighport/Highport/Lift");
             player.MoveToGrid(player.Interior, new Vector3(3.8f, 0f, -83.2f), Vector3.Forward); // onto the lift platform in the operations room
             lift.Request(1);
@@ -594,6 +600,11 @@ public partial class FlightSmokeTest : Node
             var lift = GetNode<Gameplay.Interaction.Elevator>("../VeyraHighport/Highport/Lift");
             var up = player.Interior.ToShipLocal(player.GlobalPosition);
             Check(lift.AtTop && up.Y > 10.8f && up.Y < 11.1f, $"the lift carries the player up to the observation deck (feet at {up.Y - 0.95f:F2} m)");
+            var mouth = GetNode<World.Stations.OrbitalAnchor>("../VeyraHighport").GlobalTransform * Gameplay.Ships.TrafficPilot.MouthLocal;
+            float closed = _trafficStartDistance - _trafficShip!.GlobalPosition.DistanceTo(mouth);
+            float rel = (_trafficShip.LinearVelocity - _trafficShip.ReferenceVelocity).Length();
+            Check(_trafficShip.Visible && closed > 200f && rel > 30f && rel < 100f && _trafficShip.ReferenceName == "Veyra Highport",
+                  $"the trader flies in toward the hangar: {closed:F0} m closed in 6.5 s at {rel:F0} m/s relative to the orbiting station");
             var terminal = GetNode<Gameplay.Interaction.TradeTerminal>("../VeyraHighport/Highport/TradeTerminal");
             var panel = GetNode<Presentation.HUD.TradePanel>("../HUD/TradePanel");
             _creditsBefore = GetNode<World.Economy.EconomyWorld>("../EconomyWorld").Account.Credits;

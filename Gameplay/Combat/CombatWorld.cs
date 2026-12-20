@@ -106,8 +106,10 @@ public partial class CombatWorld : Node
         if (firing) _firing.Add(ship); else _firing.Remove(ship);
     }
 
-    /// <summary>Ships of different factions are hostile. shortcut: no diplomacy or neutrals yet (faction phase).</summary>
-    public bool AreHostile(ShipController a, int otherId) => ShipById(otherId) is { } b && b.Faction != a.Faction;
+    public bool AreHostile(ShipController a, int otherId) => ShipById(otherId) is { } b && b.Faction != a.Faction && (a.Faction == Pirates || b.Faction == Pirates);
+
+    /// <summary>The one faction hostile to everyone; the rest are neutral to each other. shortcut: no diplomacy data yet.</summary>
+    public const string Pirates = "pirates";
 
     /// <param name="hostileOnly">AI pilots lock hostiles only; the player may lock anything.</param>
     public bool BeginLock(ShipController ship, bool hostileOnly = false)

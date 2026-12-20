@@ -500,3 +500,17 @@ velocity within 50 km (otherwise the local frame), and flight assist, the HUD sp
 reference) and `LocalVelocity` are relative to it. Applies to the player and AI pilots alike. The smoke test approaches
 Highport with assist on and holds 0.05 m/s relative while moving at 4.1 km/s.
 
+### TD-059: Physical station traffic; pirates are the only hostiles (2026-12-20)
+Where the player can see it, trader traffic is real: when an abstract trader (TD-057) arrives at or leaves a station
+that isn't parked, `TrafficController` flies that leg with a pooled Kestrel (faction "traders"): arrivals appear 3 km
+out along the hangar axis (where the drive drops out) and fly to the hangar mouth, departures fly from the mouth out to
+3 km and jump; then the ship returns to the pool (hidden, physics off). `TrafficPilot` flies with ship controls only
+(TD-032): `CombatPilot` waypoint steering, station-relative flight assist (TD-058) at ~75 m/s, rock avoidance.
+`EconomyWorld.TraderMoved` reports arrivals and departures.
+Hostility: only pirates are hostile, to everyone; other factions are neutral to each other (traders don't show red on
+the radar). Bug fixed on the way: a pooled ship parked far away stayed on the floating origin's parked list after being
+launched nearby, so every 5 km re-centring left it behind; `WorldOrigin.Release` drops it from the list on launch.
+Smoke test: a trader launched at Highport closes 387 m in 6.5 s at 75 m/s relative to the orbiting station.
+**Shortcut:** two pooled ships; traders "dock" by vanishing at the hangar mouth (one pad, the player's); pirates don't
+leave their den to hunt traffic yet.
+
