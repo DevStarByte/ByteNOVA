@@ -23,7 +23,9 @@ public partial class FlightSmokeTest : Node
     bool _aiPhase;
     bool _respawnPhase;
     bool _rockPhase;
-    bool _breachPhase, _breachSealed, _evaPhase, _drivePhase;
+    bool _breachPhase, _breachSealed, _evaPhase, _drivePhase, _walkPhase;
+    float _walkStart;
+    Vector3 _walkFrom;
     float _driveStart, _gravityStart;
     bool _gravityPhase, _stationPhase;
     int _stationStep;
@@ -105,6 +107,11 @@ public partial class FlightSmokeTest : Node
         if (_drivePhase)
         {
             DrivePhase();
+            return;
+        }
+        if (_walkPhase)
+        {
+            WalkPhase();
             return;
         }
         if (_evaPhase)
@@ -262,7 +269,7 @@ public partial class FlightSmokeTest : Node
                                          x.Event.Kind is Simulation.Ships.ShipEventKind.ShieldHit or Simulation.Ships.ShipEventKind.HullHit);
         Check(impacts > 0, $"collision damaged the ship (shield {_ship.State.ShieldCharge:F0}, hull {_ship.State.HullHealth:P0})");
         CheckRepairPanels();
-        StartBreachPhase();
+        StartWalkPhase();
     }
 
     void StartCombat()
@@ -593,5 +600,27 @@ public partial class FlightSmokeTest : Node
     {
         var query = PhysicsRayQueryParameters3D.Create(grid.ToProxy(new Vector3(0f, 1.2f, -53f)), grid.ToProxy(new Vector3(0f, 1.2f, -60f)), ShipInterior.GridLayer);
         return GetViewport().World3D.DirectSpaceState.IntersectRay(query).Count > 0;
+    }
+
+    /// <summary>Hold W inside the ship (zero g, as a player would): the body must actually move.</summary>
+    void StartWalkPhase()
+    {
+        _walkPhase = true;
+        _walkStart = _time;
+        var player = GetNode<PlayerCharacter>("../Player");
+        player.MoveToGrid(player.Interior, new Vector3(0f, -1f, 2f), Vector3.Forward); // mid-cabin, facing the cockpit
+        _walkFrom = player.Interior.ToShipLocal(player.GlobalPosition);
+        Input.ActionPress("move_forward");
+    }
+
+    void WalkPhase()
+    {
+        if (_time < _walkStart + 1.5f) return;
+        Input.ActionRelease("move_forward");
+        var player = GetNode<PlayerCharacter>("../Player");
+        var moved = player.Interior.ToShipLocal(player.GlobalPosition) - _walkFrom;
+        Check(moved.Z < -1f, $"holding W inside the ship moves the player toward the cockpit ({-moved.Z:F2} m in 1.5 s, velocity {player.Velocity})");
+        _walkPhase = false;
+        StartBreachPhase();
     }
 }
