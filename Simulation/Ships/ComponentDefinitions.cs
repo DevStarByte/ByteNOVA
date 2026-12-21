@@ -131,11 +131,17 @@ public sealed class SensorDefinition : ComponentDefinition
     public float LockTimeS { get; set; }
     /// <summary>Half-angle around the nose in which a lock can be started.</summary>
     public float LockConeDeg { get; set; }
+    /// <summary>Scan mode: detection range multiplier (full receiver gain plus active pings).</summary>
+    public float ScanRangeFactor { get; set; } = 3f;
+    /// <summary>Scan mode: own signature multiplier (the pings are loud).</summary>
+    public float ScanSignatureFactor { get; set; } = 2f;
 
     public override void Validate(Check check)
     {
         base.Validate(check);
         check.Positive(RangeM, "rangeM");
+        check.Positive(ScanRangeFactor, "scanRangeFactor");
+        check.Positive(ScanSignatureFactor, "scanSignatureFactor");
         check.Positive(LockTimeS, "lockTimeS");
         check.Positive(LockConeDeg, "lockConeDeg");
     }

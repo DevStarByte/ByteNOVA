@@ -56,6 +56,7 @@ Read this first when resuming work in a new session.
 | AI avoidance: escape direction away from rocks on the flight path, ignores rocks off-path/behind/beyond look-ahead; overrides attack; missile jinks; closed loop clears a rock it would otherwise hit | unit tests |
 
 | Cockpit MFDs: systems, radar (contacts, lock) and damage pages render; side screens inside the seated view | `--seated --dump-mfd` snapshots |
+| Nav screen (TD-064): Halden map, destination list, mode, drive state; ETA matches a flown trip within 2 s (idle and mid-cruise, damaged, broken) | unit tests, smoke test, `--dump-mfd` |
 
 | Field repair: stops at 60 %, restores full function and real thrust, ignores bad amounts, not on a wrecked ship | unit tests |
 | Kestrel access panels reach all 17 components; holding one repairs a destroyed main engine | smoke test |

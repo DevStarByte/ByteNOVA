@@ -582,3 +582,26 @@ save v2 adds `standings`; a v1 save migrates to v2 and starts from the data's va
 station ownership is data only (docking and trade don't check it yet); traders have no weapons, so hostility to them
 shows on radar and in raids but they never shoot back; the pirate bounty in `PlayerRespawn` still checks the pirate
 faction id (left alone to avoid clashing with the respawn work, TD-066).
+
+### TD-067: Ship operating modes: Flight, Nav, Scan (2026-12-21)
+The pilot switches the ship between three modes (B: Nav, V: Scan, the same key again: Flight), so long-range travel
+and searching are deliberate states rather than hidden keys. **Flight:** weapons live; the drive won't engage.
+**Nav:** weapons safed (no capacitor recharge draw), the idle long-range drive spools ahead of time (`Precharge`), so
+J jumps at once when READY; every destination gets a marker and pointing the nose within 8° of one selects it (N still
+cycles). **Scan:** weapons safed, sensor range × `scanRangeFactor` (3) and own signature × `scanSignatureFactor` (2),
+both per sensor in data; contacts are labelled with model, faction, distance and hull. The mode can't change mid-jump;
+leaving Nav loses the charge. `ShipState.Mode/SetMode/EngageDrive` hold the rules; AI ships stay in Flight.
+**Shortcut:** no power draw for the drive charge, no scan cone or ping cooldown, identification is instant in range.
+
+
+### TD-064: Navigation display on a cockpit screen (2026-12-21)
+A fourth cockpit display, page `Nav`, shows the system from above to true linear scale (fitted to the widest orbit
+and the ship): orbits, bodies in their data colours, the ship, and a line and ring to the drive's aim point. Beside it
+is `NavigationComputer`'s destination list with the selection, the ship mode, and the drive state (TOO CLOSE, NEEDS NAV
+MODE, CHARGING %, READY, SPOOL, DRIVE speed); along the bottom, the destination, distance and ETA. The page only reads:
+picking and engaging stay N/J (and nose aim in Nav mode, TD-067) through `NavigationComputer`, so there is one nav
+system. ETA comes from `LongRangeDrive.EtaSeconds`, the same flight profile from the drive's current state (charge,
+spool left or speed, damage cap), so it agrees with the flown trip.
+**Shortcut:** the screen is added from code by `NavigationComputer` (it needs that node, which lives outside the ship
+scene) at a fixed spot on the Kestrel console; at true scale the inner planets and the Veyra stations crowd together
+(no zoom); you can't click the screen, because seated interact stands you up.

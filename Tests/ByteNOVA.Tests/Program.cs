@@ -1053,8 +1053,39 @@ Section("Long-range drive");
     var aborted = NewShip().Drive!; aborted.Engage(system); aborted.Disengage();
     Check(aborted.Step(dt, system) == 0 && aborted.State == LongRangeDrive.DriveState.Idle, "disengaging stops the trip");
     Check(NewShip().Drive!.Step(float.NaN, system) == 0, "NaN tick does nothing");
+
+    var eta = NewShip().Drive!;
+    double before = eta.EtaSeconds(system);
+    eta.Engage(system);
+    double etaLeft = system, flown = 0;
+    while (flown < 40) { etaLeft -= eta.Step(dt, etaLeft); flown += dt; }
+    double midEta = eta.EtaSeconds(etaLeft);
+    var (rest, _) = Trip(eta, etaLeft);
+    Check(Math.Abs(before - seconds) < 2 && Math.Abs(midEta - rest) < 2,
+          $"nav ETA matches the flight: {before:F0} s before ({seconds:F0} flown), {midEta:F0} s mid-cruise ({rest:F0} flown)");
+    Check(hurt.Drive.EtaSeconds(system) > before && double.IsPositiveInfinity(bd.EtaSeconds(left)), "ETA slower with a damaged drive, none with a broken one");
 }
 
+
+Section("Ship modes");
+{
+    var coast = new FlightCommand(Vector3.Zero, Vector3.Zero);
+    void Tick(ShipState x, float seconds) { for (int i = 0; i < (int)(seconds / dt); i++) x.Step(coast, true, Vector3.Zero, Vector3.Zero, dt); }
+    var s = NewShip();
+    Check(s.Mode == ShipMode.Flight && !s.EngageDrive(2.3e11), "starts in Flight mode; the drive won't engage outside Nav");
+    float flightRange = s.SensorRange, flightSig = s.Signature;
+    Check(s.SetMode(ShipMode.Scan) && s.SensorRange > flightRange * 2.9f && s.Signature > flightSig * 1.9f,
+          $"Scan: sensor range ×{s.SensorRange / flightRange:F1}, own signature ×{s.Signature / flightSig:F1}");
+    Check(!s.TryFire(s.Weapons[0]), "weapons are safe outside Flight mode");
+    s.SetMode(ShipMode.Nav);
+    Tick(s, 2f);
+    Check(s.Drive!.ChargeS > 1.9f && !s.Drive.Charged, $"Nav mode spools the idle drive ({s.Drive.ChargeS:F1} s of {s.Drive.Definition.SpoolS:F0} s)");
+    Tick(s, 4f);
+    Check(s.Drive.Charged && s.EngageDrive(2.3e11) && s.Drive.SpoolLeftS <= 1e-4f, "a pre-spooled drive jumps at once");
+    Check(!s.SetMode(ShipMode.Flight) && s.Mode == ShipMode.Nav, "no mode change mid-jump");
+    s.Drive.Disengage();
+    Check(s.SetMode(ShipMode.Flight) && s.Drive.ChargeS == 0f && s.TryFire(s.Weapons[0]), "back in Flight: charge lost, weapons live");
+}
 
 Section("AI patrol");
 {

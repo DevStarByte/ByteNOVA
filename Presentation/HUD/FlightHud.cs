@@ -187,6 +187,7 @@ public partial class FlightHud : Control
             ($"SHIELD    {state.ShieldCharge,8:F0} / {state.ShieldCapacity:F0}   HULL {state.HullHealth * 100f:F0} %", state.HullHealth < 0.5f ? Warn : Primary),
             ($"WEAPONS   {GroupText(state),-6}  CAP {CapacitorPercent(state),3:F0} %  AMMO {AmmoText(state)}  MSL {state.MissilesLeft}  DCY {state.DecoysLeft}", CapacitorPercent(state) < 20f ? Warn : Primary),
             ($"SCORE     KILLS {Respawn.Kills}   DEATHS {Respawn.Deaths}", Dim),
+            ModeText(state),
             (NavText(), Nav.Ship.State.Drive?.State is Simulation.Ships.LongRangeDrive.DriveState.Idle or null ? Primary : Warn),
             (Gravity.Frame is { } frame
                 ? $"GRAVITY   {frame.Name.ToUpperInvariant()}  ALT {FormatDistance(Gravity.AltitudeM)}  {Gravity.Acceleration.Length():F2} m/s²"
@@ -214,6 +215,13 @@ public partial class FlightHud : Control
         : PlayerInput.NearestPort() is { } port ? (port.RelativeSpeed(Ship) <= port.MaxSpeedMps ? "DOCK      PAD IN RANGE  [K] DOCK" : $"DOCK      PAD IN RANGE  CLOSING {port.RelativeSpeed(Ship):F1} m/s: SLOW BELOW {port.MaxSpeedMps:F0}")
         : "";
 
+    (string, Color) ModeText(Simulation.Ships.ShipState state) => state.Mode switch
+    {
+        Simulation.Ships.ShipMode.Nav => ($"MODE      NAV   WEAPONS SAFE  DRIVE {(state.Drive is { } d ? d.Charged ? "READY" : $"SPOOLING {d.ChargeS:F1}/{d.Definition.SpoolS:F0} s" : "NONE")}  [B] FLIGHT", Warn),
+        Simulation.Ships.ShipMode.Scan => ($"MODE      SCAN  WEAPONS SAFE  SENSORS {state.SensorRange / 1000f:F0} km  YOU ARE LOUD  [V] FLIGHT", Warn),
+        _ => ("MODE      FLIGHT  WEAPONS LIVE  [B] NAV  [V] SCAN", Primary),
+    };
+
     string NavText()
     {
         var drive = Nav.Ship.State.Drive;
@@ -222,7 +230,8 @@ public partial class FlightHud : Control
             Simulation.Ships.LongRangeDrive.DriveState.Spooling => $"SPOOLING {drive.SpoolLeftS:F1} s",
             Simulation.Ships.LongRangeDrive.DriveState.Cruising => $"DRIVE {FormatDistance(drive.SpeedMps)}/s",
             null => "NO DRIVE",
-            _ => "[J] ENGAGE",
+            _ when Nav.Ship.State.Mode != Simulation.Ships.ShipMode.Nav => "[B] NAV MODE TO JUMP",
+            _ => $"ETA {drive.EtaSeconds(Nav.DistanceM):F0} s  [J] ENGAGE",
         };
         return $"NAV       {Nav.Target.Name.ToUpperInvariant()}  {FormatDistance(Nav.DistanceM)}  {state}  [N] NEXT";
     }
@@ -238,6 +247,16 @@ public partial class FlightHud : Control
     /// <summary>Destination marker: a ring on the sky where the selected destination lies.</summary>
     void DrawNavMarker(Camera3D camera)
     {
+        if (Nav.Ship.State.Mode == Simulation.Ships.ShipMode.Nav)
+            for (int i = 0; i < Nav.Destinations.Count; i++) // every destination, so you can point at one
+            {
+                if (i == Nav.Selected) continue;
+                var dest = Nav.Destinations[i];
+                var dir = Nav.DirectionTo(dest);
+                if (dir == Vector3.Zero || Project(camera, camera.GlobalPosition + dir * 10_000f) is not { } q) continue;
+                DrawArc(q, 9f, 0f, Mathf.Tau, 16, Dim, 1f);
+                DrawString(_font, q + new Vector2(13f, 4f), $"{dest.Name.ToUpperInvariant()}  {FormatDistance(Nav.Here.DistanceTo(Nav.AimPointFor(dest)))}", fontSize: FontSize - 2, modulate: Dim);
+            }
         var aim = Nav.AimPoint;
         var here = Nav.Here;
         double dx = aim.X - here.X, dy = aim.Y - here.Y, dz = aim.Z - here.Z;
@@ -335,6 +354,13 @@ public partial class FlightHud : Control
             float r = isLock ? 22f : 12f;
             var color = isLock && sensors.LockStatus == LockStatus.Locked ? Warn : Primary;
             DrawRect(new Rect2(p - new Vector2(r, r), new Vector2(r, r) * 2f), color, filled: false, width: isLock ? 2f : 1f);
+            if (Ship.State.Mode == Simulation.Ships.ShipMode.Scan && Combat.ShipById(contact.Id) is { } scanned) // identify everything in view
+            {
+                var def = scanned.State.Definition;
+                DrawString(_font, p + new Vector2(r + 6f, isLock ? 30f : 4f),
+                    $"{def.Manufacturer.ToUpperInvariant()} {def.Model.ToUpperInvariant()}  {scanned.Faction.ToUpperInvariant()}  {contact.Distance / 1000f:F1} km  HULL {scanned.State.HullHealth * 100f:F0} %",
+                    fontSize: FontSize - 2, modulate: Dim);
+            }
             if (!isLock) continue;
 
             var target = Combat.ShipById(contact.Id)?.State;

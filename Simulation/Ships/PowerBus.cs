@@ -14,6 +14,9 @@ public enum PowerTier
 }
 
 /// <summary>Pilot-selected power distribution: which tiers get served first when the reactor can't cover everything.</summary>
+/// <summary>Ship operating mode; see <see cref="ShipState.Mode"/>.</summary>
+public enum ShipMode { Flight, Nav, Scan }
+
 public enum PowerMode
 {
     /// <summary>Propulsion, then shields, then sensors/weapons.</summary>

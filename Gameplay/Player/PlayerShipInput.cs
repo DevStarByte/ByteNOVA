@@ -53,6 +53,8 @@ public partial class PlayerShipInput : Node
         else if (e.IsActionPressed("power_shields")) Ship.State.PowerMode = Simulation.Ships.PowerMode.Shields;
         else if (e.IsActionPressed("power_weapons")) Ship.State.PowerMode = Simulation.Ships.PowerMode.Weapons;
         else if (e.IsActionPressed("cycle_weapon_group")) Ship.State.CycleWeaponGroup();
+        else if (e.IsActionPressed("mode_nav")) ToggleMode(Simulation.Ships.ShipMode.Nav);
+        else if (e.IsActionPressed("mode_scan")) ToggleMode(Simulation.Ships.ShipMode.Scan);
         else if (e.IsActionPressed("dock_toggle")) NearestPort()?.Toggle(Ship);
         else if (e.IsActionPressed("launch_missile")) Combat.LaunchMissile(Ship);
         else if (e.IsActionPressed("deploy_countermeasure")) Combat.DeployCountermeasure(Ship);
@@ -86,5 +88,11 @@ public partial class PlayerShipInput : Node
             if (node is Ships.DockingPort port && port.InRange(Ship) && (best == null || port.GlobalPosition.DistanceTo(Ship.GlobalPosition) < best.GlobalPosition.DistanceTo(Ship.GlobalPosition)))
                 best = port;
         return best;
+    }
+
+    void ToggleMode(Simulation.Ships.ShipMode mode)
+    {
+        if (Ship.State.Mode == mode) mode = Simulation.Ships.ShipMode.Flight;
+        Ship.State.SetMode(mode);
     }
 }

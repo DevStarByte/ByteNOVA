@@ -44,6 +44,8 @@ public sealed class ShipState
     public bool Destroyed => HullIntegrity <= 0f;
     /// <summary>Pilot's power distribution choice (applies when demand exceeds supply).</summary>
     public PowerMode PowerMode { get; set; } = PowerMode.Balanced;
+    /// <summary>Operating mode: Flight (weapons live), Nav (weapons safe, drive spools), Scan (weapons safe, sensors at full gain).</summary>
+    public ShipMode Mode { get; private set; } = ShipMode.Flight;
 
     readonly FlightLimits _nominal; // undamaged, fully powered
     readonly float _propulsionMaxDraw; // engines + RCS at full load
@@ -89,7 +91,23 @@ public sealed class ShipState
 
     public float ShieldCapacity => Sum<ShieldDefinition>((s, c) => s.Capacity * c.Efficiency);
     public float CapacitorCapacity => Sum<CapacitorDefinition>((d, c) => d.CapacityJ * c.Efficiency);
-    public float SensorRange => Sum<SensorDefinition>((s, c) => s.RangeM * c.Efficiency) * Power.TierSatisfaction(PowerTier.Systems);
+    public float SensorRange => Sum<SensorDefinition>((s, c) => s.RangeM * c.Efficiency) * Power.TierSatisfaction(PowerTier.Systems)
+                                * (Mode == ShipMode.Scan ? Sensor?.ScanRangeFactor ?? 1f : 1f);
+    /// <summary>How visible this ship is to other sensors (hull signature, louder while scanning).</summary>
+    public float Signature => Definition.Hull.Signature * (Mode == ShipMode.Scan ? Sensor?.ScanSignatureFactor ?? 1f : 1f);
+
+    /// <summary>Switches operating mode. Refused while the long-range drive is spooling or cruising.</summary>
+    public bool SetMode(ShipMode mode)
+    {
+        if (mode == Mode) return true;
+        if (Drive is { State: not LongRangeDrive.DriveState.Idle }) return false;
+        Mode = mode;
+        Drive?.ResetCharge();
+        return true;
+    }
+
+    /// <summary>Engages the long-range drive toward a point this far away. Only in Nav mode.</summary>
+    public bool EngageDrive(double distanceM) => Mode == ShipMode.Nav && Drive?.Engage(distanceM) == true;
     public float HullHealth => HullIntegrity / Definition.Hull.Integrity;
     public Vector3 MountPosition(string slot) => _mountPositions[slot];
     SensorDefinition? Sensor => Components.FirstOrDefault(c => c.Definition is SensorDefinition && !c.Destroyed)?.Definition as SensorDefinition;
@@ -122,7 +140,7 @@ public sealed class ShipState
         Array.Clear(_tierDemand);
         float driveHeat = 0f, supply = 0f, reactorIdleHeat = 0f, reactorEfficiency = 1f;
         bool shieldsCharging = ShieldCharge < ShieldCapacity;
-        bool capacitorCharging = CapacitorCharge < CapacitorCapacity;
+        bool capacitorCharging = Mode == ShipMode.Flight && CapacitorCharge < CapacitorCapacity; // weapons safed: no recharge draw
         foreach (var c in Components)
         {
             if (c.Destroyed) continue;
@@ -163,7 +181,8 @@ public sealed class ShipState
         // 4. Shields and capacitor charge with whatever power their tier got.
         float regen = Sum<ShieldDefinition>((s, c) => s.RegenPerSecond * c.Efficiency) * Power.TierSatisfaction(PowerTier.Shields);
         ShieldCharge = MathF.Min(ShieldCapacity, ShieldCharge + regen * dt);
-        float charge = Sum<CapacitorDefinition>((d, c) => c.Destroyed ? 0f : d.PowerDrawW) * Power.TierSatisfaction(PowerTier.Systems);
+        float charge = capacitorCharging ? Sum<CapacitorDefinition>((d, c) => c.Destroyed ? 0f : d.PowerDrawW) * Power.TierSatisfaction(PowerTier.Systems) : 0f;
+        if (Mode == ShipMode.Nav) Drive?.Precharge(dt);
         CapacitorCharge = MathF.Min(CapacitorCapacity, CapacitorCharge + charge * dt);
         foreach (var w in Weapons) w.Cooldown = MathF.Max(0f, w.Cooldown - dt);
         foreach (var r in MissileRacks) r.Cooldown = MathF.Max(0f, r.Cooldown - dt);
@@ -198,7 +217,7 @@ public sealed class ShipState
     {
         var def = weapon.Definition;
         float efficiency = weapon.Efficiency;
-        if (Destroyed || !IsSelected(weapon) || efficiency <= 0f || (def.UsesAmmo && weapon.Ammo <= 0) || weapon.Cooldown > 0f
+        if (Destroyed || Mode != ShipMode.Flight || !IsSelected(weapon) || efficiency <= 0f || (def.UsesAmmo && weapon.Ammo <= 0) || weapon.Cooldown > 0f
             || CapacitorCharge < def.EnergyPerShotJ) return false;
         if (def.UsesAmmo) weapon.Ammo--;
         weapon.Cooldown = def.FireIntervalS / efficiency;
@@ -217,7 +236,7 @@ public sealed class ShipState
     /// </summary>
     public MissileRackState? TryLaunchMissile()
     {
-        if (Destroyed || Sensors.LockStatus != Combat.LockStatus.Locked || Sensors.LockedContact is not { } target) return null;
+        if (Destroyed || Mode != ShipMode.Flight || Sensors.LockStatus != Combat.LockStatus.Locked || Sensors.LockedContact is not { } target) return null;
         foreach (var rack in MissileRacks)
         {
             float efficiency = rack.Component.Efficiency;
