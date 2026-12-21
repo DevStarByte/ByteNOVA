@@ -168,6 +168,28 @@ script = ExtResource("11_ai")
 Ship = NodePath("..")
 Combat = NodePath("../../CombatWorld")
 
+[node name="PatrolShip1" parent="." instance=ExtResource("2_ship")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5000, 0, -1000)
+Faction = "halden_authority"
+
+[node name="AiPilot" type="Node" parent="PatrolShip1" node_paths=PackedStringArray("Ship", "Combat")]
+script = ExtResource("11_ai")
+Ship = NodePath("..")
+Combat = NodePath("../../CombatWorld")
+LeashM = 8000.0
+Route = PackedVector3Array(0, 0, 0, -2000, 0, -11000)
+
+[node name="PatrolShip2" parent="." instance=ExtResource("2_ship")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5150, 0, -1000)
+Faction = "halden_authority"
+
+[node name="AiPilot" type="Node" parent="PatrolShip2" node_paths=PackedStringArray("Ship", "Combat")]
+script = ExtResource("11_ai")
+Ship = NodePath("..")
+Combat = NodePath("../../CombatWorld")
+LeashM = 8000.0
+Route = PackedVector3Array(0, 0, 0, -2000, 0, -11000)
+
 [node name="CombatWorld" type="Node" parent="."]
 script = ExtResource("9_combat")
 

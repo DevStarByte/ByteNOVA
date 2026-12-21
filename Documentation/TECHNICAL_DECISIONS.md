@@ -621,6 +621,24 @@ spool left or speed, damage cap), so it agrees with the flown trip.
 scene) at a fixed spot on the Kestrel console; at true scale the inner planets and the Veyra stations crowd together
 (no zoom); you can't click the screen, because seated interact stands you up.
 
+### TD-069: Halden Authority patrols (2026-12-21)
+Two authority Kestrels (existing ship data, faction `halden_authority`) live in the belt like the pirates in their den
+(TD-048): no spawn timers, no waves. Their home is 5 km from the start field; they fly a route (`AiPilot.Route`, points
+relative to home, flown back and forth by `Simulation/Combat/PatrolRoute`) 11 km out from near Kessin Claim to the
+edge of pirate space, 7–8 km short of the den's loop. They engage whatever `Reputation` says is hostile to the
+authority: pirates always, the player once standing with the authority is below −25. The leash is measured from the
+route (nearest leg, 8 km), so a chase never pulls them deep into the den. A raid's mayday (TD-062) now also calls AI
+ships within 30 km that are hostile to the raiders and not to the trader: they are diverted to the jammed trader like
+the raiders and return to their route afterwards. The rescue reward and the traders' standing now go to the player
+only if the player destroyed one of the raiders (a raid the patrol breaks pays the player nothing). The Scan-mode label
+shows the faction's name and how it sees the player: FRIENDLY (standing ≥ 25), NEUTRAL or HOSTILE.
+Why the belt and not Veyra Highport: the Highport orbits Veyra 1.5 AU from the belt; an AI ship can't fly that at
+sublight, and AI ships don't use the long-range drive yet.
+Smoke test: a third raid at Kessin Claim with the pirate standing off and a patrol 3 km out: the patrol comes, destroys
+the pirate, the trader jumps out with its cargo, the player is paid nothing.
+**Shortcut:** no Veyra–belt leg (needs AI jumps); responders are picked when the mayday goes out; a destroyed patrol
+ship's replacement turns up at home after 90 s (as with pirates); patrols don't hail or warn the player before firing;
+pirate kills by the patrol don't change anyone's standing.
 
 ### TD-068: Pilot-set power priorities on a cockpit screen (2026-12-21)
 The three fixed `PowerMode` orders give way to an order the pilot sets: `ShipState.PowerOrder` lists the tiers in serve
@@ -635,3 +653,25 @@ the centre display in `Kestrel.tscn`) lists the tiers in serve order with each o
 met. The capacitor still draws nothing outside Flight mode (TD-067).
 **Shortcut:** set from the seat by keys, not by touching the screen (seated interact stands you up); no per-component
 breakers inside a tier.
+
+
+### TD-070: Pressure zones and doors (2026-12-21)
+`CabinAtmosphere` (TD-042) now holds zones (`CabinZone`: volume, walkable box, air, its own breaches) joined by doors
+(`CabinDoor`: opening area, open time, auto-close), all from ship data (`cabin.zones`, `cabin.doors`); a ship that lists
+no zones is one zone, as before. Each zone vents through its breaches as before (exact choked decay). Between zones,
+air moves only through the open part of a door's opening (area × open fraction, so a closing panel throttles the flow),
+by compressible orifice flow: choked below the critical pressure ratio (0.528), subsonic above, never past equal
+pressure (mass conserved). Life support refills every zone from the shared reserve, by volume. A breach lands in the
+zone whose box holds it; the suit breathes the zone you stand or sit in.
+The Kestrel is split at the frame behind the pilot seat (z −3.5, where the nose and cabin hull sections meet): cockpit
+11 m³ and cabin 49 m³, through a 0.9 × 1.9 m sliding pressure door (1.71 m²) in a bulkhead. It stands open in normal
+flight; F opens or closes it. The seat's stand-up point moved forward of the bulkhead so the pilot stands up in the
+cockpit. The hatch is in the cabin and works as before. The Systems display shows each zone's pressure and the door state.
+**Automatic emergency close: yes.** A new breach in a zone shuts every auto-close door of that zone. It is a powered
+sliding door, which can shut against the airflow (a hinged door couldn't be relied on to). The pilot flies alone and may
+be busy or out cold when the hull is holed. And the pressure sensors that already raise the breach alarm are all it needs.
+Closing is triggered by the breach, not held: pressing F reopens the door (crew override, to reach a patch point or
+leave), and it stays open until the next new breach. That matches how real pressure-tight doors are handled: close
+on alarm, open by a person who chooses to.
+**Shortcut:** one explicit flow step per tick, clamped at equal pressure (fine for one door at 60 Hz); doors are
+airtight when shut (no seal leakage); the airlock still costs no air (TD-043); no door motor power or failure.

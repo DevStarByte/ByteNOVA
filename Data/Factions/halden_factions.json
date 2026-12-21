@@ -1,5 +1,6 @@
 {
   "hostileBelow": -25,
+  "friendlyAbove": 25,
   "attackMemoryS": 60,
   "factions": [
     {

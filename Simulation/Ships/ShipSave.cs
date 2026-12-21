@@ -32,6 +32,9 @@ public sealed class ShipSaveData
         public float AirMassKg { get; set; }
         public float ReserveKg { get; set; }
         public List<BreachSave> Breaches { get; set; } = new();
+        /// <summary>Added with TD-070: air per zone and door states, in definition order. Absent = air shared by volume, doors as built.</summary>
+        public List<float>? ZoneAirKg { get; set; }
+        public List<bool>? DoorsOpen { get; set; }
     }
 
     public sealed class BreachSave
@@ -84,6 +87,8 @@ public static class ShipSave
             AirMassKg = air.AirMassKg,
             ReserveKg = air.ReserveKg,
             Breaches = air.Breaches.Select(b => new ShipSaveData.BreachSave { Point = new[] { b.LocalPoint.X, b.LocalPoint.Y, b.LocalPoint.Z }, AreaM2 = b.AreaM2 }).ToList(),
+            ZoneAirKg = air.Zones.Select(z => z.AirMassKg).ToList(),
+            DoorsOpen = air.Doors.Select(d => d.Open).ToList(),
         } : null,
     }, WriteOptions);
 
@@ -124,10 +129,14 @@ public static class ShipSave
         if (data.Cabin is { } cabin && ship.Atmosphere is { } atmosphere)
         {
             if (!float.IsFinite(cabin.AirMassKg) || !float.IsFinite(cabin.ReserveKg) ||
-                cabin.Breaches.Any(b => b.Point is not { Length: 3 } || b.Point.Any(v => !float.IsFinite(v)) || !float.IsFinite(b.AreaM2)))
+                cabin.Breaches.Any(b => b.Point is not { Length: 3 } || b.Point.Any(v => !float.IsFinite(v)) || !float.IsFinite(b.AreaM2))
+                || cabin.ZoneAirKg?.Any(v => !float.IsFinite(v)) == true)
                 throw new InvalidOperationException("Ship save has an invalid cabin record");
+            // A zone layout that no longer matches the definition (the ship was rebuilt): share the air out instead.
+            var zoneAir = cabin.ZoneAirKg?.Count == atmosphere.Zones.Count ? cabin.ZoneAirKg : null;
+            var doorsOpen = cabin.DoorsOpen?.Count == atmosphere.Doors.Count ? cabin.DoorsOpen : null;
             atmosphere.Restore(cabin.AirMassKg, cabin.ReserveKg,
-                               cabin.Breaches.Select(b => (new System.Numerics.Vector3(b.Point[0], b.Point[1], b.Point[2]), b.AreaM2)));
+                               cabin.Breaches.Select(b => (new System.Numerics.Vector3(b.Point[0], b.Point[1], b.Point[2]), b.AreaM2)), zoneAir, doorsOpen);
         }
         if (!Enum.IsDefined(data.PowerMode)) throw new InvalidOperationException($"Unknown power mode {(int)data.PowerMode}");
         ship.PowerMode = data.PowerMode;

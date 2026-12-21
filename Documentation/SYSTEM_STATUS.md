@@ -48,6 +48,8 @@ Read this first when resuming work in a new session.
 | Factions: nearest-hostile target choice, keeps locked hostile, drops friendly, hostile-only lock | unit tests |
 | In-engine: two pirates fight together and only ever lock the player | smoke test |
 | Factions and reputation (TD-065): faction data, every station assigned, hostility from data and standing, pirate kills/rescues raise standing, attacks on traders lower it (one per ship per minute) until they turn hostile, clamp, save v2 round trip, v1 migration | unit tests |
+| Authority patrols (TD-069): route flown back and forth, leash to the nearest leg, FRIENDLY/NEUTRAL/HOSTILE labels, authority turns hostile on repeated fire | unit tests |
+| In-engine: a patrol answers a mayday at Kessin Claim and destroys the pirate; the player is paid nothing; a player kill pays reward, bounty and standing | smoke test |
 
 | Energy weapons: plasma cannon fires without ammo from the capacitor (3 shots per full charge), recharge resumes fire; groups select guns/plasma; lead speed follows the selection; bad data rejected | unit tests |
 | In-engine: player's plasma cannon fires with the guns; AI fires its gun group only | smoke test |
@@ -65,6 +67,8 @@ Read this first when resuming work in a new session.
 
 | Atmosphere: exact choked-flow decay (50 cm² halves 60 m³ in 70 s), breach merge/seal, refill from reserve, empty reserve, breaches only in pressurised sections and reachable inside, destroyed life support, save round trip; suit O2 drain, hypoxia, recovery, incapacitation | unit tests |
 | In-engine: cabin hit opens a breach, cabin vents, patch points appear at each breach, holding them seals the hull, life support repressurises, pilot survives | smoke test |
+| Pressure zones (TD-070): Kestrel cockpit + cabin; door flow choked/subsonic and continuous; breach shuts the auto-close door, cockpit holds while the cabin vents; reopened door equalises without overshoot, mass conserved; door held open vents both; per-zone save, older saves share air by volume; bad door data rejected | unit tests |
+| In-engine: walk through the open cockpit door into the cockpit; breach shuts the door (doorway blocked, cockpit at pressure); F reopens it | smoke test |
 
 | EVA pack: thrust along the wearer's axes, no faster diagonally, exact match without overshoot, Δv budget, refill, NaN guards | unit tests |
 | In-engine EVA: out through the hatch at the hull's point velocity, +2.40 m/s for 2.40 m/s Δv, suit oxygen in vacuum, match velocity, hatch offered within reach, back in on the deck | smoke test |

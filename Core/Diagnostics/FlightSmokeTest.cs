@@ -372,6 +372,10 @@ public partial class FlightSmokeTest : Node
             if (_time < _breachStart + 4f) return;
             Check(air.PressurePa < 0.98f * Simulation.Ships.CabinAtmosphere.NominalPressurePa,
                   $"cabin vents through the breach ({air.PressurePa / 1000f:F0} kPa after 4 s, leaking {air.LeakRateKgPerS:F2} kg/s)");
+            var door = _ship.GetNode<Gameplay.Interaction.Door>("CockpitDoor");
+            float cockpitPa = air.PressureAt(new System.Numerics.Vector3(0f, 0f, -4.6f));
+            Check(!door.Open && door.OpenFraction == 0f && DoorwayBlocked() && cockpitPa > 0.97f * Simulation.Ships.CabinAtmosphere.NominalPressurePa,
+                  $"the cockpit door shut itself and holds: cockpit {cockpitPa / 1000f:F0} kPa, cabin {air.PressurePa / 1000f:F0} kPa");
             var patches = System.Linq.Enumerable.ToList(breaches.Patches);
             bool placed = patches.Count == air.Breaches.Count && System.Linq.Enumerable.All(patches, p =>
                 p.Position.DistanceTo(new Vector3(p.Breach.LocalPoint.X, p.Breach.LocalPoint.Y, p.Breach.LocalPoint.Z)) < 1e-3f);
@@ -385,6 +389,9 @@ public partial class FlightSmokeTest : Node
             return;
         }
         if (_time < _breachStart + 8f) return;
+        var cockpitDoor = _ship.GetNode<Gameplay.Interaction.Door>("CockpitDoor");
+        if (!cockpitDoor.Open) { cockpitDoor.Interact(GetNode<PlayerCharacter>("../Player")); _breachStart = _time - 6f; return; } // F reopens it
+        Check(cockpitDoor.OpenFraction == 1f && !DoorwayBlocked(), "F opens the cockpit door again; the doorway is clear");
         Check(air.PressurePa > _sealedPressure + 1000f, $"life support repressurises the sealed cabin ({_sealedPressure / 1000f:F0} → {air.PressurePa / 1000f:F0} kPa)");
         var suit = GetNode<PilotSuit>("../PilotSuit");
         Check(!suit.Oxygen.Incapacitated, "pilot survived the breach");
@@ -699,14 +706,24 @@ public partial class FlightSmokeTest : Node
         return GetViewport().World3D.DirectSpaceState.IntersectRay(query).Count > 0;
     }
 
+    /// <summary>Ray through the Kestrel's cockpit doorway in its walkable grid.</summary>
+    bool DoorwayBlocked()
+    {
+        var grid = _ship.GetNode<ShipInterior>("Hull");
+        var query = PhysicsRayQueryParameters3D.Create(grid.ToProxy(new Vector3(0f, -0.2f, -3.0f)), grid.ToProxy(new Vector3(0f, -0.2f, -4.0f)), ShipInterior.GridLayer);
+        return GetViewport().World3D.DirectSpaceState.IntersectRay(query).Count > 0;
+    }
+
     /// <summary>Hold W inside the ship (zero g, as a player would): the body must actually move.</summary>
     void StartWalkPhase()
     {
         _walkPhase = true;
         _walkStart = _time;
         var player = GetNode<PlayerCharacter>("../Player");
-        player.MoveToGrid(player.Interior, new Vector3(0f, -1f, 2f), Vector3.Forward); // mid-cabin, facing the cockpit
+        player.MoveToGrid(player.Interior, new Vector3(0f, -1f, 1f), Vector3.Forward); // mid-cabin, facing the cockpit
         _walkFrom = player.Interior.ToShipLocal(player.GlobalPosition);
+        var door = _ship.GetNode<Gameplay.Interaction.Door>("CockpitDoor");
+        if (!door.Open) door.Interact(player); // the rock hits may have holed the cabin and shut it: F opens it
         Input.ActionPress("move_forward");
     }
 
@@ -717,6 +734,8 @@ public partial class FlightSmokeTest : Node
         var player = GetNode<PlayerCharacter>("../Player");
         var moved = player.Interior.ToShipLocal(player.GlobalPosition) - _walkFrom;
         Check(moved.Z < -4f, $"holding W inside the ship walks the player toward the cockpit without stalling ({-moved.Z:F2} m in 1.5 s, velocity {player.Velocity})");
+        float z = player.Interior.ToShipLocal(player.GlobalPosition).Z;
+        Check(!DoorwayBlocked() && z < -3.6f, $"through the open cockpit door into the cockpit (z {z:F2}, bulkhead at -3.5)");
         _walkPhase = false;
         StartBreachPhase();
     }
@@ -756,6 +775,28 @@ public partial class FlightSmokeTest : Node
         pirate.Command = default;
     }
 
+    double _standingBefore;
+    float _patrolStart;
+
+    /// <summary>A third raid with the pirate standing off (no boarding) and an authority patrol 3 km out: the patrol must come and win.</summary>
+    void StartPatrolRescue()
+    {
+        _patrolStart = _time;
+        _creditsBefore = GetNode<World.Economy.EconomyWorld>("../EconomyWorld").Account.Credits;
+        var claim = GetNode<World.Stations.OrbitalAnchor>("../KessinClaim");
+        var jump = claim.GlobalTransform * TrafficPilot.JumpLocal;
+        var patrol = GetNode<ShipController>("../PatrolShip1");
+        GetNode<World.Universe.WorldOrigin>("../WorldOrigin").Release(patrol); // it may be parked: bring it into play here
+        patrol.ProcessMode = ProcessModeEnum.Inherit;
+        patrol.ResetToFactory(new Transform3D(Basis.Identity, jump + new Vector3(0f, 0f, 3000f)));
+        patrol.GetNode("AiPilot").ProcessMode = ProcessModeEnum.Inherit;
+        Check(_combat.AreHostile(patrol, _combat.IdOf(GetNode<ShipController>("../EnemyShip"))), "the authority patrol and the pirates are hostile (faction data)");
+        LaunchRaid();
+        var pirate = GetNode<ShipController>("../EnemyShip");
+        pirate.GlobalPosition = jump + new Vector3(1500f, 0f, 0f); // beyond boarding range: only a fight ends this raid
+        pirate.ResetPhysicsInterpolation();
+    }
+
     TrafficPilot? _raidTeleport;
     Vector3 _raidJump;
 
@@ -774,14 +815,29 @@ public partial class FlightSmokeTest : Node
             Check(!traffic.RaidUnderway && traffic.Comms.Contains("boarded") && RaidTrader.RaidPending,
                   $"20 s with a pirate alongside: \"{traffic.Comms}\" (the cargo won't arrive)");
             _creditsBefore = GetNode<World.Economy.EconomyWorld>("../EconomyWorld").Account.Credits;
+            _standingBefore = _combat.Reputation.Standing("traders");
             LaunchRaid();
-            GetNode<ShipController>("../EnemyShip").State.ApplyDamage(1e9f); // the player gets there first
+            GetNode<ShipController>("../EnemyShip").State.ApplyHit(global::System.Numerics.Vector3.Zero, 1e9f, _combat.IdOf(_ship)); // the player gets there first
         }
         else if (_raidStep == 1 && _time >= _raidStart + 23f)
         {
-            Check(GetNode<World.Economy.EconomyWorld>("../EconomyWorld").Account.Credits == _creditsBefore + traffic.RescueReward, "the rescued trader pays the reward");
+            _raidStep = 2;
+            var credits = GetNode<World.Economy.EconomyWorld>("../EconomyWorld").Account.Credits;
+            Check(credits == _creditsBefore + traffic.RescueReward + PlayerRespawn.PirateBounty, "the rescued trader pays the reward (and the stations the bounty)");
+            Check(_combat.Reputation.Standing("traders") > _standingBefore, $"the traders think better of the player ({_standingBefore:F0} → {_combat.Reputation.Standing("traders"):F0})");
             Check(!traffic.RaidUnderway && traffic.Comms.Contains("driven off") && !RaidTrader.RaidPending,
                   $"destroy the pirate first: \"{traffic.Comms}\" (raid called off, cargo saved)");
+            StartPatrolRescue();
+        }
+        else if (_raidStep == 2 && (!traffic.RaidUnderway || _time >= _patrolStart + 180f))
+        {
+            var patrol = GetNode<ShipController>("../PatrolShip1");
+            Check(!traffic.RaidUnderway && traffic.Comms.Contains("driven off") && !traffic.Comms.Contains("cr sent")
+                  && GetNode<World.Economy.EconomyWorld>("../EconomyWorld").Account.Credits == _creditsBefore,
+                  $"an authority patrol answers the mayday and drives the pirate off in {_time - _patrolStart:F0} s; the player is paid nothing: \"{traffic.Comms}\"");
+            Check(patrol.GetNode<Gameplay.Combat.AiPilot>("AiPilot").Alive && !_combat.AreHostile(patrol, _combat.IdOf(_ship)),
+                  "the patrol survives and is not hostile to the player");
+            patrol.GetNode("AiPilot").ProcessMode = ProcessModeEnum.Disabled;
             _raidPhase = false;
             StartGravityPhase();
         }

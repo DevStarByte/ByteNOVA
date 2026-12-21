@@ -30,6 +30,8 @@ public sealed class FactionData
 {
     /// <summary>Below this standing a faction treats the player as hostile.</summary>
     public double HostileBelow { get; set; } = -25;
+    /// <summary>At or above this standing a faction counts the player as a friend.</summary>
+    public double FriendlyAbove { get; set; } = 25;
     /// <summary>Repeated fire on the same ship within this time counts as one attack, s.</summary>
     public double AttackMemoryS { get; set; } = 60;
     public List<FactionDefinition> Factions { get; set; } = new();
@@ -87,6 +89,10 @@ public sealed class Reputation
         if (b == Player) return AreHostile(b, a);
         return _byId.TryGetValue(a, out var fa) && fa.HostileTo.Contains(b) || _byId.TryGetValue(b, out var fb) && fb.HostileTo.Contains(a);
     }
+
+    /// <summary>How a faction sees the player, for labels: HOSTILE, NEUTRAL or FRIENDLY.</summary>
+    public string Attitude(string faction) =>
+        AreHostile(Player, faction) ? "HOSTILE" : _byId.ContainsKey(faction) && Standing(faction) >= _data.FriendlyAbove ? "FRIENDLY" : "NEUTRAL";
 
     /// <summary>The player hit a ship. Counts once per ship per <see cref="FactionData.AttackMemoryS"/>; returns whether it counted.</summary>
     public bool PlayerAttacked(string faction, int shipId, double timeS)

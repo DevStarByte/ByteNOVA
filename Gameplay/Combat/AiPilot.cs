@@ -9,8 +9,8 @@ namespace ByteNOVA.Gameplay.Combat;
 /// <summary>
 /// Puts a <see cref="CombatPilot"/> at the controls of an ordinary ship (the same scene and data the player flies).
 /// It only writes what a pilot can: flight command, trigger, lock request. Attacks its locked hostile, else the nearest hostile.
-/// With nobody hostile in sensor range it patrols a loop around its home (where it started); it breaks off chases beyond
-/// <see cref="LeashM"/>. When destroyed, a factory-fresh replacement turns up at home after <see cref="RespawnSeconds"/>.
+/// With nobody hostile in sensor range it patrols a loop around its home (where it started), or flies its <see cref="Route"/>
+/// back and forth; it breaks off chases beyond <see cref="LeashM"/> from home (or from the route). When destroyed, a factory-fresh replacement turns up at home after <see cref="RespawnSeconds"/>.
 /// shortcut: no crew body sits in the seat yet; add NPC crew later.
 /// </summary>
 public partial class AiPilot : Node
@@ -22,7 +22,10 @@ public partial class AiPilot : Node
     [Export] public float PatrolRadiusM { get; set; } = 3000f;
     /// <summary>Beyond this from home the pilot breaks off a chase and heads back.</summary>
     [Export] public float LeashM { get; set; } = 15000f;
+    /// <summary>Optional patrol route: points relative to home, m, flown back and forth instead of the loop.</summary>
+    [Export] public Vector3[] Route { get; set; } = global::System.Array.Empty<Vector3>();
     const int PatrolPoints = 6;
+    PatrolRoute? _route;
     int _waypoint;
 
     readonly CombatPilot _pilot = new();
@@ -35,6 +38,7 @@ public partial class AiPilot : Node
         _spawnAt = World.Universe.WorldOrigin.ToUniverse(Ship.GlobalPosition);
         _spawnBasis = Ship.GlobalBasis;
         Ship.FlightAssist = true;
+        if (Route.Length > 0) _route = new PatrolRoute(global::System.Array.ConvertAll(Route, ToN));
     }
 
 
@@ -55,12 +59,14 @@ public partial class AiPilot : Node
         float muzzleSpeed = state.AimMuzzleVelocity ?? 1000f;
         var q = t.Basis.GetRotationQuaternion();
         var home = World.Universe.WorldOrigin.ToWorld(_spawnAt);
-        bool leashed = t.Origin.DistanceTo(home) > LeashM;
+        bool onRoute = _route != null && _realHome == null; // a diverted pilot hunts around the mayday instead
+        bool leashed = (onRoute ? _route!.DistanceFrom(ToN(t.Origin - home)) : t.Origin.DistanceTo(home)) > LeashM;
+        var waypoint = onRoute ? home + ToG(_route!.Next(ToN(t.Origin - home))) : NextWaypoint(home, t.Origin);
         var target = leashed ? null : CombatPilot.PickTarget(sensors.Contacts, sensors.LockedContact, id => Combat.AreHostile(Ship, id));
         if (leashed && sensors.LockStatus != Simulation.Combat.LockStatus.None) sensors.ClearLock();
         var decision = _pilot.Decide(new NQuaternion(q.X, q.Y, q.Z, q.W), ToN(t.Origin), ToN(Ship.LinearVelocity),
                                      target, sensors.LockStatus, muzzleSpeed, (float)delta,
-                                     Combat.IncomingMissiles(Ship).NearestM, Combat.RockBounds, ToN(NextWaypoint(home, t.Origin)));
+                                     Combat.IncomingMissiles(Ship).NearestM, Combat.RockBounds, ToN(waypoint));
         Ship.Command = decision.Command;
         Combat.SetFiring(Ship, decision.Fire);
         if (decision.RequestLock) Combat.BeginLock(Ship, hostileOnly: true);
@@ -118,4 +124,5 @@ public partial class AiPilot : Node
     }
 
     static NVector3 ToN(Vector3 v) => new(v.X, v.Y, v.Z);
+    static Vector3 ToG(NVector3 v) => new(v.X, v.Y, v.Z);
 }
