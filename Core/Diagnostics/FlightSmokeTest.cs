@@ -471,6 +471,8 @@ public partial class FlightSmokeTest : Node
         Check(_ship.GetNodeOrNull<Presentation.Cockpit.CockpitMfd>("MfdNav") is { Page: Presentation.Cockpit.CockpitMfd.PageKind.Nav } screen && screen.Nav == nav
               && _ship.State.Drive!.EtaSeconds(nav.DistanceM) is > 30 and < 600,
               $"nav screen in the cockpit shows Veyra, ETA {_ship.State.Drive!.EtaSeconds(nav.DistanceM):F0} s");
+        Check(_ship.GetNodeOrNull<Presentation.Cockpit.CockpitMfd>("MfdPower") is { Page: Presentation.Cockpit.CockpitMfd.PageKind.Power },
+              "power screen in the cockpit");
         Check(!nav.Toggle() && _ship.State.SetMode(Simulation.Ships.ShipMode.Nav), "the drive only engages in Nav mode");
         Check(nav.Toggle() && _ship.State.Drive!.State == Simulation.Ships.LongRangeDrive.DriveState.Spooling, $"drive engaged toward Veyra ({nav.DistanceM / 1.496e11:F2} AU)");
     }

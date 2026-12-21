@@ -13,10 +13,10 @@ public enum PowerTier
     Systems = 3,
 }
 
-/// <summary>Pilot-selected power distribution: which tiers get served first when the reactor can't cover everything.</summary>
 /// <summary>Ship operating mode; see <see cref="ShipState.Mode"/>.</summary>
 public enum ShipMode { Flight, Nav, Scan }
 
+/// <summary>Power presets (keys 1/2/3): each sets the pilot's serve order (<see cref="ShipState.PowerOrder"/>).</summary>
 public enum PowerMode
 {
     /// <summary>Propulsion, then shields, then sensors/weapons.</summary>
@@ -57,15 +57,31 @@ public sealed class PowerBus
         new[] { PowerTier.Essential, PowerTier.Systems, PowerTier.Propulsion, PowerTier.Shields },
     };
 
-    /// <summary>Tiers in the order <paramref name="mode"/> serves them (Essential is always first).</summary>
+    /// <summary>Tiers in the order the preset <paramref name="mode"/> serves them (Essential is always first).</summary>
     public static ReadOnlySpan<PowerTier> ServeOrder(PowerMode mode) => Orders[(int)mode];
 
-    /// <param name="demandByTier">Requested watts per <see cref="PowerTier"/>, indexed by tier.</param>
-    public void Resolve(float supply, ReadOnlySpan<float> demandByTier, PowerMode mode = PowerMode.Balanced)
+    /// <summary>True if this serves every tier exactly once with Essential first (the only orders a ship accepts).</summary>
+    public static bool IsServeOrder(ReadOnlySpan<PowerTier> order)
     {
+        if (order.Length != TierCount || order[0] != PowerTier.Essential) return false;
+        int seen = 0;
+        foreach (var tier in order)
+        {
+            if (!Enum.IsDefined(tier) || (seen & (1 << (int)tier)) != 0) return false;
+            seen |= 1 << (int)tier;
+        }
+        return true;
+    }
+
+    /// <param name="demandByTier">Requested watts per <see cref="PowerTier"/>, indexed by tier.</param>
+    /// <param name="order">Serve order (<see cref="IsServeOrder"/>); empty means the Balanced preset.</param>
+    public void Resolve(float supply, ReadOnlySpan<float> demandByTier, ReadOnlySpan<PowerTier> order = default)
+    {
+        if (order.IsEmpty) order = ServeOrder(PowerMode.Balanced);
+        else if (!IsServeOrder(order)) throw new ArgumentException("Power serve order must list every tier once, Essential first", nameof(order));
         Supply = MathF.Max(0f, supply);
         float remaining = Supply, demand = 0f;
-        foreach (var tier in ServeOrder(mode))
+        foreach (var tier in order)
         {
             int t = (int)tier;
             float d = t < demandByTier.Length ? MathF.Max(0f, demandByTier[t]) : 0f;
