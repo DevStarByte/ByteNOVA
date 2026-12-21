@@ -20,16 +20,19 @@ public partial class DockingPort : Node3D
 
     public ShipController? Docked { get; private set; }
 
-    /// <summary>The station's velocity in the local frame (its orbital motion), m/s.</summary>
-    public Vector3 StationVelocity
+    /// <summary>The station this port belongs to, if it orbits as one.</summary>
+    public World.Stations.OrbitalAnchor? Station
     {
         get
         {
             for (var n = GetParent(); n != null; n = n.GetParent())
-                if (n is World.Stations.OrbitalAnchor anchor) return anchor.RelativeVelocity;
-            return Vector3.Zero;
+                if (n is World.Stations.OrbitalAnchor anchor) return anchor;
+            return null;
         }
     }
+
+    /// <summary>The station's velocity in the local frame (its orbital motion), m/s.</summary>
+    public Vector3 StationVelocity => Station?.RelativeVelocity ?? Vector3.Zero;
 
     /// <summary>A ship's speed relative to the station.</summary>
     public float RelativeSpeed(ShipController ship) => (ship.LinearVelocity - StationVelocity).Length();

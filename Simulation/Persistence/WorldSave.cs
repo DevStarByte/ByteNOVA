@@ -7,7 +7,7 @@ using ByteNOVA.Simulation.Ships;
 
 namespace ByteNOVA.Simulation.Persistence;
 
-/// <summary>Everything the world needs to pick up where the player left off (version 1).</summary>
+/// <summary>Everything the world needs to pick up where the player left off (version 2).</summary>
 public sealed class WorldSaveData
 {
     public int Version { get; set; }
@@ -26,6 +26,10 @@ public sealed class WorldSaveData
     public float[] Velocity { get; set; } = { 0, 0, 0 };
     /// <summary>Market id of the station the ship was docked at, if any.</summary>
     public string? DockedAt { get; set; }
+    /// <summary>Market id of the station the player last docked at: where they wake after dying (v2, TD-066).</summary>
+    public string? LastDockedAt { get; set; }
+    /// <summary>Wrecks the player's deaths left behind: universe position and rotation [x, y, z, qx, qy, qz, qw] (v2).</summary>
+    public List<double[]> Wrecks { get; set; } = new();
 
     public sealed class TraderSave
     {
@@ -45,7 +49,7 @@ public sealed class WorldSaveData
 /// <summary>World save: capture and restore the economy and player data; files go through <see cref="ShipSave.WriteAtomic"/>.</summary>
 public static class WorldSave
 {
-    public const int CurrentVersion = 1;
+    public const int CurrentVersion = 2;
     static readonly JsonSerializerOptions WriteOptions = new(DataJson.Options) { WriteIndented = true };
 
     public static void CaptureEconomy(WorldSaveData save, IReadOnlyDictionary<string, Market> markets, IEnumerable<Trader> traders, Account account, CargoHold playerCargo)
@@ -85,10 +89,12 @@ public static class WorldSave
     public static WorldSaveData Deserialize(string json)
     {
         var save = JsonSerializer.Deserialize<WorldSaveData>(json, DataJson.Options) ?? throw new InvalidOperationException("Empty world save");
-        // Migration point: upgrade older versions here. v1 is the first.
+        // Migrations, oldest first. v1 -> v2 (TD-066): the player last docked where the save was docked, if anywhere.
+        if (save.Version == 1) { save.LastDockedAt = save.DockedAt; save.Version = 2; }
         if (save.Version != CurrentVersion) throw new InvalidOperationException($"Unsupported world save version {save.Version} (expected {CurrentVersion})");
         if (!double.IsFinite(save.TimeS) || save.TimeS < 0 || save.Position is not { Length: 3 } || save.Position.Any(v => !double.IsFinite(v))
             || save.Rotation is not { Length: 4 } || save.Velocity is not { Length: 3 } || save.Rotation.Concat(save.Velocity).Any(v => !float.IsFinite(v))
+            || save.Wrecks is null || save.Wrecks.Any(w => w is not { Length: 7 } || w.Any(v => !double.IsFinite(v)))
             || save.Cargo.Values.Concat(save.Markets.Values.SelectMany(m => m.Values)).Any(v => !double.IsFinite(v) || v < 0))
             throw new InvalidOperationException("World save has invalid numbers");
         return save;

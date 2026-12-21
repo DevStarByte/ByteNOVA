@@ -45,6 +45,8 @@ public partial class FlightSmokeTest : Node
     Simulation.Combat.Obstacle _rock;
     float _rockPhaseStart;
     Simulation.Universe.UniversePosition _spawnPosition;
+    Simulation.Universe.UniversePosition _deathAt;
+    long _creditsAtDeath;
     readonly System.Collections.Generic.List<(ShipController Ship, Simulation.Ships.ShipEvent Event)> _events = new();
     int _missileHits;
     Gameplay.Combat.CombatWorld _combat = null!;
@@ -231,6 +233,8 @@ public partial class FlightSmokeTest : Node
         }
 
         // Respawn phase: the AI is stood down above; destroy the player's ship, wait out the respawn timer.
+        _deathAt = World.Universe.WorldOrigin.ToUniverse(_ship.GlobalPosition);
+        _creditsAtDeath = GetNode<World.Economy.EconomyWorld>("../EconomyWorld").Account.Credits;
         _ship.State.ApplyDamage(1e9f);
         Check(_ship.State.Destroyed, "player ship can be destroyed");
         _respawnPhase = true;
@@ -239,15 +243,34 @@ public partial class FlightSmokeTest : Node
     void FinishRespawnPhase()
     {
         var respawn = GetNode<PlayerRespawn>("../PlayerRespawn");
+        var eco = GetNode<World.Economy.EconomyWorld>("../EconomyWorld");
         var s = _ship.State;
-        Check(!s.Destroyed && s.HullHealth == 1f && s.ShieldCharge == s.ShieldCapacity && s.Propellant == s.Definition.PropellantCapacityKg,
-              "destroyed player ship respawns factory-fresh (hull, shields, fuel)");
-        Check(_ship.GlobalPosition.DistanceTo(World.Universe.WorldOrigin.ToWorld(_spawnPosition)) < 1f && _ship.LinearVelocity.Length() < 0.5f,
-              $"player ship respawns at its start point, at rest ({_ship.GlobalPosition.DistanceTo(World.Universe.WorldOrigin.ToWorld(_spawnPosition)):F2} m away)");
+        Check(!s.Destroyed && s.HullHealth == 1f && s.ShieldCharge == s.ShieldCapacity && s.Propellant == s.Definition.PropellantCapacityKg && s.Cargo.UsedM3 == 0,
+              "after death the ship on the pad is a fresh hull with an empty hold (the cargo went with the wreck)");
+        var port = _ship.DockedAt;
+        Check(port?.Station?.MarketId == Simulation.Crew.Revival.HomeStation && _ship.Freeze,
+              $"never docked before: the ship waits clamped on Veyra Highport's pad ({port?.Station?.MarketId ?? "not docked"})");
         Check(respawn.Deaths == 1, $"death counted ({respawn.Deaths})");
+        var wreck = respawn.Wrecks.SingleOrDefault();
+        Check(respawn.Wrecks.Count() == 1 && (wreck.At - _deathAt).Length() < 1.0,
+              $"the wreck stays where the ship died ({(wreck.At - _deathAt).Length():F2} m off)");
+        long fee = eco.Data.MedicalFee + eco.Data.InsuranceDeductible;
+        Check(eco.Account.Credits == _creditsAtDeath - fee, $"infirmary and insurer billed {_creditsAtDeath - eco.Account.Credits} cr (expected {fee})");
         var player = GetNode<PlayerCharacter>("../Player");
-        var local = player.Interior.ToShipLocal(player.GlobalPosition);
-        Check(Mathf.Abs(local.X) < 1.6f && local.Y > -1.0f && local.Y < 1.2f, $"player is still aboard after respawn (ship-local {local})");
+        var bed = port!.StationGrid.GetNode<Node3D>("Infirmary");
+        var stand = player.Interior.ToShipLocal(player.GlobalPosition);
+        Check(player.Interior == port.StationGrid && player.State == PlayerCharacter.Mode.OnFoot && stand.DistanceTo(bed.Position + Vector3.Up * 0.95f) < 0.5f,
+              $"the player wakes on foot in the station infirmary (station-local {stand})");
+
+        // Back to the test's own start point for the phases that follow.
+        port.Toggle(_ship);
+        World.Universe.WorldOrigin origin = GetNode<World.Universe.WorldOrigin>("../WorldOrigin");
+        origin.Recenter(_spawnPosition);
+        _ship.GlobalTransform = Transform3D.Identity;
+        _ship.LinearVelocity = Vector3.Zero;
+        _ship.ResetPhysicsInterpolation();
+        var hull = _ship.GetNode<ShipInterior>("Hull");
+        player.MoveToGrid(hull, hull.SpawnPoint?.Position ?? Vector3.Zero, Vector3.Forward);
         StartRockPhase();
     }
 

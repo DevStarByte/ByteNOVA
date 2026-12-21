@@ -82,7 +82,21 @@ public partial class EconomyWorld : Node
     {
         if (!_markets.ContainsKey(marketId) || Account.Credits < Data.FleetShipPrice) return null;
         Account.Credits -= Data.FleetShipPrice;
-        return AddFleetTrader($"Your Kestrel {Fleet.Count() + 1}", marketId);
+        int n = 1;
+        while (_traders.Any(t => t.Name == $"Your Kestrel {n}")) n++; // saves match traders by name: never reuse a taken one
+        return AddFleetTrader($"Your Kestrel {n}", marketId);
+    }
+
+    /// <summary>The player takes over a fleet ship (TD-066): it stops trading, and what it carries is now in <paramref name="into"/>.</summary>
+    public void TakeOver(Trader ship, Simulation.Economy.CargoHold into)
+    {
+        _traders.Remove(ship);
+        foreach (var id in ship.Hold.Goods.ToList())
+        {
+            var good = Data.Commodity(id);
+            into.Add(good, ship.Hold.Tonnes(id));
+            ship.Hold.Remove(good, ship.Hold.Tonnes(id));
+        }
     }
 
     Trader AddFleetTrader(string name, string marketId)

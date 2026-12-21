@@ -1213,7 +1213,7 @@ Section("World save");
         foreach (var (ms, ts) in new[] { (markets, traders), (markets2, traders2) }) { foreach (var m in ms.Values) m.Tick(60); foreach (var t in ts) t.Tick(60, ms, eco, (_, _) => 150); }
     Check(traders.Zip(traders2).All(p => p.First.Account.Credits == p.Second.Account.Credits && p.First.Location == p.Second.Location),
           "a loaded world carries on exactly as the saved one would have");
-    var wrong = WorldSave.Serialize(save).Replace("\"version\": 1", "\"version\": 99");
+    var wrong = WorldSave.Serialize(save).Replace("\"version\": 2", "\"version\": 99");
     Check(Throws(() => WorldSave.Deserialize(wrong)), "unknown save version rejected");
     var nan = WorldSave.Serialize(save).Replace("\"timeS\": 5400", "\"timeS\": -1");
     Check(Throws(() => WorldSave.Deserialize(nan)), "invalid numbers rejected");
@@ -1271,6 +1271,34 @@ Section("Player fleet");
     WorldSave.CaptureEconomy(save, markets, new[] { mine }, wallet, new CargoHold(8));
     var back = WorldSave.Deserialize(WorldSave.Serialize(save));
     Check(back.Traders.Single().PlayerOwned, "the save remembers which traders are the player's");
+}
+
+Section("Revival after death (TD-066)");
+{
+    var eco = EconomyData.FromJson(File.ReadAllText(Path.Combine(root, "Data/Economy/halden_economy.json")), "halden_economy.json");
+    var markets = eco.Markets.ToDictionary(m => m.Id, m => new Market(m, eco));
+    var wallet = new Account(5000);
+    var none = Revival.Decide(null, markets, Array.Empty<Trader>(), eco);
+    Check(none.Station == Revival.HomeStation && none.FleetShip == null && none.Fee == eco.MedicalFee + eco.InsuranceDeductible,
+          $"never docked: wake at the home station, insured replacement, billed {none.Fee} cr");
+    Check(Revival.Decide("no_such_station", markets, Array.Empty<Trader>(), eco).Station == Revival.HomeStation, "an unknown station falls back to home");
+    var claim = new Trader("Your Kestrel 1", "kessin_claim", 8, wallet, 600, playerOwned: true);
+    var away = new Trader("Your Kestrel 2", "veyra_highport", 8, wallet, 600, playerOwned: true);
+    var there = Revival.Decide("kessin_claim", markets, new[] { away, claim }, eco);
+    Check(there.Station == "kessin_claim" && there.FleetShip == claim && there.Fee == eco.MedicalFee,
+          "wake where last docked; the fleet ship docked there is taken, only the infirmary bills");
+    claim.Tick(600, markets, eco, (_, _) => 150); // it leaves on a trade run
+    Check(claim.State == Trader.TraderState.Travelling && Revival.Decide("kessin_claim", markets, new[] { claim }, eco).FleetShip == null,
+          "a fleet ship out on a run isn't there to take");
+    var independent = new Trader("Independent", "kessin_claim", 8, 4000, 600);
+    Check(Revival.Decide("kessin_claim", markets, new[] { independent }, eco).FleetShip == null, "someone else's ship is never taken");
+
+    var v2 = WorldSave.Serialize(new WorldSaveData { DockedAt = "ores_outpost", Wrecks = { new[] { 1.6e11, 0, 2.2e7, 0, 0, 0, 1 } } });
+    var back = WorldSave.Deserialize(v2);
+    Check(back.Wrecks.Single()[0] == 1.6e11 && back.LastDockedAt == null, "wrecks come back from a v2 save");
+    var v1 = WorldSave.Deserialize(v2.Replace("\"version\": 2", "\"version\": 1").Replace("\"lastDockedAt\": null,", ""));
+    Check(v1.Version == 2 && v1.LastDockedAt == "ores_outpost", "a v1 save migrates: the player last docked where it was docked");
+    Check(Throws(() => WorldSave.Deserialize(v2.Replace("\"wrecks\": [", "\"wrecks\": [[1, 2],"))), "a malformed wreck is rejected");
 }
 
 Console.WriteLine(failures == 0 ? "\nAll tests passed." : $"\n{failures} test(s) failed.");

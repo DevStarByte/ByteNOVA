@@ -435,3 +435,6 @@ omni_range = 14.0
 position = Vector3(0, 13.6, -76)
 light_energy = 1.5
 omni_range = 14.0
+
+[node name="Infirmary" type="Marker3D" parent="Hull"]
+position = Vector3(-4, 10, -82)
