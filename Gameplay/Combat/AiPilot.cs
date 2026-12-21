@@ -32,6 +32,10 @@ public partial class AiPilot : Node
     public Vector3? SteerTo { get; set; }
     /// <summary>Had a target last tick.</summary>
     public bool Engaged { get; private set; }
+    /// <summary>The evasive maneuver being flown, if any.</summary>
+    public CombatPilot.Maneuver Maneuver => _pilot.Current;
+    /// <summary>Distance from home (or from the route), m: beyond <see cref="LeashM"/> the pilot heads back.</summary>
+    public float FromHomeM { get; private set; }
     int _waypoint;
 
     readonly CombatPilot _pilot = new();
@@ -45,6 +49,7 @@ public partial class AiPilot : Node
         _spawnBasis = Ship.GlobalBasis;
         Ship.FlightAssist = true;
         if (Route.Length > 0) _route = new PatrolRoute(global::System.Array.ConvertAll(Route, ToN));
+        Combat.Reputation.PilotSkill(Ship.Faction).ApplyTo(_pilot); // faction data: aim, reaction, evasion
     }
 
 
@@ -61,19 +66,26 @@ public partial class AiPilot : Node
         var state = Ship.State;
         var sensors = state.Sensors;
         var t = Ship.GlobalTransform;
-        state.WeaponGroup = 1; // guns only: one muzzle velocity, so one lead point is right for every round fired
+        // One group at a time (one muzzle velocity, so one lead point): the guns, or the plasma cannon once they're dry.
+        state.WeaponGroup = global::System.Linq.Enumerable.Any(state.Weapons, w => w.Group == 1 && w.Ammo > 0) ? 1 : 2;
+        _pilot.FuelFraction = state.Propellant / state.Definition.PropellantCapacityKg;
         float muzzleSpeed = state.AimMuzzleVelocity ?? 1000f;
         var q = t.Basis.GetRotationQuaternion();
         var home = World.Universe.WorldOrigin.ToWorld(_spawnAt);
         bool onRoute = _route != null && FollowRoute && _realHome == null; // a diverted pilot hunts around the mayday instead
-        bool leashed = (onRoute ? _route!.DistanceFrom(ToN(t.Origin - home)) : t.Origin.DistanceTo(home)) > LeashM;
+        FromHomeM = onRoute ? _route!.DistanceFrom(ToN(t.Origin - home)) : t.Origin.DistanceTo(home);
+        bool leashed = FromHomeM > LeashM;
         var waypoint = SteerTo ?? (onRoute ? home + ToG(_route!.Next(ToN(t.Origin - home))) : NextWaypoint(home, t.Origin));
         var target = leashed || SteerTo != null ? null : CombatPilot.PickTarget(sensors.Contacts, sensors.LockedContact, id => Combat.AreHostile(Ship, id));
         Engaged = target != null;
         if (leashed && sensors.LockStatus != Simulation.Combat.LockStatus.None) sensors.ClearLock();
+        var limits = state.Limits;
+        _pilot.StopAccelMps2 = global::System.MathF.Min(limits.Reverse, global::System.MathF.Min(limits.Lateral, limits.Vertical)) / state.Mass;
+        var (sinceHit, shooter) = Combat.LastHit(Ship);
         var decision = _pilot.Decide(new NQuaternion(q.X, q.Y, q.Z, q.W), ToN(t.Origin), ToN(Ship.LinearVelocity - Ship.ReferenceVelocity),
                                      target, sensors.LockStatus, muzzleSpeed, (float)delta,
-                                     Combat.IncomingMissiles(Ship).NearestM, Combat.RockBounds, ToN(waypoint));
+                                     Combat.IncomingMissiles(Ship).NearestM, Combat.Hazards(Ship, Ship.ReferenceVelocity), ToN(waypoint),
+                                     sinceHit, shooter is { } s ? ToN(s) : null, Combat.IncomingMissileAt(Ship) is { } m ? ToN(m) : null);
         Ship.Command = decision.Command;
         Combat.SetFiring(Ship, decision.Fire);
         if (decision.RequestLock) Combat.BeginLock(Ship, hostileOnly: true);

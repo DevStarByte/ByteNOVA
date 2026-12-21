@@ -40,7 +40,12 @@ public partial class TrafficPilot : Node
     AiJump? _jump;
     World.Universe.WorldOrigin Origin => GetParent<World.Economy.TrafficController>().Origin;
 
-    public override void _Ready() => Park();
+    public override void _Ready()
+    {
+        Combat.Reputation.PilotSkill(Ship.Faction).ApplyTo(_pilot); // traders' skill: slower to react, rarely evade
+        _pilot.JinkAmplitude = 0f; // never fights, so never weaves for a gun solution
+        Park();
+    }
 
     /// <summary>Start a leg at a station: arriving (from the jump point in to the mouth) or departing (mouth out to jump).</summary>
     public void Fly(World.Stations.OrbitalAnchor station, bool arriving, string traderName)
@@ -90,8 +95,14 @@ public partial class TrafficPilot : Node
     {
         var t = Ship.GlobalTransform;
         var q = t.Basis.GetRotationQuaternion();
+        _pilot.FuelFraction = Ship.State.Propellant / Ship.State.Definition.PropellantCapacityKg;
+        var limits = Ship.State.Limits;
+        _pilot.StopAccelMps2 = System.MathF.Min(limits.Reverse, System.MathF.Min(limits.Lateral, limits.Vertical)) / Ship.State.Mass;
+        var (sinceHit, shooter) = Combat.LastHit(Ship);
         var decision = _pilot.Decide(new NQuaternion(q.X, q.Y, q.Z, q.W), ToN(t.Origin), ToN(Ship.LinearVelocity - Ship.ReferenceVelocity),
-                                     null, LockStatus.None, 1000f, (float)delta, float.PositiveInfinity, Combat.RockBounds, ToN(to));
+                                     null, LockStatus.None, 1000f, (float)delta, Combat.IncomingMissiles(Ship).NearestM,
+                                     Combat.Hazards(Ship, Ship.ReferenceVelocity, except: _station), ToN(to),
+                                     sinceHit, shooter is { } s ? ToN(s) : null, Combat.IncomingMissileAt(Ship) is { } m ? ToN(m) : null);
         Ship.Command = decision.Command;
     }
 

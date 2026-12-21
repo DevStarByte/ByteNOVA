@@ -27,6 +27,26 @@ public partial class OrbitalAnchor : Node3D
 
     bool InBelt => Body == Belt;
 
+    float _boundingRadius = -1f;
+
+    /// <summary>Radius of a sphere round the whole station from its anchor (AI pilots keep out of it), m.</summary>
+    public float BoundingRadiusM
+    {
+        get
+        {
+            if (_boundingRadius >= 0f) return _boundingRadius;
+            var toLocal = GlobalTransform.AffineInverse();
+            float r = 0f;
+            foreach (var mesh in FindChildren("*", "MeshInstance3D", true, false))
+            {
+                var m = (MeshInstance3D)mesh;
+                var box = m.GetAabb();
+                for (int i = 0; i < 8; i++) r = global::System.MathF.Max(r, (toLocal * (m.GlobalTransform * box.GetEndpoint(i))).Length());
+            }
+            return _boundingRadius = r;
+        }
+    }
+
     public UniversePosition UniversePos => InBelt
         ? System.System.StartPosition + ToNumerics(OffsetM) // shortcut: belt stations hold still, like the belt's rocks
         : System.System.PositionOf(Body, System.TimeS) + ToNumerics(RelativePosition(System.TimeS));
