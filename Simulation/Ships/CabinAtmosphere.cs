@@ -35,6 +35,23 @@ public sealed class CabinZone
     public Vector3 Min { get; }
     public Vector3 Max { get; }
     public float AirMassKg { get; internal set; }
+    /// <summary>Oxygen in the zone's air (part of <see cref="AirMassKg"/>), kg.</summary>
+    public float OxygenKg { get; internal set; }
+    /// <summary>Combustion products in the zone's air (smoke, CO, CO₂; part of <see cref="AirMassKg"/>), kg.</summary>
+    public float SmokeKg { get; internal set; }
+    /// <summary>Oxygen partial pressure, Pa: what a flame (and a lung) gets.</summary>
+    public float OxygenPartialPressurePa
+    {
+        get
+        {
+            if (AirMassKg <= 0f) return 0f;
+            float o2 = OxygenKg / CabinAtmosphere.MolarMassO2, rest = MathF.Max(0f, AirMassKg - OxygenKg) / CabinAtmosphere.MolarMassRest;
+            return o2 + rest <= 0f ? 0f : PressurePa * o2 / (o2 + rest);
+        }
+    }
+    public float SmokeDensityKgPerM3 => VolumeM3 <= 0f ? 0f : SmokeKg / VolumeM3;
+    /// <summary>Unsafe to breathe: too little oxygen or too much smoke (the suit closes up and supplies its own).</summary>
+    public bool Foul => OxygenPartialPressurePa < CabinAtmosphere.HypoxicOxygenPa || SmokeDensityKgPerM3 > CabinAtmosphere.SmokeLimitKgPerM3;
     public float NominalMassKg => CabinAtmosphere.NominalPressurePa * VolumeM3 / (CabinAtmosphere.GasConstantAir * CabinAtmosphere.CabinTemperatureK);
     public float PressurePa => VolumeM3 <= 0f ? 0f : AirMassKg * CabinAtmosphere.GasConstantAir * CabinAtmosphere.CabinTemperatureK / VolumeM3;
     public IReadOnlyList<Breach> Breaches => BreachList;
@@ -50,6 +67,26 @@ public sealed class CabinZone
         Min = min;
         Max = max;
         AirMassKg = NominalMassKg;
+        OxygenKg = AirMassKg * CabinAtmosphere.OxygenMassFraction;
+    }
+
+    /// <summary>Scales the whole mixture (leaks lose air of the zone's own composition).</summary>
+    internal void Scale(float f)
+    {
+        AirMassKg *= f;
+        OxygenKg *= f;
+        SmokeKg *= f;
+    }
+
+    /// <summary>Moves <paramref name="kg"/> of this zone's mixture into <paramref name="to"/>.</summary>
+    internal void MoveTo(CabinZone to, float kg)
+    {
+        if (!(kg > 0f) || AirMassKg <= 0f) return;
+        float f = MathF.Min(1f, kg / AirMassKg), o2 = OxygenKg * f, smoke = SmokeKg * f;
+        Scale(1f - f);
+        to.AirMassKg += kg;
+        to.OxygenKg += o2;
+        to.SmokeKg += smoke;
     }
 
     /// <summary>Distance from a point to this zone's box (0 inside).</summary>
@@ -106,6 +143,15 @@ public sealed class CabinAtmosphere
     public const float CriticalPressureRatio = 0.5283f;
     /// <summary>Breaches closer than this merge into one (a second hit next to a hole widens it).</summary>
     public const float MergeDistanceM = 0.5f;
+    /// <summary>Oxygen's share of fresh air by mass.</summary>
+    public const float OxygenMassFraction = 0.2314f;
+    public const float MolarMassO2 = 0.032f;
+    /// <summary>Everything else in the mixture (nitrogen, argon, combustion products), roughly, kg/mol.</summary>
+    public const float MolarMassRest = 0.0289f;
+    /// <summary>Below this oxygen partial pressure air can't keep a person conscious for long (≈ 16 % at sea level).</summary>
+    public const float HypoxicOxygenPa = 16_000f;
+    /// <summary>Combustion products above this are toxic to breathe (CO and soot along with the CO₂), kg/m³.</summary>
+    public const float SmokeLimitKgPerM3 = 0.01f;
 
     readonly List<CabinZone> _zones = new();
     readonly List<CabinDoor> _doors = new();
@@ -221,15 +267,14 @@ public sealed class CabinAtmosphere
             float equalUp = (up.AirMassKg + down.AirMassKg) * up.VolumeM3 / (up.VolumeM3 + down.VolumeM3);
             // shortcut: one explicit step per tick, clamped at equal pressure (no overshoot); upgrade to substeps if doors chain or ticks get long.
             float moved = MathF.Min(OrificeFlowKgPerS(area, up.PressurePa, down.PressurePa) * dt, MathF.Max(0f, up.AirMassKg - equalUp));
-            up.AirMassKg -= moved;
-            down.AirMassKg += moved;
+            up.MoveTo(down, moved);
             d.FlowKgPerS = (up == d.A ? moved : -moved) / dt;
         }
         foreach (var z in _zones)
         {
             float area = z.BreachAreaM2;
             if (area > 0f && z.VolumeM3 > 0f)
-                z.AirMassKg *= MathF.Exp(-ChokedFlowCoefficient * area * GasConstantAir * CabinTemperatureK / z.VolumeM3 * dt);
+                z.Scale(MathF.Exp(-ChokedFlowCoefficient * area * GasConstantAir * CabinTemperatureK / z.VolumeM3 * dt));
         }
         if (refillKgPerS > 0f && float.IsFinite(refillKgPerS))
         {
@@ -237,23 +282,49 @@ public sealed class CabinAtmosphere
             foreach (var z in _zones) // a vent in every compartment, sized by volume
             {
                 if (volume <= 0f) break;
-                float added = MathF.Min(MathF.Min(refillKgPerS * dt * z.VolumeM3 / volume, ReserveKg), MathF.Max(0f, z.NominalMassKg - z.AirMassKg));
+                float share = refillKgPerS * dt * z.VolumeM3 / volume;
+                float added = MathF.Min(MathF.Min(share, ReserveKg), MathF.Max(0f, z.NominalMassKg - z.AirMassKg));
                 z.AirMassKg += added;
+                z.OxygenKg += added * OxygenMassFraction;
                 ReserveKg -= added;
+                // Scrubbers: the same flow passes the filters (products out) and gets its oxygen topped up from the reserve.
+                if (z.AirMassKg > 0f)
+                {
+                    float f = MathF.Min(1f, share / z.AirMassKg);
+                    z.SmokeKg -= z.SmokeKg * f;
+                    float makeup = MathF.Min(ReserveKg * OxygenMassFraction, MathF.Max(0f, OxygenMassFraction * z.AirMassKg - z.OxygenKg) * f);
+                    z.OxygenKg += makeup;
+                    ReserveKg -= makeup / OxygenMassFraction;
+                }
             }
         }
     }
 
+    /// <summary>A flame in <paramref name="zone"/> turns <paramref name="oxygenKg"/> of its oxygen and <paramref name="fuelKg"/> of fuel into combustion products.</summary>
+    internal static void Burn(CabinZone zone, float oxygenKg, float fuelKg)
+    {
+        oxygenKg = Math.Clamp(oxygenKg, 0f, zone.OxygenKg);
+        zone.OxygenKg -= oxygenKg;
+        zone.SmokeKg += oxygenKg + MathF.Max(0f, fuelKg);
+        zone.AirMassKg += MathF.Max(0f, fuelKg);
+    }
+
+    /// <summary>Inert gas released into a zone (CO₂ from an extinguisher): dilutes the oxygen.</summary>
+    internal static void AddInert(CabinZone zone, float kg) => zone.AirMassKg += MathF.Max(0f, kg);
+
     /// <summary>Restores saved air. <paramref name="zoneAirKg"/> null: the total is shared out by volume (saves before zones).</summary>
     internal void Restore(float airMassKg, float reserveKg, IEnumerable<(Vector3 Point, float Area)> breaches,
-                          IReadOnlyList<float>? zoneAirKg = null, IReadOnlyList<bool>? doorsOpen = null)
+                          IReadOnlyList<float>? zoneAirKg = null, IReadOnlyList<bool>? doorsOpen = null,
+                          IReadOnlyList<float>? zoneOxygenKg = null, IReadOnlyList<float>? zoneSmokeKg = null)
     {
         float nominal = NominalMassKg;
         for (int i = 0; i < _zones.Count; i++)
         {
             var z = _zones[i];
             float air = zoneAirKg != null && i < zoneAirKg.Count ? zoneAirKg[i] : (nominal > 0f ? airMassKg * z.NominalMassKg / nominal : 0f);
-            z.AirMassKg = Math.Clamp(air, 0f, z.NominalMassKg);
+            z.AirMassKg = MathF.Max(0f, air);
+            z.OxygenKg = zoneOxygenKg != null && i < zoneOxygenKg.Count ? Math.Clamp(zoneOxygenKg[i], 0f, z.AirMassKg) : z.AirMassKg * OxygenMassFraction;
+            z.SmokeKg = zoneSmokeKg != null && i < zoneSmokeKg.Count ? Math.Clamp(zoneSmokeKg[i], 0f, z.AirMassKg - z.OxygenKg) : 0f;
             z.BreachList.Clear();
         }
         if (doorsOpen != null)

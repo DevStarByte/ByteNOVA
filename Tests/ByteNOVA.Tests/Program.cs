@@ -949,6 +949,7 @@ Section("Cabin atmosphere and suit");
     Slot(noLs, "life_support").Damage(1e9f);
     var nb = new Body(); Fly(noLs, nb, idle, true, 30f);
     noLs.Atmosphere!.Seal(noLs.Atmosphere.Breaches[0], 1f);
+    foreach (var f in noLs.Fires!.Fires.ToList()) noLs.Fires.Spray(f, 10f); // the hit also set the capacitor alight (TD-072); that's tested below
     float before = noLs.Atmosphere.PressurePa;
     Fly(noLs, nb, idle, true, 60f);
     Check(MathF.Abs(noLs.Atmosphere.PressurePa - before) < 1f, "destroyed life support: no repressurisation");
@@ -1025,6 +1026,80 @@ Section("Cabin atmosphere and suit");
     string kestrelJson = File.ReadAllText(Path.Combine(root, "Data/Ships/kestrel_mk1.json"));
     Check(Throws(() => ShipDefinition.FromJson(kestrelJson.Replace("\"zones\": [\"cockpit\", \"cabin\"]", "\"zones\": [\"cockpit\", \"galley\"]"), "k.json")),
           "a door to an unknown zone is rejected");
+
+    // Fire (TD-072).
+    var fs = NewShip(); var ff = fs.Fires!;
+    string[] burnable = ff.Burnable.Select(f => f.Component.Slot).ToArray();
+    Check(burnable.Contains("shield") && burnable.Contains("sensors") && !burnable.Contains("reactor") && !burnable.Contains("main_engine")
+          && ff.Burnable.First(f => f.Component.Slot == "shield").Zone.Id == "cabin" && ff.Burnable.First(f => f.Component.Slot == "sensors").Zone.Id == "cockpit",
+          $"only components inside the pressure hull can burn ({string.Join(", ", burnable)}); the engine bay has no air");
+    fs.ApplyDamage(fs.ShieldCharge);
+    fs.ApplyHit(fs.MountPosition("shield"), 20f);
+    Check(ff.Fires.Count == 0, "a light hit on the shield generator doesn't set it alight");
+    fs.ApplyHit(fs.MountPosition("shield"), 40f);
+    var fire = ff.Fires.SingleOrDefault();
+    Check(fire != null && fire.Component.Slot == "shield" && fire.Zone.Id == "cabin" && fire.LocalPoint.Y >= -0.95f,
+          "a heavy hit on the powered shield generator starts a fire in the cabin, reachable from the deck");
+    var fz = fire!.Zone;
+    float o2Before = fz.OxygenKg, shieldBefore = Slot(fs, "shield").Health;
+    var fb = new Body();
+    for (int i = 0; i < 60 * 8; i++) fs.Step(idle, true, fb.V, fb.W, dt);
+    Check(fire.Intensity > 0.6f && fz.OxygenKg < o2Before && fz.SmokeKg > 0f && Slot(fs, "shield").Health < shieldBefore && fs.Thermal.HeatIn > ShipFires.MaxHeatReleaseW * 0.5f,
+          $"left alone it grows ({fire.Intensity:P0}), burns the zone's oxygen ({o2Before - fz.OxygenKg:F2} kg), smokes, heats the ship and eats the shield ({Slot(fs, "shield").Health:P0})");
+    for (int i = 0; i < 60 * 15 && ff.Fires.Count < 2; i++) fs.Step(idle, true, fb.V, fb.W, dt);
+    Check(ff.Fires.Count >= 2 && ff.Fires.Any(f => f.Component.Slot == "missile_bay"), "then it spreads to the missile bay next to it");
+
+    float agent = fs.ExtinguisherAgentKg, airBefore = fz.AirMassKg;
+    int sprays = 0;
+    foreach (var f in ff.Fires.ToList()) while (!fs.SprayExtinguisher(f, dt) && sprays < 60 * 20) sprays++;
+    Check(ff.Fires.Count == 0 && fs.ExtinguisherAgentKg < agent && fs.ExtinguisherAgentKg > 0f && fz.AirMassKg > airBefore,
+          $"the extinguisher puts both out in {sprays * dt:F1} s ({agent - fs.ExtinguisherAgentKg:F1} of {agent:F0} kg CO₂ into the cabin air)");
+
+    var vent = NewShip(); vent.ApplyDamage(vent.ShieldCharge); vent.ApplyHit(vent.MountPosition("shield"), 40f);
+    var vb = new Body(); for (int i = 0; i < 60 * 5; i++) vent.Step(idle, true, vb.V, vb.W, dt);
+    vent.Atmosphere!.AddBreach(new Vector3(0f, -0.95f, 1f), 0.05f); // blow the cabin (500 cm²)
+    float ventT = 0f;
+    while (vent.Fires!.Fires.Count > 0 && ventT < 30f) { vent.Step(idle, true, vb.V, vb.W, dt); ventT += dt; }
+    var vCockpit = vent.Atmosphere.Zones.First(z => z.Id == "cockpit");
+    Check(vent.Fires.Fires.Count == 0 && ventT < 15f && vCockpit.OxygenPartialPressurePa > ShipFires.MinOxygenPa && !vent.Atmosphere.Door("cockpit_door")!.Open,
+          $"venting the cabin starves the fire in {ventT:F1} s (cabin O₂ {vent.Atmosphere.Zones.First(z => z.Id == "cabin").OxygenPartialPressurePa / 1000f:F1} kPa); the shut door keeps the cockpit's air");
+
+    var smoky = NewShip(); smoky.Atmosphere!.Door("cockpit_door")!.Open = false;
+    var sf = smoky.Fires!.Ignite(Slot(smoky, "sensors"))!;
+    var sb2 = new Body(); for (int i = 0; i < 60 * 40; i++) smoky.Step(idle, true, sb2.V, sb2.W, dt);
+    var suitSmoke = new SuitOxygen(capacityS: 60f);
+    suitSmoke.Step(1f, sf.Zone.PressurePa, sf.Zone.Foul);
+    Check(sf.Zone.Id == "cockpit" && sf.Zone.Foul && suitSmoke.OnSuitSupply && suitSmoke.HypoxiaS == 0f,
+          $"a cockpit fire fouls the air ({sf.Zone.SmokeDensityKgPerM3 * 1000f:F0} g/m³ of products): the suit closes up and supplies its own");
+
+    var faulty = NewShip(); var fb3 = new Body();
+    Slot(faulty, "reactor").SetIntegrity(Slot(faulty, "reactor").Definition.Integrity * 0.3f); // brownout under a full burn
+    Slot(faulty, "shield").SetIntegrity(Slot(faulty, "shield").Definition.Integrity * 0.6f);
+    faulty.ApplyDamage(faulty.ShieldCharge); // shields recharging: they draw power
+    float faultT = 0f;
+    while (faulty.Fires!.Fires.Count == 0 && faultT < 60f) { faulty.Step(forward, false, fb3.V, fb3.W, dt); faultT += dt; }
+    Check(faulty.Brownout && faulty.Fires.Fires.Any(f => f.Component.Slot == "shield") && faultT >= ShipState.FaultIgnitionS - 0.1f,
+          $"a damaged shield generator under brownout faults and catches fire after {faultT:F0} s");
+
+    var hotFire = NewShip(); var hb4 = new Body();
+    Slot(hotFire, "radiator_port").Damage(1e9f);
+    float hotT = 0f;
+    while (hotFire.Fires!.Fires.Count == 0 && hotT < 1200f) { hotFire.Step(forward, false, hb4.V, hb4.W, dt); hotT += dt; }
+    Check(hotFire.Fires.Fires.Count == 1 && hotFire.Thermal.Temperature > definition.Hull.MaxTemperatureK,
+          $"sustained overheating sets the weakest powered component alight ({hotFire.Fires.Fires.FirstOrDefault()?.Component.Slot} after {hotT:F0} s)");
+
+    var savedFire = NewShip(); savedFire.ApplyDamage(savedFire.ShieldCharge); savedFire.ApplyHit(savedFire.MountPosition("shield"), 40f);
+    var sfb = new Body(); for (int i = 0; i < 60 * 3; i++) savedFire.Step(idle, true, sfb.V, sfb.W, dt);
+    savedFire.SprayExtinguisher(savedFire.Fires!.Fires[0], 0.1f);
+    var loadedFire = ShipSave.Deserialize(ShipSave.Serialize(savedFire), definition, catalog);
+    var lf = loadedFire.Fires!.Fires.SingleOrDefault();
+    var lz = loadedFire.Atmosphere!.Zones.First(z => z.Id == "cabin"); var oz = savedFire.Atmosphere!.Zones.First(z => z.Id == "cabin");
+    Check(lf != null && lf.Component.Slot == "shield" && MathF.Abs(lf.Intensity - savedFire.Fires.Fires[0].Intensity) < 1e-5f
+          && MathF.Abs(loadedFire.ExtinguisherAgentKg - savedFire.ExtinguisherAgentKg) < 1e-5f
+          && MathF.Abs(lz.OxygenKg - oz.OxygenKg) < 1e-4f && MathF.Abs(lz.SmokeKg - oz.SmokeKg) < 1e-4f,
+          "save round trip keeps the fire, the extinguisher's charge and each zone's oxygen and smoke");
+    savedFire.RepairAll();
+    Check(savedFire.Fires.Fires.Count == 0 && savedFire.ExtinguisherAgentKg == definition.ExtinguisherAgentKg, "debug repair puts fires out and refills the extinguisher");
 
     var suit = new SuitOxygen(capacityS: 60f, consciousSeconds: 20f);
     for (int i = 0; i < 60 * 30; i++) suit.Step(dt, CabinAtmosphere.NominalPressurePa);

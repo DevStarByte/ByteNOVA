@@ -25,12 +25,13 @@ public partial class PilotSuit : Node
     {
         if (Ship.State != _state) { _state = Ship.State; Oxygen.Reset(); } // respawned or loaded: fresh suit
         if (Respawn.RespawnIn > 0f) return;
-        float ambient = Player.State == PlayerCharacter.Mode.Eva ? 0f // vacuum outside
-            : Ship.State.Atmosphere is not { } air ? 0f
-            : Player.State == PlayerCharacter.Mode.Seated && Player.Seat is { } seat ? air.PressureAt(ToNumerics(seat.EyeShipLocal.Origin))
-            : Player.Interior.Host == Ship ? air.PressureAt(ToNumerics(Player.Interior.ToShipLocal(Player.GlobalPosition))) // the zone you're in
-            : air.PressurePa;
-        Oxygen.Step((float)delta, ambient);
+        var air = Player.State == PlayerCharacter.Mode.Eva ? null : Ship.State.Atmosphere; // EVA: vacuum outside
+        var zone = air == null ? null
+            : Player.State == PlayerCharacter.Mode.Seated && Player.Seat is { } seat ? air.ZoneAt(ToNumerics(seat.EyeShipLocal.Origin))
+            : Player.Interior.Host == Ship ? air.ZoneAt(ToNumerics(Player.Interior.ToShipLocal(Player.GlobalPosition))) // the zone you're in
+            : null;
+        float ambient = zone?.PressurePa ?? air?.PressurePa ?? 0f;
+        Oxygen.Step((float)delta, ambient, zone?.Foul == true);
         if (Oxygen.Incapacitated) Respawn.PilotLost();
     
     static System.Numerics.Vector3 ToNumerics(Vector3 v) => new(v.X, v.Y, v.Z);

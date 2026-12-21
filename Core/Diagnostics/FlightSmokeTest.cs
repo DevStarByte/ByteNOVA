@@ -23,7 +23,9 @@ public partial class FlightSmokeTest : Node
     bool _aiPhase;
     bool _respawnPhase;
     bool _rockPhase;
-    bool _breachPhase, _breachSealed, _evaPhase, _drivePhase, _walkPhase;
+    bool _breachPhase, _breachSealed, _evaPhase, _drivePhase, _walkPhase, _firePhase;
+    int _fireStage;
+    float _fireStart;
     float _walkStart;
     Vector3 _walkFrom;
     float _driveStart, _gravityStart;
@@ -128,6 +130,11 @@ public partial class FlightSmokeTest : Node
         if (_evaPhase)
         {
             EvaPhase();
+            return;
+        }
+        if (_firePhase)
+        {
+            FirePhase();
             return;
         }
         if (_breachPhase)
@@ -371,7 +378,72 @@ public partial class FlightSmokeTest : Node
         var suit = GetNode<PilotSuit>("../PilotSuit");
         Check(!suit.Oxygen.Incapacitated, "pilot survived the breach");
         _breachPhase = false;
-        StartEvaPhase();
+        StartFirePhase();
+    }
+
+    /// <summary>A heavy hit sets the shield generator alight; left alone it spreads; the extinguisher puts it out; a second fire is starved by venting the cabin.</summary>
+    void StartFirePhase()
+    {
+        _firePhase = true;
+        _fireStage = 0;
+        _fireStart = _time;
+        _ship.State.RepairAll();
+        _ship.State.Atmosphere!.Door("cockpit_door")!.Open = true;
+        IgniteShield();
+        var fire = System.Linq.Enumerable.FirstOrDefault(_ship.State.Fires!.Fires);
+        Check(fire is { Component.Slot: "shield", Zone.Id: "cabin" }, "a heavy hit on the shield generator starts a fire in the cabin");
+    }
+
+    void IgniteShield()
+    {
+        _ship.State.ApplyDamage(_ship.State.ShieldCharge);
+        _ship.State.ApplyHit(_ship.State.MountPosition("shield"), 40f);
+    }
+
+    void FirePhase()
+    {
+        var state = _ship.State;
+        var fires = state.Fires!;
+        var player = GetNode<PlayerCharacter>("../Player");
+        switch (_fireStage)
+        {
+            case 0: // left alone
+                if (fires.Fires.Count < 2 && _time < _fireStart + 25f) return;
+                var points = _ship.GetNode<CabinFires>("CabinFires").Points;
+                Check(fires.Fires.Count >= 2 && points.Count == fires.Fires.Count,
+                      $"left alone it spreads ({fires.Fires.Count} fires after {_time - _fireStart:F0} s), a fire point at each");
+                var station = _ship.GetNode<Gameplay.Interaction.ExtinguisherStation>("ExtinguisherStation");
+                station.Interact(player);
+                float agent = state.ExtinguisherAgentKg;
+                foreach (var point in System.Linq.Enumerable.ToList(points))
+                    for (int i = 0; i < 60 * 20 && fires.Fires.Contains(point.Fire); i++) point.Hold(player, 1f / 60f);
+                Check(station.Carried && fires.Fires.Count == 0 && state.ExtinguisherAgentKg < agent,
+                      $"taken off the wall, the extinguisher puts them out ({agent - state.ExtinguisherAgentKg:F1} kg CO₂)");
+                station.Interact(player); // back on the bracket
+                state.RepairAll();
+                state.Atmosphere!.Door("cockpit_door")!.Open = true;
+                IgniteShield();
+                _fireStage = 1;
+                _fireStart = _time;
+                return;
+            case 1: // vent the cabin to starve the second fire
+                if (_time < _fireStart + 2f) return;
+                state.Atmosphere!.AddBreach(new System.Numerics.Vector3(0f, -0.95f, 1f), 0.05f);
+                _fireStage = 2;
+                _fireStart = _time;
+                return;
+            default:
+                if (fires.Fires.Count > 0 && _time < _fireStart + 15f) return;
+                var air = state.Atmosphere!;
+                float cockpit = air.PressureAt(new System.Numerics.Vector3(0f, 0f, -4.6f));
+                Check(fires.Fires.Count == 0 && cockpit > 0.97f * Simulation.Ships.CabinAtmosphere.NominalPressurePa,
+                      $"venting the cabin starves the fire in {_time - _fireStart:F1} s; the shut door keeps the cockpit at {cockpit / 1000f:F0} kPa");
+                state.RepairAll();
+                air.Door("cockpit_door")!.Open = true;
+                _firePhase = false;
+                StartEvaPhase();
+                return;
+        }
     }
 
     /// <summary>Out through the dorsal hatch, fly the suit, match the ship, come back in.</summary>

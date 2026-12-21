@@ -316,6 +316,10 @@ public partial class FlightHud : Control
                 if (kPa < 90f) warnings.Add(($"{zone.Name.ToUpperInvariant()} {kPa:F0} kPa", kPa < 50f ? Danger : Warn));
             }
             if (air.Breaches.Count > 0) warnings.Add(($"HULL BREACH x{air.Breaches.Count}", Danger));
+            if (s.Fires is { } fires)
+                foreach (var zone in air.Zones)
+                    if (System.Linq.Enumerable.Count(fires.In(zone)) is > 0 and var n)
+                        warnings.Add(($"FIRE {zone.Name.ToUpperInvariant()}{(n > 1 ? $" x{n}" : "")}{(zone.Foul ? "  SMOKE" : "")}", Danger));
         }
         var o2 = Suit.Oxygen;
         if (o2.HypoxiaS > 0f) warnings.Add(("HYPOXIA", Danger));

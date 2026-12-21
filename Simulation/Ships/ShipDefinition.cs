@@ -18,6 +18,8 @@ public sealed class ShipDefinition
     public float PropellantCapacityKg { get; set; }
     /// <summary>Artificial deck gravity felt by crew inside, m/s² (TD-056; 0 = weightless).</summary>
     public float InteriorGravity { get; set; } = 9.81f;
+    /// <summary>CO₂ in the hand extinguisher aboard, kg (0: none).</summary>
+    public float ExtinguisherAgentKg { get; set; }
     public FlightAssistTuning Assist { get; set; } = new();
     /// <summary>Distance ahead of the nose where all fixed guns' fire lines cross, m.</summary>
     public float WeaponConvergenceM { get; set; } = 600f;
@@ -121,6 +123,7 @@ public sealed class ShipDefinition
         c.Positive(Hull.Signature, "hull.signature");
         c.Positive(PropellantCapacityKg, "propellantCapacityKg");
         c.NonNegative(InteriorGravity, "interiorGravity");
+        c.NonNegative(ExtinguisherAgentKg, "extinguisherAgentKg");
         c.Positive(WeaponConvergenceM, "weaponConvergenceM");
         c.Positive(Assist.MaxForwardSpeed, "assist.maxForwardSpeed"); c.Positive(Assist.MaxReverseSpeed, "assist.maxReverseSpeed");
         c.Positive(Assist.MaxLateralSpeed, "assist.maxLateralSpeed"); c.Positive(Assist.MaxVerticalSpeed, "assist.maxVerticalSpeed");

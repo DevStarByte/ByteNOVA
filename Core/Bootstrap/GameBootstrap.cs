@@ -33,6 +33,7 @@ public partial class GameBootstrap : Node3D
         if (OS.GetCmdlineUserArgs().Contains("--dump-mfd")) GetTree().CreateTimer(3.0).Timeout += DumpMfds;
         // Debug: hole the cabin at start (try sealing it, see the alert lighting).
         if (OS.GetCmdlineUserArgs().Contains("--breach")) Callable.From(OpenBreach).CallDeferred();
+        if (OS.GetCmdlineUserArgs().Contains("--fire")) Callable.From(StartFire).CallDeferred();
         if (OS.GetCmdlineUserArgs().Contains("--eva")) Callable.From(StartEva).CallDeferred();
         if (OS.GetCmdlineUserArgs().Contains("--docked")) Callable.From(StartDocked).CallDeferred();
         if (OS.GetCmdlineUserArgs().FirstOrDefault(x => x.StartsWith("--stand=")) is { } stand)
@@ -107,6 +108,13 @@ public partial class GameBootstrap : Node3D
         var state = GetNode<Gameplay.Player.PlayerCharacter>("Player").OwnShip.State;
         state.ApplyDamage(state.ShieldCharge);
         state.ApplyHit(new System.Numerics.Vector3(-1.6f, 0.2f, 0.5f), 150f); // port cabin wall, beside the spawn point
+    }
+
+    /// <summary>Debug: set the shield generator under the cabin deck alight (try the extinguisher, or vent the cabin).</summary>
+    void StartFire()
+    {
+        var state = GetNode<Gameplay.Player.PlayerCharacter>("Player").OwnShip.State;
+        state.Fires?.Ignite(state.Components.First(c => c.Slot == "shield"), intensity: 0.6f);
     }
 
     void SitPlayer()
