@@ -52,6 +52,9 @@ public partial class PlayerShipInput : Node
         else if (e.IsActionPressed("power_balanced")) Ship.State.PowerMode = Simulation.Ships.PowerMode.Balanced;
         else if (e.IsActionPressed("power_shields")) Ship.State.PowerMode = Simulation.Ships.PowerMode.Shields;
         else if (e.IsActionPressed("power_weapons")) Ship.State.PowerMode = Simulation.Ships.PowerMode.Weapons;
+        else if (e.IsActionPressed("power_first_propulsion")) Ship.State.PrioritisePower(Simulation.Ships.PowerTier.Propulsion);
+        else if (e.IsActionPressed("power_first_shields")) Ship.State.PrioritisePower(Simulation.Ships.PowerTier.Shields);
+        else if (e.IsActionPressed("power_first_systems")) Ship.State.PrioritisePower(Simulation.Ships.PowerTier.Systems);
         else if (e.IsActionPressed("cycle_weapon_group")) Ship.State.CycleWeaponGroup();
         else if (e.IsActionPressed("mode_nav")) ToggleMode(Simulation.Ships.ShipMode.Nav);
         else if (e.IsActionPressed("mode_scan")) ToggleMode(Simulation.Ships.ShipMode.Scan);

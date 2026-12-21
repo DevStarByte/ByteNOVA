@@ -38,18 +38,34 @@ public sealed class LongRangeDrive
     public void ResetCharge() => ChargeS = 0f;
 
     /// <summary>Flight time for a hop this long with an intact drive (same profile as flying it), s.</summary>
-    public static double EstimateTripSeconds(LongRangeDriveDefinition drive, double distanceM)
+    public static double EstimateTripSeconds(LongRangeDriveDefinition drive, double distanceM) =>
+        EstimateTripSeconds(drive, distanceM, drive.SpoolS, StartSpeedMps, drive.MaxSpeedMps);
+
+    static double EstimateTripSeconds(LongRangeDriveDefinition drive, double distanceM, double spoolS, double speedMps, double maxSpeedMps)
     {
         if (!(distanceM > ArriveM)) return 0;
-        double t = drive.SpoolS, v = StartSpeedMps, left = distanceM;
+        double t = spoolS, v = speedMps, left = distanceM;
         const double step = 0.1;
         while (left > ArriveM && t < 1e6)
         {
-            v = Math.Min(drive.MaxSpeedMps, Math.Min(v * Math.Exp(drive.RampPerS * step), drive.RampPerS * left));
+            v = Math.Min(maxSpeedMps, Math.Min(v * Math.Exp(drive.RampPerS * step), drive.RampPerS * left));
             left -= v * step;
             t += step;
         }
         return t;
+    }
+
+    /// <summary>Time to arrive this far away from where this drive is now (idle, spooling or cruising, damage included), s; infinite if broken.</summary>
+    public double EtaSeconds(double remainingM)
+    {
+        if (Component.Efficiency <= 0f) return double.PositiveInfinity;
+        double max = Definition.MaxSpeedMps * Component.Efficiency;
+        return State switch
+        {
+            DriveState.Idle => EstimateTripSeconds(Definition, remainingM, (Definition.SpoolS - ChargeS) / Component.Efficiency, StartSpeedMps, max),
+            DriveState.Spooling => EstimateTripSeconds(Definition, remainingM, SpoolLeftS, StartSpeedMps, max),
+            _ => EstimateTripSeconds(Definition, remainingM, 0, SpeedMps, max),
+        };
     }
 
     /// <summary>Starts spooling toward a destination this far away. False if the drive is broken or the hop is too short.</summary>

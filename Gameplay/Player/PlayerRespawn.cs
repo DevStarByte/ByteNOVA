@@ -26,8 +26,10 @@ public partial class PlayerRespawn : Node
     [Export] public World.Economy.EconomyWorld Economy { get; set; } = null!;
 
     public int Kills { get; private set; }
-    /// <summary>Credits the stations pay per pirate destroyed.</summary>
+    /// <summary>Credits the stations pay per pirate (any ship hostile to <see cref="Authority"/>) destroyed.</summary>
     public const long PirateBounty = 750;
+    /// <summary>The faction that runs the stations and pays bounties.</summary>
+    public const string Authority = "halden_authority";
     public int Deaths { get; private set; }
     /// <summary>Seconds until the player wakes while dead, else 0.</summary>
     public float RespawnIn { get; private set; }
@@ -54,7 +56,7 @@ public partial class PlayerRespawn : Node
         else if (e.SourceId >= 0 && e.SourceId == Combat.IdOf(Ship))
         {
             Kills++;
-            if (ship.Faction == CombatWorld.Pirates) Economy.Account.Credits += PirateBounty; // stations pay for pirates
+            if (Combat.Reputation.AreHostile(Authority, ship.Faction)) Economy.Account.Credits += PirateBounty; // the stations pay for their enemies
         }
     }
 

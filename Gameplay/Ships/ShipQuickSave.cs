@@ -9,9 +9,9 @@ using Godot;
 namespace ByteNOVA.Gameplay.Ships;
 
 /// <summary>
-/// F5 saves the world, F6 loads it (world save v2, TD-060/TD-066): game time, credits and cargo, every market and trader,
-/// the ship's systems, where the ship is (universe position, rotation, velocity) or the station it's docked at, the station
-/// the player last docked at (where they wake after dying) and the wrecks their deaths left.
+/// F5 saves the world, F6 loads it (world save v3, TD-060/065/066): game time, credits and cargo, every market and trader,
+/// the ship's systems, the player's faction standings, where the ship is (universe position, rotation, velocity) or the
+/// station it's docked at, the station the player last docked at (where they wake after dying) and the wrecks they left.
 /// Atomic write with a .bak fallback.
 /// </summary>
 public partial class ShipQuickSave : Node
@@ -50,6 +50,7 @@ public partial class ShipQuickSave : Node
                 Wrecks = Respawn.Wrecks.Select(w => new[] { w.At.X, w.At.Y, w.At.Z, w.Rotation.X, w.Rotation.Y, w.Rotation.Z, w.Rotation.W }).ToList(),
             };
             WorldSave.CaptureEconomy(save, Economy.Markets, Economy.Traders, Economy.Account, Ship.State.Cargo);
+            save.Standings = Reputation.Capture();
             ShipSave.WriteAtomic(path, WorldSave.Serialize(save));
             GD.Print($"[save] world saved to {path}");
             return true;
@@ -76,6 +77,7 @@ public partial class ShipQuickSave : Node
             Ship.ReplaceState(state);
             Economy.PrepareFleet(save);
             WorldSave.RestoreEconomy(save, Economy.Data, Economy.Markets, Economy.Traders, Economy.Account, Ship.State.Cargo);
+            Reputation.Restore(save.Standings);
             System.SetTime(save.TimeS);
             Respawn.LastDockedAt = save.LastDockedAt;
             Respawn.ClearWrecks();
@@ -111,4 +113,6 @@ public partial class ShipQuickSave : Node
             return false;
         }
     }
+
+    Simulation.Factions.Reputation Reputation => ((Gameplay.Combat.CombatWorld)GetTree().GetFirstNodeInGroup(Gameplay.Combat.CombatWorld.WorldGroup)).Reputation;
 }

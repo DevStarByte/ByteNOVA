@@ -48,7 +48,7 @@ You start in the asteroid belt of the Halden system, 2.6 AU from its star; the p
 Tull) and the gas giant Aurax orbit on real Kepler periods and show at their true size in the sky.
 Your start field is quiet; a pirate den lies 22–27 km down the belt (roughly straight ahead): three Kestrels (the same
 ship you fly, AI at the controls) patrol it, attack what they detect and chase up to 15 km from home; a destroyed
-pirate is replaced after 90 s. Keys 1/2/3 (seated) set power priority: balanced / shields / weapons.
+pirate is replaced after 90 s. Keys 1/2/3 (seated) set power priority presets: balanced / shields / weapons; 4/5/6 put engines / shields / systems first (the power screen on the console shows the order).
 If your ship is destroyed it respawns at the start after 5 s with you aboard; kills and deaths show in the seated HUD.
 Asteroids are solid: ramming one hurts (gentle bumps are free, 100 m/s is fatal), and they stop rounds, so use them as cover.
 Hull hits in the cabin punch breaches: air vents (hiss, mist, CABIN kPa warning) and your suit switches to its own

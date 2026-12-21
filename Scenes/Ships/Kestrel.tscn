@@ -1548,6 +1548,14 @@ script = ExtResource("5_mfd")
 Ship = NodePath("..")
 Page = 1
 
+[node name="MfdPower" type="Node3D" parent="." node_paths=PackedStringArray("Ship")]
+position = Vector3(0.47, -0.36, -5.3)
+rotation = Vector3(-0.35, -0.25, 0)
+script = ExtResource("5_mfd")
+Ship = NodePath("..")
+Page = 4
+SizeM = Vector2(0.4, 0.32)
+
 [node name="EngineeringPanel" type="Node3D" parent="." node_paths=PackedStringArray("Ship")]
 position = Vector3(0.9, 0, 4.46)
 rotation = Vector3(0, 3.14159, 0)

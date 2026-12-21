@@ -56,8 +56,8 @@ Done (2026-12-19): pirates live in a den down the belt, patrol, engage what they
 Done (2026-12-19): gravity with patched frames: ride with a planet inside its sphere of influence (TD-049).
 Done (2026-12-21): open-world respawn: wake in the last docked station's infirmary, the wreck stays where you died (TD-066).
 Done (2026-12-21): ship modes: Nav mode pre-spools the drive, aim at a destination marker and jump; Scan mode (TD-067).
-Remaining: a navigation display on a
-cockpit screen, sector streaming beyond the one belt field.
+Done (2026-12-21): navigation display on a cockpit screen: system map, destinations, distance and drive ETA (TD-064).
+Remaining: sector streaming beyond the one belt field.
 **Deliverable:** navigable star system without loading screens.
 
 ## 🟡 Phase 6: Stations and places
@@ -79,6 +79,7 @@ Done (2026-12-21): buy a ship and hire a captain to trade for you with your cred
 
 ## ⬜ Phase 8: NPCs and factions
 NPC professions and AI pilots, autonomous trade/mining/patrol, three simulation detail levels, factions, diplomacy, military behaviour visible in space.
+Started (2026-12-21): factions in data (station authority, independent traders, Kessin pirates) and player standing; hostility follows standing (TD-065).
 **Deliverable:** autonomous universe.
 
 ## ⬜ Phase 9: Crew, fleets and larger ships

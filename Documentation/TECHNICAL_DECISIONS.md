@@ -566,6 +566,22 @@ recreate them on load. The terminal shows the fleet size.
 **Shortcut:** no orders yet (the captain picks routes like the independents); no ship list or recall; the hired ship
 is abstract except when its traffic flies near the player.
 
+### TD-065: Factions and reputation, first slice (2026-12-21)
+Factions are data (`Data/Factions/halden_factions.json`): the Halden Station Authority (Veyra Highport, Ores Mining
+Outpost), the independent traders (Kessin Claim, every trader ship) and the Kessin belt pirates. Each lists the
+stations it runs, the factions it fights on sight, and how the player's standing (−100…100) moves when the player
+attacks, destroys or rescues one of its ships. `Simulation/Factions/Reputation` decides hostility: between factions from
+`hostileTo` (mutual), with the player when standing is below `hostileBelow` (−25). The player starts at −100 with the
+pirates and 0 with the rest. `CombatWorld.AreHostile` (AI targeting, hostile-only locks, radar colours) and the choice of
+raiders for a physical raid (any AI ship hostile to the trader's faction) now ask it; the hard-coded "pirates are the
+only hostiles" rule is gone. Events: a pirate destroyed by the player (+4 authority, +2 traders), a rescued trader
+(+10 traders, +3 authority), fire on a trader (−15 traders, −10 authority; repeated fire on one ship within 60 s counts
+once), a trader destroyed (−40 / −30). Two separate attacks on traders make them hostile. Standings are saved: world
+save v2 adds `standings`; a v1 save migrates to v2 and starts from the data's values.
+**Shortcut:** standing changes only on the player's deeds (no decay, no missions, no faction-vs-faction shifts);
+station ownership is data only (docking and trade don't check it yet); traders have no weapons, so hostility to them
+shows on radar and in raids but they never shoot back; the pirate bounty in `PlayerRespawn` still checks the pirate
+faction id (left alone to avoid clashing with the respawn work, TD-066).
 
 ### TD-066: Open-world respawn: wake at the last docked station, the wreck stays (2026-12-21)
 Replaces the fixed respawn point (TD-033). When the player dies (ship destroyed, or the pilot lost to hypoxia), a hulk
@@ -575,7 +591,8 @@ deck stand). On that station's pad, clamped, waits a ship: a fleet ship (TD-063)
 (it leaves the fleet, its cargo comes along), otherwise the hull insurer's replacement. The infirmary bills
 `medicalFee` (1,200 cr) and the insurer keeps `insuranceDeductible` (2,400 cr, 10% of the hull), both in economy data,
 from the player's account (debt allowed, like captains' wages). `Revival.Decide` (Simulation/Crew) holds the rules and
-is unit-tested. World save v2 adds `lastDockedAt` and `wrecks`; a v1 save migrates with `lastDockedAt = dockedAt`.
+is unit-tested. World save v3 adds `lastDockedAt` and `wrecks`; v1 and v2 saves migrate (through TD-065's v2) with
+`lastDockedAt = dockedAt` and no wrecks. The pirate bounty is now paid for any ship hostile to the Halden Authority.
 Fleet names now take the first free number (saves match traders by name).
 **Shortcut:** the wreck holds its position in the local frame (no drift, no orbit), can't be boarded or salvaged and
 isn't a sensor contact; if the pad is taken the new ship isn't clamped; the infirmary is a marker on the upper deck,
@@ -590,3 +607,31 @@ cycles). **Scan:** weapons safed, sensor range × `scanRangeFactor` (3) and own 
 both per sensor in data; contacts are labelled with model, faction, distance and hull. The mode can't change mid-jump;
 leaving Nav loses the charge. `ShipState.Mode/SetMode/EngageDrive` hold the rules; AI ships stay in Flight.
 **Shortcut:** no power draw for the drive charge, no scan cone or ping cooldown, identification is instant in range.
+
+
+### TD-064: Navigation display on a cockpit screen (2026-12-21)
+A fourth cockpit display, page `Nav`, shows the system from above to true linear scale (fitted to the widest orbit
+and the ship): orbits, bodies in their data colours, the ship, and a line and ring to the drive's aim point. Beside it
+is `NavigationComputer`'s destination list with the selection, the ship mode, and the drive state (TOO CLOSE, NEEDS NAV
+MODE, CHARGING %, READY, SPOOL, DRIVE speed); along the bottom, the destination, distance and ETA. The page only reads:
+picking and engaging stay N/J (and nose aim in Nav mode, TD-067) through `NavigationComputer`, so there is one nav
+system. ETA comes from `LongRangeDrive.EtaSeconds`, the same flight profile from the drive's current state (charge,
+spool left or speed, damage cap), so it agrees with the flown trip.
+**Shortcut:** the screen is added from code by `NavigationComputer` (it needs that node, which lives outside the ship
+scene) at a fixed spot on the Kestrel console; at true scale the inner planets and the Veyra stations crowd together
+(no zoom); you can't click the screen, because seated interact stands you up.
+
+
+### TD-068: Pilot-set power priorities on a cockpit screen (2026-12-21)
+The three fixed `PowerMode` orders give way to an order the pilot sets: `ShipState.PowerOrder` lists the tiers in serve
+order, Essential always first, then Propulsion, Shields and Systems in any order. The bus still serves tier by tier
+until supply runs out (a priority bus, like a real load-shedding switchboard); orders are chosen over per-tier shares
+because a share can't promise a tier its full draw, and the tier model is already in the tests. Keys 1/2/3 remain
+presets that set the order (`PowerMode` now reads back the matching preset, or null for a custom one); 4/5/6 move
+engines, shields or sensors+weapons to the top (`PrioritisePower`), so any of the six orders is two keys away.
+`PowerBus.IsServeOrder` guards every order: a missing, repeated or demoted Essential tier is rejected. The ship save
+stores `powerOrder`; saves without it load their `powerMode` preset. A fifth cockpit display (page `Power`, right of
+the centre display in `Kestrel.tscn`) lists the tiers in serve order with each one's demand and how much of it is
+met. The capacitor still draws nothing outside Flight mode (TD-067).
+**Shortcut:** set from the seat by keys, not by touching the screen (seated interact stands you up); no per-component
+breakers inside a tier.

@@ -62,8 +62,9 @@ public partial class TrafficController : Node
 
     void StartRaid(Trader trader, TrafficPilot pilot)
     {
+        var reputation = pilot.Combat.Reputation; // raiders: AI ships of any faction hostile to the trader's (the player never is one)
         var pirates = GetTree().GetNodesInGroup(CombatWorld.ShipGroup).OfType<ShipController>()
-            .Where(s => s.Faction == CombatWorld.Pirates)
+            .Where(s => s.Faction != Simulation.Factions.Reputation.Player && reputation.AreHostile(s.Faction, pilot.Ship.Faction))
             .Select(s => s.GetNodeOrNull<AiPilot>("AiPilot"))
             .OfType<AiPilot>()
             .Where(p => p.ProcessMode != ProcessModeEnum.Disabled && p.Alive)
@@ -95,6 +96,7 @@ public partial class TrafficController : Node
                 raid.Trader.CancelRaid();
                 raid.Pilot.Release();
                 Economy.Account.Credits += RescueReward;
+                raid.Pilot.Combat.Reputation.PlayerRescued(ship.Faction);
                 End(raid, $"{raid.Trader.Name}: pirates driven off. Jumping out with the cargo. Thank you: {RescueReward:N0} cr sent.");
                 continue;
             }

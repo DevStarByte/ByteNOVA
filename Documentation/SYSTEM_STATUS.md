@@ -43,8 +43,11 @@ Read this first when resuming work in a new session.
 | In-engine: ship coasting at 30 m/s into an asteroid bounces off (can't pass through) and takes ~500 damage | smoke test |
 
 | Power modes: serve order, shields-first throttles thrust, weapons-first keeps capacitor and sensors; saved; old saves load as Balanced | unit tests |
+| Power order (TD-068): pilot-set order of engines/shields/systems, Essential fixed first; move-to-top, presets set it, invalid orders rejected; custom order throttles engines; saved, old saves load their preset | unit tests |
+| Power screen on the console: tiers in serve order with demand and supply bars | smoke test, `--dump-mfd` |
 | Factions: nearest-hostile target choice, keeps locked hostile, drops friendly, hostile-only lock | unit tests |
 | In-engine: two pirates fight together and only ever lock the player | smoke test |
+| Factions and reputation (TD-065): faction data, every station assigned, hostility from data and standing, pirate kills/rescues raise standing, attacks on traders lower it (one per ship per minute) until they turn hostile, clamp, save v2 round trip, v1 migration | unit tests |
 
 | Energy weapons: plasma cannon fires without ammo from the capacitor (3 shots per full charge), recharge resumes fire; groups select guns/plasma; lead speed follows the selection; bad data rejected | unit tests |
 | In-engine: player's plasma cannon fires with the guns; AI fires its gun group only | smoke test |
@@ -55,6 +58,7 @@ Read this first when resuming work in a new session.
 | AI avoidance: escape direction away from rocks on the flight path, ignores rocks off-path/behind/beyond look-ahead; overrides attack; missile jinks; closed loop clears a rock it would otherwise hit | unit tests |
 
 | Cockpit MFDs: systems, radar (contacts, lock) and damage pages render; side screens inside the seated view | `--seated --dump-mfd` snapshots |
+| Nav screen (TD-064): Halden map, destination list, mode, drive state; ETA matches a flown trip within 2 s (idle and mid-cruise, damaged, broken) | unit tests, smoke test, `--dump-mfd` |
 
 | Field repair: stops at 60 %, restores full function and real thrust, ignores bad amounts, not on a wrecked ship | unit tests |
 | Kestrel access panels reach all 17 components; holding one repairs a destroyed main engine | smoke test |
@@ -108,7 +112,7 @@ counts as a collision). Judge the rest with a human play-test.
 ## Next (after review)
 
 1. Play-test Steps 3–4 by hand (feel of shake, audio mix, effect sizes at range).
-2. Physical power-distribution console (player-set priorities).
+2. ~~Physical power-distribution console~~ done as a cockpit power screen with seated keys (TD-068).
 3. AI evasion and difficulty tuning by hand; missiles/countermeasures.
 4. Save v2 with pose/velocity once a universe save exists.
 

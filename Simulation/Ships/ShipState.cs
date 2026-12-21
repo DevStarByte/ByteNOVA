@@ -43,7 +43,36 @@ public sealed class ShipState
     public FlightOutput LastOutput { get; private set; }
     public bool Destroyed => HullIntegrity <= 0f;
     /// <summary>Pilot's power distribution choice (applies when demand exceeds supply).</summary>
-    public PowerMode PowerMode { get; set; } = PowerMode.Balanced;
+    readonly PowerTier[] _powerOrder = PowerBus.ServeOrder(Ships.PowerMode.Balanced).ToArray();
+    /// <summary>The pilot's power priorities: the order the bus serves the tiers in, Essential always first (TD-068).</summary>
+    public ReadOnlySpan<PowerTier> PowerOrder => _powerOrder;
+
+    public void SetPowerOrder(ReadOnlySpan<PowerTier> order)
+    {
+        if (!PowerBus.IsServeOrder(order)) throw new ArgumentException("Power serve order must list every tier once, Essential first", nameof(order));
+        order.CopyTo(_powerOrder);
+    }
+
+    /// <summary>Puts a tier first among the pilot-set ones (Essential stays ahead of everything), the rest keep their order.</summary>
+    public void PrioritisePower(PowerTier tier)
+    {
+        int i = Array.IndexOf(_powerOrder, tier);
+        if (i <= 1) return;
+        Array.Copy(_powerOrder, 1, _powerOrder, 2, i - 1);
+        _powerOrder[1] = tier;
+    }
+
+    /// <summary>The preset the current order matches (null: a custom order); setting one applies its order (keys 1/2/3).</summary>
+    public PowerMode? PowerMode
+    {
+        get
+        {
+            foreach (var mode in Enum.GetValues<Ships.PowerMode>())
+                if (PowerBus.ServeOrder(mode).SequenceEqual(_powerOrder)) return mode;
+            return null;
+        }
+        set { if (value is { } mode) SetPowerOrder(PowerBus.ServeOrder(mode)); }
+    }
     /// <summary>Operating mode: Flight (weapons live), Nav (weapons safe, drive spools), Scan (weapons safe, sensors at full gain).</summary>
     public ShipMode Mode { get; private set; } = ShipMode.Flight;
 
@@ -173,7 +202,7 @@ public sealed class ShipState
                     break;
             }
         }
-        Power.Resolve(supply, _tierDemand, PowerMode);
+        Power.Resolve(supply, _tierDemand, _powerOrder);
         bool brownout = throttled || Power.Satisfaction < 0.999f;
         if (brownout != Brownout) Events.Add(new ShipEvent(brownout ? ShipEventKind.BrownoutStarted : ShipEventKind.BrownoutEnded));
         Brownout = brownout;

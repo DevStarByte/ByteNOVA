@@ -18,6 +18,8 @@ public sealed class ShipSaveData
     public float TemperatureK { get; set; }
     /// <summary>Added after v1 shipped; older saves without it load as Balanced.</summary>
     public PowerMode PowerMode { get; set; }
+    /// <summary>Added with TD-068: the pilot's serve order, by tier. Absent = the <see cref="PowerMode"/> preset's order.</summary>
+    public PowerTier[]? PowerOrder { get; set; }
     public List<ComponentSave> Components { get; set; } = new();
     public List<WeaponSave> Weapons { get; set; } = new();
     /// <summary>Added after v1 shipped: missiles left per rack and decoys per dispenser, by slot. Absent = factory-full.</summary>
@@ -70,7 +72,8 @@ public static class ShipSave
         CapacitorCharge = ship.CapacitorCharge,
         Propellant = ship.Propellant,
         TemperatureK = ship.Thermal.Temperature,
-        PowerMode = ship.PowerMode,
+        PowerMode = ship.PowerMode ?? PowerMode.Balanced, // a custom order is in PowerOrder; this is for older builds
+        PowerOrder = ship.PowerOrder.ToArray(),
         Components = ship.Components.Select(c => new ShipSaveData.ComponentSave { Slot = c.Slot, Integrity = c.Integrity }).ToList(),
         Weapons = ship.Weapons.Select(w => new ShipSaveData.WeaponSave { Slot = w.Component.Slot, Ammo = w.Ammo, Cooldown = w.Cooldown }).ToList(),
         Ordnance = ship.MissileRacks.Select(r => (r.Component.Slot, r.Missiles))
@@ -128,6 +131,11 @@ public static class ShipSave
         }
         if (!Enum.IsDefined(data.PowerMode)) throw new InvalidOperationException($"Unknown power mode {(int)data.PowerMode}");
         ship.PowerMode = data.PowerMode;
+        if (data.PowerOrder is { } order)
+        {
+            if (!PowerBus.IsServeOrder(order)) throw new InvalidOperationException("Ship save has an invalid power order");
+            ship.SetPowerOrder(order);
+        }
         ship.Restore(data.HullIntegrity, data.ShieldCharge, data.CapacitorCharge, data.Propellant, data.TemperatureK);
         return ship;
     }

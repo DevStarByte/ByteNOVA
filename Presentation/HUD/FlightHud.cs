@@ -231,7 +231,7 @@ public partial class FlightHud : Control
             Simulation.Ships.LongRangeDrive.DriveState.Cruising => $"DRIVE {FormatDistance(drive.SpeedMps)}/s",
             null => "NO DRIVE",
             _ when Nav.Ship.State.Mode != Simulation.Ships.ShipMode.Nav => "[B] NAV MODE TO JUMP",
-            _ => $"ETA {Simulation.Ships.LongRangeDrive.EstimateTripSeconds(drive.Definition, Nav.DistanceM) - (drive.Charged ? drive.Definition.SpoolS : 0):F0} s  [J] ENGAGE",
+            _ => $"ETA {drive.EtaSeconds(Nav.DistanceM):F0} s  [J] ENGAGE",
         };
         return $"NAV       {Nav.Target.Name.ToUpperInvariant()}  {FormatDistance(Nav.DistanceM)}  {state}  [N] NEXT";
     }
