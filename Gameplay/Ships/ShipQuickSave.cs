@@ -57,6 +57,16 @@ public partial class ShipQuickSave : Node
                     {
                         Position = new[] { p.X, p.Y, p.Z }, Rotation = new[] { r.X, r.Y, r.Z, r.W },
                         Velocity = new[] { w.LinearVelocity.X, w.LinearVelocity.Y, w.LinearVelocity.Z }, Cargo = WorldSave.Holdings(w.Hold),
+                        Faction = w.Faction, AgeS = w.AgeS,
+                    };
+                }).ToList(),
+                Crates = GetTree().GetNodesInGroup(FloatingCrate.Group).OfType<FloatingCrate>().Where(c => !c.IsQueuedForDeletion()).Select(c =>
+                {
+                    var p = Origin.UniverseOf(c);
+                    return new WorldSaveData.CrateSave
+                    {
+                        Position = new[] { p.X, p.Y, p.Z }, Velocity = new[] { c.LinearVelocity.X, c.LinearVelocity.Y, c.LinearVelocity.Z },
+                        Good = c.Crate.Good, Tonnes = c.Crate.Tonnes,
                     };
                 }).ToList(),
             };
@@ -113,6 +123,17 @@ public partial class ShipQuickSave : Node
                 var wreck = Respawn.AddWreck(new Simulation.Universe.UniversePosition(d.Position[0], d.Position[1], d.Position[2]),
                     new Quaternion(r[0], r[1], r[2], r[3]).Normalized(), new Vector3(d.Velocity[0], d.Velocity[1], d.Velocity[2]));
                 WorldSave.Fill(wreck.Hold, d.Cargo, Economy.Data);
+                wreck.Faction = d.Faction;
+                wreck.AgeS = d.AgeS;
+                if (d.Faction != Simulation.Factions.Reputation.Player) wreck.LifetimeS = Economy.Data.WreckLifetimeS;
+            }
+            foreach (var old in GetTree().GetNodesInGroup(FloatingCrate.Group).OfType<FloatingCrate>()) { Origin.Release(old); old.QueueFree(); }
+            foreach (var c in save.Crates.Where(c => Economy.Data.Commodities.Any(g => g.Id == c.Good)))
+            {
+                var box = FloatingCrate.Make(new Simulation.Economy.Crate(c.Good, c.Tonnes), Economy.Data);
+                GetParent().AddChild(box);
+                box.GlobalPosition = WorldOrigin.ToWorld(new Simulation.Universe.UniversePosition(c.Position[0], c.Position[1], c.Position[2]));
+                box.LinearVelocity = new Vector3(c.Velocity[0], c.Velocity[1], c.Velocity[2]);
             }
 
             if (station != null && port != null)

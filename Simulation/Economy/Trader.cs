@@ -31,6 +31,8 @@ public sealed class Trader
     /// <summary>This trip will be (or was) raided: the cargo never arrives.</summary>
     public bool RaidPending { get; private set; }
     public int TimesRaided { get; private set; }
+    /// <summary>What the last raid took (the pirates have it now).</summary>
+    public Dictionary<string, double> Stolen { get; private set; } = new();
     /// <summary>Market and game-trip of the last raid's destination (for station screens), or null.</summary>
     public string? LastRaidedRoute { get; private set; }
     readonly Random _rng;
@@ -85,6 +87,7 @@ public sealed class Trader
             if (RaidPending)
             {
                 // Boarded on the way: the cargo is gone, the ship and crew let go.
+                Stolen = Hold.Goods.ToDictionary(id => id, Hold.Tonnes);
                 foreach (var id in Hold.Goods.ToList()) Hold.Remove(data.Commodity(id), Hold.Tonnes(id));
                 RaidPending = false;
                 TimesRaided++;

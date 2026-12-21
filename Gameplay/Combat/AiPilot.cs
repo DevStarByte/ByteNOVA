@@ -67,6 +67,18 @@ public partial class AiPilot : Node
         Ship.FlightAssist = true;
         if (Route.Length > 0) _route = new PatrolRoute(global::System.Array.ConvertAll(Route, ToN));
         Combat.Reputation.PilotSkill(Ship.Faction).ApplyTo(_pilot); // faction data: aim, reaction, evasion
+        _loot = new global::System.Random(Name.ToString().GetHashCode() ^ Ship.Name.ToString().Length); // per pilot, same each run
+        StockLoot();
+    }
+
+    global::System.Random _loot = null!;
+    World.Economy.EconomyWorld? Economy => GetTree().GetFirstNodeInGroup(World.Economy.EconomyWorld.Group) as World.Economy.EconomyWorld;
+
+    /// <summary>A pirate sets out with the den's stolen goods and a little of its own (TD-081).</summary>
+    void StockLoot()
+    {
+        if (Ship.Faction == CombatWorld.Pirates && Economy is { } economy)
+            Simulation.Economy.Salvage.StockPirate(Ship.State.Cargo, economy.PirateStash, economy.Data, _loot);
     }
 
 
@@ -238,6 +250,7 @@ public partial class AiPilot : Node
         SupplyState = Supply.OnDuty; // a factory-fresh replacement
         Base = null;
         Ship.ResetToFactory(new Transform3D(_spawnBasis, World.Universe.WorldOrigin.ToWorld(_spawnAt)));
+        StockLoot();
     }
 
     static NVector3 ToN(Vector3 v) => new(v.X, v.Y, v.Z);

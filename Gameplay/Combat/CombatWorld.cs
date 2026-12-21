@@ -186,6 +186,9 @@ public partial class CombatWorld : Node
             _hazards.Add(new Obstacle(ToN(s.GlobalPosition), 0.5f * MathF.Sqrt(h.Width * h.Width + h.Height * h.Height + h.Length * h.Length),
                                       ToN(s.LinearVelocity - frameVelocity)));
         }
+        foreach (var node in GetTree().GetNodesInGroup(Wreck.Group)) // drifting hulks (TD-081)
+            if (node is Wreck w && w.Visible && w.CanProcess())
+                _hazards.Add(new Obstacle(ToN(w.GlobalPosition), w.RadiusM, ToN(w.LinearVelocity - frameVelocity)));
         foreach (var node in GetTree().GetNodesInGroup(World.Stations.OrbitalAnchor.Group))
             if (node is World.Stations.OrbitalAnchor station && station != except && station.GetChildCount() > 0 && station.GetChild<Node3D>(0).Visible)
                 _hazards.Add(new Obstacle(ToN(station.GlobalPosition), station.BoundingRadiusM, ToN(station.RelativeVelocity - frameVelocity)));

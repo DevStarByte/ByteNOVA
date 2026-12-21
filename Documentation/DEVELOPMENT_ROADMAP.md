@@ -46,6 +46,7 @@ Done (2026-12-21): Kestrel cockpit and cabin are separate pressure zones with a 
 Done (2026-12-21): fires from overheating, heavy hits and brownout faults; spread, smoke, extinguisher, venting (TD-072).
 Done (2026-12-21): salvage by hand: your drifting wreck and adrift ships are boarded at the hatch on EVA, cargo carried
 crate by crate to your own hold; robbing traders costs standing (TD-075).
+Done (2026-12-21): AI ships leave wrecks with their real cargo; pirates carry stolen loot; let-go crates float (TD-081).
 Remaining: walking inside boarded ships, escape and evacuation,
 interior-gravity decision.
 **Deliverable:** survive a damaged ship from the inside.

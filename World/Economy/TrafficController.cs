@@ -62,6 +62,12 @@ public partial class TrafficController : Node
 
     void OnShipEvent(ShipController ship, Simulation.Ships.ShipEvent e)
     {
+        if (e.Kind == Simulation.Ships.ShipEventKind.Destroyed && ship.Faction != Simulation.Factions.Reputation.Player) // the player's own: PlayerRespawn
+        {
+            // An AI ship dies: its hulk stays with the cargo of record (a trader's real hold, else the ship's own) (TD-081).
+            var trader = Pilots.FirstOrDefault(p => p.Ship == ship)?.TraderName is { } name ? Economy.Traders.FirstOrDefault(t => t.Name == name) : null;
+            Wreck.Leave(ship, trader?.Hold ?? ship.State.Cargo, Economy.Data);
+        }
         if (e.Kind != Simulation.Ships.ShipEventKind.Destroyed || Combat.ShipById(e.SourceId) is not { Faction: Simulation.Factions.Reputation.Player }) return;
         foreach (var raid in _raids)
             if (raid.Pirates.Any(p => p.Ship == ship)) raid.PlayerFought = true;

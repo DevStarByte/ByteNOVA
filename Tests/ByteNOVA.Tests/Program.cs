@@ -1410,7 +1410,7 @@ Section("World save");
         foreach (var (ms, ts) in new[] { (markets, traders), (markets2, traders2) }) { foreach (var m in ms.Values) m.Tick(60); foreach (var t in ts) t.Tick(60, ms, eco, (_, _) => 150); }
     Check(traders.Zip(traders2).All(p => p.First.Account.Credits == p.Second.Account.Credits && p.First.Location == p.Second.Location),
           "a loaded world carries on exactly as the saved one would have");
-    var wrong = WorldSave.Serialize(save).Replace("\"version\": 5", "\"version\": 99");
+    var wrong = WorldSave.Serialize(save).Replace("\"version\": 6", "\"version\": 99");
     Check(Throws(() => WorldSave.Deserialize(wrong)), "unknown save version rejected");
     var nan = WorldSave.Serialize(save).Replace("\"timeS\": 5400", "\"timeS\": -1");
     Check(Throws(() => WorldSave.Deserialize(nan)), "invalid numbers rejected");
@@ -1492,7 +1492,7 @@ Section("Revival after death (TD-066)");
 
     // Older saves, written the way their versions wrote them.
     var current = WorldSave.Serialize(new WorldSaveData { DockedAt = "ores_outpost" });
-    string Old(int version, string wrecks = "[]") => current.Replace("\"version\": 5", $"\"version\": {version}").Replace("\"lastDockedAt\": null,", "")
+    string Old(int version, string wrecks = "[]") => current.Replace("\"version\": 6", $"\"version\": {version}").Replace("\"lastDockedAt\": null,", "")
         .Replace("\"derelicts\": []", version >= 3 ? $"\"lastDockedAt\": \"kessin_claim\", \"wrecks\": {wrecks}" : "\"x\": 0");
     var v2 = WorldSave.Deserialize(Old(2));
     var v1 = WorldSave.Deserialize(Old(1));
@@ -1500,7 +1500,7 @@ Section("Revival after death (TD-066)");
           "v1 and v2 saves migrate: the player last docked where the save was docked, no wrecks");
     var v3 = WorldSave.Deserialize(Old(3, "[[1.6e11, 0, 2.2e7, 0, 0, 0, 1]]"));
     var v4 = WorldSave.Deserialize(Old(4, "[[1.6e11, 0, 2.2e7, 0, 0, 0, 1]]"));
-    Check(new[] { v3, v4 }.All(s => s.Version == 5 && s.LastDockedAt == "kessin_claim" && s.Wrecks == null && s.Derelicts.Single() is { } d && d.Position[0] == 1.6e11
+    Check(new[] { v3, v4 }.All(s => s.Version == WorldSave.CurrentVersion && s.LastDockedAt == "kessin_claim" && s.Wrecks == null && s.Derelicts.Single() is { } d && d.Position[0] == 1.6e11
           && d.Rotation[3] == 1 && d.Velocity.All(v => v == 0) && d.Cargo.Count == 0), "v3 and v4 wrecks migrate to v5 derelicts: at rest, hold empty");
     Check(Throws(() => WorldSave.Deserialize(Old(4, "[[1, 2]]"))), "a malformed older wreck is rejected");
 }
@@ -1552,6 +1552,44 @@ Section("Salvage and boarding (TD-075)");
     Check(Throws(() => WorldSave.Deserialize(WorldSave.Serialize(save).Replace("\"food\": 0.7", "\"food\": -1"))), "negative derelict cargo is rejected");
 }
 
+Section("AI wrecks, pirate loot, floating crates (TD-081)");
+{
+    var eco = EconomyData.FromJson(File.ReadAllText(Path.Combine(root, "Data/Economy/halden_economy.json")), "halden_economy.json");
+    var stash = new CargoHold(1e6);
+    var hold = new CargoHold(4);
+    var rng = new Random(7);
+    Salvage.StockPirate(hold, stash, eco, rng);
+    double own = hold.Goods.Sum(hold.Tonnes);
+    Check(hold.Goods.Count() == 1 && eco.PirateLoot.Goods.Contains(hold.Goods.Single()) && own >= eco.PirateLoot.MinTonnes - 1e-9 && own <= eco.PirateLoot.MaxTonnes + 1e-9,
+          $"with nothing stolen a pirate carries a little of its own ({own:F2} t {hold.Goods.Single()})");
+
+    var markets = eco.Markets.ToDictionary(m => m.Id, m => new Market(m, eco));
+    var victim = new Trader("Victim", "veyra_highport", 8, 4000, 600);
+    victim.Tick(600, markets, eco, (_, _) => 150, (_, _) => 1.0); // a certain raid
+    string good = victim.Carrying!;
+    double carried = victim.Hold.Tonnes(good);
+    victim.Tick(150, markets, eco, (_, _) => 150, (_, _) => 1.0);
+    Check(victim.TimesRaided == 1 && Math.Abs(victim.Stolen[good] - carried) < 1e-9, $"a raid records what it took ({carried:F1} t {good})");
+    foreach (var (id, t) in victim.Stolen) stash.Add(eco.Commodity(id), t);
+    var small = new CargoHold(eco.Commodity(good).VolumePerTonneM3 * 2);
+    Salvage.StockPirate(small, stash, eco, rng);
+    Check(Math.Abs(small.Tonnes(good) - Math.Min(2, carried)) < 1e-9 && Math.Abs(stash.Tonnes(good) - Math.Max(0, carried - 2)) < 1e-9 && small.FreeM3 >= -1e-9,
+          "the next pirate loads the stolen goods first, as much as fits; the rest stays in the den");
+
+    var save = new WorldSaveData
+    {
+        Derelicts = { new() { Faction = "pirates", AgeS = 120, Cargo = { ["food"] = 1 } } },
+        Crates = { new() { Position = new[] { 1.0, 2, 3 }, Velocity = new[] { 0.5f, 0, 0 }, Good = "food", Tonnes = 0.5 } },
+    };
+    var back = WorldSave.Deserialize(WorldSave.Serialize(save));
+    Check(back.Derelicts.Single() is { Faction: "pirates", AgeS: 120 } && back.Crates.Single() is { Good: "food", Tonnes: 0.5 } c && c.Velocity[0] == 0.5f,
+          "AI wrecks (faction, age) and floating crates survive a save");
+    var v5 = WorldSave.Deserialize(WorldSave.Serialize(new WorldSaveData { Derelicts = { new() } }).Replace("\"version\": 6", "\"version\": 5")
+        .Replace("\"crates\": []", "\"x\": 0").Replace("\"faction\": \"player\",", ""));
+    Check(v5.Version == 6 && v5.Crates.Count == 0 && v5.Derelicts.Single().Faction == Reputation.Player, "a v5 save migrates: its wrecks were the player's, no crates");
+    Check(Throws(() => WorldSave.Deserialize(WorldSave.Serialize(save).Replace("\"tonnes\": 0.5", "\"tonnes\": 0"))), "an empty crate is rejected");
+}
+
 Section("Factions and reputation");
 {
     var data = FactionData.FromJson(File.ReadAllText(Path.Combine(root, "Data/Factions/halden_factions.json")), "halden_factions.json");
@@ -1585,7 +1623,7 @@ Section("Factions and reputation");
     var rep2 = new Reputation(data);
     rep2.Restore(back.Standings);
     Check(data.Factions.All(f => rep2.Standing(f.Id) == rep.Standing(f.Id)), "standings survive a world save round trip");
-    var v1 = WorldSave.Serialize(new WorldSaveData()).Replace("\"version\": 5", "\"version\": 1").Replace("\"standings\": {}", "\"x\": 0");
+    var v1 = WorldSave.Serialize(new WorldSaveData()).Replace("\"version\": 6", "\"version\": 1").Replace("\"standings\": {}", "\"x\": 0");
     var migrated = WorldSave.Deserialize(v1);
     var rep3 = new Reputation(data);
     rep3.Restore(migrated.Standings);
@@ -1682,7 +1720,7 @@ Section("Mining (TD-073)");
     Check(worldBack.Version == WorldSave.CurrentVersion && worldBack.RocksCut["kessin_belt"].Count == 3 && Math.Abs(worldBack.RocksCut["kessin_belt"][0] - saved[0]) < 1e-9
           && worldBack.RocksScanned["kessin_belt"].SequenceEqual(new[] { 0, 1 }),
           "the world save keeps cut and scanned rocks");
-    var v3 = WorldSave.Serialize(new WorldSaveData()).Replace("\"version\": 5", "\"version\": 3").Replace("\"rocksCut\": {}", "\"x\": 0");
+    var v3 = WorldSave.Serialize(new WorldSaveData()).Replace("\"version\": 6", "\"version\": 3").Replace("\"rocksCut\": {}", "\"x\": 0");
     var fromV3 = WorldSave.Deserialize(v3);
     Check(fromV3.Version == WorldSave.CurrentVersion && fromV3.RocksCut.Count == 0, "a v3 save migrates up the chain with untouched rocks");
 }
