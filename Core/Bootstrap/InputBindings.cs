@@ -46,7 +46,8 @@ public static class InputBindings
         ("G", "Weapon group: all / guns / plasma"),
         ("R", "Launch missile at locked target"),
         ("X", "Release decoy (countermeasure)"),
-        ("B / V", "Nav mode / Scan mode (press again: back to Flight, weapons live)"),
+        ("B / V / H", "Nav / Scan / Mining mode (press again: back to Flight, weapons live)"),
+        ("H, then fire", "Mining mode: hold fire to cut the rock on the nose (laser reach 250 m); Scan mode: hold a rock on the nose to read its make-up"),
         ("N / J", "Nav mode: point the nose at a marker or N for next; J engages / drops out of the drive"),
         ("K", "Dock (inside a hangar, slower than 3 m/s) / release clamps"),
         ("Right mouse (hold)", "Free look"),
@@ -92,6 +93,7 @@ public static class InputBindings
         Add("drive_toggle", Label(Key.J));
         Add("mode_nav", Label(Key.B));
         Add("mode_scan", Label(Key.V));
+        Add("mode_mining", Label(Key.H));
         Add("dock_toggle", Label(Key.K));
         Add("quick_save", Label(Key.F5));
         Add("toggle_mute", Label(Key.M));

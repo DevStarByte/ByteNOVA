@@ -58,6 +58,7 @@ public partial class PlayerShipInput : Node
         else if (e.IsActionPressed("cycle_weapon_group")) Ship.State.CycleWeaponGroup();
         else if (e.IsActionPressed("mode_nav")) ToggleMode(Simulation.Ships.ShipMode.Nav);
         else if (e.IsActionPressed("mode_scan")) ToggleMode(Simulation.Ships.ShipMode.Scan);
+        else if (e.IsActionPressed("mode_mining")) ToggleMode(Simulation.Ships.ShipMode.Mining);
         else if (e.IsActionPressed("dock_toggle")) NearestPort()?.Toggle(Ship);
         else if (e.IsActionPressed("launch_missile")) Combat.LaunchMissile(Ship);
         else if (e.IsActionPressed("deploy_countermeasure")) Combat.DeployCountermeasure(Ship);
@@ -71,7 +72,9 @@ public partial class PlayerShipInput : Node
     public override void _PhysicsProcess(double delta)
     {
         if (!Active) return;
-        Combat.SetFiring(Ship, Input.MouseMode == Input.MouseModeEnum.Captured && Input.IsActionPressed("fire_primary"));
+        bool trigger = Input.MouseMode == Input.MouseModeEnum.Captured && Input.IsActionPressed("fire_primary");
+        Combat.SetFiring(Ship, trigger);
+        Ship.State.MiningLaserOn = trigger; // cuts only in Mining mode
         var stick = VirtualStick.Length() < StickDeadzone ? Vector2.Zero : VirtualStick;
         float pitchUp = Math.Clamp(stick.Y + Input.GetAxis("pitch_down", "pitch_up"), -1f, 1f);
         float yawRight = Math.Clamp(stick.X + Input.GetAxis("yaw_left", "yaw_right"), -1f, 1f);
