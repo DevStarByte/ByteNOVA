@@ -116,6 +116,15 @@ public partial class TradePanel : Control
             Line((i == _row ? "> " : "  ") + row, i == _row ? Primary : Dim);
             i++;
         }
+        foreach (var r in market.Recipes) // what the station makes, and whether it can right now (TD-076)
+        {
+            string Side(System.Collections.Generic.Dictionary<string, double> goods) => string.Join(" + ", goods.Select(kv => $"{kv.Value:0.##} t {kv.Key}"));
+            var status = market.Status(r.Id);
+            var color = status == RecipeStatus.Running ? Dim : Warn;
+            Line($"PLANT  {r.Name.ToUpperInvariant()}  {market.ActualCyclesPerHour(r.Id):0.#} of {r.CyclesPerHour:0.#} cycles/h  " +
+                 (status == RecipeStatus.Running ? "RUNNING" : status == RecipeStatus.Starved ? "SHORT OF INPUT" : "STORE FULL"), color);
+            Line($"       each cycle: {Side(r.Inputs)} → {Side(r.Outputs)}", color);
+        }
         y += 8f;
         Line(_message, Warn);
         Line($"FLEET {eco.Fleet.Count()} ship(s)   H: buy a Kestrel and hire a captain to trade for you ({eco.Data.FleetShipPrice:N0} cr)", Dim);

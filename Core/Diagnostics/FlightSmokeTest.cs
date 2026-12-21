@@ -542,6 +542,11 @@ public partial class FlightSmokeTest : Node
                 var soldIce = state.Cargo.Tonnes("water") > 0 ? Simulation.Economy.Trade.Sell(outpostMarket, state.Cargo, eco.Account, eco.Data.Commodity("water"), state.Cargo.Tonnes("water")) : Simulation.Economy.TradeResult.Ok;
                 Check(sold == Simulation.Economy.TradeResult.Ok && soldIce == Simulation.Economy.TradeResult.Ok && eco.Account.Credits > before && state.Cargo.MassKg < 1e-3f,
                       $"the mined ore and ice sell there: +{eco.Account.Credits - before} cr");
+                double oreAt = outpostMarket.Stock("ore"), metalAt = outpostMarket.Stock("metal");
+                outpostMarket.Tick(3600); // an hour of game time at the station
+                Check(outpostMarket.Status("smelter") == Simulation.Economy.RecipeStatus.Running && outpostMarket.Stock("metal") - metalAt > 5.9
+                      && outpostMarket.Stock("ore") - oreAt < 45 - 11.9,
+                      $"an hour on, the outpost's smelter has turned ore into metal (metal {metalAt:F0} → {outpostMarket.Stock("metal"):F0} t, ore {oreAt:F0} → {outpostMarket.Stock("ore"):F0} t)");
                 // Back to the test's start point for the phases that follow.
                 port.Toggle(_ship);
                 GetNode<World.Universe.WorldOrigin>("../WorldOrigin").Recenter(_spawnPosition);
