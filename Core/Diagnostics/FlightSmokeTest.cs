@@ -925,6 +925,12 @@ public partial class FlightSmokeTest : Node
             var economy = GetNode<World.Economy.EconomyWorld>("../EconomyWorld");
             long savedCredits = economy.Account.Credits;
             double savedFood = _ship.State.Cargo.Tonnes("food");
+            // Contracts (TD-080): Highport runs short of food; the Authority's job board offers a delivery; we take it.
+            economy.Market("veyra_highport")!.SetStock("food", 20);
+            economy.RefreshContracts(force: true);
+            var offer = economy.Contracts.Offers.FirstOrDefault(o => o.Kind == Simulation.Contracts.ContractKind.Delivery && o.Station == "veyra_highport");
+            Check(offer is { Target: "food" } && economy.Contracts.Accept(offer.Id, economy.Now) != null,
+                  $"Highport short of food: the job board offers \"{offer?.Describe(economy.Data)}\" for {offer?.Reward:N0} cr; accepted");
             Check(saver.Save(), "F5 saves the world");
             Simulation.Economy.Trade.Buy(economy.Market("veyra_highport")!, _ship.State.Cargo, economy.Account, economy.Data.Commodity("water"), 2);
             bool loaded = saver.Load();
@@ -932,6 +938,19 @@ public partial class FlightSmokeTest : Node
                   && _ship.State.Cargo.Tonnes("water") == 0 && _ship.DockedAt == port && _ship.GlobalPosition.DistanceTo(port.GlobalPosition) < 0.01f,
                   $"F6 loads it back: {savedCredits:N0} cr, {savedFood:F0} t food, docked on Highport's pad");
             Check(economy.Fleet.Count() == 1, "the player's fleet comes back with the save");
+            if (economy.Contracts.Active.FirstOrDefault() is { } job)
+            {
+                Check(job.Id == offer!.Id, "the accepted contract comes back with the save (v6)");
+                var food = economy.Data.Commodity("food");
+                _ship.State.Cargo.Add(food, job.Amount - _ship.State.Cargo.Tonnes("food")); // loaded up for the job
+                long creditsBefore = economy.Account.Credits;
+                double stockBefore = economy.Market("veyra_highport")!.Stock("food");
+                var done = economy.Contracts.Deliver("veyra_highport", economy.Market("veyra_highport")!, _ship.State.Cargo, economy.Account, economy.Data, _combat.Reputation);
+                Check(done.Count == 1 && economy.Account.Credits == creditsBefore + job.Reward && _ship.State.Cargo.Tonnes("food") == 0
+                      && economy.Market("veyra_highport")!.Stock("food") == stockBefore + job.Amount && economy.Contracts.Active.Count == 0,
+                      $"handed in at Highport: {job.Amount:0} t of food into its stores, {job.Reward:N0} cr paid, contract done");
+            }
+            else Check(false, "the accepted contract comes back with the save (v6)");
             GetNode<Gameplay.Interaction.BoardingGantry>("../VeyraHighport/Highport/Gantry").Interact(player);
             Check(player.Interior.Host == _ship, "the gantry takes the player back aboard");
             Check(port.Toggle(_ship) && _ship.DockedAt == null && !_ship.Freeze, "K again releases the clamps");

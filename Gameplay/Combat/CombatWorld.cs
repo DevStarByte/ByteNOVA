@@ -252,11 +252,18 @@ public partial class CombatWorld : Node
         }
     }
 
+    /// <summary>The player's ship destroyed a ship of this faction (bounty contracts count it).</summary>
+    public event Action<string>? PlayerDestroyedShip;
+
     /// <summary>The player's ship hit or destroyed this one: its faction (and its friends) take note.</summary>
     void Judge(ShipController ship, ShipEvent e)
     {
         if (e.Kind is ShipEventKind.ShieldHit or ShipEventKind.HullHit) Reputation.PlayerAttacked(ship.Faction, IdOf(ship), _time);
-        else if (e.Kind == ShipEventKind.Destroyed) Reputation.PlayerDestroyed(ship.Faction, IdOf(ship));
+        else if (e.Kind == ShipEventKind.Destroyed)
+        {
+            Reputation.PlayerDestroyed(ship.Faction, IdOf(ship));
+            PlayerDestroyedShip?.Invoke(ship.Faction);
+        }
     }
 
     void Fire(int id, ShipController ship, Transform3D t)

@@ -62,6 +62,7 @@ public partial class ShipQuickSave : Node
             };
             WorldSave.CaptureEconomy(save, Economy.Markets, Economy.Traders, Economy.Account, Ship.State.Cargo);
             save.Standings = Reputation.Capture();
+            save.Contracts = Economy.Contracts.Capture();
             foreach (var field in MineableFields())
             {
                 save.RocksCut[field.FieldId] = field.Rocks!.CaptureCut();
@@ -98,6 +99,7 @@ public partial class ShipQuickSave : Node
             Economy.PrepareFleet(save);
             WorldSave.RestoreEconomy(save, Economy.Data, Economy.Markets, Economy.Traders, Economy.Account, Ship.State.Cargo);
             Reputation.Restore(save.Standings);
+            Economy.Contracts.Restore(save.Contracts);
             foreach (var field in fields)
             {
                 field.Rocks!.RestoreCut(save.RocksCut.GetValueOrDefault(field.FieldId) ?? new());
