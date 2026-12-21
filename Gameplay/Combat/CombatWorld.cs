@@ -154,6 +154,40 @@ public partial class CombatWorld : Node
 
     /// <summary>Missiles homing on this ship (not decoyed): count and nearest range.</summary>
     public (int Count, float NearestM) IncomingMissiles(ShipController ship) => _missiles.Incoming(IdOf(ship), ToN(ship.GlobalPosition));
+    /// <summary>Where the nearest missile homing on this ship is, if any.</summary>
+    public Vector3? IncomingMissileAt(ShipController ship) => _missiles.NearestIncoming(IdOf(ship), ToN(ship.GlobalPosition)) is { } m ? new Vector3(m.X, m.Y, m.Z) : null;
+
+    readonly Dictionary<ShipController, (double At, int Source)> _lastHit = new();
+
+    /// <summary>How long since this ship was last hit by fire, and where the shooter is now (if it's still in play).</summary>
+    public (float SinceS, Vector3? ShooterAt) LastHit(ShipController ship) =>
+        _lastHit.TryGetValue(ship, out var h)
+            ? ((float)(_time - h.At), ShipById(h.Source) is { Visible: true } s && !s.State.Destroyed ? s.GlobalPosition : null)
+            : (float.PositiveInfinity, null);
+
+    readonly List<Obstacle> _hazards = new();
+
+    /// <summary>
+    /// What an AI pilot must not fly into, with velocities relative to its flight frame: rocks, the other ships in play
+    /// (not cruising), and stations (bounding spheres; <paramref name="except"/> the one a trader is docking at).
+    /// </summary>
+    public ReadOnlySpan<Obstacle> Hazards(ShipController asker, Vector3 frameVelocity, Node3D? except = null)
+    {
+        _hazards.Clear();
+        var still = ToN(-frameVelocity);
+        foreach (var rock in _rockBounds) _hazards.Add(rock with { Velocity = still });
+        foreach (var s in _ships)
+        {
+            if (s == asker || s.State.Destroyed || !s.Visible || !s.CanProcess()) continue;
+            var h = s.State.Definition.Hull;
+            _hazards.Add(new Obstacle(ToN(s.GlobalPosition), 0.5f * MathF.Sqrt(h.Width * h.Width + h.Height * h.Height + h.Length * h.Length),
+                                      ToN(s.LinearVelocity - frameVelocity)));
+        }
+        foreach (var node in GetTree().GetNodesInGroup(World.Stations.OrbitalAnchor.Group))
+            if (node is World.Stations.OrbitalAnchor station && station != except && station.GetChildCount() > 0 && station.GetChild<Node3D>(0).Visible)
+                _hazards.Add(new Obstacle(ToN(station.GlobalPosition), station.BoundingRadiusM, ToN(station.RelativeVelocity - frameVelocity)));
+        return System.Runtime.InteropServices.CollectionsMarshal.AsSpan(_hazards);
+    }
 
     public override void _PhysicsProcess(double delta)
     {
@@ -208,6 +242,7 @@ public partial class CombatWorld : Node
             ship.State.Events.DrainTo(_drained);
             foreach (var e in _drained)
             {
+                if (e.Kind is ShipEventKind.ShieldHit or ShipEventKind.HullHit && e.SourceId >= 0) _lastHit[ship] = (_time, e.SourceId);
                 if (ShipById(e.SourceId) is { Faction: Reputation.Player } && ship.Faction != Reputation.Player) Judge(ship, e);
                 ShipEventRaised?.Invoke(ship, e);
             }

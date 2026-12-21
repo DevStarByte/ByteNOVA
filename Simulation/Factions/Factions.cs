@@ -25,6 +25,27 @@ public sealed class FactionDefinition
     public Dictionary<string, double> Rescued { get; set; } = new();
     /// <summary>Standing changes when the player takes a crate of cargo from one of this faction's ships (TD-075).</summary>
     public Dictionary<string, double> Robbed { get; set; } = new();
+    /// <summary>How well this faction's pilots fly and fight (null: <see cref="PilotSkill"/> defaults).</summary>
+    public PilotSkill? Pilot { get; set; }
+}
+
+/// <summary>An AI pilot's skill: aim, how quickly it reacts to threats, and how readily it evades.</summary>
+public sealed class PilotSkill
+{
+    /// <summary>How far the aim wanders around the lead point, degrees.</summary>
+    public float AimErrorDeg { get; set; } = 0.4f;
+    /// <summary>How long a threat lasts before the pilot reacts; also added to its look-ahead for obstacles, s.</summary>
+    public float ReactionS { get; set; } = 0.3f;
+    /// <summary>Chance (0–1) a threat gets an evasive maneuver; also scales jinking.</summary>
+    public float Evasion { get; set; } = 0.8f;
+
+    public void ApplyTo(Combat.CombatPilot pilot)
+    {
+        pilot.AimWobbleDeg = AimErrorDeg;
+        pilot.ReactionS = ReactionS;
+        pilot.Evasion = Evasion;
+        pilot.JinkAmplitude = 0.7f * Evasion;
+    }
 }
 
 /// <summary>Data/Factions/*.json.</summary>
@@ -48,6 +69,8 @@ public sealed class FactionData
         foreach (var f in data.Factions)
             if (f.HostileTo.Concat(f.Attacked.Keys).Concat(f.Destroyed.Keys).Concat(f.Rescued.Keys).Concat(f.Robbed.Keys).FirstOrDefault(id => !ids.Contains(id)) is { } unknown)
                 throw new InvalidOperationException($"{source}: faction '{f.Id}' refers to unknown faction '{unknown}'");
+        if (data.Factions.FirstOrDefault(f => f.Pilot is { } p && !(p.AimErrorDeg >= 0 && p.AimErrorDeg < 20 && p.ReactionS >= 0 && p.ReactionS < 10 && p.Evasion >= 0 && p.Evasion <= 1)) is { } clumsy)
+            throw new InvalidOperationException($"{source}: faction '{clumsy.Id}' pilot skill out of range (aimErrorDeg 0–20, reactionS 0–10, evasion 0–1)");
         if (data.Factions.SelectMany(f => f.Markets).GroupBy(m => m).FirstOrDefault(g => g.Count() > 1) is { } shared)
             throw new InvalidOperationException($"{source}: market '{shared.Key}' belongs to more than one faction");
         return data;
@@ -78,6 +101,8 @@ public sealed class Reputation
 
     public IEnumerable<FactionDefinition> Factions => _data.Factions;
     public FactionDefinition? Faction(string id) => _byId.GetValueOrDefault(id);
+    /// <summary>The skill of a faction's pilots (defaults for a faction without data, or the player's stand-in).</summary>
+    public PilotSkill PilotSkill(string faction) => Faction(faction)?.Pilot ?? new PilotSkill();
     /// <summary>The faction that runs a station's market, if any.</summary>
     public FactionDefinition? MarketOwner(string marketId) => _data.Factions.FirstOrDefault(f => f.Markets.Contains(marketId));
 
