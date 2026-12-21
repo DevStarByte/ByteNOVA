@@ -310,8 +310,11 @@ public partial class FlightHud : Control
         if (s.Brownout) warnings.Add(("POWER BROWNOUT", Warn));
         if (s.Atmosphere is { } air)
         {
-            float kPa = air.PressurePa / 1000f;
-            if (kPa < 90f) warnings.Add(($"CABIN {kPa:F0} kPa", kPa < 50f ? Danger : Warn));
+            foreach (var zone in air.Zones)
+            {
+                float kPa = zone.PressurePa / 1000f;
+                if (kPa < 90f) warnings.Add(($"{zone.Name.ToUpperInvariant()} {kPa:F0} kPa", kPa < 50f ? Danger : Warn));
+            }
             if (air.Breaches.Count > 0) warnings.Add(($"HULL BREACH x{air.Breaches.Count}", Danger));
         }
         var o2 = Suit.Oxygen;

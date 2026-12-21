@@ -348,6 +348,10 @@ public partial class FlightSmokeTest : Node
             if (_time < _breachStart + 4f) return;
             Check(air.PressurePa < 0.98f * Simulation.Ships.CabinAtmosphere.NominalPressurePa,
                   $"cabin vents through the breach ({air.PressurePa / 1000f:F0} kPa after 4 s, leaking {air.LeakRateKgPerS:F2} kg/s)");
+            var door = _ship.GetNode<Gameplay.Interaction.Door>("CockpitDoor");
+            float cockpitPa = air.PressureAt(new System.Numerics.Vector3(0f, 0f, -4.6f));
+            Check(!door.Open && door.OpenFraction == 0f && DoorwayBlocked() && cockpitPa > 0.97f * Simulation.Ships.CabinAtmosphere.NominalPressurePa,
+                  $"the cockpit door shut itself and holds: cockpit {cockpitPa / 1000f:F0} kPa, cabin {air.PressurePa / 1000f:F0} kPa");
             var patches = System.Linq.Enumerable.ToList(breaches.Patches);
             bool placed = patches.Count == air.Breaches.Count && System.Linq.Enumerable.All(patches, p =>
                 p.Position.DistanceTo(new Vector3(p.Breach.LocalPoint.X, p.Breach.LocalPoint.Y, p.Breach.LocalPoint.Z)) < 1e-3f);
@@ -361,6 +365,9 @@ public partial class FlightSmokeTest : Node
             return;
         }
         if (_time < _breachStart + 8f) return;
+        var cockpitDoor = _ship.GetNode<Gameplay.Interaction.Door>("CockpitDoor");
+        if (!cockpitDoor.Open) { cockpitDoor.Interact(GetNode<PlayerCharacter>("../Player")); _breachStart = _time - 6f; return; } // F reopens it
+        Check(cockpitDoor.OpenFraction == 1f && !DoorwayBlocked(), "F opens the cockpit door again; the doorway is clear");
         Check(air.PressurePa > _sealedPressure + 1000f, $"life support repressurises the sealed cabin ({_sealedPressure / 1000f:F0} → {air.PressurePa / 1000f:F0} kPa)");
         var suit = GetNode<PilotSuit>("../PilotSuit");
         Check(!suit.Oxygen.Incapacitated, "pilot survived the breach");
@@ -683,14 +690,24 @@ public partial class FlightSmokeTest : Node
         return GetViewport().World3D.DirectSpaceState.IntersectRay(query).Count > 0;
     }
 
+    /// <summary>Ray through the Kestrel's cockpit doorway in its walkable grid.</summary>
+    bool DoorwayBlocked()
+    {
+        var grid = _ship.GetNode<ShipInterior>("Hull");
+        var query = PhysicsRayQueryParameters3D.Create(grid.ToProxy(new Vector3(0f, -0.2f, -3.0f)), grid.ToProxy(new Vector3(0f, -0.2f, -4.0f)), ShipInterior.GridLayer);
+        return GetViewport().World3D.DirectSpaceState.IntersectRay(query).Count > 0;
+    }
+
     /// <summary>Hold W inside the ship (zero g, as a player would): the body must actually move.</summary>
     void StartWalkPhase()
     {
         _walkPhase = true;
         _walkStart = _time;
         var player = GetNode<PlayerCharacter>("../Player");
-        player.MoveToGrid(player.Interior, new Vector3(0f, -1f, 2f), Vector3.Forward); // mid-cabin, facing the cockpit
+        player.MoveToGrid(player.Interior, new Vector3(0f, -1f, 1f), Vector3.Forward); // mid-cabin, facing the cockpit
         _walkFrom = player.Interior.ToShipLocal(player.GlobalPosition);
+        var door = _ship.GetNode<Gameplay.Interaction.Door>("CockpitDoor");
+        if (!door.Open) door.Interact(player); // the rock hits may have holed the cabin and shut it: F opens it
         Input.ActionPress("move_forward");
     }
 
@@ -701,6 +718,8 @@ public partial class FlightSmokeTest : Node
         var player = GetNode<PlayerCharacter>("../Player");
         var moved = player.Interior.ToShipLocal(player.GlobalPosition) - _walkFrom;
         Check(moved.Z < -4f, $"holding W inside the ship walks the player toward the cockpit without stalling ({-moved.Z:F2} m in 1.5 s, velocity {player.Velocity})");
+        float z = player.Interior.ToShipLocal(player.GlobalPosition).Z;
+        Check(!DoorwayBlocked() && z < -3.6f, $"through the open cockpit door into the cockpit (z {z:F2}, bulkhead at -3.5)");
         _walkPhase = false;
         StartBreachPhase();
     }

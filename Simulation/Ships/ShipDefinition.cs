@@ -33,6 +33,34 @@ public sealed class ShipDefinition
         public float[] Max { get; set; } = { 0f, 0f, 0f };
         public Vector3 MinV => new(Min[0], Min[1], Min[2]);
         public Vector3 MaxV => new(Max[0], Max[1], Max[2]);
+        /// <summary>Pressure compartments (TD-070); none = the whole cabin is one.</summary>
+        public List<ZoneDefinition>? Zones { get; set; }
+        public List<DoorDefinition> Doors { get; set; } = new();
+    }
+
+    public sealed class ZoneDefinition
+    {
+        public string Id { get; set; } = "";
+        public string Name { get; set; } = "";
+        public float VolumeM3 { get; set; }
+        public float[] Min { get; set; } = { 0f, 0f, 0f };
+        public float[] Max { get; set; } = { 0f, 0f, 0f };
+        public Vector3 MinV => new(Min[0], Min[1], Min[2]);
+        public Vector3 MaxV => new(Max[0], Max[1], Max[2]);
+    }
+
+    /// <summary>A pressure door between two zones.</summary>
+    public sealed class DoorDefinition
+    {
+        public string Id { get; set; } = "";
+        /// <summary>The two zone ids it joins.</summary>
+        public string[] Zones { get; set; } = Array.Empty<string>();
+        /// <summary>Clear opening, m².</summary>
+        public float AreaM2 { get; set; }
+        public float OpenS { get; set; } = 1.2f;
+        public bool AutoClose { get; set; }
+        /// <summary>Open when the ship is new.</summary>
+        public bool Open { get; set; } = true;
     }
     /// <summary>Ship-local boxes that route hits to the components inside them.</summary>
     public List<HullSection> HullSections { get; set; } = new();
@@ -110,6 +138,22 @@ public sealed class ShipDefinition
             c.Positive(Cabin.VolumeM3, "cabin.volumeM3");
             if (Cabin.Min is not { Length: 3 } || Cabin.Max is not { Length: 3 } || Cabin.Min.Zip(Cabin.Max).Any(p => !(p.First < p.Second)))
                 throw new InvalidOperationException($"{source}: cabin needs min < max as [x, y, z]");
+            var zoneIds = new HashSet<string>();
+            foreach (var zone in Cabin.Zones ?? new())
+            {
+                c.Positive(zone.VolumeM3, $"cabin zone '{zone.Id}' volumeM3");
+                if (string.IsNullOrWhiteSpace(zone.Id) || !zoneIds.Add(zone.Id))
+                    throw new InvalidOperationException($"{source}: every cabin zone needs a unique 'id'");
+                if (zone.Min is not { Length: 3 } || zone.Max is not { Length: 3 } || zone.Min.Zip(zone.Max).Any(p => !(p.First < p.Second)))
+                    throw new InvalidOperationException($"{source}: cabin zone '{zone.Id}' needs min < max as [x, y, z]");
+            }
+            foreach (var door in Cabin.Doors)
+            {
+                c.Positive(door.AreaM2, $"cabin door '{door.Id}' areaM2");
+                c.Positive(door.OpenS, $"cabin door '{door.Id}' openS");
+                if (door.Zones is not { Length: 2 } || door.Zones[0] == door.Zones[1] || !door.Zones.All(zoneIds.Contains))
+                    throw new InvalidOperationException($"{source}: cabin door '{door.Id}' must join two different listed zones");
+            }
         }
         else if (HullSections.Any(s => s.Pressurized))
             throw new InvalidOperationException($"{source}: pressurized hull sections need a 'cabin'");

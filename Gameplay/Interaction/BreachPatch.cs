@@ -62,7 +62,7 @@ public partial class BreachPatch : Interactable
         float cm2 = Breach.AreaM2 * 1e4f;
         Prompt = $"Hold: seal hull breach ({cm2:F0} cm²)";
         _hole.Scale = Vector3.One * Mathf.Clamp(0.03f + Mathf.Sqrt(Breach.AreaM2) * 0.6f, 0.03f, 0.15f);
-        _vent.Emitting = air != null && air.PressurePa > 2000f;
+        _vent.Emitting = air != null && Breach.Zone.PressurePa > 2000f;
     }
 
     public override void Hold(PlayerCharacter player, float dt) =>
