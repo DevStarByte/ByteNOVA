@@ -28,6 +28,9 @@ public partial class WorldOrigin : Node
 
     public bool IsParked(Node3D node) => _parked.ContainsKey(node);
 
+    /// <summary>Where a world-space node is in the universe, exact for a parked one too.</summary>
+    public UniversePosition UniverseOf(Node3D node) => _parked.TryGetValue(node, out var p) ? p.At : ToUniverse(node.GlobalPosition);
+
     /// <summary>Forget a parked node because something put it back into play itself (a pooled ship launched nearby).</summary>
     public void Release(Node3D node) => _parked.Remove(node);
 

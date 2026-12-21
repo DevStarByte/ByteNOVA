@@ -23,6 +23,8 @@ public sealed class FactionDefinition
     public Dictionary<string, double> Destroyed { get; set; } = new();
     /// <summary>… when the player saves one of its ships from a raid.</summary>
     public Dictionary<string, double> Rescued { get; set; } = new();
+    /// <summary>Standing changes when the player takes a crate of cargo from one of this faction's ships (TD-075).</summary>
+    public Dictionary<string, double> Robbed { get; set; } = new();
 }
 
 /// <summary>Data/Factions/*.json.</summary>
@@ -44,7 +46,7 @@ public sealed class FactionData
             if (string.IsNullOrWhiteSpace(f.Id) || f.Id == Reputation.Player || !ids.Add(f.Id) || !double.IsFinite(f.PlayerStanding))
                 throw new InvalidOperationException($"{source}: faction '{f.Id}' needs a unique id (not '{Reputation.Player}') and a finite playerStanding");
         foreach (var f in data.Factions)
-            if (f.HostileTo.Concat(f.Attacked.Keys).Concat(f.Destroyed.Keys).Concat(f.Rescued.Keys).FirstOrDefault(id => !ids.Contains(id)) is { } unknown)
+            if (f.HostileTo.Concat(f.Attacked.Keys).Concat(f.Destroyed.Keys).Concat(f.Rescued.Keys).Concat(f.Robbed.Keys).FirstOrDefault(id => !ids.Contains(id)) is { } unknown)
                 throw new InvalidOperationException($"{source}: faction '{f.Id}' refers to unknown faction '{unknown}'");
         if (data.Factions.SelectMany(f => f.Markets).GroupBy(m => m).FirstOrDefault(g => g.Count() > 1) is { } shared)
             throw new InvalidOperationException($"{source}: market '{shared.Key}' belongs to more than one faction");
@@ -110,6 +112,9 @@ public sealed class Reputation
     }
 
     public void PlayerRescued(string faction) => Apply(Faction(faction)?.Rescued);
+
+    /// <summary>The player took a crate from one of the faction's ships (each crate counts).</summary>
+    public void PlayerRobbed(string faction) => Apply(Faction(faction)?.Robbed);
 
     void Apply(Dictionary<string, double>? deltas)
     {

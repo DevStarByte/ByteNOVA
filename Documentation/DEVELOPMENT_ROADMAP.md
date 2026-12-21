@@ -44,7 +44,9 @@ Done (2026-12-19): cabin atmosphere, hull breaches you seal by hand, life suppor
 Done (2026-12-19): reactive cabin lighting; EVA through the dorsal hatch with a Newtonian suit thruster pack (TD-043).
 Done (2026-12-21): Kestrel cockpit and cabin are separate pressure zones with a pressure door that shuts on a breach (TD-070).
 Done (2026-12-21): fires from overheating, heavy hits and brownout faults; spread, smoke, extinguisher, venting (TD-072).
-Remaining: boarding other ships, escape and evacuation,
+Done (2026-12-21): salvage by hand: your drifting wreck and adrift ships are boarded at the hatch on EVA, cargo carried
+crate by crate to your own hold; robbing traders costs standing (TD-075).
+Remaining: walking inside boarded ships, escape and evacuation,
 interior-gravity decision.
 **Deliverable:** survive a damaged ship from the inside.
 

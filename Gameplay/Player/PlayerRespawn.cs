@@ -40,10 +40,8 @@ public partial class PlayerRespawn : Node
     /// <summary>What the last revival did, for the log.</summary>
     public string LastRevival { get; private set; } = "";
 
-    /// <summary>Wrecks left behind: universe position and rotation (saved).</summary>
-    public IEnumerable<(UniversePosition At, Quaternion Rotation)> Wrecks => _wrecks.Select(w => (w.At, w.Rotation));
-    readonly List<(UniversePosition At, Quaternion Rotation, Node3D Node)> _wrecks = new();
-    (UniversePosition At, Quaternion Rotation) _diedAt;
+    /// <summary>Wrecks left behind, drifting, with their cargo (saved).</summary>
+    public IEnumerable<Wreck> Wrecks => GetTree().GetNodesInGroup(Wreck.Group).OfType<Wreck>().Where(w => !w.IsQueuedForDeletion());
 
     public override void _Ready() => Combat.ShipEventRaised += OnShipEvent;
 
@@ -69,7 +67,6 @@ public partial class PlayerRespawn : Node
         Deaths++;
         LastCause = cause;
         RespawnIn = RespawnSeconds;
-        _diedAt = (World.Universe.WorldOrigin.ToUniverse(Ship.GlobalPosition), Ship.GlobalBasis.GetRotationQuaternion());
     }
 
     public override void _PhysicsProcess(double delta)
@@ -93,8 +90,10 @@ public partial class PlayerRespawn : Node
         var port = station?.FindChildren("*", "", true, false).OfType<DockingPort>().FirstOrDefault();
         if (station == null || port == null) { GD.PushError($"[respawn] station '{plan.Station}' has no docking port"); return; }
 
-        // The body left behind: the hulk (and the cargo aboard it) stays where the player died.
-        AddWreck(_diedAt.At, _diedAt.Rotation);
+        // The body left behind: the hulk drifts on as it was going, with the cargo still in its hold.
+        var wreck = AddWreck(World.Universe.WorldOrigin.ToUniverse(Ship.GlobalPosition), Ship.GlobalBasis.GetRotationQuaternion(), Ship.LinearVelocity);
+        wreck.AngularVelocity = Ship.AngularVelocity;
+        Simulation.Economy.Salvage.MoveAll(Ship.State.Cargo, wreck.Hold, Economy.Data);
         if (Player.State == PlayerCharacter.Mode.Seated) Player.StandUp();
         Player.ReturnAboard(); // out of the EVA body, if in one
         Ship.DockedAt?.Toggle(Ship);
@@ -116,32 +115,24 @@ public partial class PlayerRespawn : Node
         GD.Print($"[respawn] {LastRevival}");
     }
 
-    /// <summary>Leaves a hulk of the player's ship at a universe position.</summary>
-    // shortcut: the wreck holds its position in the local frame (no drift, no orbit) and can't be salvaged; upgrade with salvage.
-    public void AddWreck(UniversePosition at, Quaternion rotation)
+    /// <summary>Leaves an empty hulk shaped like the player's ship at a universe position, drifting at <paramref name="velocity"/> (local frame).</summary>
+    public Wreck AddWreck(UniversePosition at, Quaternion rotation, Vector3 velocity)
     {
-        var wreck = new StaticBody3D { Name = $"PlayerWreck{_wrecks.Count + 1}" };
-        var scorched = new StandardMaterial3D { AlbedoColor = new Color(0.08f, 0.07f, 0.065f), Roughness = 0.95f };
-        var toShip = Ship.GlobalTransform.AffineInverse();
-        var outside = Ship.GetNodeOrNull("Hull/Exterior") ?? Ship.GetNode("Hull"); // the hulk is seen from outside
-        foreach (var mesh in outside.FindChildren("*", "MeshInstance3D", true, false).OfType<MeshInstance3D>())
-            wreck.AddChild(new MeshInstance3D { Mesh = mesh.Mesh, Transform = toShip * mesh.GlobalTransform, MaterialOverride = scorched });
-        foreach (var shape in Ship.GetChildren().OfType<CollisionShape3D>())
-            wreck.AddChild(new CollisionShape3D { Shape = shape.Shape, Transform = shape.Transform });
+        var wreck = Wreck.Of(Ship);
+        wreck.Name = $"PlayerWreck{Wrecks.Count() + 1}";
         GetParent().AddChild(wreck);
         wreck.GlobalTransform = new Transform3D(new Basis(rotation), World.Universe.WorldOrigin.ToWorld(at));
-        wreck.AddToGroup(World.Universe.WorldOrigin.Group); // shifts with the floating origin, parks when far
-        _wrecks.Add((at, rotation, wreck));
+        wreck.LinearVelocity = velocity;
+        return wreck;
     }
 
     /// <summary>Loading a save: its wrecks replace the current ones.</summary>
     public void ClearWrecks()
     {
-        foreach (var w in _wrecks)
+        foreach (var w in Wrecks.ToList())
         {
-            Origin.Release(w.Node);
-            w.Node.QueueFree();
+            Origin.Release(w);
+            w.QueueFree();
         }
-        _wrecks.Clear();
     }
 }

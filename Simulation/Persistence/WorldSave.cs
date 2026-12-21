@@ -7,7 +7,7 @@ using ByteNOVA.Simulation.Ships;
 
 namespace ByteNOVA.Simulation.Persistence;
 
-/// <summary>Everything the world needs to pick up where the player left off (version 3).</summary>
+/// <summary>Everything the world needs to pick up where the player left off (version 4).</summary>
 public sealed class WorldSaveData
 {
     public int Version { get; set; }
@@ -30,8 +30,22 @@ public sealed class WorldSaveData
     public Dictionary<string, double> Standings { get; set; } = new();
     /// <summary>Market id of the station the player last docked at: where they wake after dying (v3, TD-066).</summary>
     public string? LastDockedAt { get; set; }
-    /// <summary>Wrecks the player's deaths left behind: universe position and rotation [x, y, z, qx, qy, qz, qw] (v3).</summary>
-    public List<double[]> Wrecks { get; set; } = new();
+    /// <summary>v3 only: wrecks as [x, y, z, qx, qy, qz, qw]. Migrated into <see cref="Derelicts"/>; never written.</summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public List<double[]>? Wrecks { get; set; }
+    /// <summary>Wrecks the player's deaths left behind, drifting, with the cargo still aboard (v4, TD-075).</summary>
+    public List<WreckSave> Derelicts { get; set; } = new();
+
+    public sealed class WreckSave
+    {
+        /// <summary>Universe position, m.</summary>
+        public double[] Position { get; set; } = { 0, 0, 0 };
+        /// <summary>Quaternion [x, y, z, w].</summary>
+        public float[] Rotation { get; set; } = { 0, 0, 0, 1 };
+        /// <summary>Drift velocity in the local frame it was saved in, m/s.</summary>
+        public float[] Velocity { get; set; } = { 0, 0, 0 };
+        public Dictionary<string, double> Cargo { get; set; } = new();
+    }
 
     public sealed class TraderSave
     {
@@ -51,7 +65,7 @@ public sealed class WorldSaveData
 /// <summary>World save: capture and restore the economy and player data; files go through <see cref="ShipSave.WriteAtomic"/>.</summary>
 public static class WorldSave
 {
-    public const int CurrentVersion = 3;
+    public const int CurrentVersion = 4;
     static readonly JsonSerializerOptions WriteOptions = new(DataJson.Options) { WriteIndented = true };
 
     public static void CaptureEconomy(WorldSaveData save, IReadOnlyDictionary<string, Market> markets, IEnumerable<Trader> traders, Account account, CargoHold playerCargo)
@@ -95,10 +109,23 @@ public static class WorldSave
         if (save.Version == 1) save.Version = 2;
         // v2 -> v3 (TD-066): the player last docked where the save was docked, if anywhere; no wrecks yet.
         if (save.Version == 2) { save.LastDockedAt = save.DockedAt; save.Version = 3; }
+        // v3 -> v4 (TD-075): wrecks become derelicts that drift and keep cargo; a v3 wreck was at rest and empty.
+        if (save.Version == 3)
+        {
+            if (save.Wrecks?.Any(w => w is not { Length: 7 }) == true) throw new InvalidOperationException("World save has a malformed wreck");
+            save.Derelicts = (save.Wrecks ?? new()).Select(w => new WorldSaveData.WreckSave
+            {
+                Position = w[..3], Rotation = w[3..].Select(v => (float)v).ToArray(),
+            }).ToList();
+            save.Wrecks = null;
+            save.Version = 4;
+        }
         if (save.Version != CurrentVersion) throw new InvalidOperationException($"Unsupported world save version {save.Version} (expected {CurrentVersion})");
         if (!double.IsFinite(save.TimeS) || save.TimeS < 0 || save.Position is not { Length: 3 } || save.Position.Any(v => !double.IsFinite(v))
             || save.Rotation is not { Length: 4 } || save.Velocity is not { Length: 3 } || save.Rotation.Concat(save.Velocity).Any(v => !float.IsFinite(v))
-            || save.Wrecks is null || save.Wrecks.Any(w => w is not { Length: 7 } || w.Any(v => !double.IsFinite(v)))
+            || save.Derelicts is null || save.Derelicts.Any(d => d?.Position is not { Length: 3 } || d.Rotation is not { Length: 4 } || d.Velocity is not { Length: 3 }
+                || d.Cargo is null || d.Position.Any(v => !double.IsFinite(v)) || d.Rotation.Concat(d.Velocity).Any(v => !float.IsFinite(v))
+                || d.Cargo.Values.Any(v => !double.IsFinite(v) || v < 0))
             || save.Cargo.Values.Concat(save.Markets.Values.SelectMany(m => m.Values)).Any(v => !double.IsFinite(v) || v < 0)
             || save.Standings is null || save.Standings.Values.Any(v => !double.IsFinite(v)))
             throw new InvalidOperationException("World save has invalid numbers");
@@ -117,9 +144,9 @@ public static class WorldSave
         }
     }
 
-    static Dictionary<string, double> Holdings(CargoHold hold) => hold.Goods.ToDictionary(id => id, hold.Tonnes);
+    public static Dictionary<string, double> Holdings(CargoHold hold) => hold.Goods.ToDictionary(id => id, hold.Tonnes);
 
-    static void Fill(CargoHold hold, Dictionary<string, double> goods, EconomyData data)
+    public static void Fill(CargoHold hold, Dictionary<string, double> goods, EconomyData data)
     {
         foreach (var id in hold.Goods.ToList()) hold.Remove(data.Commodity(id), hold.Tonnes(id));
         foreach (var (id, tonnes) in goods)

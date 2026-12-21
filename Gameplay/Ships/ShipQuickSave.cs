@@ -9,9 +9,10 @@ using Godot;
 namespace ByteNOVA.Gameplay.Ships;
 
 /// <summary>
-/// F5 saves the world, F6 loads it (world save v3, TD-060/065/066): game time, credits and cargo, every market and trader,
+/// F5 saves the world, F6 loads it (world save v4, TD-060/065/066/075): game time, credits and cargo, every market and trader,
 /// the ship's systems, the player's faction standings, where the ship is (universe position, rotation, velocity) or the
-/// station it's docked at, the station the player last docked at (where they wake after dying) and the wrecks they left.
+/// station it's docked at, the station the player last docked at (where they wake after dying) and the wrecks they left
+/// (drifting, with their cargo).
 /// Atomic write with a .bak fallback.
 /// </summary>
 public partial class ShipQuickSave : Node
@@ -47,7 +48,16 @@ public partial class ShipQuickSave : Node
                 Velocity = new[] { Ship.LinearVelocity.X, Ship.LinearVelocity.Y, Ship.LinearVelocity.Z },
                 DockedAt = Ship.DockedAt?.Station?.MarketId,
                 LastDockedAt = Respawn.LastDockedAt,
-                Wrecks = Respawn.Wrecks.Select(w => new[] { w.At.X, w.At.Y, w.At.Z, w.Rotation.X, w.Rotation.Y, w.Rotation.Z, w.Rotation.W }).ToList(),
+                Derelicts = Respawn.Wrecks.Select(w =>
+                {
+                    var p = Origin.UniverseOf(w);
+                    var r = w.GlobalBasis.GetRotationQuaternion();
+                    return new WorldSaveData.WreckSave
+                    {
+                        Position = new[] { p.X, p.Y, p.Z }, Rotation = new[] { r.X, r.Y, r.Z, r.W },
+                        Velocity = new[] { w.LinearVelocity.X, w.LinearVelocity.Y, w.LinearVelocity.Z }, Cargo = WorldSave.Holdings(w.Hold),
+                    };
+                }).ToList(),
             };
             WorldSave.CaptureEconomy(save, Economy.Markets, Economy.Traders, Economy.Account, Ship.State.Cargo);
             save.Standings = Reputation.Capture();
@@ -81,8 +91,13 @@ public partial class ShipQuickSave : Node
             System.SetTime(save.TimeS);
             Respawn.LastDockedAt = save.LastDockedAt;
             Respawn.ClearWrecks();
-            foreach (var w in save.Wrecks)
-                Respawn.AddWreck(new Simulation.Universe.UniversePosition(w[0], w[1], w[2]), new Quaternion((float)w[3], (float)w[4], (float)w[5], (float)w[6]).Normalized());
+            foreach (var d in save.Derelicts)
+            {
+                var r = d.Rotation;
+                var wreck = Respawn.AddWreck(new Simulation.Universe.UniversePosition(d.Position[0], d.Position[1], d.Position[2]),
+                    new Quaternion(r[0], r[1], r[2], r[3]).Normalized(), new Vector3(d.Velocity[0], d.Velocity[1], d.Velocity[2]));
+                WorldSave.Fill(wreck.Hold, d.Cargo, Economy.Data);
+            }
 
             if (station != null && port != null)
             {

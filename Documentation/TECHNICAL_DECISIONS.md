@@ -594,8 +594,7 @@ from the player's account (debt allowed, like captains' wages). `Revival.Decide`
 is unit-tested. World save v3 adds `lastDockedAt` and `wrecks`; v1 and v2 saves migrate (through TD-065's v2) with
 `lastDockedAt = dockedAt` and no wrecks. The pirate bounty is now paid for any ship hostile to the Halden Authority.
 Fleet names now take the first free number (saves match traders by name).
-**Shortcut:** the wreck holds its position in the local frame (no drift, no orbit), can't be boarded or salvaged and
-isn't a sensor contact; if the pad is taken the new ship isn't clamped; the infirmary is a marker on the upper deck,
+**Shortcut:** the wreck isn't a sensor contact (its drift and salvage came with TD-075); if the pad is taken the new ship isn't clamped; the infirmary is a marker on the upper deck,
 not a modelled room.
 
 ### TD-067: Ship operating modes: Flight, Nav, Scan (2026-12-21)
@@ -730,3 +729,19 @@ Locker1 (1 cm clear each side). `--fire` starts a test fire.
 **Shortcut:** one fire per component; ignition exposure (overheat, fault timers) isn't saved; fire doesn't cross zones
 by itself (only its smoke and oxygen use, through an open door); the carried extinguisher is a flag on its wall bracket
 (no hand model; the bracket's collider stays); no fire-suppression system.
+
+### TD-075: Salvage and boarding by hand (2026-12-21)
+A wreck (`Wreck`, a RigidBody3D) now drifts on with the velocity and spin the dead ship had, in the local frame; gravity
+pulls it like a ship and a frame change re-expresses its velocity (`GravityField`). It keeps the dead ship's cargo. Its
+hatches (the ship's airlock outer points) still open by hand. On EVA, F at another ship's hatch takes one crate
+(`Salvage.CrateTonnes`, 0.5 t of the most plentiful good) if that ship is a wreck or **adrift**: hull whole but no
+working engine or no working reactor (`Salvage.Adrift`). F at the own hatch stows it (`Salvage.Stow`, by volume); with
+the hold full the crate is let go (said on the HUD before). The crate's mass loads the suit pack: same thrust and gas
+for 140 kg + 500 kg, so 0.26 instead of 1.2 m/s² and a quarter of the Δv (`ManeuveringPack.LoadKg`). Taking from
+another faction's ship is robbery: each crate applies that faction's `robbed` standing changes (data: a trader -4 with
+traders and -2 with the Authority, an Authority ship -10 and -2; pirates and the player's own wreck: none). A traffic
+ship's hold of record is its trader's (`TrafficPilot.TraderName`). World save v4 stores derelicts with position,
+rotation, drift velocity and cargo; a v3 wreck migrates at rest with an empty hold.
+**Shortcut:** cargo is taken at the hatch, not carried out of a walkable interior (wrecks have none); pirates carry no
+loot yet, so boarding one adrift yields nothing; a let-go crate is gone (no floating crate body); a parked wreck holds
+still until it is back in range (no dead reckoning); AI wrecks still vanish (only the player's ship leaves a wreck).

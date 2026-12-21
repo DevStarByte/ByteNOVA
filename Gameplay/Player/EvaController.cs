@@ -1,7 +1,9 @@
 using System;
 using ByteNOVA.Gameplay.Interaction;
 using ByteNOVA.Gameplay.Ships;
+using System.Linq;
 using ByteNOVA.Simulation.Crew;
+using ByteNOVA.Simulation.Economy;
 using Godot;
 
 namespace ByteNOVA.Gameplay.Player;
@@ -29,6 +31,16 @@ public partial class EvaController : CharacterBody3D
     public Vector3 Command { get; set; }
     public bool MatchShip { get; set; }
     public bool InputEnabled { get; set; } = true;
+
+    /// <summary>Another ship's hatch in reach whose cargo can be taken by hand: a wreck, or an adrift ship (TD-075).</summary>
+    public SalvageTarget? NearSalvage { get; private set; }
+    /// <summary>The crate in the player's hands, if any. Its mass slows the suit's thrusters.</summary>
+    public Crate? Carried { get; private set; }
+    /// <summary>Last salvage message for the HUD (empty hold, hold full).</summary>
+    public string Notice { get; private set; } = "";
+
+    /// <summary>Whose cargo is at a hatch in reach, and where the hold really is.</summary>
+    public sealed record SalvageTarget(string Label, string Faction, Func<CargoHold> Hold);
 
     Simulation.Ships.ShipState? _shipState;
 
@@ -63,6 +75,10 @@ public partial class EvaController : CharacterBody3D
         Command = Vector3.Zero;
         MatchShip = false;
         NearHatch = null;
+        NearSalvage = null;
+        Carried = null; // back aboard without stowing it (respawn, load): the crate is lost
+        Pack.LoadKg = 0f;
+        Notice = "";
     }
 
     public override void _UnhandledInput(InputEvent e)
@@ -77,7 +93,7 @@ public partial class EvaController : CharacterBody3D
             basis = new Basis(basis.X, pitchSign * delta.Y) * basis;  // pitch about its own right
             GlobalBasis = basis.Orthonormalized();
         }
-        else if (e.IsActionPressed("interact") && NearHatch != null) NearHatch.Enter(Player);
+        else if (e.IsActionPressed("interact")) Interact();
     }
 
     public override void _PhysicsProcess(double delta)
@@ -101,6 +117,66 @@ public partial class EvaController : CharacterBody3D
         Velocity += new Vector3(dv.X, dv.Y, dv.Z);
         MoveAndSlide();
         NearHatch = FindHatch();
+        NearSalvage = NearHatch == null ? FindSalvage() : null;
+    }
+
+    /// <summary>F: at the own hatch, stow the crate (or, with the hold full, let it go) or go in; at another ship's hatch, take a crate.</summary>
+    public void Interact()
+    {
+        if (NearHatch != null)
+        {
+            if (Carried == null) NearHatch.Enter(Player);
+            else if (!StowCrate()) { Notice = $"Hold full: let go of the {Carried.Value.Good}"; Carried = null; Pack.LoadKg = 0f; }
+        }
+        else if (NearSalvage != null && Carried == null) TakeCrate();
+    }
+
+    /// <summary>Takes one crate out of the hold at the hatch in reach. Taking from someone else's ship is robbery.</summary>
+    public bool TakeCrate()
+    {
+        if (Carried != null || NearSalvage is not { } target || Economy is not { } economy) return false;
+        if (Salvage.TakeCrate(target.Hold(), economy.Data) is not { } crate) { Notice = $"Nothing left aboard the {target.Label}"; return false; }
+        Carried = crate;
+        Pack.LoadKg = (float)(crate.Tonnes * 1000);
+        Notice = "";
+        if (target.Faction != Simulation.Factions.Reputation.Player && GetTree().GetFirstNodeInGroup(Combat.CombatWorld.WorldGroup) is Combat.CombatWorld combat)
+            combat.Reputation.PlayerRobbed(target.Faction);
+        return true;
+    }
+
+    /// <summary>Stows the carried crate in the own ship's hold through the hatch in reach. False if there's no room.</summary>
+    public bool StowCrate()
+    {
+        if (Carried is not { } crate || NearHatch == null || Economy is not { } economy) return false;
+        if (!Salvage.Stow(NearHatch.Ship.State.Cargo, crate, economy.Data)) return false;
+        Carried = null;
+        Pack.LoadKg = 0f;
+        Notice = $"Stowed {crate.Tonnes:0.##} t of {crate.Good}";
+        return true;
+    }
+
+    World.Economy.EconomyWorld? Economy => GetTree().GetFirstNodeInGroup(World.Economy.EconomyWorld.Group) as World.Economy.EconomyWorld;
+
+    SalvageTarget? FindSalvage()
+    {
+        foreach (var node in GetTree().GetNodesInGroup(Wreck.Group))
+            if (node is Wreck w && w.Visible && w.HatchWorldPoints.Any(p => p.DistanceTo(GlobalPosition) < HatchRange))
+                return new SalvageTarget($"wrecked {w.Model}", w.Faction, () => w.Hold);
+        foreach (var node in GetTree().GetNodesInGroup(Airlock.Group))
+        {
+            var hatch = (Airlock)node;
+            var ship = hatch.Ship;
+            if (ship == Player.OwnShip || !ship.Visible || !Salvage.Adrift(ship.State) || hatch.OuterWorldPoint.DistanceTo(GlobalPosition) >= HatchRange) continue;
+            return new SalvageTarget($"adrift {ship.State.Definition.Model}", ship.Faction, () => HoldOf(ship));
+        }
+        return null;
+    }
+
+    /// <summary>A trader's ship carries that trader's goods: the hold of record is the trader's, not the ship's.</summary>
+    Simulation.Economy.CargoHold HoldOf(ShipController ship)
+    {
+        var pilot = GetTree().CurrentScene.FindChildren("*", "", true, false).OfType<TrafficPilot>().FirstOrDefault(p => p.Ship == ship);
+        return pilot?.TraderName is { } name && Economy?.Traders.FirstOrDefault(t => t.Name == name) is { } trader ? trader.Hold : ship.State.Cargo;
     }
 
     public override void _Process(double delta)

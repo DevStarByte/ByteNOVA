@@ -50,6 +50,12 @@ public partial class FlightSmokeTest : Node
     Simulation.Universe.UniversePosition _deathAt;
     long _creditsAtDeath;
     float _backFromRespawnAt = -1f;
+    static readonly Vector3 DeathDrift = new(2f, 0f, 0f);
+    Vector3 _deathVelocity;
+    int _salvageStep;
+    float _salvageStepAt;
+    Gameplay.Ships.Wreck _wreck = null!;
+    double _traderStanding;
     readonly System.Collections.Generic.List<(ShipController Ship, Simulation.Ships.ShipEvent Event)> _events = new();
     int _missileHits;
     Gameplay.Combat.CombatWorld _combat = null!;
@@ -155,7 +161,8 @@ public partial class FlightSmokeTest : Node
         if (_respawnPhase)
         {
             if (_time < 33f) return;
-            if (_backFromRespawnAt < 0f) { FinishRespawnPhase(); _backFromRespawnAt = _time; return; }
+            if (_salvageStep == 0) { FinishRespawnPhase(); return; }
+            if (_salvageStep <= 4) { if (_time >= _salvageStepAt + 0.1f) SalvageStep(); return; } // a physics tick to find the hatch
             if (_time < _backFromRespawnAt + 0.1f) return; // CombatWorld rebuilds its rock list for the field we're back in
             StartRockPhase();
             return;
@@ -245,7 +252,11 @@ public partial class FlightSmokeTest : Node
 
         // Respawn phase: the AI is stood down above; destroy the player's ship, wait out the respawn timer.
         _deathAt = World.Universe.WorldOrigin.ToUniverse(_ship.GlobalPosition);
-        _creditsAtDeath = GetNode<World.Economy.EconomyWorld>("../EconomyWorld").Account.Credits;
+        var economy = GetNode<World.Economy.EconomyWorld>("../EconomyWorld");
+        _creditsAtDeath = economy.Account.Credits;
+        _ship.State.Cargo.Add(economy.Data.Commodity("food"), 1.0); // a tonne of food aboard, to recover from the wreck
+        _ship.LinearVelocity += DeathDrift; // dies drifting: the wreck must carry on at this velocity
+        _deathVelocity = _ship.LinearVelocity;
         _ship.State.ApplyDamage(1e9f);
         Check(_ship.State.Destroyed, "player ship can be destroyed");
         _respawnPhase = true;
@@ -262,9 +273,12 @@ public partial class FlightSmokeTest : Node
         Check(port?.Station?.MarketId == Simulation.Crew.Revival.HomeStation && _ship.Freeze,
               $"never docked before: the ship waits clamped on Veyra Highport's pad ({port?.Station?.MarketId ?? "not docked"})");
         Check(respawn.Deaths == 1, $"death counted ({respawn.Deaths})");
-        var wreck = respawn.Wrecks.SingleOrDefault();
-        Check(respawn.Wrecks.Count() == 1 && (wreck.At - _deathAt).Length() < 1.0,
-              $"the wreck stays where the ship died ({(wreck.At - _deathAt).Length():F2} m off)");
+        var origin = GetNode<World.Universe.WorldOrigin>("../WorldOrigin");
+        _wreck = respawn.Wrecks.Single();
+        float drifted = (origin.UniverseOf(_wreck) - _deathAt).Length();
+        Check(respawn.Wrecks.Count() == 1 && (_wreck.LinearVelocity - _deathVelocity).Length() < 0.5f && drifted > 1f && drifted < _deathVelocity.Length() * 8f + 5f,
+              $"the wreck drifts on as the ship was going ({_wreck.LinearVelocity.Length():F2} m/s, {drifted:F1} m from where it died)");
+        Check(Math.Abs(_wreck.Hold.Tonnes("food") - 1.0) < 1e-9, "the tonne of food is still in the wreck's hold");
         long fee = eco.Data.MedicalFee + eco.Data.InsuranceDeductible;
         Check(eco.Account.Credits == _creditsAtDeath - fee, $"infirmary and insurer billed {_creditsAtDeath - eco.Account.Credits} cr (expected {fee})");
         var player = GetNode<PlayerCharacter>("../Player");
@@ -273,15 +287,65 @@ public partial class FlightSmokeTest : Node
         Check(player.Interior == port.StationGrid && player.State == PlayerCharacter.Mode.OnFoot && stand.DistanceTo(bed.Position + Vector3.Up * 0.95f) < 0.5f,
               $"the player wakes on foot in the station infirmary (station-local {stand})");
 
-        // Back to the test's own start point for the phases that follow. Aboard first: the floating origin follows the
-        // player's grid, and a recentre while standing in the station would park the ship.
+        // Fly back to the wreck (a jump's worth of travel skipped): aboard first, since the floating origin follows the
+        // player's grid and a recentre while standing in the station would park the ship.
         var hull = _ship.GetNode<ShipInterior>("Hull");
         player.MoveToGrid(hull, hull.SpawnPoint?.Position ?? Vector3.Zero, Vector3.Forward);
         port.Toggle(_ship);
+        origin.Recenter(origin.UniverseOf(_wreck));
+        Check(!origin.IsParked(_wreck) && (_wreck.LinearVelocity - _deathVelocity).Length() < 0.5f,
+              $"back at the wreck: still drifting at {_wreck.LinearVelocity.Length():F2} m/s");
+        _ship.GlobalTransform = new Transform3D(Basis.Identity, _wreck.GlobalPosition + new Vector3(0f, 0f, 30f));
+        _ship.LinearVelocity = _wreck.LinearVelocity; // alongside, matched
+        _ship.AngularVelocity = Vector3.Zero;
+        _ship.ResetPhysicsInterpolation();
+        _traderStanding = _combat.Reputation.Standing("traders");
+        _ship.GetNode<Gameplay.Interaction.Airlock>("DorsalHatch").Interact(player); // out on EVA
+        player.Eva.InputEnabled = false;
+        player.Eva.GlobalPosition = _wreck.HatchWorldPoints.First();
+        _salvageStep = 1;
+        _salvageStepAt = _time;
+    }
+
+    /// <summary>Two trips by hand: take a crate at the wreck's hatch, stow it at the own ship's hatch.</summary>
+    void SalvageStep()
+    {
+        var player = GetNode<PlayerCharacter>("../Player");
+        var eva = player.Eva;
+        var ownHatch = _ship.GetNode<Gameplay.Interaction.Airlock>("DorsalHatch");
+        if (_salvageStep % 2 == 1)
+        {
+            bool took = eva.NearSalvage != null && eva.TakeCrate();
+            if (_salvageStep == 1)
+                Check(took && eva.Carried is { Good: "food", Tonnes: 0.5 } && Math.Abs(_wreck.Hold.Tonnes("food") - 0.5) < 1e-9 && eva.Pack.LoadKg == 500f,
+                      $"at the wreck's hatch the player takes a 0.5 t crate of food by hand ({eva.NearSalvage?.Label ?? "no hatch in reach"})");
+            eva.GlobalPosition = ownHatch.OuterWorldPoint;
+        }
+        else
+        {
+            bool stowed = eva.NearHatch == ownHatch && eva.StowCrate();
+            if (_salvageStep == 2) Check(stowed && Math.Abs(_ship.State.Cargo.Tonnes("food") - 0.5) < 1e-9, "at the own hatch the crate goes into the hold");
+            eva.GlobalPosition = _wreck.HatchWorldPoints.First();
+        }
+        eva.ResetPhysicsInterpolation();
+        _salvageStep++;
+        _salvageStepAt = _time;
+        if (_salvageStep <= 4) return;
+
+        Check(Math.Abs(_ship.State.Cargo.Tonnes("food") - 1.0) < 1e-9 && _wreck.Hold.UsedM3 == 0 && _combat.Reputation.Standing("traders") == _traderStanding,
+              "two trips recover the whole tonne; taking back your own cargo is no theft");
+        _ship.State.Cargo.Remove(GetNode<World.Economy.EconomyWorld>("../EconomyWorld").Data.Commodity("food"), 1.0); // later phases start with an empty hold
+        eva.GlobalPosition = ownHatch.OuterWorldPoint;
+        eva.Interact(); // in through the hatch
+        Check(player.State == PlayerCharacter.Mode.OnFoot && player.Interior.Host == _ship, "back in through the own hatch");
+        eva.InputEnabled = true;
+
+        // Back to the test's own start point for the phases that follow (aboard, so the recentre takes the ship along).
         GetNode<World.Universe.WorldOrigin>("../WorldOrigin").Recenter(_spawnPosition);
         _ship.GlobalTransform = Transform3D.Identity;
         _ship.LinearVelocity = Vector3.Zero;
         _ship.ResetPhysicsInterpolation();
+        _backFromRespawnAt = _time;
     }
 
     /// <summary>Coast the ship into a real asteroid at 30 m/s, nobody at the controls.</summary>

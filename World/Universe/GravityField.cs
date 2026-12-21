@@ -47,6 +47,7 @@ public partial class GravityField : Node
             {
                 var change = ToGodot(FrameVelocity(frame, t)) - ToGodot(FrameVelocity(Frame, t));
                 foreach (var node in GetTree().GetNodesInGroup(Gameplay.Combat.CombatWorld.ShipGroup)) ((ShipController)node).LinearVelocity -= change;
+                foreach (var node in GetTree().GetNodesInGroup(Wreck.Group)) ((Wreck)node).LinearVelocity -= change;
                 if (Player.Eva.Active) Player.Eva.Velocity -= change;
             }
             Frame = frame;
@@ -74,6 +75,12 @@ public partial class GravityField : Node
             ship.ApplyCentralForce(g * ship.Mass);
             if (!ship.State.Destroyed && system.PositionOf(Frame.Id, t).DistanceTo(at) < Frame.RadiusM)
                 ship.State.ApplyDamage(1e9f); // hit the surface
+        }
+        foreach (var node in GetTree().GetNodesInGroup(Wreck.Group))
+        {
+            var wreck = (Wreck)node;
+            if (wreck.ProcessMode == ProcessModeEnum.Disabled) continue; // parked
+            wreck.ApplyCentralForce(ToGodot(system.GravityOf(Frame, WorldOrigin.ToUniverse(wreck.GlobalPosition), t)) * wreck.Mass);
         }
         if (Player.Eva.Active)
             Player.Eva.Velocity += ToGodot(system.GravityOf(Frame, WorldOrigin.ToUniverse(Player.Eva.GlobalPosition), t)) * (float)delta;

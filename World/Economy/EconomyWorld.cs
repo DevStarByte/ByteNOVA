@@ -91,12 +91,7 @@ public partial class EconomyWorld : Node
     public void TakeOver(Trader ship, Simulation.Economy.CargoHold into)
     {
         _traders.Remove(ship);
-        foreach (var id in ship.Hold.Goods.ToList())
-        {
-            var good = Data.Commodity(id);
-            into.Add(good, ship.Hold.Tonnes(id));
-            ship.Hold.Remove(good, ship.Hold.Tonnes(id));
-        }
+        Simulation.Economy.Salvage.MoveAll(ship.Hold, into, Data);
     }
 
     Trader AddFleetTrader(string name, string marketId)

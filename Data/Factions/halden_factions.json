@@ -10,6 +10,7 @@
       "markets": ["veyra_highport", "ores_outpost"],
       "hostileTo": ["pirates"],
       "attacked": { "halden_authority": -20, "traders": -5 },
+      "robbed": { "halden_authority": -10, "traders": -2 },
       "destroyed": { "halden_authority": -50, "traders": -10 }
     },
     {
@@ -20,7 +21,8 @@
       "hostileTo": ["pirates"],
       "attacked": { "traders": -15, "halden_authority": -10 },
       "destroyed": { "traders": -40, "halden_authority": -30 },
-      "rescued": { "traders": 10, "halden_authority": 3 }
+      "rescued": { "traders": 10, "halden_authority": 3 },
+      "robbed": { "traders": -4, "halden_authority": -2 }
     },
     {
       "id": "pirates",
