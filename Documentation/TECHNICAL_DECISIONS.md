@@ -566,3 +566,13 @@ recreate them on load. The terminal shows the fleet size.
 **Shortcut:** no orders yet (the captain picks routes like the independents); no ship list or recall; the hired ship
 is abstract except when its traffic flies near the player.
 
+
+### TD-067: Ship operating modes: Flight, Nav, Scan (2026-12-21)
+The pilot switches the ship between three modes (B: Nav, V: Scan, the same key again: Flight), so long-range travel
+and searching are deliberate states rather than hidden keys. **Flight:** weapons live; the drive won't engage.
+**Nav:** weapons safed (no capacitor recharge draw), the idle long-range drive spools ahead of time (`Precharge`), so
+J jumps at once when READY; every destination gets a marker and pointing the nose within 8° of one selects it (N still
+cycles). **Scan:** weapons safed, sensor range × `scanRangeFactor` (3) and own signature × `scanSignatureFactor` (2),
+both per sensor in data; contacts are labelled with model, faction, distance and hull. The mode can't change mid-jump;
+leaving Nav loses the charge. `ShipState.Mode/SetMode/EngageDrive` hold the rules; AI ships stay in Flight.
+**Shortcut:** no power draw for the drive charge, no scan cone or ping cooldown, identification is instant in range.

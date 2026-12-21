@@ -52,42 +52,70 @@ public partial class NavigationComputer : Node
     {
         if (Ship.State.Drive is not { } drive) return false;
         if (drive.State != LongRangeDrive.DriveState.Idle) { drive.Disengage(); return true; }
-        return drive.Engage(DistanceM);
+        return Ship.State.EngageDrive(DistanceM);
     }
 
     public UniversePosition Here => WorldOrigin.ToUniverse(Ship.GlobalPosition);
 
     /// <summary>Where the drive stops for the selected destination, right now (bodies move).</summary>
-    public UniversePosition AimPoint
+    public UniversePosition AimPoint => AimPointFor(Target);
+
+    /// <summary>Half-angle around the nose in which Nav mode picks the destination you point at.</summary>
+    public const float AimConeDeg = 8f;
+
+    /// <summary>Where the drive would stop for a destination, right now (bodies move).</summary>
+    public UniversePosition AimPointFor(Destination t)
     {
-        get
+        if (t.Station is { } station)
         {
-            var t = Target;
-            if (t.Station is { } station)
-            {
-                // Stop 3 km out on our side, in front of the hangar to fly in by hand.
-                var at = station.UniversePos;
-                var from = Here;
-                double sx = from.X - at.X, sy = from.Y - at.Y, sz = from.Z - at.Z, sd = Math.Sqrt(sx * sx + sy * sy + sz * sz);
-                return sd < 1 ? at : at + UniversePosition.Scale(new UniversePosition(sx, sy, sz), 3000 / sd);
-            }
-            if (t.BodyId == null) return t.Fixed;
-            var body = System.System.Body(t.BodyId);
-            var center = System.System.PositionOf(t.BodyId, System.TimeS);
-            var here = Here;
-            double dx = here.X - center.X, dy = here.Y - center.Y, dz = here.Z - center.Z;
-            double d = Math.Sqrt(dx * dx + dy * dy + dz * dz);
-            double standoff = body.RadiusM * 3 + 20_000;
-            return d < 1 ? center + new UniversePosition(standoff, 0, 0)
-                         : center + UniversePosition.Scale(new UniversePosition(dx, dy, dz), standoff / d);
+            // Stop 3 km out on our side, in front of the hangar to fly in by hand.
+            var at = station.UniversePos;
+            var from = Here;
+            double sx = from.X - at.X, sy = from.Y - at.Y, sz = from.Z - at.Z, sd = Math.Sqrt(sx * sx + sy * sy + sz * sz);
+            return sd < 1 ? at : at + UniversePosition.Scale(new UniversePosition(sx, sy, sz), 3000 / sd);
         }
+        if (t.BodyId == null) return t.Fixed;
+        var body = System.System.Body(t.BodyId);
+        var center = System.System.PositionOf(t.BodyId, System.TimeS);
+        var here = Here;
+        double dx = here.X - center.X, dy = here.Y - center.Y, dz = here.Z - center.Z;
+        double d = Math.Sqrt(dx * dx + dy * dy + dz * dz);
+        double standoff = body.RadiusM * 3 + 20_000;
+        return d < 1 ? center + new UniversePosition(standoff, 0, 0)
+                     : center + UniversePosition.Scale(new UniversePosition(dx, dy, dz), standoff / d);
     }
 
     public double DistanceM => Here.DistanceTo(AimPoint);
 
+    /// <summary>Unit direction from the ship to a destination's stop point (zero if there).</summary>
+    public Vector3 DirectionTo(Destination t)
+    {
+        var aim = AimPointFor(t);
+        var here = Here;
+        double dx = aim.X - here.X, dy = aim.Y - here.Y, dz = aim.Z - here.Z, d = Math.Sqrt(dx * dx + dy * dy + dz * dz);
+        return d < 1 ? Vector3.Zero : new Vector3((float)(dx / d), (float)(dy / d), (float)(dz / d));
+    }
+
+    /// <summary>Nav mode: selects the destination nearest the nose, if one lies within <see cref="AimConeDeg"/>.</summary>
+    void SelectByAim()
+    {
+        var forward = -Ship.GlobalBasis.Z;
+        float best = Mathf.Cos(Mathf.DegToRad(AimConeDeg));
+        for (int i = 0; i < _destinations.Count; i++)
+        {
+            float dot = forward.Dot(DirectionTo(_destinations[i]));
+            if (dot > best) (best, Selected) = (dot, i);
+        }
+    }
+
     public override void _PhysicsProcess(double delta)
     {
-        if (Ship.State.Drive is not { } drive || drive.State == LongRangeDrive.DriveState.Idle) return;
+        if (Ship.State.Drive is not { } drive) return;
+        if (drive.State == LongRangeDrive.DriveState.Idle)
+        {
+            if (Ship.State.Mode == ShipMode.Nav && PilotInput.Active) SelectByAim();
+            return;
+        }
         if (Ship.State.Destroyed) { drive.Disengage(); return; }
         var aim = AimPoint;
         var here = Here;

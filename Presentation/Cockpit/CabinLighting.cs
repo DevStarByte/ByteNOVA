@@ -11,6 +11,8 @@ namespace ByteNOVA.Presentation.Cockpit;
 public partial class CabinLighting : OmniLight3D
 {
     [Export] public ShipController Ship { get; set; } = null!;
+    /// <summary>The cabin's ceiling light strips: they glow with this light's colour and strength.</summary>
+    [Export] public StandardMaterial3D? Strips { get; set; }
 
     static readonly Color Normal = new(1f, 0.9f, 0.78f);
     static readonly Color Emergency = new(1f, 0.12f, 0.08f);
@@ -44,6 +46,11 @@ public partial class CabinLighting : OmniLight3D
             LightEnergy = _baseEnergy;
         }
         if (s.Brownout && !noPower && Next() < 0.25f) LightEnergy *= 0.3f + 0.5f * Next(); // unsteady supply
+        if (Strips != null)
+        {
+            Strips.Emission = LightColor;
+            Strips.EmissionEnergyMultiplier = 2f * LightEnergy / _baseEnergy;
+        }
     }
 
     float Next()
