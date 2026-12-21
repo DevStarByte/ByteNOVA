@@ -12,7 +12,7 @@ namespace ByteNOVA.Networking.Replication;
 /// </summary>
 public sealed class ShipSnapshot
 {
-    public const byte FormatVersion = 1;
+    public const byte FormatVersion = 2;
     public const int MaxEntries = 256;
 
     public double HostTimeS { get; set; }
@@ -36,11 +36,23 @@ public sealed class ShipSnapshot
     public float[] DoorOpenFraction { get; set; } = Array.Empty<float>();
     public List<CrewEntry> Crew { get; set; } = new();
     public List<ShipEntry> Ships { get; set; } = new();
+    /// <summary>Rounds in flight near the ship: offset from the ship (engine frame) and velocity (TD-079).</summary>
+    public List<Tracer> Rounds { get; set; } = new();
+    public List<Tracer> Missiles { get; set; } = new();
+    /// <summary>Fires aboard the shared ship (TD-072) and its hull breaches (TD-042).</summary>
+    public List<FireEntry> Fires { get; set; } = new();
+    public List<BreachEntry> Breaches { get; set; } = new();
+
+    public readonly record struct Tracer(float X, float Y, float Z, float Vx, float Vy, float Vz);
+    public readonly record struct FireEntry(string Slot, float Intensity, float FuelKg);
+    public readonly record struct BreachEntry(float X, float Y, float Z, float AreaM2);
+    public const int MaxTracers = 96;
+    public const int MaxText = 96;
 
     /// <summary>Someone aboard: ship-local position of the body's centre, look yaw, and whether to draw them.</summary>
     public readonly record struct CrewEntry(long PeerId, float X, float Y, float Z, float Yaw, bool Visible);
     /// <summary>Another ship near the shared one, by a host-assigned id.</summary>
-    public readonly record struct ShipEntry(int NetId, double X, double Y, double Z, float Qx, float Qy, float Qz, float Qw);
+    public readonly record struct ShipEntry(int NetId, double X, double Y, double Z, float Qx, float Qy, float Qz, float Qw, string Scene = "", string Definition = "");
 
     public byte[] Encode()
     {
@@ -61,7 +73,16 @@ public sealed class ShipSnapshot
         w.Write((ushort)Crew.Count);
         foreach (var c in Crew) { w.Write(c.PeerId); w.Write(c.X); w.Write(c.Y); w.Write(c.Z); w.Write(c.Yaw); w.Write(c.Visible); }
         w.Write((ushort)Ships.Count);
-        foreach (var s in Ships) { w.Write(s.NetId); w.Write(s.X); w.Write(s.Y); w.Write(s.Z); w.Write(s.Qx); w.Write(s.Qy); w.Write(s.Qz); w.Write(s.Qw); }
+        foreach (var s in Ships) { w.Write(s.NetId); w.Write(s.X); w.Write(s.Y); w.Write(s.Z); w.Write(s.Qx); w.Write(s.Qy); w.Write(s.Qz); w.Write(s.Qw); w.Write(s.Scene); w.Write(s.Definition); }
+        foreach (var list in new[] { Rounds, Missiles })
+        {
+            w.Write((ushort)list.Count);
+            foreach (var t in list) { w.Write(t.X); w.Write(t.Y); w.Write(t.Z); w.Write(t.Vx); w.Write(t.Vy); w.Write(t.Vz); }
+        }
+        w.Write((byte)Fires.Count);
+        foreach (var f in Fires) { w.Write(f.Slot); w.Write(f.Intensity); w.Write(f.FuelKg); }
+        w.Write((byte)Breaches.Count);
+        foreach (var b in Breaches) { w.Write(b.X); w.Write(b.Y); w.Write(b.Z); w.Write(b.AreaM2); }
         return ms.ToArray();
     }
 
@@ -93,11 +114,28 @@ public sealed class ShipSnapshot
             if (ships > MaxEntries) throw new InvalidDataException("Too many ships in snapshot");
             for (int i = 0; i < ships; i++)
                 s.Ships.Add(new ShipEntry(r.ReadInt32(), Finite(r.ReadDouble()), Finite(r.ReadDouble()), Finite(r.ReadDouble()),
-                                          Finite(r.ReadSingle()), Finite(r.ReadSingle()), Finite(r.ReadSingle()), Finite(r.ReadSingle())));
+                                          Finite(r.ReadSingle()), Finite(r.ReadSingle()), Finite(r.ReadSingle()), Finite(r.ReadSingle()), Text(r), Text(r)));
+            foreach (var list in new[] { s.Rounds, s.Missiles })
+            {
+                int n = r.ReadUInt16();
+                if (n > MaxTracers) throw new InvalidDataException("Too many rounds in snapshot");
+                for (int i = 0; i < n; i++)
+                    list.Add(new Tracer(Finite(r.ReadSingle()), Finite(r.ReadSingle()), Finite(r.ReadSingle()), Finite(r.ReadSingle()), Finite(r.ReadSingle()), Finite(r.ReadSingle())));
+            }
+            int fires = r.ReadByte();
+            for (int i = 0; i < fires; i++) s.Fires.Add(new FireEntry(Text(r), Finite(r.ReadSingle()), Finite(r.ReadSingle())));
+            int breaches = r.ReadByte();
+            for (int i = 0; i < breaches; i++) s.Breaches.Add(new BreachEntry(Finite(r.ReadSingle()), Finite(r.ReadSingle()), Finite(r.ReadSingle()), Finite(r.ReadSingle())));
             if (r.BaseStream.Position != data.Length) throw new InvalidDataException("Trailing bytes in snapshot");
             return s;
         }
         catch (EndOfStreamException) { throw new InvalidDataException("Truncated snapshot"); }
+    }
+
+    static string Text(BinaryReader r)
+    {
+        var t = r.ReadString();
+        return t.Length <= MaxText ? t : throw new InvalidDataException("Overlong text in snapshot");
     }
 
     static float[] Floats(BinaryReader r, int n)
@@ -116,5 +154,52 @@ public sealed class ShipSnapshot
         double span = b.HostTimeS - a.HostTimeS;
         double t = span <= 0 ? 1 : Math.Clamp((hostTimeS - a.HostTimeS) / span, 0, 1);
         return (a.Position[0] + (b.Position[0] - a.Position[0]) * t, a.Position[1] + (b.Position[1] - a.Position[1]) * t, a.Position[2] + (b.Position[2] - a.Position[2]) * t);
+    }
+}
+
+/// <summary>
+/// Combat effects since the last batch, sent reliably host → crew (TD-079): a hit or the end of a ship (by ship id:
+/// -1 the shared ship, otherwise a nearby ship's id; point in that ship's frame), a missile detonation or a round
+/// stopping on a rock (point offset from the shared ship).
+/// </summary>
+public static class EffectBatch
+{
+    public enum Kind : byte { ShieldHit = 0, HullHit = 1, Destroyed = 2, MissileHit = 3, MissileMiss = 4, RockHit = 5 }
+    public readonly record struct Effect(Kind What, int ShipId, float X, float Y, float Z, float Amount);
+    public const int MaxEffects = 256;
+
+    public static byte[] Encode(IReadOnlyList<Effect> effects)
+    {
+        using var ms = new MemoryStream();
+        using var w = new BinaryWriter(ms);
+        w.Write((ushort)Math.Min(effects.Count, MaxEffects));
+        for (int i = 0; i < effects.Count && i < MaxEffects; i++)
+        {
+            var e = effects[i];
+            w.Write((byte)e.What); w.Write(e.ShipId); w.Write(e.X); w.Write(e.Y); w.Write(e.Z); w.Write(e.Amount);
+        }
+        return ms.ToArray();
+    }
+
+    public static List<Effect> Decode(byte[] data)
+    {
+        try
+        {
+            using var r = new BinaryReader(new MemoryStream(data ?? Array.Empty<byte>(), writable: false));
+            int n = r.ReadUInt16();
+            if (n > MaxEffects) throw new InvalidDataException("Too many effects");
+            var list = new List<Effect>(n);
+            for (int i = 0; i < n; i++)
+            {
+                var kind = r.ReadByte();
+                if (kind > (byte)Kind.RockHit) throw new InvalidDataException("Unknown effect");
+                var e = new Effect((Kind)kind, r.ReadInt32(), r.ReadSingle(), r.ReadSingle(), r.ReadSingle(), r.ReadSingle());
+                if (!float.IsFinite(e.X) || !float.IsFinite(e.Y) || !float.IsFinite(e.Z) || !float.IsFinite(e.Amount)) throw new InvalidDataException("Non-finite effect");
+                list.Add(e);
+            }
+            if (r.BaseStream.Position != r.BaseStream.Length) throw new InvalidDataException("Trailing bytes in effects");
+            return list;
+        }
+        catch (EndOfStreamException) { throw new InvalidDataException("Truncated effects"); }
     }
 }

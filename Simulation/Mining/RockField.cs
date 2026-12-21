@@ -139,6 +139,14 @@ public sealed class RockField
     public Dictionary<int, double> CaptureCut() =>
         _rocks.Where(r => r.MassKg < r.InitialMassKg).ToDictionary(r => r.Index, r => r.InitialMassKg - r.MassKg);
 
+    /// <summary>Sets how much has been cut from one rock (a co-op client mirroring the host, TD-079).</summary>
+    public void SetCut(int index, double cutKg)
+    {
+        if (index < 0 || index >= _rocks.Count || !double.IsFinite(cutKg)) throw new InvalidOperationException($"Invalid rock depletion record ({index}: {cutKg})");
+        var r = _rocks[index];
+        r.MassKg = Math.Clamp(r.InitialMassKg - cutKg, 0, r.InitialMassKg);
+    }
+
     public void RestoreCut(IReadOnlyDictionary<int, double> cut)
     {
         foreach (var r in _rocks) r.MassKg = r.InitialMassKg;

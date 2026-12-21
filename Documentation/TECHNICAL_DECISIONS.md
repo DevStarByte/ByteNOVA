@@ -911,3 +911,32 @@ removes its body; the host ending (or the connection failing) sends clients to t
 - The other ships are drawn as Kestrels.
 - Crew can't own ships yet; no host migration; 4 players at most.
 - Overlay invites need the game started through Steam.
+
+
+### TD-079: Co-op slice 2: crew see the fight (2026-12-21)
+**What crew now see:** everything the host's world shows near the shared ship.
+- *Snapshot (format v2, so the lobby's protocol tag changes and older builds are refused):*
+  - rounds and missiles within 5 km, as offset and velocity, at most 96 each; the client draws them as tracers
+    carried to the time its view shows;
+  - the fires aboard (slot, intensity, fuel);
+  - the hull breaches (point, area).
+  The client mirrors fires and breaches into its copy of the ShipState, so the cabin's existing fire points (flames,
+  light) and breach patches (venting) appear. They are rebuilt only when the set changes; intensities and areas
+  update in place.
+- *Effect batches:* hits on a shield or hull, ships destroyed, missile detonations and rounds striking rocks go as
+  effect batches over the reliable channel, collected from `CombatWorld`'s events after each tick. The client replays
+  them through the existing `ImpactEffects` (shield ripple, sparks, explosion, burst). Only the shared ship or a ship
+  within 30 km counts, and decoding rejects anything malformed.
+- *Rock depletion:* reliable deltas (field id, rock indices, kg cut): checked once a second against what was sent, and
+  sent in full when crew board. The client applies each with `RockField.SetCut` and redraws the rock.
+**Puppets by definition:** each nearby ship entry carries the host ship's scene path and definition path. The client
+instantiates that scene with that definition, so a new ship type shows correctly once it exists. Host data is
+untrusted, so only `res://Scenes/Ships/*.tscn` and `res://Data/Ships/*.json` that exist are accepted; anything else
+falls back to the Kestrel.
+**Not done: client-owned ships (step 3).** It means per-player accounts, a second player ship simulated from client
+flight input, docking and trading over RPC, revival, and save entries per Steam id. That doesn't fit this slice's
+budget; the next slice starts there.
+**Proof:** `--net-test` grows a check: the host fires its guns and takes a hit, and the client reports the rounds in
+flight (39 at once) and the impact effect. Unit tests cover snapshot v2 and effect batches.
+**Shortcut:** tracers are lines, not the host's tracer renderer; decoys and rock-hit sparks from far off aren't sent;
+effects are cosmetic on the client (no audio cues yet).

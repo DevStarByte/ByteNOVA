@@ -23,6 +23,7 @@ public partial class NetTestProbe : Node
 {
     const float Timeout = 90f;
     NetSync _sync = null!;
+    Gameplay.Combat.CombatWorld _combat = null!;
     ShipController _ship = null!;
     bool _host;
     bool _pass = true;
@@ -44,6 +45,7 @@ public partial class NetTestProbe : Node
         ProcessMode = ProcessModeEnum.Always;
         _sync = GetNode<NetSync>("../NetSync");
         _ship = GetNode<ShipController>("../PlayerShip");
+        _combat = GetNode<Gameplay.Combat.CombatWorld>("../CombatWorld");
         _host = NetSession.IsHost;
         if (_host) SpawnClient("leave");
     }
@@ -68,7 +70,10 @@ public partial class NetTestProbe : Node
     void Command(string what)
     {
         if (_host) return;
-        if (what == "walk") { _ownBefore = _sync.OwnCrewLocal ?? Vector3.Zero; _sync.TestMove = new Vector2(0f, -1f); _walkUntil = _time + 1.5f; }
+        if (what == "effects")
+            RpcId(1, MethodName.Report, "effects", _sync.MostRoundsSeen > 0 && _sync.EffectsReceived > 0,
+                  $"I saw the host's gunfire ({_sync.MostRoundsSeen} rounds in flight at once) and {_sync.EffectsReceived} impact effect(s)");
+        else if (what == "walk") { _ownBefore = _sync.OwnCrewLocal ?? Vector3.Zero; _sync.TestMove = new Vector2(0f, -1f); _walkUntil = _time + 1.5f; }
         else if (what == "leave")
         {
             GD.Print($"[net-test] client leaving ({_clientFailures} failure(s))");
@@ -144,6 +149,8 @@ public partial class NetTestProbe : Node
                 double worst = _errors.Count == 0 ? double.MaxValue : _errors.Max();
                 Check(!_ship.State.Destroyed && _errors.Count >= 8 && worst < 1.0,
                       $"the ship's movement (2 km/s, 8 km, floating-origin shifts on both peers) reaches the client: {_errors.Count} samples, worst error {worst:F3} m");
+                _combat.SetFiring(_ship, true); // the host shoots, and takes a hit: crew must see both
+                _ship.State.ApplyHit(new System.Numerics.Vector3(0f, 0f, -6f), 20f);
                 _avatarBefore = _sync.Crew.Values.First().ShipLocal;
                 var player = GetNode<PlayerCharacter>("../Player");
                 _playerBefore = player.Interior.ToShipLocal(player.GlobalPosition); // in its own grid (a station deck orbits)
@@ -156,23 +163,29 @@ public partial class NetTestProbe : Node
                 var hostPlayer = GetNode<PlayerCharacter>("../Player");
                 float hostMoved = hostPlayer.Interior.ToShipLocal(hostPlayer.GlobalPosition).DistanceTo(_playerBefore);
                 var hp = GetNode<PlayerCharacter>("../Player");
+                _combat.SetFiring(_ship, false);
                 Check(moved > 1f && hostMoved < 0.01f, $"client input moves only its own body (crew moved {moved:F2} m, host's player {hostMoved:F3} m on {hp.Interior.Host.Name}'s deck)");
-                RpcId(_sync.Crew.Keys.First(), MethodName.Command, "leave");
+                RpcId(_sync.Crew.Keys.First(), MethodName.Command, "effects");
                 Next();
                 return;
             case 4:
+                if (!_reports.Contains("effects")) return;
+                RpcId(_sync.Crew.Keys.First(), MethodName.Command, "leave");
+                Next();
+                return;
+            case 5:
                 if (_sync.Crew.Count > 0 || OS.IsProcessRunning(_clientPid)) return;
                 Check(OS.GetProcessExitCode(_clientPid) == 0, "the client left: its crew body is gone on the host and the client process exited cleanly with its own checks passed");
                 SpawnClient("hostquit");
                 Next();
                 return;
-            case 5:
+            case 6:
                 if (_sync.Crew.Count == 0) return;
                 if (inStep < 2f) return; // let it settle aboard
                 NetSession.Current?.End(null, toMenu: false); // the host quits
                 Next();
                 return;
-            case 6:
+            case 7:
                 if (OS.IsProcessRunning(_clientPid)) return;
                 Check(OS.GetProcessExitCode(_clientPid) == 0, "the host quit: the client went back to the main menu with a message");
                 Finish();

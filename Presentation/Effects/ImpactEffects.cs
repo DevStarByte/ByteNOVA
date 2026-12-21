@@ -52,6 +52,11 @@ public partial class ImpactEffects : Node3D
         Combat.MissileDetonated -= OnMissileDetonated;
     }
 
+    /// <summary>Replays a host's effect on a co-op client (TD-079), where there is no local combat simulation.</summary>
+    public void PlayShipEvent(ShipController ship, ShipEvent e) => OnShipEvent(ship, e);
+    public void PlayMissile(Vector3 at, bool hit) => OnMissileDetonated(at, hit);
+    public void PlayRockHit(Vector3 at) => OnRockHit(at);
+
     void OnMissileDetonated(Vector3 at, bool hit) =>
         Burst(at, 24, 0.7f, (10f, 40f), _fireMesh, new Color(1f, 0.85f, 0.5f), new Color(0.6f, 0.15f, 0.02f, 0f), scale: hit ? 4f : 2.5f);
 
