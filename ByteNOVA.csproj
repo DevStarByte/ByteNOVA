@@ -3,6 +3,7 @@
     <TargetFramework>net10.0</TargetFramework>
     <EnableDynamicLoading>true</EnableDynamicLoading>
     <Nullable>enable</Nullable>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <RootNamespace>ByteNOVA</RootNamespace>
     <!-- Godot loads this as a library; `dotnet run` starts the editor/runtime instead. -->
     <RunCommand>godot-mono</RunCommand>
@@ -12,4 +13,25 @@
     <!-- Engine-free test project builds these sources itself. -->
     <Compile Remove="Tests/**" />
   </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Steamworks.NET" Version="2024.8.0" />
+  </ItemGroup>
+  <!-- Steam (TD-077). The package's default assembly is its Windows build (8-byte callback packing); Linux needs the
+       linux-x64 build (4-byte). Exports publish with a runtime identifier and pick the right one themselves; local builds
+       have none, so swap it in after the build. Valve's native redistributables come from the Steamworks.NET release. -->
+  <ItemGroup>
+    <None Include="Networking/Steam/Native/linux-x64/libsteam_api.so" Condition="$([MSBuild]::IsOSPlatform('Linux')) or '$(RuntimeIdentifier)' == 'linux-x64'">
+      <Link>libsteam_api.so</Link>
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+      <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
+    </None>
+    <None Include="Networking/Steam/Native/win-x64/steam_api64.dll" Condition="$([MSBuild]::IsOSPlatform('Windows')) or '$(RuntimeIdentifier)' == 'win-x64'">
+      <Link>steam_api64.dll</Link>
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+      <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
+    </None>
+  </ItemGroup>
+  <Target Name="UseLinuxSteamworks" AfterTargets="Build" Condition="'$(RuntimeIdentifier)' == '' and $([MSBuild]::IsOSPlatform('Linux'))">
+    <Copy SourceFiles="$(NuGetPackageRoot)steamworks.net/2024.8.0/runtimes/linux-x64/lib/netstandard2.1/Steamworks.NET.dll" DestinationFolder="$(OutDir)" />
+  </Target>
 </Project>

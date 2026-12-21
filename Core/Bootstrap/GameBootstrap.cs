@@ -16,6 +16,14 @@ public partial class GameBootstrap : Node3D
 
     public override void _Ready()
     {
+        if (Networking.NetSession.Current != null) // co-op: replication, and on a client the scene becomes a view of the host's world
+        {
+            AddChild(new Networking.Replication.NetSync { Name = "NetSync" });
+            if (OS.GetCmdlineUserArgs().Any(a => a.StartsWith("--net-test"))) AddChild(new NetTestProbe { Name = "NetTestProbe" });
+            Input.MouseMode = Input.MouseModeEnum.Captured;
+            if (OS.GetCmdlineUserArgs().Contains("--dump-mfd")) GetTree().CreateTimer(8.0).Timeout += DumpMfds;
+            return;
+        }
         if (OS.GetCmdlineUserArgs().Contains("--smoke-test"))
         {
             AddChild(new FlightSmokeTest());

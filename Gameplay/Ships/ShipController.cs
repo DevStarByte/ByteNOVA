@@ -41,6 +41,8 @@ public partial class ShipController : RigidBody3D
 
     /// <summary>The pad this ship is clamped to, if docked.</summary>
     public DockingPort? DockedAt { get; set; }
+    /// <summary>Driven by the network (a co-op client's view of the host's ship, TD-077): no simulation, no forces.</summary>
+    public bool NetPuppet { get; set; }
 
     public override void _EnterTree()
     {
@@ -67,7 +69,7 @@ public partial class ShipController : RigidBody3D
 
     public override void _IntegrateForces(PhysicsDirectBodyState3D state)
     {
-        if (state.GetContactCount() == 0) return;
+        if (NetPuppet || state.GetContactCount() == 0) return;
         _touched = true;
         _contactPoint = state.GetContactLocalPosition(0); // global coordinates despite the name
     }
@@ -105,6 +107,7 @@ public partial class ShipController : RigidBody3D
 
     public override void _PhysicsProcess(double delta)
     {
+        if (NetPuppet) return;
         ApplyCollisionDamage();
         var basis = GlobalBasis.Orthonormalized();
         var toLocal = basis.Transposed();

@@ -8,5 +8,6 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="../../Simulation/**/*.cs" LinkBase="Simulation" />
+    <Compile Include="../../Networking/Replication/ShipSnapshot.cs" Link="Networking/ShipSnapshot.cs" />
   </ItemGroup>
 </Project>

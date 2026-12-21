@@ -122,10 +122,28 @@ Render frame:
 7. `FlightHud` draws from current state (telemetry, warnings, contacts, lock, lead marker, hit pip); `ProjectileTracers` draws rounds;
    `CockpitShake` (process priority 100) adds shake on top of the eye transform the character placed.
 
+## Networking (TD-077)
+
+- `Networking/Abstractions/INetTransport`: hands over a ready `MultiplayerPeer`. Gameplay only sees Godot's
+  MultiplayerAPI and these interfaces, never Steam.
+- `Networking/Transports/EnetTransport`: ENet by address, for tests and LAN debugging.
+- `Networking/Steam/`: Steamworks.NET.
+  - `SteamService`: init as AppID 480, callbacks, native library resolution.
+  - `SteamTransport`: friends-only lobby, join, invite.
+  - `SteamMultiplayerPeer`: a `MultiplayerPeerExtension` over Steam Networking Sockets P2P with a HELLO/WELCOME handshake.
+  - `SteamInvites`: invite and "Join game" callbacks, friends in lobbies.
+- `Networking/NetSession`: under the tree root. Installs the peer, switches scenes, ends sessions with a message.
+- `Networking/Replication`:
+  - `ShipSnapshot`: engine-free, validated binary format: universe positions, ShipState essentials, crew, nearby ships.
+  - `NetSync`: at /root/Main/NetSync on every peer; host-side snapshots and crew, client-side view.
+  - `CrewAvatar`: a host-simulated crew body.
+- Host authority: the host runs everything; clients send input. On a client the game scene is a view: authority
+  systems are disabled, the Kestrel is a `NetPuppet`, and its camera rides the crew body.
+
 ## Planned (not implemented)
 
 - Physical interfaces in the interior bound to components (breaker panel; a walk-up power console: the pilot's power order is set from the seat on the cockpit power screen, TD-068).
 - `Simulation/Combat`: projectiles, hit detection against hull sections/components, damage. Simulated without presentation so distant battles can run at lower detail.
 - Simulation detail levels for large ships: interior systems run full detail only when a crew member or player is aboard and nearby.
 - `Simulation/Coordinates`: double-precision hierarchical positions + floating origin.
-- `Networking/Abstractions` (Phase 11): command/replication interfaces; gameplay never calls Steam directly.
+- `Networking` beyond the first slice (TD-077, see below): client-owned ships, replicated combat effects and interactions, client prediction.

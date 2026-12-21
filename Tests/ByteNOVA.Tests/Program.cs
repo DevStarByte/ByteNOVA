@@ -1738,6 +1738,36 @@ Section("Production chains (TD-076)");
           "a recipe using a good its market doesn't trade (gold), or with no rate, is rejected");
 }
 
+Section("Co-op snapshots (TD-077)");
+{
+    var snap = new ByteNOVA.Networking.Replication.ShipSnapshot
+    {
+        HostTimeS = 12.5, SystemTimeS = 4567.25, Position = new[] { 3.9e11, -12.25, 6.7e8 }, Rotation = new[] { 0f, 0.6f, 0f, 0.8f },
+        Velocity = new[] { 1f, 2f, 3f }, AngularVelocity = new[] { 0.1f, 0f, 0f }, Hull = 900f, Shield = 300f, Capacitor = 1e5f, Propellant = 3000f,
+        TemperatureK = 300f, PowerSupplyW = 2e6f, TierDemandW = new[] { 1f, 2f, 3f, 4f }, PowerOrder = new byte[] { 0, 2, 1, 3 }, Mode = 2,
+        FlightAssist = true, Docked = true, ZoneAirKg = new[] { 13f, 59f }, DoorOpenFraction = new[] { 0.5f },
+    };
+    snap.Crew.Add(new(1, 0f, -0.1f, -4.6f, 0f, true));
+    snap.Crew.Add(new(987654321, 0.8f, -0.1f, 2f, 1f, false));
+    snap.Ships.Add(new(7, 3.9e11 + 1, 2, 3, 0f, 0f, 0f, 1f));
+    var bytes = snap.Encode();
+    var back = ByteNOVA.Networking.Replication.ShipSnapshot.Decode(bytes);
+    Check(back.Encode().SequenceEqual(bytes) && back.Position[0] == 3.9e11 && back.Crew[1].PeerId == 987654321 && !back.Crew[1].Visible
+          && back.Ships[0].X == 3.9e11 + 1 && back.PowerOrder.SequenceEqual(new byte[] { 0, 2, 1, 3 }) && back.Docked,
+          $"a snapshot survives the wire exactly ({bytes.Length} bytes; universe positions keep metre precision at 2.6 AU)");
+    bool Rejects(byte[] data) { try { ByteNOVA.Networking.Replication.ShipSnapshot.Decode(data); return false; } catch (System.IO.InvalidDataException) { return true; } }
+    var nan = (byte[])bytes.Clone(); BitConverter.GetBytes(double.NaN).CopyTo(nan, 1);
+    var crowd = new ByteNOVA.Networking.Replication.ShipSnapshot();
+    for (int i = 0; i < 300; i++) crowd.Ships.Add(new(i, 0, 0, 0, 0, 0, 0, 1));
+    Check(Rejects(bytes[..^3]) && Rejects(bytes.Concat(new byte[] { 1 }).ToArray()) && Rejects(nan) && Rejects(Array.Empty<byte>())
+          && Rejects(new byte[] { 99 }) && Rejects(crowd.Encode()),
+          "malformed snapshots are rejected: truncated, trailing bytes, NaN, empty, unknown format, too many entries");
+    var later = ByteNOVA.Networking.Replication.ShipSnapshot.Decode(bytes);
+    later.HostTimeS = 13.5; later.Position = new[] { 3.9e11 + 100, -12.25, 6.7e8 };
+    var (x, _, _) = ByteNOVA.Networking.Replication.ShipSnapshot.LerpPosition(back, later, 13.0);
+    Check(Math.Abs(x - (3.9e11 + 50)) < 1e-3, "interpolation between snapshots is done in double precision (50.000 m at 2.6 AU)");
+}
+
 Section("AI long-range jumps");
 {
     var from = new UniversePosition(1.62e11, 0, 2.2e7); // off Veyra

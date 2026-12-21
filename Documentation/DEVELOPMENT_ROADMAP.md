@@ -104,6 +104,8 @@ Station construction, modules, production networks, shipyards, corporate and ter
 
 ## ⬜ Phase 11: Multiplayer
 Steam (evaluate GodotSteam vs Steamworks.NET against the installed Godot version), lobbies, invites, transport adapter for MultiplayerAPI, host authority, replication of grids/characters/ships, multiplayer persistence, shared crew stations.
+Done (2026-12-21), first slice: Steam co-op as crew in the host's ship: Steamworks.NET (AppID 480) lobbies, invites
+and P2P under Godot's MultiplayerAPI, ENet for tests, host authority, replicated ship/crew/nearby ships (TD-077).
 **Deliverable:** player-hosted Steam multiplayer.
 
 ## Cross-cutting (start when the first consumer exists)

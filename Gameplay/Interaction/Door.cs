@@ -43,7 +43,10 @@ public partial class Door : Interactable
         _collider = Grid.AddCollider(new BoxShape3D { Size = Size }, local);
     }
 
-    public override void Interact(PlayerCharacter player)
+    public override void Interact(PlayerCharacter player) => Toggle();
+
+    /// <summary>Opens a shut door or shuts an open one (whoever asks: the player, or co-op crew via the host).</summary>
+    public void Toggle()
     {
         if (PressureDoor is { } door) door.Open = !door.Open;
         else _open = !_open;

@@ -62,7 +62,7 @@ public partial class PauseMenu : Control
         _resume = Button("Resume", Resume);
         box.AddChild(_resume);
         box.AddChild(Button("Settings", ShowSettings));
-        box.AddChild(Button("Save ship (F5)", SaveShip));
+        if (!Networking.NetSession.IsClient) box.AddChild(Button("Save ship (F5)", SaveShip)); // saves are the host's
         box.AddChild(Button("Quit to main menu", QuitToMenu));
         box.AddChild(Button("Quit to desktop", QuitDesktop));
 
@@ -110,7 +110,7 @@ public partial class PauseMenu : Control
     void Pause()
     {
         _paused = true;
-        GetTree().Paused = true;
+        GetTree().Paused = Networking.NetSession.Current == null; // a shared world keeps running for the others
         Visible = true;
         ShowMain();
         Input.MouseMode = Input.MouseModeEnum.Visible;
@@ -148,12 +148,14 @@ public partial class PauseMenu : Control
     {
         _paused = false;
         GetTree().Paused = false;
+        if (Networking.NetSession.Current is { } session) { session.End(null); return; } // disconnects cleanly, then the menu
         GetTree().ChangeSceneToFile("res://Scenes/MainMenu.tscn");
     }
 
     void QuitDesktop()
     {
         GetTree().Paused = false;
+        Networking.NetSession.Current?.End(null, toMenu: false);
         GetTree().Quit();
     }
 }
