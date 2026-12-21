@@ -1055,6 +1055,26 @@ Section("Long-range drive");
 }
 
 
+Section("Ship modes");
+{
+    var coast = new FlightCommand(Vector3.Zero, Vector3.Zero);
+    void Tick(ShipState x, float seconds) { for (int i = 0; i < (int)(seconds / dt); i++) x.Step(coast, true, Vector3.Zero, Vector3.Zero, dt); }
+    var s = NewShip();
+    Check(s.Mode == ShipMode.Flight && !s.EngageDrive(2.3e11), "starts in Flight mode; the drive won't engage outside Nav");
+    float flightRange = s.SensorRange, flightSig = s.Signature;
+    Check(s.SetMode(ShipMode.Scan) && s.SensorRange > flightRange * 2.9f && s.Signature > flightSig * 1.9f,
+          $"Scan: sensor range ×{s.SensorRange / flightRange:F1}, own signature ×{s.Signature / flightSig:F1}");
+    Check(!s.TryFire(s.Weapons[0]), "weapons are safe outside Flight mode");
+    s.SetMode(ShipMode.Nav);
+    Tick(s, 2f);
+    Check(s.Drive!.ChargeS > 1.9f && !s.Drive.Charged, $"Nav mode spools the idle drive ({s.Drive.ChargeS:F1} s of {s.Drive.Definition.SpoolS:F0} s)");
+    Tick(s, 4f);
+    Check(s.Drive.Charged && s.EngageDrive(2.3e11) && s.Drive.SpoolLeftS <= 1e-4f, "a pre-spooled drive jumps at once");
+    Check(!s.SetMode(ShipMode.Flight) && s.Mode == ShipMode.Nav, "no mode change mid-jump");
+    s.Drive.Disengage();
+    Check(s.SetMode(ShipMode.Flight) && s.Drive.ChargeS == 0f && s.TryFire(s.Weapons[0]), "back in Flight: charge lost, weapons live");
+}
+
 Section("AI patrol");
 {
     var level = Quaternion.Identity;

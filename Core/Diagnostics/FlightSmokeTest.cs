@@ -468,6 +468,7 @@ public partial class FlightSmokeTest : Node
         var nav = GetNode<NavigationComputer>("../NavigationComputer");
         while (nav.Target.BodyId != "veyra") nav.SelectNext();
         _driveFrom = nav.Here;
+        Check(!nav.Toggle() && _ship.State.SetMode(Simulation.Ships.ShipMode.Nav), "the drive only engages in Nav mode");
         Check(nav.Toggle() && _ship.State.Drive!.State == Simulation.Ships.LongRangeDrive.DriveState.Spooling, $"drive engaged toward Veyra ({nav.DistanceM / 1.496e11:F2} AU)");
     }
 
@@ -486,6 +487,7 @@ public partial class FlightSmokeTest : Node
         Check(!_ship.State.Destroyed && Mathf.Abs(local.X) < 1.6f && local.Z > -6f && local.Z < 4.5f, "the crew rides along inside, unharmed");
         nav.Toggle();
         Check(_ship.State.Drive.State == Simulation.Ships.LongRangeDrive.DriveState.Idle, "J again drops out of the drive");
+        _ship.State.SetMode(Simulation.Ships.ShipMode.Flight);
         _drivePhase = false;
         StartStationPhase();
     }
