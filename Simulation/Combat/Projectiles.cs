@@ -19,8 +19,8 @@ public struct Projectile
 /// <summary>Something projectiles can hit: an oriented box (the hull bounds) at a world pose.</summary>
 public readonly record struct HitTarget(int Id, Vector3 Position, Quaternion Rotation, Vector3 HalfExtents);
 
-/// <summary>Static spherical obstacle that stops rounds (asteroids, approximated by their smallest radius).</summary>
-public readonly record struct Obstacle(Vector3 Center, float Radius);
+/// <summary>A sphere rounds stop at (rocks) or AI pilots steer around (rocks, ships, stations); Velocity only matters for steering.</summary>
+public readonly record struct Obstacle(Vector3 Center, float Radius, Vector3 Velocity = default);
 
 /// <summary>A projectile impact. LocalPoint is in the target's frame (ship-local), ready for hull-section routing.</summary>
 public readonly record struct ProjectileHit(int TargetId, int OwnerId, Vector3 LocalPoint, float Damage);

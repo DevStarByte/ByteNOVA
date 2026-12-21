@@ -731,6 +731,33 @@ Locker1 (1 cm clear each side). `--fire` starts a test fire.
 by itself (only its smoke and oxygen use, through an open door); the carried extinguisher is a flag on its wall bracket
 (no hand model; the bracket's collider stays); no fire-suppression system.
 
+### TD-074: AI avoidance, evasion and pilot skill (2026-12-21)
+Avoidance: every AI pilot (combat, patrol, traffic) steers round rocks, other ships in play and stations
+(`CombatWorld.Hazards`; stations as bounding spheres from their meshes; a trader ignores the station it docks at).
+It uses relative velocity (a ship flying at a still one is on its path; a wingman alongside isn't) and looks ahead at
+least 6 s and at least as long as it takes to react and stop (×1.5) at the ship's weakest braking acceleration without
+turning (reverse, lateral or vertical thrust ÷ mass). It sidesteps and brakes against the closing motion, at full
+thrust once inside the time to stop.
+Evasion (`CombatPilot.Evade`): once a threat has lasted the pilot's reaction time, it picks a maneuver from the
+situation and flies it through (re-chosen at most once a second): an inbound missile, or a shooter off to the side,
+gets a break turn square to its line (beaming it) at full thrust, and decoys drop as before; a shooter behind (beyond
+~110°) gets boost-and-reverse (1.2 s straight out, then flip and burn back so it overshoots); a shooter dead ahead is
+fought. The same `FlightCommand` limits as the player.
+Skill is faction data (`pilot` in `halden_factions.json`: aim error, reaction time, evasion 0–1): authority patrols
+0.3° / 0.25 s / 0.9, pirates 0.5° / 0.4 s / 0.7, traders 1.0° / 0.8 s / 0.3; ships without data (the autoplay
+stand-in) use 0.4° / 0.3 s / 0.8.
+Propellant: nothing refuels a ship yet, and the autoplay stand-in ran dry after ~11 minutes of fighting and coasted
+away. AI pilots now switch to the plasma cannon when the guns are empty (instead of chasing with nothing to fire), and
+below 25 % propellant they skip evasive maneuvers and fight at 30 % thrust (avoidance keeps full authority).
+The autoplay probe now puts the stand-in back in the belt after each revival (TD-066 revives at a station, so runs
+had stopped measuring after the first death), and reports its propellant, distance from home, maneuver and command.
+Autoplay, 1,800 s, same probe: before (master) kills 1, deaths 2, hits dealt 182, taken 151, missiles out 12 / in 12,
+collision damage 16,223 (a ship-on-ship ram at 97 m/s, 14 m from the nearest ship, fatal). After: kills 4, deaths 1,
+hits dealt 427, taken 233, missiles out 8 / in 11, collision damage 0. The stand-in itself also flies differently
+(skill, plasma after the guns, reserve), so not all of the change is avoidance.
+**Shortcut:** stations are spheres (an AI fighting next to one keeps well clear of its hull); the player's wrecks
+(TD-066) aren't hazards; no teamwork (no wingmen covering each other, no formation); the propellant reserve only
+delays running dry: AI ships in long fights still end up adrift until refuelling exists.
 
 ### TD-073: Mining (2026-12-21)
 **Rocks:** each rock in a belt field holds commodities from data (`Data/Asteroids/kessin_belt.json`): bulk density

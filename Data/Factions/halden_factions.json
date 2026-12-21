@@ -5,6 +5,7 @@
   "factions": [
     {
       "id": "halden_authority",
+      "pilot": { "aimErrorDeg": 0.3, "reactionS": 0.25, "evasion": 0.9 },
       "name": "Halden Station Authority",
       "playerStanding": 0,
       "markets": ["veyra_highport", "ores_outpost"],
@@ -14,6 +15,7 @@
     },
     {
       "id": "traders",
+      "pilot": { "aimErrorDeg": 1.0, "reactionS": 0.8, "evasion": 0.3 },
       "name": "Independent traders",
       "playerStanding": 0,
       "markets": ["kessin_claim"],
@@ -24,6 +26,7 @@
     },
     {
       "id": "pirates",
+      "pilot": { "aimErrorDeg": 0.5, "reactionS": 0.4, "evasion": 0.7 },
       "name": "Kessin belt pirates",
       "playerStanding": -100,
       "hostileTo": ["halden_authority", "traders"],

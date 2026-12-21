@@ -1720,6 +1720,87 @@ Section("AI long-range jumps");
           "a drive destroyed in flight drops the ship out where it is, short of the stop point");
 }
 
+Section("AI avoidance and evasion");
+{
+    var level = Quaternion.Identity;
+    var forwardFast = new Vector3(0, 0, -100);
+    var oncoming = new[] { new Obstacle(new Vector3(5, 0, -500), 10f, new Vector3(0, 0, 100)) };
+    Check(CombatPilot.Avoid(Vector3.Zero, Vector3.Zero, oncoming, 6f, 60f) is { } hit && hit.ClosingMps == 100f,
+          "a ship flying at us is seen on our path although we sit still (relative motion)");
+    var wingman = new[] { new Obstacle(new Vector3(0, 0, -200), 10f, forwardFast) };
+    Check(CombatPilot.Avoid(Vector3.Zero, forwardFast, wingman, 6f, 60f) is null, "a ship flying alongside at our speed is no hazard");
+    var farRock = new[] { new Obstacle(new Vector3(0, 0, -4000), 60f) };
+    var fast500 = new Vector3(0, 0, -500);
+    Check(CombatPilot.Avoid(Vector3.Zero, fast500, farRock, 6f, 60f) is null
+          && CombatPilot.Avoid(Vector3.Zero, fast500, farRock, 6f, 60f, stopAccel: 20f) is { TimeS: 8f },
+          "at 500 m/s with 20 m/s² to stop, a rock 8 s out is already on the look-ahead (6 s alone would miss it)");
+    var close = new[] { new Obstacle(new Vector3(0, 0, -300), 20f) };
+    var brake = new CombatPilot { StopAccelMps2 = 20f }.Decide(level, Vector3.Zero, new Vector3(0, 0, -150), null, LockStatus.None, 1400f, dt, obstacles: close);
+    Check(brake.Command.Translation.Z == 1f, $"inside the time to stop (2 s at 150 m/s, 7.5 s to stop): full braking ({brake.Command.Translation})");
+
+    CombatPilot Ace(float reaction = 0f) => new() { ReactionS = reaction, Evasion = 1f };
+    var behind = new Vector3(0, 0, 800);
+    var p1 = Ace(0.5f);
+    var early = p1.Decide(level, Vector3.Zero, Vector3.Zero, null, LockStatus.None, 1400f, 0.2f, sinceHitS: 0f, shooterAt: behind);
+    Check(p1.Current == CombatPilot.Maneuver.None, "under fire for 0.2 s with 0.5 s reaction time: not reacting yet");
+    for (int i = 0; i < 3; i++) p1.Decide(level, Vector3.Zero, Vector3.Zero, null, LockStatus.None, 1400f, 0.2f, sinceHitS: 0f, shooterAt: behind);
+    Check(p1.Current == CombatPilot.Maneuver.BoostReverse, $"shot from behind: boost and reverse ({p1.Current})");
+    var boost = p1.Decide(level, Vector3.Zero, Vector3.Zero, null, LockStatus.None, 1400f, 0.2f);
+    Check(p1.Current == CombatPilot.Maneuver.BoostReverse && boost.Command.Translation.Z == -1f && boost.Command.Rotation == Vector3.Zero,
+          "the maneuver is held once picked (threat gone): first the boost straight out");
+    PilotDecision flip = default;
+    for (int i = 0; i < 6; i++) flip = p1.Decide(level, Vector3.Zero, Vector3.Zero, null, LockStatus.None, 1400f, 0.2f);
+    Check(flip.Command.Translation.Z == 1f && flip.Command.Rotation.X == 1f, "then the flip and the burn back, so the attacker overshoots");
+    for (int i = 0; i < 10; i++) p1.Decide(level, Vector3.Zero, Vector3.Zero, null, LockStatus.None, 1400f, 0.2f);
+    Check(p1.Current == CombatPilot.Maneuver.None, "and it ends: back to the fight");
+
+    var side = Ace();
+    var brk = side.Decide(level, Vector3.Zero, Vector3.Zero, null, LockStatus.None, 1400f, dt, sinceHitS: 0f, shooterAt: new Vector3(800, 0, 0));
+    Check(side.Current == CombatPilot.Maneuver.Break && brk.Command.Translation.Z == -1f,
+          $"shot from the side (nose already across its line of fire): hold the beam at full thrust ({brk.Command.Translation})");
+    var head = Ace();
+    head.Decide(level, Vector3.Zero, Vector3.Zero, null, LockStatus.None, 1400f, dt, sinceHitS: 0f, shooterAt: new Vector3(0, 0, -800));
+    Check(head.Current == CombatPilot.Maneuver.None, "shot from dead ahead: fight back, don't run");
+    var stoic = new CombatPilot { Evasion = 0f };
+    for (int i = 0; i < 20; i++) stoic.Decide(level, Vector3.Zero, Vector3.Zero, null, LockStatus.None, 1400f, 0.2f, sinceHitS: 0f, shooterAt: behind);
+    Check(stoic.Current == CombatPilot.Maneuver.None, "a pilot with evasion 0 never maneuvers");
+    var beam = Ace();
+    var m = beam.Decide(level, Vector3.Zero, Vector3.Zero, null, LockStatus.None, 1400f, dt, incomingMissileM: 1200f, missileAt: new Vector3(0, 0, -1200));
+    Check(beam.Current == CombatPilot.Maneuver.Break && m.DeployCountermeasure && MathF.Abs(m.Command.Rotation.X) + MathF.Abs(m.Command.Rotation.Y) > 0.5f,
+          "missile inbound at 1.2 km dead ahead: turn to beam it and drop a decoy");
+
+    var thrifty = new CombatPilot { FuelFraction = 0.2f };
+    var lowFuel = thrifty.Decide(level, Vector3.Zero, Vector3.Zero, new Contact(1, new Vector3(0, 0, -3000), Vector3.Zero, 3000f), LockStatus.Locked, 1400f, dt, sinceHitS: 0f, shooterAt: behind);
+    Check(thrifty.Current == CombatPilot.Maneuver.None && lowFuel.Command.Translation.Z == -0.3f,
+          "on the propellant reserve: no evasive maneuvers, and the chase runs at 30 % thrust");
+    var stillDodges = new CombatPilot { FuelFraction = 0.05f }.Decide(level, Vector3.Zero, new Vector3(0, 0, -150), null, LockStatus.None, 1400f, dt, obstacles: close);
+    Check(MathF.Abs(stillDodges.Command.Translation.X) > 0.9f, "but it still steers round a rock with full authority");
+
+    int Breaks(float evasion)
+    {
+        var p = new CombatPilot { Evasion = evasion };
+        int n = 0;
+        for (int i = 0; i < 400; i++)
+        {
+            p.Decide(level, Vector3.Zero, Vector3.Zero, null, LockStatus.None, 1400f, 0.25f, sinceHitS: 0f, shooterAt: new Vector3(800, 0, 0));
+            if (p.Current != CombatPilot.Maneuver.None) n++;
+        }
+        return n;
+    }
+    Check(Breaks(0.3f) < Breaks(0.9f) && Breaks(0.9f) == Breaks(0.9f), $"evasion skill sets how often a threat is evaded ({Breaks(0.3f)} vs {Breaks(0.9f)} ticks), deterministically");
+
+    var factions = FactionData.FromJson(File.ReadAllText(Path.Combine(root, "Data/Factions/halden_factions.json")), "halden_factions.json");
+    var rep = new Reputation(factions);
+    var (pirate, patrol, trader) = (rep.PilotSkill("pirates"), rep.PilotSkill("halden_authority"), rep.PilotSkill("traders"));
+    Check(patrol.AimErrorDeg < pirate.AimErrorDeg && pirate.AimErrorDeg < trader.AimErrorDeg && patrol.ReactionS < trader.ReactionS && trader.Evasion < pirate.Evasion,
+          "faction data: patrols aim best and react fastest, traders worst, pirates between");
+    var applied = new CombatPilot();
+    trader.ApplyTo(applied);
+    Check(applied.AimWobbleDeg == trader.AimErrorDeg && applied.ReactionS == trader.ReactionS && applied.Evasion == trader.Evasion, "a pilot takes its faction's skill");
+    Check(rep.PilotSkill("player").Evasion == new PilotSkill().Evasion, "no data (the player's stand-in): default skill");
+    Check(Throws(() => FactionData.FromJson("{\"factions\":[{\"id\":\"a\",\"pilot\":{\"evasion\":2}}]}", "bad")), "evasion above 1 is rejected");
+}
+
 Console.WriteLine(failures == 0 ? "\nAll tests passed." : $"\n{failures} test(s) failed.");
 return failures == 0 ? 0 : 1;
 

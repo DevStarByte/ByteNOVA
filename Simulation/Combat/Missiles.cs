@@ -102,6 +102,20 @@ public sealed class MissileSystem
     }
 
     /// <summary>Missiles homing on a ship (not seduced): count and nearest range, for warnings and AI.</summary>
+    /// <summary>Where the nearest missile homing on this ship is (not decoyed), or null.</summary>
+    public Vector3? NearestIncoming(int shipId, Vector3 shipPosition)
+    {
+        Vector3? at = null;
+        float best = float.PositiveInfinity;
+        foreach (var m in _missiles)
+        {
+            if (m.TargetId != shipId || m.DecoyId >= 0) continue;
+            float d = Vector3.DistanceSquared(m.Position, shipPosition);
+            if (d < best) (best, at) = (d, m.Position);
+        }
+        return at;
+    }
+
     public (int Count, float NearestM) Incoming(int shipId, Vector3 shipPosition)
     {
         int count = 0;
