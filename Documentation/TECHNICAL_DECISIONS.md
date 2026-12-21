@@ -940,3 +940,24 @@ budget; the next slice starts there.
 flight (39 at once) and the impact effect. Unit tests cover snapshot v2 and effect batches.
 **Shortcut:** tracers are lines, not the host's tracer renderer; decoys and rock-hit sparks from far off aren't sent;
 effects are cosmetic on the client (no audio cues yet).
+### TD-080: Contracts at station terminals, first slice (2026-12-21)
+A job board (`Simulation/Contracts/ContractBook`) offers contracts made from the live simulation, renewed every 2 game
+hours; an offer leaves the board at the end of its period. **Delivery:** wherever a station is short of a good (stock
+under half its target, or a plant starved of an input, TD-076), the station's faction asks for as much as the player's
+hold takes (at most the shortfall), paying 1.3 × the station's asking price, 3 h to deliver; handed in docked there, the
+goods go into the station's stock. **Bounty:** the Authority posts one on pirates: 2 ships for 3,000 cr, or 3 ships at a
+better rate once the Authority counts the player a friend (standing ≥ 25; pay × (1 + standing / 100)), 2 h; any pirate
+the player destroys counts and it pays on the last one. A faction hostile to the player offers nothing. Done: paid,
+standing +5 with the issuer; past the deadline: failed, standing −5.
+At the trade terminal J switches to the job board (Up/Down, A accept, D hand in deliveries here). The HUD lists accepted
+contracts with the time left (top right). World save v6 stores accepted contracts (a v5 save has none); the board is
+rebuilt from the simulation on load.
+Smoke test: Highport runs short of food, the board offers a delivery, it is accepted, survives F5/F6, and handing in
+5 t pays the reward and fills Highport's stores.
+**Not built (small follow-ups):** escort (a trader asks for protection on a departure through a raid zone: TrafficController
+already knows when a raid is driven off or a trader is boarded, TD-062) and recovery (bring back cargo from a derelict,
+TD-075: a delivery whose goods come from a wreck); a Nav-mode marker for contract targets (delivery stations are
+already Nav destinations; the den isn't); named raiders.
+**Shortcut:** deliveries pay a fixed premium over the market (no distance or risk factor); bounties pay out on the spot
+rather than at a station; the job board isn't per station (every terminal shows the whole system's board).
+

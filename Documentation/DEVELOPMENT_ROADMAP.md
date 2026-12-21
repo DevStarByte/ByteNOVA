@@ -92,6 +92,7 @@ Done (2026-12-21): Halden Authority patrol in the belt: flies a route, fights pi
 Done (2026-12-21): AI ships use the long-range drive: patrol duty between the belt and Veyra Highport; traffic drops in and jumps out (TD-071).
 Done (2026-12-21): AI avoidance of rocks, ships and stations; situational evasion; pilot skill per faction (TD-074).
 Done (2026-12-21): refuel, rearm and repair at stations; AI ships resupply at their base (TD-078).
+Done (2026-12-21): contracts from the live simulation at station terminals: delivery and bounty (TD-080).
 **Deliverable:** autonomous universe.
 
 ## ⬜ Phase 9: Crew, fleets and larger ships

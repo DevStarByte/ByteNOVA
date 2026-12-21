@@ -9,7 +9,8 @@ namespace ByteNOVA.Presentation.HUD;
 /// <summary>
 /// The trading screen a terminal opens: prices, station stock, your hold and credits. Up/Down pick a good, B buys and
 /// V sells 1 t (Shift: 5 t), R buys the docked ship's service (repair, propellant, ammunition, missiles, decoys,
-/// extinguisher agent; TD-078), F or Esc closes. Movement is locked while it's open.
+/// extinguisher agent; TD-078), J switches to the job board (TD-080: Up/Down pick, A accepts, D hands in deliveries
+/// here), F or Esc closes. Movement is locked while it's open.
 /// </summary>
 public partial class TradePanel : Control
 {
@@ -22,7 +23,8 @@ public partial class TradePanel : Control
     readonly Font _font = new SystemFont { FontNames = new[] { "JetBrains Mono", "DejaVu Sans Mono", "Liberation Mono", "monospace" } };
     TradeTerminal? _terminal;
     PlayerCharacter? _player;
-    int _row;
+    int _row, _jobRow;
+    bool _jobs;
     string _message = "";
 
     public bool IsOpen => _terminal != null;
@@ -52,8 +54,10 @@ public partial class TradePanel : Control
         var market = _terminal.Market;
         var goods = market?.Goods.ToList();
         double tonnes = key.ShiftPressed ? 5 : 1;
+        if (_jobs && JobKey(key.PhysicalKeycode)) { GetViewport().SetInputAsHandled(); QueueRedraw(); return; }
         switch (key.PhysicalKeycode)
         {
+            case Key.J: _jobs = true; break;
             case Key.Up: _row = goods == null ? 0 : (_row + goods.Count - 1) % goods.Count; break;
             case Key.Down: _row = goods == null ? 0 : (_row + 1) % goods.Count; break;
             case Key.B: Do(true, tonnes); break;
@@ -98,6 +102,35 @@ public partial class TradePanel : Control
                  : $"Serviced for {done.Sum(l => l.Cost):N0} cr: " + string.Join(", ", done.Select(l => l.Item.ToLowerInvariant()));
     }
 
+    World.Economy.EconomyWorld Eco => (World.Economy.EconomyWorld)GetTree().GetFirstNodeInGroup(World.Economy.EconomyWorld.Group);
+
+    /// <summary>Job board keys; false for keys it leaves to the panel (F/Esc close).</summary>
+    bool JobKey(Key key)
+    {
+        var eco = Eco;
+        var offers = eco.Contracts.Offers;
+        switch (key)
+        {
+            case Key.J: _jobs = false; return true;
+            case Key.Up: _jobRow = offers.Count == 0 ? 0 : (_jobRow + offers.Count - 1) % offers.Count; return true;
+            case Key.Down: _jobRow = offers.Count == 0 ? 0 : (_jobRow + 1) % offers.Count; return true;
+            case Key.A:
+                if (_jobRow < offers.Count && eco.Contracts.Accept(offers[_jobRow].Id, eco.Now) is { } c)
+                    _message = $"Accepted: {c.Describe(eco.Data)}.";
+                _jobRow = 0;
+                return true;
+            case Key.D:
+                if (_terminal?.Market is not { } market || _terminal.Station is not { } station || _player == null) return true;
+                if (_terminal.Port.Docked != _player.OwnShip) { _message = "Dock your ship at this station to hand in a delivery."; return true; }
+                var done = eco.Contracts.Deliver(station.MarketId, market, _player.OwnShip.State.Cargo, eco.Account, eco.Data, Reputation);
+                _message = done.Count == 0 ? "Nothing aboard to hand in here." : $"Delivered: paid {done.Sum(d => d.Reward):N0} cr.";
+                return true;
+            default: return false;
+        }
+    }
+
+    Simulation.Factions.Reputation Reputation => ((Gameplay.Combat.CombatWorld)GetTree().GetFirstNodeInGroup(Gameplay.Combat.CombatWorld.WorldGroup)).Reputation;
+
     void Hire()
     {
         if (_terminal?.Station is not { } station) return;
@@ -116,6 +149,7 @@ public partial class TradePanel : Control
         DrawRect(new Rect2(origin, new Vector2(760f, 600f)), Panel);
         float y = origin.Y + 34f;
         void Line(string text, Color color) { DrawString(_font, new Vector2(origin.X + 20f, y), text, fontSize: Font, modulate: color); y += 26f; }
+        if (_jobs) { DrawJobs(eco, Line); return; }
         Line($"{market.Definition.Name.ToUpperInvariant()}  TRADE", Primary);
         Line($"CREDITS {eco.Account.Credits:N0}   HOLD {hold.UsedM3:F1} / {hold.CapacityM3:F0} m³   CARGO {hold.MassKg / 1000f:F1} t", Primary);
         y += 6f;
@@ -146,6 +180,24 @@ public partial class TradePanel : Control
         y += 8f;
         Line(_message, Warn);
         Line($"FLEET {eco.Fleet.Count()} ship(s)   H: buy a Kestrel and hire a captain to trade for you ({eco.Data.FleetShipPrice:N0} cr)", Dim);
-        Line("UP/DOWN pick   B buy 1 t   V sell 1 t   SHIFT ×5   R service   F / ESC close", Dim);
+        Line("UP/DOWN pick   B buy 1 t   V sell 1 t   SHIFT ×5   R service   J jobs   F / ESC close", Dim);
+    }
+
+    void DrawJobs(World.Economy.EconomyWorld eco, System.Action<string, Color> line)
+    {
+        double now = eco.Now;
+        string Left(double until) => $"{System.Math.Max(0, until - now) / 3600:0.0} h";
+        line($"JOB BOARD   CREDITS {eco.Account.Credits:N0}", Primary);
+        int i = 0;
+        foreach (var o in eco.Contracts.Offers)
+        {
+            line($"{(i == _jobRow ? "> " : "  ")}{o.Describe(eco.Data),-52}{o.Reward,9:N0} cr  {o.Issuer}", i == _jobRow ? Primary : Dim);
+            i++;
+        }
+        if (i == 0) line("  no jobs offered right now", Dim);
+        line("ACCEPTED", Primary);
+        foreach (var c in eco.Contracts.Active) line($"  {c.Describe(eco.Data),-52}{c.Reward,9:N0} cr  {Left(c.UntilS)} left", Dim);
+        line(_message, Warn);
+        line("UP/DOWN pick   A accept   D hand in deliveries here   J trade   F / ESC close", Dim);
     }
 }

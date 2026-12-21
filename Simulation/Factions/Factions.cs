@@ -138,6 +138,12 @@ public sealed class Reputation
 
     public void PlayerRescued(string faction) => Apply(Faction(faction)?.Rescued);
 
+    /// <summary>A direct change of the player's standing with one faction (a contract done or failed).</summary>
+    public void Adjust(string faction, double delta)
+    {
+        if (_standing.TryGetValue(faction, out var v)) _standing[faction] = Math.Clamp(v + delta, Min, Max);
+    }
+
     /// <summary>The player took a crate from one of the faction's ships (each crate counts).</summary>
     public void PlayerRobbed(string faction) => Apply(Faction(faction)?.Robbed);
 

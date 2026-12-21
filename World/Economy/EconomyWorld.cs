@@ -19,6 +19,10 @@ public partial class EconomyWorld : Node
     readonly List<Trader> _traders = new();
     public IReadOnlyList<Trader> Traders => _traders;
     public IEnumerable<Trader> Fleet => _traders.Where(t => t.PlayerOwned);
+    /// <summary>The job board and the player's accepted contracts (TD-080).</summary>
+    public Simulation.Contracts.ContractBook Contracts { get; } = new();
+    Gameplay.Combat.CombatWorld? _combat;
+    double _contractClock;
     double _wageClock;
     float _holdM3 = 8f;
     Simulation.Ships.LongRangeDriveDefinition? _drive;
@@ -45,6 +49,17 @@ public partial class EconomyWorld : Node
         _holdM3 = reference.State.Cargo.CapacityM3 is var c and > 0 ? (float)c : _holdM3;
         foreach (var t in Data.Traders)
             _traders.Add(new Trader(t.Name, t.Start, reference.State.Cargo.CapacityM3, Data.TraderCredits, Data.DockSeconds));
+        _combat = GetTree().GetFirstNodeInGroup(Gameplay.Combat.CombatWorld.WorldGroup) as Gameplay.Combat.CombatWorld;
+        if (_combat != null) _combat.PlayerDestroyedShip += faction => Contracts.ShipDestroyed(faction, Account, _combat.Reputation);
+    }
+
+    /// <summary>Game time from the star system (what saves and deadlines use), s.</summary>
+    public double Now => GetTree().GetFirstNodeInGroup(Stations.OrbitalAnchor.Group) is Stations.OrbitalAnchor a ? a.System.TimeS : 0;
+
+    /// <summary>Renews the job board if a period has started (or now, <paramref name="force"/>) and fails overdue jobs.</summary>
+    public void RefreshContracts(bool force = false)
+    {
+        if (_combat != null) Contracts.Refresh(Now, _markets, Data, _combat.Reputation, _holdM3, force);
     }
 
     /// <summary>A trader arrived at (true) or left (false) a market; presentation and traffic listen.</summary>
@@ -53,6 +68,12 @@ public partial class EconomyWorld : Node
     public override void _PhysicsProcess(double delta)
     {
         foreach (var market in _markets.Values) market.Tick(delta);
+        _contractClock -= delta;
+        if (_contractClock <= 0 && _combat != null) // the board follows the markets; no need every tick
+        {
+            _contractClock = 1;
+            RefreshContracts();
+        }
         _wageClock += delta;
         if (_wageClock >= 3600) // captains are paid by the hour (and still paid when the account runs dry: debt)
         {

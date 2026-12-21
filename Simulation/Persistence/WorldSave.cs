@@ -39,6 +39,8 @@ public sealed class WorldSaveData
     public Dictionary<string, Dictionary<int, double>> RocksCut { get; set; } = new();
     /// <summary>Rocks whose composition has been scanned, by field id (v4).</summary>
     public Dictionary<string, List<int>> RocksScanned { get; set; } = new();
+    /// <summary>Contracts the player has accepted (v6, TD-080).</summary>
+    public List<ByteNOVA.Simulation.Contracts.Contract> Contracts { get; set; } = new();
 
     public sealed class WreckSave
     {
@@ -69,7 +71,7 @@ public sealed class WorldSaveData
 /// <summary>World save: capture and restore the economy and player data; files go through <see cref="ShipSave.WriteAtomic"/>.</summary>
 public static class WorldSave
 {
-    public const int CurrentVersion = 5;
+    public const int CurrentVersion = 6;
     static readonly JsonSerializerOptions WriteOptions = new(DataJson.Options) { WriteIndented = true };
 
     public static void CaptureEconomy(WorldSaveData save, IReadOnlyDictionary<string, Market> markets, IEnumerable<Trader> traders, Account account, CargoHold playerCargo)
@@ -126,7 +128,11 @@ public static class WorldSave
             save.Wrecks = null;
             save.Version = 5;
         }
+        // v5 -> v6 (TD-080): no contracts accepted yet.
+        if (save.Version == 5) save.Version = 6;
         if (save.Version != CurrentVersion) throw new InvalidOperationException($"Unsupported world save version {save.Version} (expected {CurrentVersion})");
+        if (save.Contracts is null || save.Contracts.Any(c => c is null || !double.IsFinite(c.Amount) || !double.IsFinite(c.Progress) || !double.IsFinite(c.UntilS)))
+            throw new InvalidOperationException("World save has an invalid contract");
         if (!double.IsFinite(save.TimeS) || save.TimeS < 0 || save.Position is not { Length: 3 } || save.Position.Any(v => !double.IsFinite(v))
             || save.Rotation is not { Length: 4 } || save.Velocity is not { Length: 3 } || save.Rotation.Concat(save.Velocity).Any(v => !float.IsFinite(v))
             || save.Derelicts is null || save.Derelicts.Any(d => d?.Position is not { Length: 3 } || d.Rotation is not { Length: 4 } || d.Velocity is not { Length: 3 }

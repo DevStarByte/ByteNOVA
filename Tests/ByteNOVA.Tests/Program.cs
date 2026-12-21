@@ -1,6 +1,7 @@
 using System.Numerics;
 using ByteNOVA.Simulation.Combat;
 using ByteNOVA.Simulation.Economy;
+using ByteNOVA.Simulation.Contracts;
 using ByteNOVA.Simulation.Factions;
 using ByteNOVA.Simulation.Persistence;
 using ByteNOVA.Simulation.Crew;
@@ -1410,7 +1411,7 @@ Section("World save");
         foreach (var (ms, ts) in new[] { (markets, traders), (markets2, traders2) }) { foreach (var m in ms.Values) m.Tick(60); foreach (var t in ts) t.Tick(60, ms, eco, (_, _) => 150); }
     Check(traders.Zip(traders2).All(p => p.First.Account.Credits == p.Second.Account.Credits && p.First.Location == p.Second.Location),
           "a loaded world carries on exactly as the saved one would have");
-    var wrong = WorldSave.Serialize(save).Replace("\"version\": 5", "\"version\": 99");
+    var wrong = WorldSave.Serialize(save).Replace("\"version\": 6", "\"version\": 99");
     Check(Throws(() => WorldSave.Deserialize(wrong)), "unknown save version rejected");
     var nan = WorldSave.Serialize(save).Replace("\"timeS\": 5400", "\"timeS\": -1");
     Check(Throws(() => WorldSave.Deserialize(nan)), "invalid numbers rejected");
@@ -1492,7 +1493,7 @@ Section("Revival after death (TD-066)");
 
     // Older saves, written the way their versions wrote them.
     var current = WorldSave.Serialize(new WorldSaveData { DockedAt = "ores_outpost" });
-    string Old(int version, string wrecks = "[]") => current.Replace("\"version\": 5", $"\"version\": {version}").Replace("\"lastDockedAt\": null,", "")
+    string Old(int version, string wrecks = "[]") => current.Replace("\"version\": 6", $"\"version\": {version}").Replace("\"lastDockedAt\": null,", "")
         .Replace("\"derelicts\": []", version >= 3 ? $"\"lastDockedAt\": \"kessin_claim\", \"wrecks\": {wrecks}" : "\"x\": 0");
     var v2 = WorldSave.Deserialize(Old(2));
     var v1 = WorldSave.Deserialize(Old(1));
@@ -1500,7 +1501,7 @@ Section("Revival after death (TD-066)");
           "v1 and v2 saves migrate: the player last docked where the save was docked, no wrecks");
     var v3 = WorldSave.Deserialize(Old(3, "[[1.6e11, 0, 2.2e7, 0, 0, 0, 1]]"));
     var v4 = WorldSave.Deserialize(Old(4, "[[1.6e11, 0, 2.2e7, 0, 0, 0, 1]]"));
-    Check(new[] { v3, v4 }.All(s => s.Version == 5 && s.LastDockedAt == "kessin_claim" && s.Wrecks == null && s.Derelicts.Single() is { } d && d.Position[0] == 1.6e11
+    Check(new[] { v3, v4 }.All(s => s.Version == WorldSave.CurrentVersion && s.LastDockedAt == "kessin_claim" && s.Wrecks == null && s.Derelicts.Single() is { } d && d.Position[0] == 1.6e11
           && d.Rotation[3] == 1 && d.Velocity.All(v => v == 0) && d.Cargo.Count == 0), "v3 and v4 wrecks migrate to v5 derelicts: at rest, hold empty");
     Check(Throws(() => WorldSave.Deserialize(Old(4, "[[1, 2]]"))), "a malformed older wreck is rejected");
 }
@@ -1585,7 +1586,7 @@ Section("Factions and reputation");
     var rep2 = new Reputation(data);
     rep2.Restore(back.Standings);
     Check(data.Factions.All(f => rep2.Standing(f.Id) == rep.Standing(f.Id)), "standings survive a world save round trip");
-    var v1 = WorldSave.Serialize(new WorldSaveData()).Replace("\"version\": 5", "\"version\": 1").Replace("\"standings\": {}", "\"x\": 0");
+    var v1 = WorldSave.Serialize(new WorldSaveData()).Replace("\"version\": 6", "\"version\": 1").Replace("\"standings\": {}", "\"x\": 0");
     var migrated = WorldSave.Deserialize(v1);
     var rep3 = new Reputation(data);
     rep3.Restore(migrated.Standings);
@@ -1682,7 +1683,7 @@ Section("Mining (TD-073)");
     Check(worldBack.Version == WorldSave.CurrentVersion && worldBack.RocksCut["kessin_belt"].Count == 3 && Math.Abs(worldBack.RocksCut["kessin_belt"][0] - saved[0]) < 1e-9
           && worldBack.RocksScanned["kessin_belt"].SequenceEqual(new[] { 0, 1 }),
           "the world save keeps cut and scanned rocks");
-    var v3 = WorldSave.Serialize(new WorldSaveData()).Replace("\"version\": 5", "\"version\": 3").Replace("\"rocksCut\": {}", "\"x\": 0");
+    var v3 = WorldSave.Serialize(new WorldSaveData()).Replace("\"version\": 6", "\"version\": 3").Replace("\"rocksCut\": {}", "\"x\": 0");
     var fromV3 = WorldSave.Deserialize(v3);
     Check(fromV3.Version == WorldSave.CurrentVersion && fromV3.RocksCut.Count == 0, "a v3 save migrates up the chain with untouched rocks");
 }
@@ -1935,6 +1936,64 @@ Section("Docked services");
     var refit = Worn();
     ShipService.Refit(refit);
     Check(refit.PropellantNeededKg < 1 && refit.RoundsNeeded == 0 && refit.RepairNeededHp < 1, "a faction refit at its base fills everything (no market, no money)");
+}
+
+Section("Contracts");
+{
+    var eco = EconomyData.FromJson(File.ReadAllText(Path.Combine(root, "Data/Economy/halden_economy.json")), "halden_economy.json");
+    var factions = FactionData.FromJson(File.ReadAllText(Path.Combine(root, "Data/Factions/halden_factions.json")), "halden_factions.json");
+    var markets = eco.Markets.ToDictionary(m => m.Id, m => new Market(m, eco));
+    var rep = new Reputation(factions);
+    var book = new ContractBook();
+    markets["veyra_highport"].SetStock("food", 50); // target 400: short
+    book.Refresh(100, markets, eco, rep, holdM3: 8);
+    var delivery = book.Offers.SingleOrDefault(o => o.Kind == ContractKind.Delivery && o.Station == "veyra_highport");
+    Check(delivery is { Target: "food", Issuer: "halden_authority" } && delivery.Amount == Math.Floor(8 / eco.Commodity("food").VolumePerTonneM3)
+          && delivery.Reward > delivery.Amount * markets["veyra_highport"].AskPrice("food"),
+          $"Highport short of food: the Authority offers {delivery?.Describe(eco)} (as much as the hold takes) for {delivery?.Reward:N0} cr, above the market");
+    var bounty = book.Offers.Single(o => o.Kind == ContractKind.Bounty);
+    Check(bounty is { Issuer: "halden_authority", Target: "pirates", Amount: 2 } && bounty.Reward == 3000, "the Authority posts a bounty on 2 pirates for 3,000 cr");
+
+    var friend = new Reputation(factions); friend.Adjust("halden_authority", 50);
+    var fb = new ContractBook(); fb.Refresh(100, markets, eco, friend, 8);
+    Check(fb.Offers.Single(o => o.Kind == ContractKind.Bounty) is { Amount: 3, Reward: 6750 }, "a friend of the Authority gets a bigger bounty at a better rate");
+    var enemy = new Reputation(factions); enemy.Adjust("halden_authority", -60);
+    var eb = new ContractBook(); eb.Refresh(100, markets, eco, enemy, 8);
+    Check(eb.Offers.All(o => o.Issuer != "halden_authority"), "a faction hostile to the player offers it nothing");
+
+    var job = book.Accept(delivery!.Id, 200)!;
+    Check(job.UntilS == 200 + ContractBook.DeliveryS && !book.Offers.Contains(job) && book.Active.Contains(job), "accepted: off the board, on the books, 3 h to deliver");
+    var account = new Account(0); var hold = new CargoHold(8);
+    Check(book.Deliver("veyra_highport", markets["veyra_highport"], hold, account, eco, rep).Count == 0, "an empty hold delivers nothing");
+    hold.Add(eco.Commodity("food"), job.Amount);
+    double stock = markets["veyra_highport"].Stock("food"), standing = rep.Standing("halden_authority");
+    var done = book.Deliver("veyra_highport", markets["veyra_highport"], hold, account, eco, rep);
+    Check(done.Count == 1 && account.Credits == job.Reward && hold.Tonnes("food") == 0 && markets["veyra_highport"].Stock("food") == stock + job.Amount
+          && rep.Standing("halden_authority") == standing + ContractBook.DoneStanding,
+          "delivered: paid, the food goes into the station's stock, and the Authority thinks better of us");
+
+    var hunt = book.Accept(bounty.Id, 300)!;
+    book.ShipDestroyed("traders", account, rep);
+    book.ShipDestroyed("pirates", account, rep);
+    Check(hunt.Progress == 1 && book.Active.Contains(hunt), "one pirate down (a trader doesn't count): 1 of 2");
+    book.ShipDestroyed("pirates", account, rep);
+    Check(!book.Active.Contains(hunt) && account.Credits == job.Reward + hunt.Reward, "the second pirate completes the bounty: paid");
+
+    book.Refresh(8000, markets, eco, rep, 8);
+    var late = book.Accept(book.Offers.First(o => o.Kind == ContractKind.Bounty).Id, 8000)!;
+    double before = rep.Standing("halden_authority");
+    book.Refresh(8000 + ContractBook.BountyS + 1, markets, eco, rep, 8);
+    Check(!book.Active.Contains(late) && rep.Standing("halden_authority") == before + ContractBook.FailedStanding, "past its deadline a contract fails, and the issuer thinks worse of us");
+    Check(book.Offers.All(o => o.UntilS > 8000 + ContractBook.BountyS + 1), "the board is renewed each period");
+
+    var held = book.Accept(book.Offers.First().Id, 16000)!;
+    var save = new WorldSaveData { Contracts = book.Capture() };
+    var back = WorldSave.Deserialize(WorldSave.Serialize(save));
+    var restored = new ContractBook(); restored.Restore(back.Contracts);
+    Check(restored.Active.Single() is { } r && r.Id == held.Id && r.Reward == held.Reward && r.UntilS == held.UntilS && r.Kind == held.Kind,
+          "accepted contracts survive a world save (v6)");
+    var v5 = WorldSave.Serialize(new WorldSaveData()).Replace("\"version\": 6", "\"version\": 5").Replace("\"contracts\": []", "\"x\": 0");
+    Check(WorldSave.Deserialize(v5) is { Version: 6, Contracts.Count: 0 }, "a v5 save loads as v6 with no contracts");
 }
 
 Console.WriteLine(failures == 0 ? "\nAll tests passed." : $"\n{failures} test(s) failed.");

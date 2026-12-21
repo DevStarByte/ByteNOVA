@@ -88,6 +88,7 @@ public partial class FlightHud : Control
             DrawRect(new Rect2(Vector2.Zero, Size), new Color(0f, 0f, 0f, MathF.Min(0.97f, Suit.Oxygen.HypoxiaS / Suit.Oxygen.ConsciousSeconds)));
         DrawWarnings(center);
         DrawComms();
+        DrawContracts();
         if (Respawn.RespawnIn > 0f)
         {
             string banner = $"{Respawn.LastCause}  —  WAKING IN {Mathf.CeilToInt(Respawn.RespawnIn)}";
@@ -202,6 +203,21 @@ public partial class FlightHud : Control
     }
 
     static readonly Color Danger = new(1f, 0.25f, 0.2f, 0.95f);
+
+    /// <summary>Accepted contracts (TD-080), top right: what to do and the time left.</summary>
+    void DrawContracts()
+    {
+        if (GetTree().GetFirstNodeInGroup(World.Economy.EconomyWorld.Group) is not World.Economy.EconomyWorld eco || eco.Contracts.Active.Count == 0) return;
+        double now = eco.Now;
+        float y = 140f;
+        foreach (var c in eco.Contracts.Active)
+        {
+            string line = $"CONTRACT  {c.Describe(eco.Data).ToUpperInvariant()}  {System.Math.Max(0, c.UntilS - now) / 3600:0.0} h";
+            float width = _font.GetStringSize(line, fontSize: FontSize).X;
+            DrawString(_font, new Vector2(Size.X - width - 24f, y), line, fontSize: FontSize, modulate: Primary);
+            y += FontSize + 6f;
+        }
+    }
 
     /// <summary>Radio traffic (maydays, outcomes): top centre, below the warnings, for 20 s.</summary>
     void DrawComms()
