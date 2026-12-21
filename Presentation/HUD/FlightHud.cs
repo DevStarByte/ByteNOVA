@@ -5,6 +5,7 @@ using ByteNOVA.Gameplay.Player;
 using ByteNOVA.Gameplay.Ships;
 using ByteNOVA.Simulation.Combat;
 using ByteNOVA.Simulation.Flight;
+using System.Linq;
 using Godot;
 
 namespace ByteNOVA.Presentation.HUD;
@@ -23,6 +24,7 @@ public partial class FlightHud : Control
     [Export] public PlayerRespawn Respawn { get; set; } = null!;
     [Export] public PilotSuit Suit { get; set; } = null!;
     [Export] public Gameplay.Ships.NavigationComputer Nav { get; set; } = null!;
+    [Export] public Gameplay.Ships.MiningLaser? Mining { get; set; }
     [Export] public World.Universe.GravityField Gravity { get; set; } = null!;
     [Export] public World.Economy.TrafficController? Traffic { get; set; }
 
@@ -188,6 +190,7 @@ public partial class FlightHud : Control
             ($"WEAPONS   {GroupText(state),-6}  CAP {CapacitorPercent(state),3:F0} %  AMMO {AmmoText(state)}  MSL {state.MissilesLeft}  DCY {state.DecoysLeft}", CapacitorPercent(state) < 20f ? Warn : Primary),
             ($"SCORE     KILLS {Respawn.Kills}   DEATHS {Respawn.Deaths}", Dim),
             ModeText(state),
+            RockText(state),
             (NavText(), Nav.Ship.State.Drive?.State is Simulation.Ships.LongRangeDrive.DriveState.Idle or null ? Primary : Warn),
             (Gravity.Frame is { } frame
                 ? $"GRAVITY   {frame.Name.ToUpperInvariant()}  ALT {FormatDistance(Gravity.AltitudeM)}  {Gravity.Acceleration.Length():F2} m/s²"
@@ -219,8 +222,24 @@ public partial class FlightHud : Control
     {
         Simulation.Ships.ShipMode.Nav => ($"MODE      NAV   WEAPONS SAFE  DRIVE {(state.Drive is { } d ? d.Charged ? "READY" : $"SPOOLING {d.ChargeS:F1}/{d.Definition.SpoolS:F0} s" : "NONE")}  [B] FLIGHT", Warn),
         Simulation.Ships.ShipMode.Scan => ($"MODE      SCAN  WEAPONS SAFE  SENSORS {state.SensorRange / 1000f:F0} km  YOU ARE LOUD  [V] FLIGHT", Warn),
-        _ => ("MODE      FLIGHT  WEAPONS LIVE  [B] NAV  [V] SCAN", Primary),
+        Simulation.Ships.ShipMode.Mining => ($"MODE      MINING  WEAPONS SAFE  FIRE CUTS  [H] FLIGHT", Warn),
+        _ => ("MODE      FLIGHT  WEAPONS LIVE  [B] NAV  [V] SCAN  [H] MINING", Primary),
     };
+
+    /// <summary>The rock on the nose: its make-up once scanned (Scan mode), the cut and the hold (Mining mode).</summary>
+    (string, Color) RockText(Simulation.Ships.ShipState state)
+    {
+        if (Mining == null || state.Mode is not (Simulation.Ships.ShipMode.Scan or Simulation.Ships.ShipMode.Mining)) return ("", Dim);
+        string hold = $"HOLD {state.Cargo.UsedM3:F2}/{state.Cargo.CapacityM3:F0} m³";
+        if (Mining.Aimed is not { } aim)
+            return (state.Mode == Simulation.Ships.ShipMode.Mining ? $"ROCK      NONE IN {state.MiningLaser?.RangeM ?? 0f:F0} m  {hold}" : $"ROCK      NONE ON THE NOSE WITHIN {Gameplay.Ships.MiningLaser.ScanRangeM / 1000f:F0} km", Dim);
+        var rock = aim.Field.Rocks!.Rocks[aim.Index];
+        bool known = aim.Field.Rocks.Scanned.Contains(aim.Index);
+        string makeUp = known ? string.Join("  ", rock.Fractions.Select(f => $"{f.Key.ToUpperInvariant()} {f.Value * 100f:F0} %")) : state.Mode == Simulation.Ships.ShipMode.Scan ? "SCANNING..." : "MAKE-UP UNKNOWN (SCAN IT)";
+        string mass = rock.MassKg >= 1e6 ? $"{rock.MassKg / 1e6:F1} kt" : $"{rock.MassKg / 1000:F0} t";
+        string cut = state.Mode == Simulation.Ships.ShipMode.Mining ? (state.LaserCutKgPerS > 0f ? $"  CUTTING {state.LaserCutKgPerS:F1} kg/s, LOADING {Mining.LoadedKgPerS:F2} kg/s  {hold}" : $"  {hold}") : "";
+        return ($"ROCK      {FormatDistance(aim.DistanceM)}  {mass}  {makeUp}{cut}", known ? Primary : Dim);
+    }
 
     string NavText()
     {

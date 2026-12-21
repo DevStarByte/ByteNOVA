@@ -90,6 +90,14 @@ public sealed class ShipState
     /// <summary>Operating mode: Flight (weapons live), Nav (weapons safe, drive spools), Scan (weapons safe, sensors at full gain).</summary>
     public ShipMode Mode { get; private set; } = ShipMode.Flight;
 
+    /// <summary>The pilot holds the trigger (it cuts only in Mining mode, TD-073).</summary>
+    public bool MiningLaserOn { get; set; }
+    public MiningLaserDefinition? MiningLaser => Components.FirstOrDefault(c => c.Definition is MiningLaserDefinition)?.Definition as MiningLaserDefinition;
+    /// <summary>Beam power leaving the ship last tick, W.</summary>
+    public float LaserBeamW { get; private set; }
+    /// <summary>Rock the beam can free per second right now, kg/s (0 when off).</summary>
+    public float LaserCutKgPerS { get; private set; }
+
     readonly FlightLimits _nominal; // undamaged, fully powered
     readonly float _propulsionMaxDraw; // engines + RCS at full load
     readonly Dictionary<string, Vector3> _mountPositions;
@@ -134,6 +142,8 @@ public sealed class ShipState
             }).ToList());
         ExtinguisherAgentKg = definition.ExtinguisherAgentKg;
     }
+
+    bool LaserFiring => MiningLaserOn && Mode == ShipMode.Mining && !Destroyed;
 
     static bool Powered(ComponentState c) => !c.Destroyed && c.Definition.PowerDrawW > 0f;
 
@@ -227,6 +237,9 @@ public sealed class ShipState
                 case CapacitorDefinition cap:
                     _tierDemand[(int)PowerTier.Systems] += capacitorCharging ? cap.PowerDrawW : 0f;
                     break;
+                case MiningLaserDefinition:
+                    _tierDemand[(int)PowerTier.Systems] += LaserFiring ? c.Definition.PowerDrawW : 0f;
+                    break;
                 case SensorDefinition or WeaponDefinition:
                     _tierDemand[(int)PowerTier.Systems] += c.Definition.PowerDrawW;
                     break;
@@ -250,10 +263,21 @@ public sealed class ShipState
         foreach (var r in MissileRacks) r.Cooldown = MathF.Max(0f, r.Cooldown - dt);
         foreach (var c in Countermeasures) c.Cooldown = MathF.Max(0f, c.Cooldown - dt);
 
+        // 4b. Mining laser: what its tier delivered, times its health, leaves as the beam.
+        LaserBeamW = 0f; LaserCutKgPerS = 0f;
+        if (LaserFiring)
+            foreach (var c in Components)
+                if (!c.Destroyed && c.Definition is MiningLaserDefinition laser)
+                {
+                    float beam = laser.PowerDrawW * Power.TierSatisfaction(PowerTier.Systems) * laser.BeamEfficiency * c.Efficiency;
+                    LaserBeamW += beam;
+                    LaserCutKgPerS += beam / laser.SpecificEnergyJPerKg;
+                }
+
         // 5. Heat: every delivered watt becomes heat, plus reactor waste, standby, drive, weapon heat and fires; radiators reject ∝ T⁴.
         float delivered = Power.Delivered;
         float fireHeat = Fires?.Step(dt) ?? 0f;
-        float heatIn = delivered + delivered * (1f / reactorEfficiency - 1f) + reactorIdleHeat + driveHeat + _pendingHeatJ / dt + fireHeat;
+        float heatIn = delivered - LaserBeamW + delivered * (1f / reactorEfficiency - 1f) + reactorIdleHeat + driveHeat + _pendingHeatJ / dt + fireHeat; // the beam's energy leaves the ship
         _pendingHeatJ = 0f;
         float temperature = Thermal.Temperature;
         float heatOut = Sum<RadiatorDefinition>((r, c) =>

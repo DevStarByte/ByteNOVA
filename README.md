@@ -32,7 +32,10 @@ dock. Leave the seat and use the hatch to walk down onto the deck; the gantry by
 (seated) releases the clamps. Inside: open the door in the hangar's back wall (F), follow the corridor to the operations
 room, and take the lift (buttons by the shaft) up to the observation deck facing Veyra. The trade terminal in the operations
 room buys and sells goods (B / V, Shift ×5) into your docked ship's 8 m³ hold; you start with 5,000 cr. Highport sells
-food, water and electronics cheaply and pays well for ore and metal; the Ores Mining Outpost is the reverse. Six
+food, water and electronics cheaply and pays well for ore and metal; the Ores Mining Outpost is the reverse.
+You can mine too: in the belt, V (Scan) with a rock on the nose for a second reads its ore and ice; H (Mining mode,
+weapons safe) and hold fire within 250 m to cut it with the 1 MW mining laser. Ore and ice go straight into the hold
+(about 0.6 kg/s of yield from a rich rock: realistic, slow); sell them at any market that buys them. Six
 independent traders work the same routes on game time (the operations screen lists who is docked and inbound), so
 prices move as they buy and sell. Kessin Claim, a mining claim 7 km from your start, sells ore cheaply but every route out of the belt
 crosses the pirates' hunting ground: traders get raided (their cargo never arrives), which you'll see on the station

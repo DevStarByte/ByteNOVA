@@ -1613,7 +1613,7 @@ rotation = Vector3(0, 0, 0)
 script = ExtResource("6_repair")
 Ship = NodePath("..")
 Title = "Avionics access"
-Slots = PackedStringArray("sensors", "hardpoint_nose", "weapon_nose")
+Slots = PackedStringArray("sensors", "hardpoint_nose", "weapon_nose", "mining_laser")
 
 [node name="CabinBreaches" type="Node3D" parent="." node_paths=PackedStringArray("Ship")]
 script = ExtResource("7_breaches")
