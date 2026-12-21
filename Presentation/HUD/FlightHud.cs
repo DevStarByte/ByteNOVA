@@ -88,7 +88,7 @@ public partial class FlightHud : Control
         DrawComms();
         if (Respawn.RespawnIn > 0f)
         {
-            string banner = $"{Respawn.LastCause}  —  RESPAWN IN {Mathf.CeilToInt(Respawn.RespawnIn)}";
+            string banner = $"{Respawn.LastCause}  —  WAKING IN {Mathf.CeilToInt(Respawn.RespawnIn)}";
             float bw = _font.GetStringSize(banner, fontSize: FontSize + 8).X;
             DrawRect(new Rect2(center.X - bw / 2f - 16f, center.Y - 130f, bw + 32f, FontSize + 22f), Panel);
             DrawString(_font, new Vector2(center.X - bw / 2f, center.Y - 130f + FontSize + 10f), banner, fontSize: FontSize + 8, modulate: Danger);

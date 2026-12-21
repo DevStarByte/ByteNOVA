@@ -35,7 +35,7 @@ Read this first when resuming work in a new session.
 | Closed loop: AI Kestrel under the real flight model swings 67° onto a target and fires | unit test |
 | In-engine: AI Kestrel locks the player, fires, lands hits; flies the same ship model | smoke test |
 
-| Player respawn: destroyed ship returns factory-fresh at its start point, player still aboard, death counted | smoke test |
+| Player death (TD-066): wreck stays where the ship died; the player wakes in the last docked station's infirmary, a fresh ship clamped on its pad, cargo lost, fees billed, death counted | unit + smoke tests |
 | AI aim wander within its skill bound; AI still lands hits in-engine (18 in 8 s at 700 m) | unit + smoke tests |
 
 | Collisions: free bumps ≤ 3 m/s, energy-scaled damage, lethal at 100 m/s, bad inputs ignored | unit tests |

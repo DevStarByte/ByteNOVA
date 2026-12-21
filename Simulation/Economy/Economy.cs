@@ -48,6 +48,10 @@ public sealed class EconomyData
     public long FleetShipPrice { get; set; } = 24000;
     /// <summary>A hired captain's pay, cr per game hour.</summary>
     public long CaptainWagePerHour { get; set; } = 60;
+    /// <summary>A station infirmary's bill for treating a pilot recovered after dying in space, cr (TD-066).</summary>
+    public long MedicalFee { get; set; } = 1200;
+    /// <summary>What the hull insurer keeps when it replaces a lost ship, cr (10% of the hull, TD-066).</summary>
+    public long InsuranceDeductible { get; set; } = 2400;
     /// <summary>Turnaround at each station: docking, loading, paperwork, s.</summary>
     public double DockSeconds { get; set; } = 600;
 

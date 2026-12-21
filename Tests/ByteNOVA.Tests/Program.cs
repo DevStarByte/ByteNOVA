@@ -1409,7 +1409,7 @@ Section("World save");
         foreach (var (ms, ts) in new[] { (markets, traders), (markets2, traders2) }) { foreach (var m in ms.Values) m.Tick(60); foreach (var t in ts) t.Tick(60, ms, eco, (_, _) => 150); }
     Check(traders.Zip(traders2).All(p => p.First.Account.Credits == p.Second.Account.Credits && p.First.Location == p.Second.Location),
           "a loaded world carries on exactly as the saved one would have");
-    var wrong = WorldSave.Serialize(save).Replace("\"version\": 2", "\"version\": 99");
+    var wrong = WorldSave.Serialize(save).Replace("\"version\": 3", "\"version\": 99");
     Check(Throws(() => WorldSave.Deserialize(wrong)), "unknown save version rejected");
     var nan = WorldSave.Serialize(save).Replace("\"timeS\": 5400", "\"timeS\": -1");
     Check(Throws(() => WorldSave.Deserialize(nan)), "invalid numbers rejected");
@@ -1469,6 +1469,37 @@ Section("Player fleet");
     Check(back.Traders.Single().PlayerOwned, "the save remembers which traders are the player's");
 }
 
+Section("Revival after death (TD-066)");
+{
+    var eco = EconomyData.FromJson(File.ReadAllText(Path.Combine(root, "Data/Economy/halden_economy.json")), "halden_economy.json");
+    var markets = eco.Markets.ToDictionary(m => m.Id, m => new Market(m, eco));
+    var wallet = new Account(5000);
+    var none = Revival.Decide(null, markets, Array.Empty<Trader>(), eco);
+    Check(none.Station == Revival.HomeStation && none.FleetShip == null && none.Fee == eco.MedicalFee + eco.InsuranceDeductible,
+          $"never docked: wake at the home station, insured replacement, billed {none.Fee} cr");
+    Check(Revival.Decide("no_such_station", markets, Array.Empty<Trader>(), eco).Station == Revival.HomeStation, "an unknown station falls back to home");
+    var claim = new Trader("Your Kestrel 1", "kessin_claim", 8, wallet, 600, playerOwned: true);
+    var away = new Trader("Your Kestrel 2", "veyra_highport", 8, wallet, 600, playerOwned: true);
+    var there = Revival.Decide("kessin_claim", markets, new[] { away, claim }, eco);
+    Check(there.Station == "kessin_claim" && there.FleetShip == claim && there.Fee == eco.MedicalFee,
+          "wake where last docked; the fleet ship docked there is taken, only the infirmary bills");
+    claim.Tick(600, markets, eco, (_, _) => 150); // it leaves on a trade run
+    Check(claim.State == Trader.TraderState.Travelling && Revival.Decide("kessin_claim", markets, new[] { claim }, eco).FleetShip == null,
+          "a fleet ship out on a run isn't there to take");
+    var independent = new Trader("Independent", "kessin_claim", 8, 4000, 600);
+    Check(Revival.Decide("kessin_claim", markets, new[] { independent }, eco).FleetShip == null, "someone else's ship is never taken");
+
+    var v3 = WorldSave.Serialize(new WorldSaveData { DockedAt = "ores_outpost", Wrecks = { new[] { 1.6e11, 0, 2.2e7, 0, 0, 0, 1 } } });
+    var back = WorldSave.Deserialize(v3);
+    Check(back.Wrecks.Single()[0] == 1.6e11 && back.LastDockedAt == null, "wrecks come back from a v3 save");
+    string Old(int version) => v3.Replace("\"version\": 3", $"\"version\": {version}").Replace("\"lastDockedAt\": null,", "").Replace("\"wrecks\": [", "\"x\": [");
+    var v2 = WorldSave.Deserialize(Old(2));
+    var v1 = WorldSave.Deserialize(Old(1));
+    Check(new[] { v1, v2 }.All(s => s.Version == 3 && s.LastDockedAt == "ores_outpost" && s.Wrecks.Count == 0),
+          "v1 and v2 saves migrate to v3: the player last docked where the save was docked, no wrecks");
+    Check(Throws(() => WorldSave.Deserialize(v3.Replace("\"wrecks\": [", "\"wrecks\": [[1, 2],"))), "a malformed wreck is rejected");
+}
+
 Section("Factions and reputation");
 {
     var data = FactionData.FromJson(File.ReadAllText(Path.Combine(root, "Data/Factions/halden_factions.json")), "halden_factions.json");
@@ -1502,12 +1533,12 @@ Section("Factions and reputation");
     var rep2 = new Reputation(data);
     rep2.Restore(back.Standings);
     Check(data.Factions.All(f => rep2.Standing(f.Id) == rep.Standing(f.Id)), "standings survive a world save round trip");
-    var v1 = WorldSave.Serialize(new WorldSaveData()).Replace("\"version\": 2", "\"version\": 1").Replace("\"standings\": {}", "\"x\": 0");
+    var v1 = WorldSave.Serialize(new WorldSaveData()).Replace("\"version\": 3", "\"version\": 1").Replace("\"standings\": {}", "\"x\": 0");
     var migrated = WorldSave.Deserialize(v1);
     var rep3 = new Reputation(data);
     rep3.Restore(migrated.Standings);
-    Check(migrated.Version == 2 && migrated.Standings.Count == 0 && rep3.AreHostile(Reputation.Player, "pirates") && rep3.Standing("traders") == 0,
-          "a v1 save (no standings) loads as v2 with the faction data's start standings");
+    Check(migrated.Version == WorldSave.CurrentVersion && migrated.Standings.Count == 0 && rep3.AreHostile(Reputation.Player, "pirates") && rep3.Standing("traders") == 0,
+          "a v1 save (no standings) loads as current with the faction data's start standings");
     Check(Throws(() => FactionData.FromJson("{\"factions\":[{\"id\":\"a\",\"hostileTo\":[\"b\"]}]}", "bad")), "a hostile-to on an unknown faction is rejected");
 }
 

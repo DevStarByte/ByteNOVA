@@ -56,6 +56,7 @@ Done (2026-12-19): Halden star system data with Kepler orbits, drawn at true ang
 Done (2026-12-19): parking of far-away content; long-range drive and navigation between bodies (TD-047).
 Done (2026-12-19): pirates live in a den down the belt, patrol, engage what they detect, leash home (TD-048).
 Done (2026-12-19): gravity with patched frames: ride with a planet inside its sphere of influence (TD-049).
+Done (2026-12-21): open-world respawn: wake in the last docked station's infirmary, the wreck stays where you died (TD-066).
 Done (2026-12-21): ship modes: Nav mode pre-spools the drive, aim at a destination marker and jump; Scan mode (TD-067).
 Done (2026-12-21): navigation display on a cockpit screen: system map, destinations, distance and drive ETA (TD-064).
 Remaining: sector streaming beyond the one belt field.

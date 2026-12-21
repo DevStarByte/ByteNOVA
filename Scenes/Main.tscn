@@ -221,19 +221,22 @@ script = ExtResource("16_audio")
 Combat = NodePath("../CombatWorld")
 Ship = NodePath("../PlayerShip")
 
-[node name="PlayerRespawn" type="Node" parent="." node_paths=PackedStringArray("Ship", "Combat", "Origin")]
+[node name="PlayerRespawn" type="Node" parent="." node_paths=PackedStringArray("Ship", "Combat", "Origin", "Player", "Economy")]
 script = ExtResource("17_respawn")
 Ship = NodePath("../PlayerShip")
 Combat = NodePath("../CombatWorld")
 Origin = NodePath("../WorldOrigin")
+Player = NodePath("../Player")
+Economy = NodePath("../EconomyWorld")
 
-[node name="ShipQuickSave" type="Node" parent="." node_paths=PackedStringArray("Ship", "Economy", "System", "Origin", "Player")]
+[node name="ShipQuickSave" type="Node" parent="." node_paths=PackedStringArray("Ship", "Economy", "System", "Origin", "Player", "Respawn")]
 script = ExtResource("12_save")
 Ship = NodePath("../PlayerShip")
 Economy = NodePath("../EconomyWorld")
 System = NodePath("../StarSystem")
 Origin = NodePath("../WorldOrigin")
 Player = NodePath("../Player")
+Respawn = NodePath("../PlayerRespawn")
 
 [node name="PlayerInput" type="Node" parent="." node_paths=PackedStringArray("Ship", "Combat")]
 script = ExtResource("3_input")
