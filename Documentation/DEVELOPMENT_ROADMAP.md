@@ -89,6 +89,7 @@ Started (2026-12-21): factions in data (station authority, independent traders, 
 Done (2026-12-21): Halden Authority patrol in the belt: flies a route, fights pirates (and a hostile player), answers maydays (TD-069).
 Done (2026-12-21): AI ships use the long-range drive: patrol duty between the belt and Veyra Highport; traffic drops in and jumps out (TD-071).
 Done (2026-12-21): AI avoidance of rocks, ships and stations; situational evasion; pilot skill per faction (TD-074).
+Done (2026-12-21): refuel, rearm and repair at stations; AI ships resupply at their base (TD-078).
 **Deliverable:** autonomous universe.
 
 ## ⬜ Phase 9: Crew, fleets and larger ships

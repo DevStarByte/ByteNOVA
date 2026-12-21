@@ -840,11 +840,20 @@ public partial class FlightSmokeTest : Node
             long paid = _creditsBefore - eco.Account.Credits - eco.Data.FleetShipPrice;
             Check(System.Math.Abs(_ship.State.Cargo.Tonnes("food") - 1) < 1e-9 && paid > 0 && paid <= market.AskPrice("food"),
                   $"pressing B bought 1 t of food for {paid} cr: it's loaded into the docked ship's hold");
+            // Dock service (TD-078): a hit through the shields, then R at the open terminal.
+            _ship.State.ApplyDamage(_ship.State.ShieldCharge + 250f);
+            _serviceQuote = Simulation.Economy.ShipService.Quote(_ship.State, market, eco.Data).Sum(l => l.Cost);
+            _creditsBeforeService = eco.Account.Credits;
+            Input.ParseInputEvent(new InputEventKey { PhysicalKeycode = Key.R, Keycode = Key.R, Pressed = true });
             Input.ParseInputEvent(new InputEventKey { PhysicalKeycode = Key.Escape, Keycode = Key.Escape, Pressed = true });
         }
         else if (_stationStep == 5 && _time >= _stationStart + 12f)
         {
             _stationStep = 6;
+            var economyNow = GetNode<World.Economy.EconomyWorld>("../EconomyWorld");
+            Check(_ship.State.RepairNeededHp < 1f && _ship.State.PropellantNeededKg < 1f && _serviceQuote > 0
+                  && economyNow.Account.Credits == _creditsBeforeService - _serviceQuote,
+                  $"R at the terminal: the docked ship is repaired, refuelled and rearmed for the quoted {_serviceQuote:N0} cr");
             Check(!GetNode<Presentation.HUD.TradePanel>("../HUD/TradePanel").IsOpen && !player.InputLocked, "Esc closes the terminal and frees movement");
             // World save: save docked with cargo, change things, load: everything comes back, clamped on the pad.
             var saver = GetNode<ShipQuickSave>("../ShipQuickSave");
@@ -944,7 +953,9 @@ public partial class FlightSmokeTest : Node
     }
 
     double _standingBefore;
-    bool _patrolCruiseSeen, _rotationStarted;
+    bool _patrolCruiseSeen, _rotationStarted, _patrolDocked;
+    float _undockedAt = -1f;
+    long _serviceQuote, _creditsBeforeService;
     float _cruiseSince = -1f;
     float _patrolStart;
 
@@ -1012,14 +1023,47 @@ public partial class FlightSmokeTest : Node
                   $"an authority patrol answers the mayday and drives the pirate off in {_time - _patrolStart:F0} s; the player is paid nothing: \"{traffic.Comms}\"");
             Check(patrol.GetNode<Gameplay.Combat.AiPilot>("AiPilot").Alive && !_combat.AreHostile(patrol, _combat.IdOf(_ship)),
                   "the patrol survives and is not hostile to the player");
-            _raidStep = 4;
+            // Resupply (TD-078): sent home for a refit (5 s here, 10 min in play), it flies in along Kessin Claim's hangar axis.
+            var pilot = patrol.GetNode<Gameplay.Combat.AiPilot>("AiPilot");
+            patrol.State.ApplyDamage(patrol.State.ShieldCharge + 200f);
+            pilot.ResupplySeconds = 5f;
+            pilot.ResupplyNow();
+            Check(pilot.SupplyState == Gameplay.Combat.AiPilot.Supply.Returning && pilot.Base?.MarketId == "kessin_claim",
+                  "low on supplies, the patrol breaks off for its base: Kessin Claim (the traders' station: not hostile to the authority)");
+            _raidStep = 5;
             _patrolStart = _time;
-            GetNode("../PatrolRotation").ProcessMode = ProcessModeEnum.Inherit;
+        }
+        else if (_raidStep == 5)
+        {
+            var patrol = GetNode<ShipController>("../PatrolShip1");
+            var pilot = patrol.GetNode<Gameplay.Combat.AiPilot>("AiPilot");
+            if (pilot.SupplyState == Gameplay.Combat.AiPilot.Supply.Docked && !_patrolDocked)
+            {
+                _patrolDocked = true;
+                Check(!patrol.Visible && !pilot.Alive, $"{_time - _patrolStart:F0} s later it is inside the claim's hangar, out of the fight");
+            }
+            if ((_patrolDocked && pilot.SupplyState == Gameplay.Combat.AiPilot.Supply.OnDuty) || _time >= _patrolStart + 240f)
+            {
+                Check(_patrolDocked && pilot.SupplyState == Gameplay.Combat.AiPilot.Supply.OnDuty && patrol.Visible
+                      && patrol.State.RepairNeededHp < 1f && patrol.State.PropellantNeededKg < 1f,
+                      $"refitted, it comes out of the hangar and goes back on duty ({_time - _patrolStart:F0} s round trip)");
+                _undockedAt = _time;
+                pilot.ResupplySeconds = 600f;
+                _raidStep = 4;
+                _patrolStart = _time;
+                GetNode("../PatrolRotation").ProcessMode = ProcessModeEnum.Inherit;
+            }
         }
         else if (_raidStep == 4)
         {
             var rotation = GetNode<Gameplay.Combat.PatrolRotation>("../PatrolRotation");
             var patrol = GetNode<ShipController>("../PatrolShip1");
+            if (_undockedAt >= 0f && _time >= _undockedAt + 1f)
+            {
+                float rel = patrol.LinearVelocity.Length();
+                Check(rel < 150f, $"out of the hangar it flies off normally ({rel:F0} m/s a second later: not thrown by the structure)");
+                _undockedAt = -1f;
+            }
             if (!_rotationStarted)
             {
                 // The fight just ended: the patrol takes a tick or two to stand down before it will leave.

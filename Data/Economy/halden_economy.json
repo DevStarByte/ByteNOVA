@@ -29,6 +29,12 @@
       "name": "Electronics",
       "basePrice": 6200,
       "volumePerTonneM3": 2.2
+    },
+    {
+      "id": "propellant",
+      "name": "Propellant",
+      "basePrice": 850,
+      "volumePerTonneM3": 1.2
     }
   ],
   "markets": [
@@ -75,6 +81,14 @@
           "capacity": 600,
           "productionPerHour": 0,
           "consumptionPerHour": 4
+        },
+        {
+          "commodity": "propellant",
+          "stock": 300,
+          "target": 300,
+          "capacity": 900,
+          "productionPerHour": 1,
+          "consumptionPerHour": 1
         }
       ],
       "recipes": [
@@ -135,6 +149,14 @@
           "capacity": 60,
           "productionPerHour": 0,
           "consumptionPerHour": 0.3
+        },
+        {
+          "commodity": "propellant",
+          "stock": 120,
+          "target": 120,
+          "capacity": 400,
+          "productionPerHour": 1,
+          "consumptionPerHour": 1
         }
       ],
       "recipes": [
@@ -186,6 +208,14 @@
           "capacity": 40,
           "productionPerHour": 0,
           "consumptionPerHour": 0.2
+        },
+        {
+          "commodity": "propellant",
+          "stock": 80,
+          "target": 80,
+          "capacity": 300,
+          "productionPerHour": 1,
+          "consumptionPerHour": 1
         }
       ]
     }
@@ -237,5 +267,12 @@
   "fleetShipPrice": 24000,
   "captainWagePerHour": 60,
   "medicalFee": 1200,
-  "insuranceDeductible": 2400
+  "insuranceDeductible": 2400,
+  "services": {
+    "repairPerHp": 6,
+    "ammoPerRound": 2,
+    "missile": 1800,
+    "decoy": 120,
+    "extinguisherPerKg": 40
+  }
 }

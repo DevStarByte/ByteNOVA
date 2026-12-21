@@ -109,6 +109,9 @@ public partial class CombatWorld : Node
         _visibleFields = VisibleFields();
     }
 
+    /// <summary>Game time this combat world has run, s (it runs whether or not a ship is parked).</summary>
+    public double TimeS => _time;
+
     public int IdOf(ShipController ship) => _ships.IndexOf(ship);
     public ShipController? ShipById(int id) => id >= 0 && id < _ships.Count ? _ships[id] : null;
 

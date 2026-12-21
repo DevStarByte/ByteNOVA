@@ -805,3 +805,32 @@ starved plant raises the price of its output where it stands, and a full metal s
 **Saved:** production adds no state of its own (it lives in market stock, already saved), so no save version is needed.
 **Shortcut:** no power or crew limit on plants yet; every station runs the same abstract model whether or not the
 player is near; recipes are fixed per station (no build-out or upgrades).
+
+### TD-078: Refuelling, rearming and resupply (2026-12-21)
+**Player:** docked at a station, R at the trade terminal buys the ship's service (`Simulation/Economy/ShipService`), in
+this order and as far as the credits go: dock repair (hull and every component to factory condition: the part field
+repair, TD-041, leaves to "a dock"), propellant, ammunition, missiles, decoys, extinguisher agent. The terminal shows each
+line and the total. Propellant is now a traded commodity (850 cr/t base), priced by the station's market and taken from
+its stock; every station stocks it at its target with production equal to consumption, so prices start at base and no
+new trade appears until something uses it (production can make it later). The rest has station service prices in the
+economy data (`services`: 6 cr/hp repair, 2 cr/round, 1,800 cr/missile, 120 cr/decoy, 40 cr/kg agent). The bought
+state is ship state, already saved: no save version.
+**AI:** below 30 % propellant or 10 % gun ammunition, an AI pilot breaks off (no targets) and goes to its base: the
+nearest station within 60 km run by a faction that isn't hostile to it (patrols: Kessin Claim or Veyra Highport), else
+its home (a pirate den). At a station it lines up 1.5 km out on the hangar axis and flies in like a trader; inside it is
+hidden, at rest and out of the fight for 10 game minutes (on `CombatWorld` time, so a ship parked far from the player
+resumes on schedule), then comes out 300 m out on the axis refitted by its faction (free: `ShipService.Refit`) and goes
+back on duty. Traders need nothing new: every trader leg starts factory-fresh after its 600 s turnaround (TD-057).
+Found while building it: a ship berthed with its old velocity burned its propellant against flight assist while frozen,
+and a ship placed at the hangar mouth overlapped the structure and was thrown out at 6 km/s (both fixed; the smoke test
+checks the second).
+Smoke test: a damaged ship docked at Highport is repaired, refuelled and rearmed by R for the quoted price; the patrol,
+sent home, flies into Kessin Claim's hangar (44 s), is refitted, and comes out flying normally.
+Autoplay 1,800 s: the stand-in no longer goes adrift. Low on ammunition at ~450 s it berths at Kessin Claim, comes out
+refitted at ~1,215 s, fights again, and heads in again at ~1,600 s. Kills 1, deaths 0, hits dealt 273, taken 23,
+missiles out 8 / in 1, collision damage 0 (TD-074: kills 4, deaths 1, 427 / 233, adrift from ~1,400 s): fewer fights,
+because a refit takes it out of the den for 10 minutes plus the trip.
+**Shortcut:** the player's service is instant and all-or-nothing per line (no choosing what to buy, no refit time);
+AI refits are free (faction logistics, no market or money); ammunition and missiles aren't made from goods yet; a
+station base must be within 60 km (no jump home); the autoplay stand-in, flown by the AI, is refitted free like AI ships.
+

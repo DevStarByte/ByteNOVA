@@ -471,6 +471,86 @@ public sealed class ShipState
         return amount;
     }
 
+    // Dock services (TD-078): each fills up to the definition's limit, at most the amount given, and returns what it added.
+
+    public float PropellantNeededKg => Definition.PropellantCapacityKg - Propellant;
+    public float Refuel(float kg)
+    {
+        float added = Math.Clamp(kg, 0f, PropellantNeededKg);
+        Propellant += added;
+        return added;
+    }
+
+    public int RoundsNeeded => Weapons.Where(w => w.Definition.UsesAmmo).Sum(w => w.Definition.AmmoCapacity - w.Ammo);
+    public int Rearm(int rounds)
+    {
+        int left = Math.Max(0, rounds);
+        foreach (var w in Weapons.Where(w => w.Definition.UsesAmmo))
+        {
+            int n = Math.Min(left, w.Definition.AmmoCapacity - w.Ammo);
+            w.Ammo += n;
+            left -= n;
+        }
+        return Math.Max(0, rounds) - left;
+    }
+
+    public int MissilesNeeded => MissileRacks.Sum(r => r.Definition.Missiles - r.Missiles);
+    public int ReloadMissiles(int missiles)
+    {
+        int left = Math.Max(0, missiles);
+        foreach (var r in MissileRacks)
+        {
+            int n = Math.Min(left, r.Definition.Missiles - r.Missiles);
+            r.Missiles += n;
+            left -= n;
+        }
+        return Math.Max(0, missiles) - left;
+    }
+
+    public int DecoysNeeded => Countermeasures.Sum(c => c.Definition.Charges - c.Charges);
+    public int ReloadDecoys(int decoys)
+    {
+        int left = Math.Max(0, decoys);
+        foreach (var c in Countermeasures)
+        {
+            int n = Math.Min(left, c.Definition.Charges - c.Charges);
+            c.Charges += n;
+            left -= n;
+        }
+        return Math.Max(0, decoys) - left;
+    }
+
+    public float ExtinguisherNeededKg => Definition.ExtinguisherAgentKg - ExtinguisherAgentKg;
+    public float RefillExtinguisher(float kg)
+    {
+        float added = Math.Clamp(kg, 0f, ExtinguisherNeededKg);
+        ExtinguisherAgentKg += added;
+        return added;
+    }
+
+    /// <summary>Integrity a dock can restore: the hull and every component back to factory condition.</summary>
+    public float RepairNeededHp => Definition.Hull.Integrity - HullIntegrity + Components.Sum(c => c.Definition.Integrity - c.Integrity);
+
+    /// <summary>
+    /// Dock repair with spares and tools (field repair stops at <see cref="FieldRepairLimit"/>): up to
+    /// <paramref name="hitPoints"/>, the hull first, then the worst components. A wreck can't be repaired.
+    /// </summary>
+    public float DockRepair(float hitPoints)
+    {
+        if (Destroyed) return 0f;
+        float left = MathF.Max(0f, hitPoints);
+        float hull = MathF.Min(left, Definition.Hull.Integrity - HullIntegrity);
+        HullIntegrity += hull;
+        left -= hull;
+        foreach (var c in Components.OrderBy(c => c.Health))
+        {
+            float n = MathF.Min(left, c.Definition.Integrity - c.Integrity);
+            c.Repair(n);
+            left -= n;
+        }
+        return MathF.Max(0f, hitPoints) - left;
+    }
+
     public void RepairAll()
     {
         foreach (var c in Components) c.Repair(c.Definition.Integrity);

@@ -8,7 +8,8 @@ namespace ByteNOVA.Presentation.HUD;
 
 /// <summary>
 /// The trading screen a terminal opens: prices, station stock, your hold and credits. Up/Down pick a good, B buys and
-/// V sells 1 t (Shift: 5 t), F or Esc closes. Movement is locked while it's open.
+/// V sells 1 t (Shift: 5 t), R buys the docked ship's service (repair, propellant, ammunition, missiles, decoys,
+/// extinguisher agent; TD-078), F or Esc closes. Movement is locked while it's open.
 /// </summary>
 public partial class TradePanel : Control
 {
@@ -58,6 +59,7 @@ public partial class TradePanel : Control
             case Key.B: Do(true, tonnes); break;
             case Key.V: Do(false, tonnes); break;
             case Key.H: Hire(); break;
+            case Key.R: Service(); break;
             case Key.F or Key.Escape: Close(); break;
             default: return;
         }
@@ -86,6 +88,16 @@ public partial class TradePanel : Control
         };
     }
 
+    void Service()
+    {
+        if (_terminal?.Market is not { } market || _player == null) return;
+        if (_terminal.Port.Docked != _player.OwnShip) { _message = "Dock your ship at this station for service."; return; }
+        var eco = (World.Economy.EconomyWorld)GetTree().GetFirstNodeInGroup(World.Economy.EconomyWorld.Group);
+        var done = ShipService.Buy(_player.OwnShip.State, market, eco.Account, eco.Data).Where(l => l.Cost > 0).ToList();
+        _message = done.Count == 0 ? "Nothing to do, or not enough credits."
+                 : $"Serviced for {done.Sum(l => l.Cost):N0} cr: " + string.Join(", ", done.Select(l => l.Item.ToLowerInvariant()));
+    }
+
     void Hire()
     {
         if (_terminal?.Station is not { } station) return;
@@ -100,8 +112,8 @@ public partial class TradePanel : Control
         if (_terminal?.Market is not { } market || _player == null) return;
         var eco = (World.Economy.EconomyWorld)GetTree().GetFirstNodeInGroup(World.Economy.EconomyWorld.Group);
         var hold = _player.OwnShip.State.Cargo;
-        var origin = new Vector2(Size.X / 2f - 380f, Size.Y / 2f - 200f);
-        DrawRect(new Rect2(origin, new Vector2(760f, 400f)), Panel);
+        var origin = new Vector2(Size.X / 2f - 380f, Size.Y / 2f - 300f);
+        DrawRect(new Rect2(origin, new Vector2(760f, 600f)), Panel);
         float y = origin.Y + 34f;
         void Line(string text, Color color) { DrawString(_font, new Vector2(origin.X + 20f, y), text, fontSize: Font, modulate: color); y += 26f; }
         Line($"{market.Definition.Name.ToUpperInvariant()}  TRADE", Primary);
@@ -125,9 +137,15 @@ public partial class TradePanel : Control
                  (status == RecipeStatus.Running ? "RUNNING" : status == RecipeStatus.Starved ? "SHORT OF INPUT" : "STORE FULL"), color);
             Line($"       each cycle: {Side(r.Inputs)} → {Side(r.Outputs)}", color);
         }
+        if (_terminal.Port.Docked == _player.OwnShip) // what this ship's service would cost here
+        {
+            var quote = ShipService.Quote(_player.OwnShip.State, market, eco.Data);
+            Line(quote.Count == 0 ? "SERVICE  nothing needed" : $"SERVICE  R: all of it for {quote.Sum(l => l.Cost):N0} cr", Primary);
+            foreach (var l in quote) Line($"  {l.Item,-28}{l.Amount,10:0.##} {l.Unit,-7}{l.Cost,9:N0} cr", Dim);
+        }
         y += 8f;
         Line(_message, Warn);
         Line($"FLEET {eco.Fleet.Count()} ship(s)   H: buy a Kestrel and hire a captain to trade for you ({eco.Data.FleetShipPrice:N0} cr)", Dim);
-        Line("UP/DOWN pick   B buy 1 t   V sell 1 t   SHIFT ×5   F / ESC close", Dim);
+        Line("UP/DOWN pick   B buy 1 t   V sell 1 t   SHIFT ×5   R service   F / ESC close", Dim);
     }
 }

@@ -63,6 +63,8 @@ public sealed class EconomyData
     public long FleetShipPrice { get; set; } = 24000;
     /// <summary>A hired captain's pay, cr per game hour.</summary>
     public long CaptainWagePerHour { get; set; } = 60;
+    /// <summary>Docked services that aren't traded goods: repair, ammunition, missiles, decoys, extinguisher agent (TD-078).</summary>
+    public ServicePrices Services { get; set; } = new();
     /// <summary>A station infirmary's bill for treating a pilot recovered after dying in space, cr (TD-066).</summary>
     public long MedicalFee { get; set; } = 1200;
     /// <summary>What the hull insurer keeps when it replaces a lost ship, cr (10% of the hull, TD-066).</summary>
@@ -105,6 +107,7 @@ public sealed class EconomyData
         foreach (var c in data.Commodities)
             if (string.IsNullOrWhiteSpace(c.Id) || !ids.Add(c.Id) || !(c.BasePrice > 0) || !(c.VolumePerTonneM3 > 0))
                 throw new InvalidOperationException($"{source}: commodity '{c.Id}' needs a unique id, basePrice and volumePerTonneM3 > 0");
+        if (!data.Services.Valid) throw new InvalidOperationException($"{source}: service prices must be >= 0");
         if (data.Traders.FirstOrDefault(t => data.Markets.All(m => m.Id != t.Start)) is { } lost)
             throw new InvalidOperationException($"{source}: trader '{lost.Name}' starts at unknown market '{lost.Start}'");
         foreach (var m in data.Markets)

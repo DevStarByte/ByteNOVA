@@ -11,6 +11,8 @@ namespace ByteNOVA.Gameplay.Combat;
 /// It only writes what a pilot can: flight command, trigger, lock request. Attacks its locked hostile, else the nearest hostile.
 /// With nobody hostile in sensor range it patrols a loop around its home (where it started), or flies its <see cref="Route"/>
 /// back and forth; it breaks off chases beyond <see cref="LeashM"/> from home (or from the route). When destroyed, a factory-fresh replacement turns up at home after <see cref="RespawnSeconds"/>.
+/// Low on propellant or gun ammunition it breaks off, flies to its base (the nearest station of a faction not hostile to
+/// it within <see cref="BaseRangeM"/>, else its home: a pirate den) and is refitted there over <see cref="ResupplySeconds"/> (TD-078).
 /// shortcut: no crew body sits in the seat yet; add NPC crew later.
 /// </summary>
 public partial class AiPilot : Node
@@ -30,6 +32,21 @@ public partial class AiPilot : Node
     public bool FollowRoute { get; set; } = true;
     /// <summary>Set by whoever runs a jump: fly toward this world point and leave fights alone (aligning for the drive).</summary>
     public Vector3? SteerTo { get; set; }
+    [Export] public float ResupplySeconds { get; set; } = 600f;
+    [Export] public float BaseRangeM { get; set; } = 60_000f;
+    /// <summary>Below these the pilot goes home to resupply (above the 25 % propellant reserve it fights on).</summary>
+    public const float LowFuelFraction = 0.3f, LowAmmoFraction = 0.1f;
+
+    public enum Supply { OnDuty, Returning, Docked }
+    public Supply SupplyState { get; private set; }
+    /// <summary>The station it resupplies at, or null for its home (a den).</summary>
+    public World.Stations.OrbitalAnchor? Base { get; private set; }
+    double _readyAt;
+    bool _onApproach; // lined up on the base's hangar axis: in to the mouth from here
+    static readonly Vector3 ApproachLocal = new(0f, 6f, 1500f);
+    /// <summary>Where a refitted ship is out of the hangar, clear of the structure (placed inside it, physics throws it out).</summary>
+    static readonly Vector3 ExitLocal = new(0f, 6f, 300f);
+
     /// <summary>Had a target last tick.</summary>
     public bool Engaged { get; private set; }
     /// <summary>The evasive maneuver being flown, if any.</summary>
@@ -66,6 +83,21 @@ public partial class AiPilot : Node
         var state = Ship.State;
         var sensors = state.Sensors;
         var t = Ship.GlobalTransform;
+        if (SupplyState == Supply.Docked)
+        {
+            Combat.SetFiring(Ship, false);
+            Ship.Command = default;
+            if (Combat.TimeS >= _readyAt) Undock();
+            return;
+        }
+        if (SupplyState == Supply.OnDuty && Low(state)) ResupplyNow();
+        Vector3? dockPoint = SupplyState == Supply.Returning ? DockPoint() : null;
+        if (dockPoint is { } dp && t.Origin.DistanceTo(dp) < 300f)
+        {
+            if (Base == null || _onApproach) { Dock(); return; }
+            _onApproach = true; // on the axis: now in to the mouth
+            dockPoint = DockPoint();
+        }
         // One group at a time (one muzzle velocity, so one lead point): the guns, or the plasma cannon once they're dry.
         state.WeaponGroup = global::System.Linq.Enumerable.Any(state.Weapons, w => w.Group == 1 && w.Ammo > 0) ? 1 : 2;
         _pilot.FuelFraction = state.Propellant / state.Definition.PropellantCapacityKg;
@@ -75,8 +107,8 @@ public partial class AiPilot : Node
         bool onRoute = _route != null && FollowRoute && _realHome == null; // a diverted pilot hunts around the mayday instead
         FromHomeM = onRoute ? _route!.DistanceFrom(ToN(t.Origin - home)) : t.Origin.DistanceTo(home);
         bool leashed = FromHomeM > LeashM;
-        var waypoint = SteerTo ?? (onRoute ? home + ToG(_route!.Next(ToN(t.Origin - home))) : NextWaypoint(home, t.Origin));
-        var target = leashed || SteerTo != null ? null : CombatPilot.PickTarget(sensors.Contacts, sensors.LockedContact, id => Combat.AreHostile(Ship, id));
+        var waypoint = SteerTo ?? dockPoint ?? (onRoute ? home + ToG(_route!.Next(ToN(t.Origin - home))) : NextWaypoint(home, t.Origin));
+        var target = leashed || SteerTo != null || dockPoint != null ? null : CombatPilot.PickTarget(sensors.Contacts, sensors.LockedContact, id => Combat.AreHostile(Ship, id));
         Engaged = target != null;
         if (leashed && sensors.LockStatus != Simulation.Combat.LockStatus.None) sensors.ClearLock();
         var limits = state.Limits;
@@ -84,7 +116,7 @@ public partial class AiPilot : Node
         var (sinceHit, shooter) = Combat.LastHit(Ship);
         var decision = _pilot.Decide(new NQuaternion(q.X, q.Y, q.Z, q.W), ToN(t.Origin), ToN(Ship.LinearVelocity - Ship.ReferenceVelocity),
                                      target, sensors.LockStatus, muzzleSpeed, (float)delta,
-                                     Combat.IncomingMissiles(Ship).NearestM, Combat.Hazards(Ship, Ship.ReferenceVelocity), ToN(waypoint),
+                                     Combat.IncomingMissiles(Ship).NearestM, Combat.Hazards(Ship, Ship.ReferenceVelocity, except: _onApproach ? Base : null), ToN(waypoint),
                                      sinceHit, shooter is { } s ? ToN(s) : null, Combat.IncomingMissileAt(Ship) is { } m ? ToN(m) : null);
         Ship.Command = decision.Command;
         Combat.SetFiring(Ship, decision.Fire);
@@ -133,6 +165,65 @@ public partial class AiPilot : Node
         return point;
     }
 
+    static bool Low(Simulation.Ships.ShipState state)
+    {
+        if (state.Propellant < LowFuelFraction * state.Definition.PropellantCapacityKg) return true;
+        int capacity = 0, rounds = 0;
+        foreach (var w in state.Weapons)
+            if (w.Definition.UsesAmmo) { capacity += w.Definition.AmmoCapacity; rounds += w.Ammo; }
+        return capacity > 0 && rounds < LowAmmoFraction * capacity;
+    }
+
+    /// <summary>Break off and go to the base for a refit (also used by tests).</summary>
+    public void ResupplyNow()
+    {
+        if (SupplyState != Supply.OnDuty) return;
+        SupplyState = Supply.Returning;
+        Base = null;
+        _onApproach = false;
+        float best = BaseRangeM;
+        foreach (var node in GetTree().GetNodesInGroup(World.Stations.OrbitalAnchor.Group))
+            if (node is World.Stations.OrbitalAnchor station && station.GetChildCount() > 0 && station.GetChild<Node3D>(0).Visible
+                && Combat.Reputation.MarketOwner(station.MarketId) is { } owner && !Combat.Reputation.AreHostile(Ship.Faction, owner.Id)
+                && station.GlobalPosition.DistanceTo(Ship.GlobalPosition) is var d && d < best)
+                (Base, best) = (station, d);
+        if (Ship.State.Sensors.LockStatus != Simulation.Combat.LockStatus.None) Ship.State.Sensors.ClearLock();
+    }
+
+    /// <summary>A station base: 1.5 km out on its hangar axis, then the hangar mouth (as traders fly in). A den: home.</summary>
+    Vector3 DockPoint() => Base != null ? Base.GlobalTransform * (_onApproach ? Gameplay.Ships.TrafficPilot.MouthLocal : ApproachLocal)
+                                        : World.Universe.WorldOrigin.ToWorld(_realHome ?? _spawnAt);
+
+    /// <summary>Inside (a hangar, or a den's hidden berth): out of sight and out of the fight while the refit runs.</summary>
+    void Dock()
+    {
+        SupplyState = Supply.Docked;
+        _readyAt = Combat.TimeS + ResupplySeconds;
+        Combat.SetFiring(Ship, false);
+        Ship.Command = default;
+        // Berthed: at rest with its base, so flight assist has nothing to correct (it would burn propellant in the hangar).
+        Ship.LinearVelocity = Base?.RelativeVelocity ?? Vector3.Zero;
+        Ship.AngularVelocity = Vector3.Zero;
+        Ship.Visible = false;
+        Ship.Freeze = true;
+    }
+
+    void Undock()
+    {
+        Simulation.Economy.ShipService.Refit(Ship.State);
+        SupplyState = Supply.OnDuty;
+        if (Base is { } station) // just out of the hangar on its axis, matched to the station
+        {
+            var outward = station.GlobalBasis * Vector3.Back;
+            Ship.GlobalTransform = new Transform3D(Basis.LookingAt(outward, station.GlobalBasis.Y), station.GlobalTransform * ExitLocal);
+            Ship.LinearVelocity = station.RelativeVelocity;
+        }
+        Ship.Freeze = false;
+        Ship.Visible = true;
+        Ship.ResetPhysicsInterpolation();
+        Base = null;
+    }
+
     void Respawn(double delta)
     {
         if (Ship.Visible)
@@ -144,6 +235,8 @@ public partial class AiPilot : Node
         if (_deadFor < RespawnSeconds) return;
 
         ReturnHome(); // replacements turn up at the real home, not at a raid
+        SupplyState = Supply.OnDuty; // a factory-fresh replacement
+        Base = null;
         Ship.ResetToFactory(new Transform3D(_spawnBasis, World.Universe.WorldOrigin.ToWorld(_spawnAt)));
     }
 

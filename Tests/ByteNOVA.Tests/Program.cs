@@ -1801,6 +1801,50 @@ Section("AI avoidance and evasion");
     Check(Throws(() => FactionData.FromJson("{\"factions\":[{\"id\":\"a\",\"pilot\":{\"evasion\":2}}]}", "bad")), "evasion above 1 is rejected");
 }
 
+Section("Docked services");
+{
+    var eco = EconomyData.FromJson(File.ReadAllText(Path.Combine(root, "Data/Economy/halden_economy.json")), "halden_economy.json");
+    var market = new Market(eco.Markets.Single(m => m.Id == "veyra_highport"), eco);
+    Check(eco.Markets.All(m => m.Goods.Any(g => g.Commodity == ShipService.Propellant && g.Stock == g.Target)),
+          "propellant is a traded good at every station, stocked at target (base price: nothing new to haul)");
+    ShipState Worn()
+    {
+        var s = NewShip(); var b = new Body();
+        Fly(s, b, forward, false, 60f); // a minute at full burn
+        var gun = s.Weapons.First(w => w.Definition.UsesAmmo);
+        for (int i = 0; i < 50; i++) { gun.Cooldown = 0; s.TryFire(gun); }
+        s.TryLaunchMissile();
+        s.TryDeployCountermeasure();
+        s.ApplyDamage(s.ShieldCharge + 300f); // through the shields into the hull
+        return s;
+    }
+    var ship = Worn();
+    Check(ship.PropellantNeededKg > 100 && ship.RoundsNeeded > 0 && ship.RepairNeededHp > 0 && ship.DecoysNeeded > 0,
+          $"a minute's burn, a burst and a hit: {ship.PropellantNeededKg:F0} kg, {ship.RoundsNeeded} rounds, {ship.RepairNeededHp:F0} hp short");
+    var quote = ShipService.Quote(ship, market, eco);
+    long total = quote.Sum(l => l.Cost);
+    var fuelLine = quote.Single(l => l.Item == "Propellant");
+    Check(fuelLine.Cost == (long)Math.Ceiling(fuelLine.Amount * market.AskPrice(ShipService.Propellant)),
+          $"propellant is priced by the market ({market.AskPrice(ShipService.Propellant)} cr/t); full service quoted at {total:N0} cr");
+    double stockBefore = market.Stock(ShipService.Propellant);
+    var rich = new Account(1_000_000);
+    var done = ShipService.Buy(ship, market, rich, eco);
+    Check(rich.Credits == 1_000_000 - done.Sum(l => l.Cost) && done.Sum(l => l.Cost) == total, "buying it charges exactly the quote");
+    Check(ship.PropellantNeededKg < 1 && ship.RoundsNeeded == 0 && ship.MissilesNeeded == 0 && ship.DecoysNeeded == 0 && ship.RepairNeededHp < 1
+          && ship.Components.All(c => c.Health > 0.999f),
+          "after the service: full tank, full magazines and racks, hull and components at factory condition (past field repair's 60 %)");
+    Check(Math.Abs(stockBefore - market.Stock(ShipService.Propellant) - fuelLine.Amount) < 1e-6, "the propellant comes out of the station's stock");
+    var poor = new Account(500);
+    var partial = ShipService.Buy(Worn(), market, poor, eco);
+    Check(poor.Credits >= 0 && partial.First().Item == "Hull and component repair" && partial.First().Cost > 0 && partial.Sum(l => l.Cost) == 500 - poor.Credits,
+          $"short of credits: repair first, then as far as 500 cr go, never into debt ({poor.Credits} cr left)");
+    var wreck = NewShip(); wreck.ApplyDamage(1e9f);
+    Check(ShipService.Quote(wreck, market, eco).All(l => l.Item != "Hull and component repair"), "a wreck isn't repaired");
+    var refit = Worn();
+    ShipService.Refit(refit);
+    Check(refit.PropellantNeededKg < 1 && refit.RoundsNeeded == 0 && refit.RepairNeededHp < 1, "a faction refit at its base fills everything (no market, no money)");
+}
+
 Console.WriteLine(failures == 0 ? "\nAll tests passed." : $"\n{failures} test(s) failed.");
 return failures == 0 ? 0 : 1;
 

@@ -53,6 +53,8 @@ Read this first when resuming work in a new session.
 | AI jumps (TD-071): idle drive goes nowhere, 1.5 AU trip arrives at the stop point in the estimate less the pre-spool, a drive destroyed in flight drops out short | unit tests |
 | AI avoidance and evasion (TD-074): relative-motion hazards, time-to-stop look-ahead, full braking inside it; reaction time; boost-and-reverse from behind, beam a side shooter or missile, fight a head-on one; maneuvers held; evasion skill sets how often; skill from faction data; propellant reserve | unit tests |
 | Autoplay 1,800 s: collision damage 16,223 → 0, kills 1 → 4, deaths 2 → 1 | `--autoplay=1800` |
+| Docked services (TD-078): propellant at market price from stock, repair to factory condition, rearm, reload, refill; charges exactly the quote; repair first when credits are short; wrecks not repaired; free faction refit | unit tests |
+| In-engine: R at Highport repairs, refuels and rearms for the quote; a patrol low on supplies flies into Kessin Claim, is refitted and comes out normally; autoplay stand-in no longer goes adrift | smoke test, `--autoplay=1800` |
 | In-engine: trader drops in at Highport on its drive (no sensor contact while cruising) and flies in; released traders jump out; patrol changes duty and drops out at its Highport post | smoke test |
 
 | Energy weapons: plasma cannon fires without ammo from the capacitor (3 shots per full charge), recharge resumes fire; groups select guns/plasma; lead speed follows the selection; bad data rejected | unit tests |
@@ -117,7 +119,7 @@ counts as a collision). Judge the rest with a human play-test.
 - Ship save v1 does not include pose/velocity, projectiles or locks.
 - Projectile sweep ignores target motion within a tick; tracers are not interpolated.
 - Propulsion power sizing is conservative (assumes engines + RCS at full draw together).
-- AI: no NPC body in the seat; evasion and avoidance are rule-based, no teamwork (TD-074); AI ships run dry of propellant in fights over ~10 min (nothing refuels yet). Three pirates can focus
+- AI: no NPC body in the seat; evasion and avoidance are rule-based, no teamwork (TD-074); AI ships resupply at their base (TD-078). Three pirates can focus
   fire: balance not tuned by hand.
 - Hull-hit sparks are 4–8 cm and invisible beyond ~100 m (the hit pip covers long range).
 - Placeholder synthesised audio; no positional audio by design (TD-030).
