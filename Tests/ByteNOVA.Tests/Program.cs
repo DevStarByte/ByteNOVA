@@ -1,6 +1,7 @@
 using System.Numerics;
 using ByteNOVA.Simulation.Combat;
 using ByteNOVA.Simulation.Economy;
+using ByteNOVA.Simulation.Factions;
 using ByteNOVA.Simulation.Persistence;
 using ByteNOVA.Simulation.Crew;
 using ByteNOVA.Simulation.Flight;
@@ -1213,7 +1214,7 @@ Section("World save");
         foreach (var (ms, ts) in new[] { (markets, traders), (markets2, traders2) }) { foreach (var m in ms.Values) m.Tick(60); foreach (var t in ts) t.Tick(60, ms, eco, (_, _) => 150); }
     Check(traders.Zip(traders2).All(p => p.First.Account.Credits == p.Second.Account.Credits && p.First.Location == p.Second.Location),
           "a loaded world carries on exactly as the saved one would have");
-    var wrong = WorldSave.Serialize(save).Replace("\"version\": 1", "\"version\": 99");
+    var wrong = WorldSave.Serialize(save).Replace("\"version\": 2", "\"version\": 99");
     Check(Throws(() => WorldSave.Deserialize(wrong)), "unknown save version rejected");
     var nan = WorldSave.Serialize(save).Replace("\"timeS\": 5400", "\"timeS\": -1");
     Check(Throws(() => WorldSave.Deserialize(nan)), "invalid numbers rejected");
@@ -1271,6 +1272,48 @@ Section("Player fleet");
     WorldSave.CaptureEconomy(save, markets, new[] { mine }, wallet, new CargoHold(8));
     var back = WorldSave.Deserialize(WorldSave.Serialize(save));
     Check(back.Traders.Single().PlayerOwned, "the save remembers which traders are the player's");
+}
+
+Section("Factions and reputation");
+{
+    var data = FactionData.FromJson(File.ReadAllText(Path.Combine(root, "Data/Factions/halden_factions.json")), "halden_factions.json");
+    var eco = EconomyData.FromJson(File.ReadAllText(Path.Combine(root, "Data/Economy/halden_economy.json")), "halden_economy.json");
+    var rep = new Reputation(data);
+    Check(eco.Markets.All(m => rep.MarketOwner(m.Id) != null) && data.Factions.SelectMany(f => f.Markets).All(id => eco.Markets.Any(m => m.Id == id)),
+          "every station belongs to a faction, and every faction station exists");
+    Check(rep.AreHostile(Reputation.Player, "pirates") && rep.AreHostile("pirates", Reputation.Player) && rep.AreHostile("pirates", "traders"),
+          "pirates are hostile to the player and to traders");
+    Check(!rep.AreHostile(Reputation.Player, "traders") && !rep.AreHostile("traders", "halden_authority") && !rep.AreHostile("pirates", "pirates"),
+          "traders, the authority and the player start neutral; a faction never fights itself");
+    Check(!rep.AreHostile(Reputation.Player, "independent") && !rep.AreHostile("independent", "pirates"), "a faction not in the data is neutral to all");
+
+    double authority = rep.Standing("halden_authority");
+    rep.PlayerDestroyed("pirates", 5);
+    Check(rep.Standing("halden_authority") > authority && rep.Standing("traders") > 0, "a pirate destroyed raises standing with the authority and traders");
+    rep.PlayerRescued("traders");
+    double traders = rep.Standing("traders");
+    Check(traders > 2, $"a rescued trader raises standing with traders ({traders:F0})");
+
+    Check(rep.PlayerAttacked("traders", 1, 0) && !rep.PlayerAttacked("traders", 1, 30), "a burst of fire on one ship counts as one attack");
+    Check(!rep.AreHostile(Reputation.Player, "traders"), "one attack on a trader is not war");
+    rep.PlayerAttacked("traders", 1, 90);
+    rep.PlayerAttacked("traders", 2, 90);
+    Check(rep.AreHostile(Reputation.Player, "traders") && rep.AreHostile("traders", Reputation.Player), $"keep attacking traders and they turn hostile ({rep.Standing("traders"):F0})");
+    for (int i = 0; i < 50; i++) rep.PlayerDestroyed("traders", 10 + i);
+    Check(rep.Standing("traders") == Reputation.Min && rep.Standing("halden_authority") == Reputation.Min, "standing is clamped at -100");
+
+    var save = new WorldSaveData { Standings = rep.Capture() };
+    var back = WorldSave.Deserialize(WorldSave.Serialize(save));
+    var rep2 = new Reputation(data);
+    rep2.Restore(back.Standings);
+    Check(data.Factions.All(f => rep2.Standing(f.Id) == rep.Standing(f.Id)), "standings survive a world save round trip");
+    var v1 = WorldSave.Serialize(new WorldSaveData()).Replace("\"version\": 2", "\"version\": 1").Replace("\"standings\": {}", "\"x\": 0");
+    var migrated = WorldSave.Deserialize(v1);
+    var rep3 = new Reputation(data);
+    rep3.Restore(migrated.Standings);
+    Check(migrated.Version == 2 && migrated.Standings.Count == 0 && rep3.AreHostile(Reputation.Player, "pirates") && rep3.Standing("traders") == 0,
+          "a v1 save (no standings) loads as v2 with the faction data's start standings");
+    Check(Throws(() => FactionData.FromJson("{\"factions\":[{\"id\":\"a\",\"hostileTo\":[\"b\"]}]}", "bad")), "a hostile-to on an unknown faction is rejected");
 }
 
 Console.WriteLine(failures == 0 ? "\nAll tests passed." : $"\n{failures} test(s) failed.");

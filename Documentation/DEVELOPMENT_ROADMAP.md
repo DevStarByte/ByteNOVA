@@ -77,6 +77,7 @@ Done (2026-12-21): buy a ship and hire a captain to trade for you with your cred
 
 ## ⬜ Phase 8: NPCs and factions
 NPC professions and AI pilots, autonomous trade/mining/patrol, three simulation detail levels, factions, diplomacy, military behaviour visible in space.
+Started (2026-12-21): factions in data (station authority, independent traders, Kessin pirates) and player standing; hostility follows standing (TD-065).
 **Deliverable:** autonomous universe.
 
 ## ⬜ Phase 9: Crew, fleets and larger ships

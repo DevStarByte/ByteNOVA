@@ -10,7 +10,7 @@ namespace ByteNOVA.Gameplay.Ships;
 
 /// <summary>
 /// F5 saves the world, F6 loads it (world save v1, TD-060): game time, credits and cargo, every market and trader, the
-/// ship's systems, and where the ship is (universe position, rotation, velocity) or the station it's docked at.
+/// ship's systems, the player's faction standings, and where the ship is (universe position, rotation, velocity) or the station it's docked at.
 /// Atomic write with a .bak fallback.
 /// </summary>
 public partial class ShipQuickSave : Node
@@ -46,6 +46,7 @@ public partial class ShipQuickSave : Node
                 DockedAt = Ship.DockedAt is { } port ? Anchor(port)?.MarketId : null,
             };
             WorldSave.CaptureEconomy(save, Economy.Markets, Economy.Traders, Economy.Account, Ship.State.Cargo);
+            save.Standings = Reputation.Capture();
             ShipSave.WriteAtomic(path, WorldSave.Serialize(save));
             GD.Print($"[save] world saved to {path}");
             return true;
@@ -72,6 +73,7 @@ public partial class ShipQuickSave : Node
             Ship.ReplaceState(state);
             Economy.PrepareFleet(save);
             WorldSave.RestoreEconomy(save, Economy.Data, Economy.Markets, Economy.Traders, Economy.Account, Ship.State.Cargo);
+            Reputation.Restore(save.Standings);
             System.SetTime(save.TimeS);
 
             if (station != null && port != null)
@@ -103,6 +105,8 @@ public partial class ShipQuickSave : Node
             return false;
         }
     }
+
+    Simulation.Factions.Reputation Reputation => ((Gameplay.Combat.CombatWorld)GetTree().GetFirstNodeInGroup(Gameplay.Combat.CombatWorld.WorldGroup)).Reputation;
 
     static World.Stations.OrbitalAnchor? Anchor(Node node)
     {

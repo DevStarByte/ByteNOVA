@@ -566,3 +566,19 @@ recreate them on load. The terminal shows the fleet size.
 **Shortcut:** no orders yet (the captain picks routes like the independents); no ship list or recall; the hired ship
 is abstract except when its traffic flies near the player.
 
+### TD-065: Factions and reputation, first slice (2026-12-21)
+Factions are data (`Data/Factions/halden_factions.json`): the Halden Station Authority (Veyra Highport, Ores Mining
+Outpost), the independent traders (Kessin Claim, every trader ship) and the Kessin belt pirates. Each lists the
+stations it runs, the factions it fights on sight, and how the player's standing (−100…100) moves when the player
+attacks, destroys or rescues one of its ships. `Simulation/Factions/Reputation` decides hostility: between factions from
+`hostileTo` (mutual), with the player when standing is below `hostileBelow` (−25). The player starts at −100 with the
+pirates and 0 with the rest. `CombatWorld.AreHostile` (AI targeting, hostile-only locks, radar colours) and the choice of
+raiders for a physical raid (any AI ship hostile to the trader's faction) now ask it; the hard-coded "pirates are the
+only hostiles" rule is gone. Events: a pirate destroyed by the player (+4 authority, +2 traders), a rescued trader
+(+10 traders, +3 authority), fire on a trader (−15 traders, −10 authority; repeated fire on one ship within 60 s counts
+once), a trader destroyed (−40 / −30). Two separate attacks on traders make them hostile. Standings are saved: world
+save v2 adds `standings`; a v1 save migrates to v2 and starts from the data's values.
+**Shortcut:** standing changes only on the player's deeds (no decay, no missions, no faction-vs-faction shifts);
+station ownership is data only (docking and trade don't check it yet); traders have no weapons, so hostility to them
+shows on radar and in raids but they never shoot back; the pirate bounty in `PlayerRespawn` still checks the pirate
+faction id (left alone to avoid clashing with the respawn work, TD-066).

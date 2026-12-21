@@ -7,7 +7,7 @@ using ByteNOVA.Simulation.Ships;
 
 namespace ByteNOVA.Simulation.Persistence;
 
-/// <summary>Everything the world needs to pick up where the player left off (version 1).</summary>
+/// <summary>Everything the world needs to pick up where the player left off (version 2).</summary>
 public sealed class WorldSaveData
 {
     public int Version { get; set; }
@@ -26,6 +26,8 @@ public sealed class WorldSaveData
     public float[] Velocity { get; set; } = { 0, 0, 0 };
     /// <summary>Market id of the station the ship was docked at, if any.</summary>
     public string? DockedAt { get; set; }
+    /// <summary>The player's standing per faction id (v2; a v1 save has none and starts from the faction data).</summary>
+    public Dictionary<string, double> Standings { get; set; } = new();
 
     public sealed class TraderSave
     {
@@ -45,7 +47,7 @@ public sealed class WorldSaveData
 /// <summary>World save: capture and restore the economy and player data; files go through <see cref="ShipSave.WriteAtomic"/>.</summary>
 public static class WorldSave
 {
-    public const int CurrentVersion = 1;
+    public const int CurrentVersion = 2;
     static readonly JsonSerializerOptions WriteOptions = new(DataJson.Options) { WriteIndented = true };
 
     public static void CaptureEconomy(WorldSaveData save, IReadOnlyDictionary<string, Market> markets, IEnumerable<Trader> traders, Account account, CargoHold playerCargo)
@@ -85,11 +87,13 @@ public static class WorldSave
     public static WorldSaveData Deserialize(string json)
     {
         var save = JsonSerializer.Deserialize<WorldSaveData>(json, DataJson.Options) ?? throw new InvalidOperationException("Empty world save");
-        // Migration point: upgrade older versions here. v1 is the first.
+        // Migrations: v1 → v2 adds faction standings (empty: the faction data's start values apply).
+        if (save.Version == 1) save.Version = 2;
         if (save.Version != CurrentVersion) throw new InvalidOperationException($"Unsupported world save version {save.Version} (expected {CurrentVersion})");
         if (!double.IsFinite(save.TimeS) || save.TimeS < 0 || save.Position is not { Length: 3 } || save.Position.Any(v => !double.IsFinite(v))
             || save.Rotation is not { Length: 4 } || save.Velocity is not { Length: 3 } || save.Rotation.Concat(save.Velocity).Any(v => !float.IsFinite(v))
-            || save.Cargo.Values.Concat(save.Markets.Values.SelectMany(m => m.Values)).Any(v => !double.IsFinite(v) || v < 0))
+            || save.Cargo.Values.Concat(save.Markets.Values.SelectMany(m => m.Values)).Any(v => !double.IsFinite(v) || v < 0)
+            || save.Standings is null || save.Standings.Values.Any(v => !double.IsFinite(v)))
             throw new InvalidOperationException("World save has invalid numbers");
         return save;
     }

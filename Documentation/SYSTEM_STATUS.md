@@ -45,6 +45,7 @@ Read this first when resuming work in a new session.
 | Power modes: serve order, shields-first throttles thrust, weapons-first keeps capacitor and sensors; saved; old saves load as Balanced | unit tests |
 | Factions: nearest-hostile target choice, keeps locked hostile, drops friendly, hostile-only lock | unit tests |
 | In-engine: two pirates fight together and only ever lock the player | smoke test |
+| Factions and reputation (TD-065): faction data, every station assigned, hostility from data and standing, pirate kills/rescues raise standing, attacks on traders lower it (one per ship per minute) until they turn hostile, clamp, save v2 round trip, v1 migration | unit tests |
 
 | Energy weapons: plasma cannon fires without ammo from the capacitor (3 shots per full charge), recharge resumes fire; groups select guns/plasma; lead speed follows the selection; bad data rejected | unit tests |
 | In-engine: player's plasma cannon fires with the guns; AI fires its gun group only | smoke test |

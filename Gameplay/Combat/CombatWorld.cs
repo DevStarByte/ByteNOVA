@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using ByteNOVA.Gameplay.Ships;
 using ByteNOVA.Simulation.Combat;
+using ByteNOVA.Simulation.Factions;
 using ByteNOVA.Simulation.Ships;
 using Godot;
 using NQuaternion = System.Numerics.Quaternion;
@@ -59,6 +60,17 @@ public partial class CombatWorld : Node
     /// <summary>Every ship event, once, after each physics tick (presentation subscribes: effects, audio, HUD, shake).</summary>
     public event Action<ShipController, ShipEvent>? ShipEventRaised;
 
+    [Export] public string FactionDataPath { get; set; } = "res://Data/Factions/halden_factions.json";
+    /// <summary>Who fights whom, and the player's standing with each faction (saved with the world).</summary>
+    public Reputation Reputation { get; private set; } = null!;
+    double _time;
+
+    public override void _EnterTree()
+    {
+        using var file = FileAccess.Open(FactionDataPath, FileAccess.ModeFlags.Read);
+        Reputation = new Reputation(FactionData.FromJson(file.GetAsText(), FactionDataPath));
+    }
+
     public override void _Ready()
     {
         AddToGroup(WorldGroup);
@@ -106,9 +118,9 @@ public partial class CombatWorld : Node
         if (firing) _firing.Add(ship); else _firing.Remove(ship);
     }
 
-    public bool AreHostile(ShipController a, int otherId) => ShipById(otherId) is { } b && b.Faction != a.Faction && (a.Faction == Pirates || b.Faction == Pirates);
+    public bool AreHostile(ShipController a, int otherId) => ShipById(otherId) is { } b && Reputation.AreHostile(a.Faction, b.Faction);
 
-    /// <summary>The one faction hostile to everyone; the rest are neutral to each other. shortcut: no diplomacy data yet.</summary>
+    /// <summary>The pirates' faction id (bounties are paid for their ships).</summary>
     public const string Pirates = "pirates";
 
     /// <param name="hostileOnly">AI pilots lock hostiles only; the player may lock anything.</param>
@@ -148,6 +160,7 @@ public partial class CombatWorld : Node
         // A field came into play or was parked, or rides on something that moves (a station's orbit): refresh the rocks.
         if (VisibleFields() != _visibleFields || _fields.Any(f => !f.FloatingOrigin && f.IsVisibleInTree())) RebuildRocks();
         float dt = (float)delta;
+        _time += delta;
         int count = 0, sensorCount = 0, trackCount = 0;
         for (int id = 0; id < _ships.Count; id++)
         {
@@ -193,8 +206,19 @@ public partial class CombatWorld : Node
         {
             _drained.Clear();
             ship.State.Events.DrainTo(_drained);
-            foreach (var e in _drained) ShipEventRaised?.Invoke(ship, e);
+            foreach (var e in _drained)
+            {
+                if (ShipById(e.SourceId) is { Faction: Reputation.Player } && ship.Faction != Reputation.Player) Judge(ship, e);
+                ShipEventRaised?.Invoke(ship, e);
+            }
         }
+    }
+
+    /// <summary>The player's ship hit or destroyed this one: its faction (and its friends) take note.</summary>
+    void Judge(ShipController ship, ShipEvent e)
+    {
+        if (e.Kind is ShipEventKind.ShieldHit or ShipEventKind.HullHit) Reputation.PlayerAttacked(ship.Faction, IdOf(ship), _time);
+        else if (e.Kind == ShipEventKind.Destroyed) Reputation.PlayerDestroyed(ship.Faction, IdOf(ship));
     }
 
     void Fire(int id, ShipController ship, Transform3D t)

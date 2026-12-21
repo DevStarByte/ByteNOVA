@@ -1,0 +1,32 @@
+{
+  "hostileBelow": -25,
+  "attackMemoryS": 60,
+  "factions": [
+    {
+      "id": "halden_authority",
+      "name": "Halden Station Authority",
+      "playerStanding": 0,
+      "markets": ["veyra_highport", "ores_outpost"],
+      "hostileTo": ["pirates"],
+      "attacked": { "halden_authority": -20, "traders": -5 },
+      "destroyed": { "halden_authority": -50, "traders": -10 }
+    },
+    {
+      "id": "traders",
+      "name": "Independent traders",
+      "playerStanding": 0,
+      "markets": ["kessin_claim"],
+      "hostileTo": ["pirates"],
+      "attacked": { "traders": -15, "halden_authority": -10 },
+      "destroyed": { "traders": -40, "halden_authority": -30 },
+      "rescued": { "traders": 10, "halden_authority": 3 }
+    },
+    {
+      "id": "pirates",
+      "name": "Kessin belt pirates",
+      "playerStanding": -100,
+      "hostileTo": ["halden_authority", "traders"],
+      "destroyed": { "pirates": -5, "halden_authority": 4, "traders": 2 }
+    }
+  ]
+}
