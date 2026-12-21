@@ -1,4 +1,4 @@
-[gd_scene load_steps=40 format=3]
+[gd_scene load_steps=41 format=3]
 
 [ext_resource type="Script" path="res://Core/Bootstrap/GameBootstrap.cs" id="1_boot"]
 [ext_resource type="PackedScene" path="res://Scenes/Ships/Kestrel.tscn" id="2_ship"]
@@ -32,6 +32,7 @@
 [ext_resource type="Script" path="res://Presentation/Menus/PauseMenu.cs" id="30_pause"]
 [ext_resource type="Script" path="res://World/Economy/TrafficController.cs" id="30_traffic"]
 [ext_resource type="Script" path="res://Gameplay/Ships/TrafficPilot.cs" id="31_trafficpilot"]
+[ext_resource type="Script" path="res://Gameplay/Combat/PatrolRotation.cs" id="32_rotation"]
 
 [sub_resource type="ShaderMaterial" id="sky_mat"]
 shader = ExtResource("7_sky")
@@ -189,6 +190,13 @@ Ship = NodePath("..")
 Combat = NodePath("../../CombatWorld")
 LeashM = 8000.0
 Route = PackedVector3Array(0, 0, 0, -2000, 0, -11000)
+
+[node name="PatrolRotation" type="Node" parent="." node_paths=PackedStringArray("Pilot", "Origin", "System", "Station")]
+script = ExtResource("32_rotation")
+Pilot = NodePath("../PatrolShip1/AiPilot")
+Origin = NodePath("../WorldOrigin")
+System = NodePath("../StarSystem")
+Station = NodePath("../VeyraHighport")
 
 [node name="CombatWorld" type="Node" parent="."]
 script = ExtResource("9_combat")

@@ -82,6 +82,7 @@ Done (2026-12-21): buy a ship and hire a captain to trade for you with your cred
 NPC professions and AI pilots, autonomous trade/mining/patrol, three simulation detail levels, factions, diplomacy, military behaviour visible in space.
 Started (2026-12-21): factions in data (station authority, independent traders, Kessin pirates) and player standing; hostility follows standing (TD-065).
 Done (2026-12-21): Halden Authority patrol in the belt: flies a route, fights pirates (and a hostile player), answers maydays (TD-069).
+Done (2026-12-21): AI ships use the long-range drive: patrol duty between the belt and Veyra Highport; traffic drops in and jumps out (TD-071).
 **Deliverable:** autonomous universe.
 
 ## ⬜ Phase 9: Crew, fleets and larger ships

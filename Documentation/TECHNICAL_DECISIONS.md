@@ -639,6 +639,30 @@ met. The capacitor still draws nothing outside Flight mode (TD-067).
 **Shortcut:** set from the seat by keys, not by touching the screen (seated interact stands you up); no per-component
 breakers inside a tier.
 
+### TD-071: AI ships use the long-range drive (2026-12-21)
+AI ships jump as the player does: Nav mode, the drive pre-spools while the pilot turns onto the stop point, the drive
+engages, and the ship drops out at the stop point in Flight mode (`Gameplay/Ships/AiJump`). The player's jump moves
+the floating origin, which an AI ship can't do, so a cruising AI ship leaves local physics: its universe position is
+tracked in double precision (`Simulation/Ships/DriveTransit`, same drive model and timing as the player's), and it is
+drawn only while within view (150 km). It drops out in play if that is near the player, else parked there with the
+world origin (`WorldOrigin.Place`, TD-045), and it comes into play when the player comes close. A ship cruising on
+its drive is out of combat: no hits, no sensor contact, no missile track (`CombatWorld`; this holds for the player's
+ship too). The jump is stepped by a node outside the ship, since the ship is disabled while it cruises.
+Uses: (1) `PatrolRotation`: authority patrol 1 starts on its belt route (TD-069) and changes duty every 20 game minutes to
+a post 6 km out along Veyra Highport's hangar axis, where it loops around the post as it rides with the station's
+orbit. It never leaves a fight or a mayday to rotate. Parked far from the player it stays abstract: a change of duty
+moves it at once, and a change that brings it to where the player is becomes a real drop-in from 60 km.
+(2) Traffic: an arriving trader drops in from 55 km out along the hangar axis instead of appearing at the jump point; a
+departing one (or one released after a raid) spools at the jump point and jumps out instead of vanishing. The trips
+in between stay abstract (TD-057).
+`AiPilot` now flies relative to its flight reference (station-relative near an orbiting station, unchanged in the belt).
+Smoke test: a trader drops in at Highport on its drive (out of combat while cruising) and flies in; traders released
+after raids jump out; patrol 1 changes duty, aligns, spools, jumps 1.5 AU and drops out at its Highport post (parked
+out of the player's sight).
+**Shortcut:** only one patrol ship rotates; an abstract duty change far from the player takes no travel time; traders
+drop in and jump out along the hangar axis, not from where they really come from or go; the post's direction uses the
+station's last attitude while the station is parked; near an orbiting station the AI's lead mixes its station-relative
+velocity with targets' local-frame velocities.
 
 ### TD-070: Pressure zones and doors (2026-12-21)
 `CabinAtmosphere` (TD-042) now holds zones (`CabinZone`: volume, walkable box, air, its own breaches) joined by doors
