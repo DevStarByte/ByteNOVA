@@ -126,9 +126,38 @@ public partial class EvaController : CharacterBody3D
         if (NearHatch != null)
         {
             if (Carried == null) NearHatch.Enter(Player);
-            else if (!StowCrate()) { Notice = $"Hold full: let go of the {Carried.Value.Good}"; Carried = null; Pack.LoadKg = 0f; }
+            else if (!StowCrate()) { Notice = $"Hold full: let go of the {Carried.Value.Good}"; ReleaseCrate(); }
         }
-        else if (NearSalvage != null && Carried == null) TakeCrate();
+        else if (Carried == null && !PickUpCrate() && NearSalvage != null) TakeCrate();
+    }
+
+    /// <summary>Lets go of the crate: it floats on at the suit's velocity, a little ahead (TD-081).</summary>
+    public FloatingCrate? ReleaseCrate()
+    {
+        if (Carried is not { } crate || Economy is not { } economy) return null;
+        var box = FloatingCrate.Make(crate, economy.Data);
+        GetParent().AddChild(box);
+        box.GlobalPosition = GlobalPosition + GlobalBasis * new Vector3(0f, 0f, -1.2f);
+        box.LinearVelocity = Velocity;
+        Carried = null;
+        Pack.LoadKg = 0f;
+        return box;
+    }
+
+    /// <summary>Takes a floating crate in reach back into the hands. False if none is in reach.</summary>
+    public bool PickUpCrate()
+    {
+        if (Carried != null) return false;
+        foreach (var node in GetTree().GetNodesInGroup(FloatingCrate.Group))
+        {
+            if (node is not FloatingCrate box || box.IsQueuedForDeletion() || !box.Visible || box.GlobalPosition.DistanceTo(GlobalPosition) >= HatchRange) continue;
+            Carried = box.Crate;
+            Pack.LoadKg = (float)(box.Crate.Tonnes * 1000);
+            box.QueueFree();
+            Notice = "";
+            return true;
+        }
+        return false;
     }
 
     /// <summary>Takes one crate out of the hold at the hatch in reach. Taking from someone else's ship is robbery.</summary>

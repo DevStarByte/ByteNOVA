@@ -18,6 +18,8 @@ public partial class EconomyWorld : Node
     readonly Dictionary<string, Market> _markets = new();
     readonly List<Trader> _traders = new();
     public IReadOnlyList<Trader> Traders => _traders;
+    /// <summary>Goods the pirates have stolen and not yet loaded into a ship (TD-081). shortcut: not saved.</summary>
+    public Simulation.Economy.CargoHold PirateStash { get; } = new(1e6);
     public IEnumerable<Trader> Fleet => _traders.Where(t => t.PlayerOwned);
     /// <summary>The job board and the player's accepted contracts (TD-080).</summary>
     public Simulation.Contracts.ContractBook Contracts { get; } = new();
@@ -82,8 +84,10 @@ public partial class EconomyWorld : Node
         }
         foreach (var trader in _traders)
         {
-            var (state, location) = (trader.State, trader.Location);
+            var (state, location, raids) = (trader.State, trader.Location, trader.TimesRaided);
             trader.Tick(delta, _markets, Data, TripSeconds, RaidChance);
+            if (trader.TimesRaided != raids) // the pirates took it home: their next ships carry it
+                foreach (var (id, tonnes) in trader.Stolen) PirateStash.Add(Data.Commodity(id), tonnes);
             if (trader.State == state) continue;
             if (trader.State == Trader.TraderState.Travelling) TraderMoved?.Invoke(trader, location, false);
             else TraderMoved?.Invoke(trader, trader.Location, true);

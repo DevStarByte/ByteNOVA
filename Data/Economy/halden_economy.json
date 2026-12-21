@@ -264,6 +264,9 @@
       "chancePerPass": 0.3
     }
   ],
+  "pirateLoot": { "goods": ["electronics", "propellant", "food"], "minTonnes": 0.3, "maxTonnes": 1.5 },
+  "wreckLifetimeS": 21600,
+  "wreckCap": 12,
   "fleetShipPrice": 24000,
   "captainWagePerHour": 60,
   "medicalFee": 1200,

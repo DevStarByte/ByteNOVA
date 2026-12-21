@@ -19,7 +19,13 @@ public partial class Wreck : RigidBody3D
     /// <summary>Hatch outer points, wreck-local (from the ship's airlocks).</summary>
     public IReadOnlyList<Vector3> Hatches { get; private set; } = new List<Vector3>();
     /// <summary>Whose ship it was: the player's own, so taking from it is no theft.</summary>
-    public string Faction { get; private set; } = Simulation.Factions.Reputation.Player;
+    public string Faction { get; set; } = Simulation.Factions.Reputation.Player;
+    /// <summary>Bounding radius, m (AI hazard).</summary>
+    public float RadiusM { get; private set; }
+    /// <summary>Seconds in play before salvage crews clear it; null = stays (the player's own wrecks).</summary>
+    public double? LifetimeS { get; set; }
+    /// <summary>Seconds in play so far (a parked wreck doesn't age).</summary>
+    public double AgeS { get; set; }
     public string Model { get; private set; } = "";
 
     public IEnumerable<Vector3> HatchWorldPoints => Hatches.Select(h => GlobalTransform * h);
@@ -33,6 +39,7 @@ public partial class Wreck : RigidBody3D
             Hatches = ship.GetChildren().OfType<Airlock>().Select(a => a.OuterOffset).ToList(),
             Faction = ship.Faction,
             Model = ship.State.Definition.Model,
+            RadiusM = 0.5f * new Vector3(ship.State.Definition.Hull.Width, ship.State.Definition.Hull.Height, ship.State.Definition.Hull.Length).Length(),
             Mass = ship.Mass,
             GravityScale = 0f, // gravity comes from the star system, like for ships
             LinearDampMode = DampMode.Replace, LinearDamp = 0f,
@@ -47,6 +54,36 @@ public partial class Wreck : RigidBody3D
         foreach (var shape in ship.GetChildren().OfType<CollisionShape3D>())
             wreck.AddChild(new CollisionShape3D { Shape = shape.Shape, Transform = shape.Transform });
         return wreck;
+    }
+
+    /// <summary>
+    /// An AI ship dies (TD-081): its hulk drifts on with <paramref name="cargo"/> (its own hold, or for a trader the trader's)
+    /// and is cleared after <see cref="EconomyData.WreckLifetimeS"/>; past <see cref="EconomyData.WreckCap"/> the oldest AI wreck goes.
+    /// </summary>
+    public static Wreck Leave(ShipController ship, CargoHold cargo, EconomyData data)
+    {
+        var wreck = Of(ship);
+        wreck.LifetimeS = data.WreckLifetimeS;
+        ship.GetParent().AddChild(wreck);
+        wreck.GlobalTransform = ship.GlobalTransform;
+        wreck.LinearVelocity = ship.LinearVelocity;
+        wreck.AngularVelocity = ship.AngularVelocity;
+        wreck.AddCollisionExceptionWith(ship); // the dead ship's body lingers hidden until its replacement: don't shove apart
+        Salvage.MoveAll(cargo, wreck.Hold, data);
+        var ai = wreck.GetTree().GetNodesInGroup(Group).OfType<Wreck>().Where(w => w.LifetimeS != null && !w.IsQueuedForDeletion()).OrderByDescending(w => w.AgeS).ToList();
+        foreach (var old in ai.Take(ai.Count - data.WreckCap)) old.Clear();
+        return wreck;
+    }
+
+    public override void _PhysicsProcess(double delta)
+    {
+        AgeS += delta;
+        if (AgeS > LifetimeS) Clear();
+    }
+
+    void Clear()
+    {
+        QueueFree(); // a parked one is dropped by WorldOrigin once freed
     }
 
     public override void _EnterTree()

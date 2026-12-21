@@ -1553,6 +1553,44 @@ Section("Salvage and boarding (TD-075)");
     Check(Throws(() => WorldSave.Deserialize(WorldSave.Serialize(save).Replace("\"food\": 0.7", "\"food\": -1"))), "negative derelict cargo is rejected");
 }
 
+Section("AI wrecks, pirate loot, floating crates (TD-081)");
+{
+    var eco = EconomyData.FromJson(File.ReadAllText(Path.Combine(root, "Data/Economy/halden_economy.json")), "halden_economy.json");
+    var stash = new CargoHold(1e6);
+    var hold = new CargoHold(4);
+    var rng = new Random(7);
+    Salvage.StockPirate(hold, stash, eco, rng);
+    double own = hold.Goods.Sum(hold.Tonnes);
+    Check(hold.Goods.Count() == 1 && eco.PirateLoot.Goods.Contains(hold.Goods.Single()) && own >= eco.PirateLoot.MinTonnes - 1e-9 && own <= eco.PirateLoot.MaxTonnes + 1e-9,
+          $"with nothing stolen a pirate carries a little of its own ({own:F2} t {hold.Goods.Single()})");
+
+    var markets = eco.Markets.ToDictionary(m => m.Id, m => new Market(m, eco));
+    var victim = new Trader("Victim", "veyra_highport", 8, 4000, 600);
+    victim.Tick(600, markets, eco, (_, _) => 150, (_, _) => 1.0); // a certain raid
+    string good = victim.Carrying!;
+    double carried = victim.Hold.Tonnes(good);
+    victim.Tick(150, markets, eco, (_, _) => 150, (_, _) => 1.0);
+    Check(victim.TimesRaided == 1 && Math.Abs(victim.Stolen[good] - carried) < 1e-9, $"a raid records what it took ({carried:F1} t {good})");
+    foreach (var (id, t) in victim.Stolen) stash.Add(eco.Commodity(id), t);
+    var small = new CargoHold(eco.Commodity(good).VolumePerTonneM3 * 2);
+    Salvage.StockPirate(small, stash, eco, rng);
+    Check(Math.Abs(small.Tonnes(good) - Math.Min(2, carried)) < 1e-9 && Math.Abs(stash.Tonnes(good) - Math.Max(0, carried - 2)) < 1e-9 && small.FreeM3 >= -1e-9,
+          "the next pirate loads the stolen goods first, as much as fits; the rest stays in the den");
+
+    var save = new WorldSaveData
+    {
+        Derelicts = { new() { Faction = "pirates", AgeS = 120, Cargo = { ["food"] = 1 } } },
+        Crates = { new() { Position = new[] { 1.0, 2, 3 }, Velocity = new[] { 0.5f, 0, 0 }, Good = "food", Tonnes = 0.5 } },
+    };
+    var back = WorldSave.Deserialize(WorldSave.Serialize(save));
+    Check(back.Derelicts.Single() is { Faction: "pirates", AgeS: 120 } && back.Crates.Single() is { Good: "food", Tonnes: 0.5 } c && c.Velocity[0] == 0.5f,
+          "AI wrecks (faction, age) and floating crates survive a save");
+    var v5 = WorldSave.Deserialize(WorldSave.Serialize(new WorldSaveData { Derelicts = { new() } }).Replace("\"version\": 6", "\"version\": 5")
+        .Replace("\"crates\": []", "\"x\": 0").Replace("\"faction\": \"player\",", ""));
+    Check(v5.Version == 6 && v5.Crates.Count == 0 && v5.Derelicts.Single().Faction == Reputation.Player, "a v5 save migrates: its wrecks were the player's, no crates");
+    Check(Throws(() => WorldSave.Deserialize(WorldSave.Serialize(save).Replace("\"tonnes\": 0.5", "\"tonnes\": 0"))), "an empty crate is rejected");
+}
+
 Section("Factions and reputation");
 {
     var data = FactionData.FromJson(File.ReadAllText(Path.Combine(root, "Data/Factions/halden_factions.json")), "halden_factions.json");

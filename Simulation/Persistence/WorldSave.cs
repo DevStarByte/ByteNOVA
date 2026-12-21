@@ -7,7 +7,7 @@ using ByteNOVA.Simulation.Ships;
 
 namespace ByteNOVA.Simulation.Persistence;
 
-/// <summary>Everything the world needs to pick up where the player left off (version 5).</summary>
+/// <summary>Everything the world needs to pick up where the player left off (version 6).</summary>
 public sealed class WorldSaveData
 {
     public int Version { get; set; }
@@ -51,6 +51,21 @@ public sealed class WorldSaveData
         /// <summary>Drift velocity in the local frame it was saved in, m/s.</summary>
         public float[] Velocity { get; set; } = { 0, 0, 0 };
         public Dictionary<string, double> Cargo { get; set; } = new();
+        /// <summary>Whose ship it was (v6, TD-081): the player's wrecks stay, an AI wreck is cleared in time.</summary>
+        public string Faction { get; set; } = Factions.Reputation.Player;
+        /// <summary>Seconds in play so far (v6; AI wrecks).</summary>
+        public double AgeS { get; set; }
+    }
+
+    /// <summary>Crates let go on EVA, drifting (v6, TD-081).</summary>
+    public List<CrateSave> Crates { get; set; } = new();
+
+    public sealed class CrateSave
+    {
+        public double[] Position { get; set; } = { 0, 0, 0 };
+        public float[] Velocity { get; set; } = { 0, 0, 0 };
+        public string Good { get; set; } = "";
+        public double Tonnes { get; set; }
     }
 
     public sealed class TraderSave
@@ -128,7 +143,7 @@ public static class WorldSave
             save.Wrecks = null;
             save.Version = 5;
         }
-        // v5 -> v6 (TD-080): no contracts accepted yet.
+        // v5 -> v6 (TD-080, TD-081): no contracts accepted yet; every wreck so far was the player's; no crate floats yet.
         if (save.Version == 5) save.Version = 6;
         if (save.Version != CurrentVersion) throw new InvalidOperationException($"Unsupported world save version {save.Version} (expected {CurrentVersion})");
         if (save.Contracts is null || save.Contracts.Any(c => c is null || !double.IsFinite(c.Amount) || !double.IsFinite(c.Progress) || !double.IsFinite(c.UntilS)))
@@ -137,7 +152,9 @@ public static class WorldSave
             || save.Rotation is not { Length: 4 } || save.Velocity is not { Length: 3 } || save.Rotation.Concat(save.Velocity).Any(v => !float.IsFinite(v))
             || save.Derelicts is null || save.Derelicts.Any(d => d?.Position is not { Length: 3 } || d.Rotation is not { Length: 4 } || d.Velocity is not { Length: 3 }
                 || d.Cargo is null || d.Position.Any(v => !double.IsFinite(v)) || d.Rotation.Concat(d.Velocity).Any(v => !float.IsFinite(v))
-                || d.Cargo.Values.Any(v => !double.IsFinite(v) || v < 0))
+                || d.Cargo.Values.Any(v => !double.IsFinite(v) || v < 0) || !double.IsFinite(d.AgeS) || d.AgeS < 0)
+            || save.Crates is null || save.Crates.Any(c => c?.Position is not { Length: 3 } || c.Velocity is not { Length: 3 } || c.Position.Any(v => !double.IsFinite(v))
+                || c.Velocity.Any(v => !float.IsFinite(v)) || !(c.Tonnes > 0) || !double.IsFinite(c.Tonnes))
             || save.Cargo.Values.Concat(save.Markets.Values.SelectMany(m => m.Values)).Any(v => !double.IsFinite(v) || v < 0)
             || save.Standings is null || save.Standings.Values.Any(v => !double.IsFinite(v)))
             throw new InvalidOperationException("World save has invalid numbers");

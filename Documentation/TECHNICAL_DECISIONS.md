@@ -845,9 +845,8 @@ another faction's ship is robbery: each crate applies that faction's `robbed` st
 traders and -2 with the Authority, an Authority ship -10 and -2; pirates and the player's own wreck: none). A traffic
 ship's hold of record is its trader's (`TrafficPilot.TraderName`). World save v5 stores derelicts with position,
 rotation, drift velocity and cargo; a v3/v4 wreck migrates at rest with an empty hold.
-**Shortcut:** cargo is taken at the hatch, not carried out of a walkable interior (wrecks have none); pirates carry no
-loot yet, so boarding one adrift yields nothing; a let-go crate is gone (no floating crate body); a parked wreck holds
-still until it is back in range (no dead reckoning); AI wrecks still vanish (only the player's ship leaves a wreck).
+**Shortcut:** cargo is taken at the hatch, not carried out of a walkable interior (wrecks have none); a parked wreck
+holds still until it is back in range (no dead reckoning). (Pirate loot, floating crates and AI wrecks: TD-081.)
 
 ### TD-077: Co-op multiplayer over Steam, first slice (2026-12-21)
 **Library: Steamworks.NET (2024.8.0, MIT) rather than GodotSteam.** This is a C#-only project on Godot 4.8 Mono.
@@ -940,6 +939,7 @@ budget; the next slice starts there.
 flight (39 at once) and the impact effect. Unit tests cover snapshot v2 and effect batches.
 **Shortcut:** tracers are lines, not the host's tracer renderer; decoys and rock-hit sparks from far off aren't sent;
 effects are cosmetic on the client (no audio cues yet).
+
 ### TD-080: Contracts at station terminals, first slice (2026-12-21)
 A job board (`Simulation/Contracts/ContractBook`) offers contracts made from the live simulation, renewed every 2 game
 hours; an offer leaves the board at the end of its period. **Delivery:** wherever a station is short of a good (stock
@@ -961,3 +961,16 @@ already Nav destinations; the den isn't); named raiders.
 **Shortcut:** deliveries pay a fixed premium over the market (no distance or risk factor); bounties pay out on the spot
 rather than at a station; the job board isn't per station (every terminal shows the whole system's board).
 
+### TD-081: AI wrecks, pirate loot, floating crates (2026-12-21)
+A destroyed AI ship now leaves a `Wreck` (`Wreck.Leave`) instead of vanishing: it drifts on with the ship's velocity and
+spin and keeps the cargo of record: a pirate's own hold, a traffic ship's trader's hold (that trader arrives empty).
+AI wrecks are cleared after `wreckLifetimeS` (6 h of play in range; a parked wreck doesn't age) and past `wreckCap` (12)
+the oldest goes; the player's own wrecks stay. Wrecks are `CombatWorld.Hazards` for AI avoidance (bounding sphere of the
+hull). **Pirate loot:** a raid records what it took (`Trader.Stolen`) into the den's stash (`EconomyWorld.PirateStash`);
+each pirate ship that sets out (start, replacement) loads the stash first, as much as fits, then 0.3-1.5 t of one of
+`pirateLoot.goods` (data; `Salvage.StockPirate`). **Floating crates:** a crate let go on EVA (hold full) becomes a
+`FloatingCrate` (RigidBody3D, the good's mass, a cube of its volume) drifting at the suit's velocity; F within reach takes
+it back. World save v6 adds `crates` and each derelict's `faction` and `ageS`; a v5 wreck was the player's.
+Wrecks and crates are host-simulated; clients don't see them yet (co-op's job).
+**Shortcut:** the den's stash isn't saved, nor what a living pirate carries; no deliberate let-go key (only with the
+hold full); no ship scoop and no gravity for crates; no dead reckoning while parked; no HUD prompt for a floating crate.

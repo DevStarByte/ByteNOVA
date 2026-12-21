@@ -39,6 +39,27 @@ public static class Salvage
         return true;
     }
 
+    /// <summary>
+    /// Loads a pirate ship setting out (TD-081): first what the den has stolen (as much as fits), then a little of its own
+    /// trade from <see cref="EconomyData.PirateLoot"/>.
+    /// </summary>
+    public static void StockPirate(CargoHold hold, CargoHold denStash, EconomyData data, System.Random rng)
+    {
+        foreach (var id in denStash.Goods.ToList())
+        {
+            var good = data.Commodity(id);
+            double tonnes = System.Math.Min(denStash.Tonnes(id), hold.FreeM3 / good.VolumePerTonneM3);
+            if (tonnes <= 0) continue;
+            denStash.Remove(good, tonnes);
+            hold.Add(good, tonnes);
+        }
+        var loot = data.PirateLoot;
+        if (loot.Goods.Count == 0) return;
+        var own = data.Commodity(loot.Goods[rng.Next(loot.Goods.Count)]);
+        double take = System.Math.Min(loot.MinTonnes + rng.NextDouble() * (loot.MaxTonnes - loot.MinTonnes), hold.FreeM3 / own.VolumePerTonneM3);
+        if (take > 0) hold.Add(own, take);
+    }
+
     /// <summary>Moves a whole hold's contents into another (a dying ship's cargo stays in its wreck).</summary>
     public static void MoveAll(CargoHold from, CargoHold into, EconomyData data)
     {

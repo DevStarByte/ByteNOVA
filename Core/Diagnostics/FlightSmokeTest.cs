@@ -326,8 +326,14 @@ public partial class FlightSmokeTest : Node
         {
             bool took = eva.NearSalvage != null && eva.TakeCrate();
             if (_salvageStep == 1)
+            {
                 Check(took && eva.Carried is { Good: "food", Tonnes: 0.5 } && Math.Abs(_wreck.Hold.Tonnes("food") - 0.5) < 1e-9 && eva.Pack.LoadKg == 500f,
                       $"at the wreck's hatch the player takes a 0.5 t crate of food by hand ({eva.NearSalvage?.Label ?? "no hatch in reach"})");
+                var box = eva.ReleaseCrate();
+                Check(box != null && eva.Carried == null && eva.Pack.LoadKg == 0f && box.Mass == 500f && (box.LinearVelocity - eva.Velocity).Length() < 1e-3f,
+                      "let go, the crate floats on at the suit's velocity with its 500 kg");
+                Check(eva.PickUpCrate() && eva.Carried is { Good: "food", Tonnes: 0.5 } && box!.IsQueuedForDeletion(), "and can be taken in hand again");
+            }
             eva.GlobalPosition = ownHatch.OuterWorldPoint;
         }
         else
@@ -1081,6 +1087,10 @@ public partial class FlightSmokeTest : Node
             _creditsBefore = GetNode<World.Economy.EconomyWorld>("../EconomyWorld").Account.Credits;
             _standingBefore = _combat.Reputation.Standing("traders");
             LaunchRaid();
+            var raider = GetNode<ShipController>("../EnemyShip");
+            var den = GetNode<World.Economy.EconomyWorld>("../EconomyWorld");
+            if (raider.State.Cargo.UsedM3 == 0) // this test re-armed it with ResetToFactory, past its pilot's set-out stocking
+                Simulation.Economy.Salvage.StockPirate(raider.State.Cargo, den.PirateStash, den.Data, new global::System.Random(1));
             GetNode<ShipController>("../EnemyShip").State.ApplyHit(global::System.Numerics.Vector3.Zero, 1e9f, _combat.IdOf(_ship)); // the player gets there first
         }
         else if (_raidStep == 1 && _time >= _raidStart + 23f)
@@ -1092,6 +1102,13 @@ public partial class FlightSmokeTest : Node
             Check(!traffic.RaidUnderway && traffic.Comms.Contains("driven off") && !RaidTrader.RaidPending,
                   $"destroy the pirate first: \"{traffic.Comms}\" (raid called off, cargo saved)");
             Check(traffic.Pilots.Any(p => p.Jumping), "the released traders spool and jump out instead of vanishing");
+            var pirate = GetNode<ShipController>("../EnemyShip");
+            var hulk = GetTree().GetNodesInGroup(Gameplay.Ships.Wreck.Group).OfType<Gameplay.Ships.Wreck>()
+                .Where(w => w.Faction == Gameplay.Combat.CombatWorld.Pirates).MinBy(w => w.GlobalPosition.DistanceTo(pirate.GlobalPosition));
+            Check(hulk != null && hulk.Hold.UsedM3 > 0 && hulk.LifetimeS > 0,
+                  $"the destroyed pirate left a drifting wreck with its loot aboard ({(hulk == null ? "none" : string.Join(", ", hulk.Hold.Goods.Select(g => $"{hulk.Hold.Tonnes(g):F2} t {g}")))})");
+            Check(_combat.Hazards(_ship, Vector3.Zero).ToArray().Any(o => hulk != null && o.Radius == hulk.RadiusM),
+                  "AI pilots see the wreck as a hazard");
         }
         else if (_raidStep == 2 && traffic.Pilots.Any(p => !p.Busy))
         {

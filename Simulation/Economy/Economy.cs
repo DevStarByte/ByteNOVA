@@ -71,6 +71,11 @@ public sealed class EconomyData
     public long InsuranceDeductible { get; set; } = 2400;
     /// <summary>Turnaround at each station: docking, loading, paperwork, s.</summary>
     public double DockSeconds { get; set; } = 600;
+    /// <summary>A pirate ship's own cargo (TD-081).</summary>
+    public PirateLootDefinition PirateLoot { get; set; } = new();
+    /// <summary>How long an AI wreck stays before salvage crews clear it, s of play nearby; and how many may exist at once (TD-081).</summary>
+    public double WreckLifetimeS { get; set; } = 21600;
+    public int WreckCap { get; set; } = 12;
 
     /// <summary>Where pirates hunt: traffic passing within the radius may be raided (chance per pass).</summary>
     public List<RaidZone> RaidZones { get; set; } = new();
@@ -94,6 +99,14 @@ public sealed class EconomyData
         }
     }
 
+    /// <summary>What a pirate ship carries besides the den's stolen goods: a little of these, between the two masses (TD-081).</summary>
+    public sealed class PirateLootDefinition
+    {
+        public List<string> Goods { get; set; } = new();
+        public double MinTonnes { get; set; }
+        public double MaxTonnes { get; set; }
+    }
+
     public sealed class TraderDefinition
     {
         public string Name { get; set; } = "";
@@ -107,6 +120,9 @@ public sealed class EconomyData
         foreach (var c in data.Commodities)
             if (string.IsNullOrWhiteSpace(c.Id) || !ids.Add(c.Id) || !(c.BasePrice > 0) || !(c.VolumePerTonneM3 > 0))
                 throw new InvalidOperationException($"{source}: commodity '{c.Id}' needs a unique id, basePrice and volumePerTonneM3 > 0");
+        if (data.PirateLoot.Goods.Any(g => !ids.Contains(g)) || !(data.PirateLoot.MinTonnes >= 0) || !(data.PirateLoot.MaxTonnes >= data.PirateLoot.MinTonnes)
+            || !(data.WreckLifetimeS > 0) || data.WreckCap < 1)
+            throw new InvalidOperationException($"{source}: pirateLoot needs known goods and 0 ≤ minTonnes ≤ maxTonnes; wreckLifetimeS > 0, wreckCap ≥ 1");
         if (!data.Services.Valid) throw new InvalidOperationException($"{source}: service prices must be >= 0");
         if (data.Traders.FirstOrDefault(t => data.Markets.All(m => m.Id != t.Start)) is { } lost)
             throw new InvalidOperationException($"{source}: trader '{lost.Name}' starts at unknown market '{lost.Start}'");

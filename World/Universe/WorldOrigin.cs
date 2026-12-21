@@ -118,6 +118,7 @@ public partial class WorldOrigin : Node
         Offset += new System.Numerics.Vector3(worldPoint.X, worldPoint.Y, worldPoint.Z);
         foreach (var (n, (at, wasVisible)) in _parked.ToList())
         {
+            if (!IsInstanceValid(n)) { _parked.Remove(n); continue; } // freed while parked (a cleared wreck)
             var local = ToWorld(at);
             if (local.Length() > ParkDistanceM * 0.9f) continue; // hysteresis against flicker at the edge
             _parked.Remove(n);
