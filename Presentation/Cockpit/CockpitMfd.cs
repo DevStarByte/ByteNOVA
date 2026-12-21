@@ -245,6 +245,7 @@ public partial class CockpitMfd : Node3D
         double time = Nav.System.TimeS;
         Text(c, new Vector2(16, 32), "NAV", Primary, 24);
         Text(c, new Vector2(80, 32), system.Name.ToUpperInvariant(), Dim);
+        Text(c, new Vector2(200, 32), Ship.State.Mode.ToString().ToUpperInvariant(), Ship.State.Mode == Simulation.Ships.ShipMode.Nav ? Primary : Dim, 14);
 
         double extent = 0; // fit the widest orbit around the star (moons ride on their planets)
         foreach (var b in system.Bodies) if (b.Parent == Simulation.Universe.StarSystem.StarId) extent = Math.Max(extent, b.OrbitRadiusM);
@@ -287,7 +288,9 @@ public partial class CockpitMfd : Node3D
             Simulation.Ships.LongRangeDrive.DriveState.Spooling => $"SPOOL {drive.SpoolLeftS:F1} s",
             Simulation.Ships.LongRangeDrive.DriveState.Cruising => $"DRIVE {Distance(drive.SpeedMps)}/s",
             null => "NO DRIVE",
-            _ => distance < drive.Definition.MinJumpM ? "TOO CLOSE FOR DRIVE" : "[J] ENGAGE  [N] NEXT",
+            _ when distance < drive.Definition.MinJumpM => "TOO CLOSE FOR DRIVE",
+            _ when Ship.State.Mode != Simulation.Ships.ShipMode.Nav => "DRIVE NEEDS NAV MODE",
+            _ => drive.Charged ? "READY  [J] ENGAGE" : $"CHARGING {drive.ChargeS / drive.Definition.SpoolS * 100:F0} %",
         };
         double eta = drive?.EtaSeconds(distance) ?? double.PositiveInfinity;
         string etaText = double.IsInfinity(eta) ? "--" : eta >= 3600 ? $"{eta / 3600:F1} h" : eta >= 60 ? $"{(int)eta / 60}:{(int)eta % 60:00} min" : $"{eta:F0} s";

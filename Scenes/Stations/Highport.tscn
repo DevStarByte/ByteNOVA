@@ -348,7 +348,7 @@ position = Vector3(0, 14.2, -79)
 mesh = SubResource("m37")
 
 [node name="DockingPort" type="Node3D" parent="." node_paths=PackedStringArray("StationGrid")]
-position = Vector3(0, 1.55, -25)
+position = Vector3(0, 1.66, -25)
 rotation = Vector3(0, 3.14159, 0)
 script = ExtResource("3_port")
 StationGrid = NodePath("../Hull")

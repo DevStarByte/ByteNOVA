@@ -471,6 +471,7 @@ public partial class FlightSmokeTest : Node
         Check(_ship.GetNodeOrNull<Presentation.Cockpit.CockpitMfd>("MfdNav") is { Page: Presentation.Cockpit.CockpitMfd.PageKind.Nav } screen && screen.Nav == nav
               && _ship.State.Drive!.EtaSeconds(nav.DistanceM) is > 30 and < 600,
               $"nav screen in the cockpit shows Veyra, ETA {_ship.State.Drive!.EtaSeconds(nav.DistanceM):F0} s");
+        Check(!nav.Toggle() && _ship.State.SetMode(Simulation.Ships.ShipMode.Nav), "the drive only engages in Nav mode");
         Check(nav.Toggle() && _ship.State.Drive!.State == Simulation.Ships.LongRangeDrive.DriveState.Spooling, $"drive engaged toward Veyra ({nav.DistanceM / 1.496e11:F2} AU)");
     }
 
@@ -489,6 +490,7 @@ public partial class FlightSmokeTest : Node
         Check(!_ship.State.Destroyed && Mathf.Abs(local.X) < 1.6f && local.Z > -6f && local.Z < 4.5f, "the crew rides along inside, unharmed");
         nav.Toggle();
         Check(_ship.State.Drive.State == Simulation.Ships.LongRangeDrive.DriveState.Idle, "J again drops out of the drive");
+        _ship.State.SetMode(Simulation.Ships.ShipMode.Flight);
         _drivePhase = false;
         StartStationPhase();
     }

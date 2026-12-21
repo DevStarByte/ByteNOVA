@@ -22,7 +22,20 @@ public sealed class LongRangeDrive
     public float SpoolLeftS { get; private set; }
     public double SpeedMps { get; private set; }
 
+    /// <summary>Spool already done ahead of time (Nav mode), seconds at full efficiency.</summary>
+    public float ChargeS { get; private set; }
+    public bool Charged => ChargeS >= Definition.SpoolS;
+
     public LongRangeDrive(ComponentState component) => Component = component;
+
+    /// <summary>Spools the idle drive ahead of a jump, so engaging later skips what is already done.</summary>
+    public void Precharge(float dt)
+    {
+        if (State == DriveState.Idle && dt > 0f && float.IsFinite(dt) && Component.Efficiency > 0f)
+            ChargeS = MathF.Min(Definition.SpoolS, ChargeS + dt * Component.Efficiency);
+    }
+
+    public void ResetCharge() => ChargeS = 0f;
 
     /// <summary>Flight time for a hop this long with an intact drive (same profile as flying it), s.</summary>
     public static double EstimateTripSeconds(LongRangeDriveDefinition drive, double distanceM) =>
@@ -49,7 +62,7 @@ public sealed class LongRangeDrive
         double max = Definition.MaxSpeedMps * Component.Efficiency;
         return State switch
         {
-            DriveState.Idle => EstimateTripSeconds(Definition, remainingM, Definition.SpoolS / Component.Efficiency, StartSpeedMps, max),
+            DriveState.Idle => EstimateTripSeconds(Definition, remainingM, (Definition.SpoolS - ChargeS) / Component.Efficiency, StartSpeedMps, max),
             DriveState.Spooling => EstimateTripSeconds(Definition, remainingM, SpoolLeftS, StartSpeedMps, max),
             _ => EstimateTripSeconds(Definition, remainingM, 0, SpeedMps, max),
         };
@@ -60,7 +73,8 @@ public sealed class LongRangeDrive
     {
         if (State != DriveState.Idle || Component.Efficiency <= 0f || distanceM < Definition.MinJumpM) return false;
         State = DriveState.Spooling;
-        SpoolLeftS = Definition.SpoolS / Component.Efficiency;
+        SpoolLeftS = (Definition.SpoolS - ChargeS) / Component.Efficiency;
+        ChargeS = 0f;
         SpeedMps = 0;
         return true;
     }
