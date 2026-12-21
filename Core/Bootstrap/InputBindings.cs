@@ -98,6 +98,9 @@ public static class InputBindings
         Add("power_balanced", Phys(Key.Key1));
         Add("power_shields", Phys(Key.Key2));
         Add("power_weapons", Phys(Key.Key3));
+        Add("power_first_propulsion", Phys(Key.Key4));
+        Add("power_first_shields", Phys(Key.Key5));
+        Add("power_first_systems", Phys(Key.Key6));
         Add("quick_load", Label(Key.F6));
         Add("debug_damage", Label(Key.F8));
         Add("debug_repair", Label(Key.F9));

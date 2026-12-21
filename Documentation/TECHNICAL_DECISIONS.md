@@ -625,3 +625,17 @@ the pirate, the trader jumps out with its cargo, the player is paid nothing.
 ship's replacement turns up at home after 90 s (as with pirates); patrols don't hail or warn the player before firing;
 pirate kills by the patrol don't change anyone's standing.
 
+
+### TD-068: Pilot-set power priorities on a cockpit screen (2026-12-21)
+The three fixed `PowerMode` orders give way to an order the pilot sets: `ShipState.PowerOrder` lists the tiers in serve
+order, Essential always first, then Propulsion, Shields and Systems in any order. The bus still serves tier by tier
+until supply runs out (a priority bus, like a real load-shedding switchboard); orders are chosen over per-tier shares
+because a share can't promise a tier its full draw, and the tier model is already in the tests. Keys 1/2/3 remain
+presets that set the order (`PowerMode` now reads back the matching preset, or null for a custom one); 4/5/6 move
+engines, shields or sensors+weapons to the top (`PrioritisePower`), so any of the six orders is two keys away.
+`PowerBus.IsServeOrder` guards every order: a missing, repeated or demoted Essential tier is rejected. The ship save
+stores `powerOrder`; saves without it load their `powerMode` preset. A fifth cockpit display (page `Power`, right of
+the centre display in `Kestrel.tscn`) lists the tiers in serve order with each one's demand and how much of it is
+met. The capacitor still draws nothing outside Flight mode (TD-067).
+**Shortcut:** set from the seat by keys, not by touching the screen (seated interact stands you up); no per-component
+breakers inside a tier.

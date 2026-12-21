@@ -15,7 +15,7 @@ public partial class CockpitMfd : Node3D
 {
     public const string Group = "cockpit_mfd";
 
-    public enum PageKind { Systems, Radar, Damage, Nav }
+    public enum PageKind { Systems, Radar, Damage, Nav, Power }
 
     [Export] public ShipController Ship { get; set; } = null!;
     [Export] public PageKind Page { get; set; }
@@ -97,6 +97,7 @@ public partial class CockpitMfd : Node3D
             case PageKind.Systems: DrawSystems(c, size); break;
             case PageKind.Radar: DrawRadar(c, size); break;
             case PageKind.Nav: DrawNav(c, size); break;
+            case PageKind.Power: DrawPower(c, size); break;
             default: DrawDamage(c, size); break;
         }
     }
@@ -120,7 +121,7 @@ public partial class CockpitMfd : Node3D
         var hull = s.Definition.Hull;
         Text(c, new Vector2(16, 32), "SYS", Primary, 24);
         Text(c, new Vector2(80, 32), Ship.FlightAssist ? "FA ON" : "FA OFF", Ship.FlightAssist ? Primary : Warn);
-        Text(c, new Vector2(200, 32), $"PWR {s.PowerMode.ToString().ToUpperInvariant()}", Primary);
+        Text(c, new Vector2(200, 32), $"PWR {s.PowerMode?.ToString().ToUpperInvariant() ?? "CUSTOM"}", Primary);
 
         float y = 76f;
         const float step = 34f;
@@ -296,6 +297,37 @@ public partial class CockpitMfd : Node3D
         string etaText = double.IsInfinity(eta) ? "--" : eta >= 3600 ? $"{eta / 3600:F1} h" : eta >= 60 ? $"{(int)eta / 60}:{(int)eta % 60:00} min" : $"{eta:F0} s";
         Text(c, new Vector2(16, size.Y - 22), $"{Nav.Target.Name.ToUpperInvariant()}  {Distance(distance)}  ETA {etaText}", Warn, 17);
         Text(c, new Vector2(336, 32), state, drive?.State is Simulation.Ships.LongRangeDrive.DriveState.Idle ? Dim : Warn, 14);
+    }
+
+    /// <summary>Power distribution: the tiers in the order the bus serves them, what each asks for and gets (TD-068).</summary>
+    void DrawPower(MfdCanvas c, Vector2 size)
+    {
+        var s = Ship.State;
+        Text(c, new Vector2(16, 32), "PWR", Primary, 24);
+        Text(c, new Vector2(90, 32), s.PowerMode?.ToString().ToUpperInvariant() ?? "CUSTOM", s.PowerMode == null ? Warn : Primary);
+        Text(c, new Vector2(250, 32), $"REACTOR {s.Power.Supply / 1e6f:F2} MW", Dim, 17);
+        float y = 84f;
+        for (int i = 0; i < s.PowerOrder.Length; i++, y += 62f)
+        {
+            var tier = s.PowerOrder[i];
+            float demand = s.Power.TierDemand(tier), sat = s.Power.TierSatisfaction(tier);
+            var color = sat < 0.999f ? (sat < 0.5f ? Danger : Warn) : Primary;
+            string name = tier switch
+            {
+                Simulation.Ships.PowerTier.Essential => "ESSENTIAL",
+                Simulation.Ships.PowerTier.Propulsion => "[4] ENGINES",
+                Simulation.Ships.PowerTier.Shields => "[5] SHIELDS",
+                _ => "[6] SENSORS + WEAPONS",
+            };
+            Text(c, new Vector2(16, y), $"{i + 1}", Dim, 24);
+            Text(c, new Vector2(50, y), name, tier == Simulation.Ships.PowerTier.Essential ? Dim : Primary);
+            Text(c, new Vector2(size.X - 130, y), $"{demand / 1e6f:F2} MW", color, 17);
+            var bar = new Rect2(50, y + 10, size.X - 70, 12);
+            c.DrawRect(bar, new Color(color, 0.15f));
+            c.DrawRect(new Rect2(bar.Position, new Vector2(bar.Size.X * Mathf.Clamp(sat, 0f, 1f), bar.Size.Y)), color);
+        }
+        Text(c, new Vector2(16, size.Y - 44), "SERVED TOP DOWN UNTIL SUPPLY RUNS OUT", Dim, 14);
+        Text(c, new Vector2(16, size.Y - 20), "[1] BALANCED [2] SHIELDS [3] WEAPONS  [4-6] FIRST", Dim, 14);
     }
 
     static string Distance(double m) => m switch
