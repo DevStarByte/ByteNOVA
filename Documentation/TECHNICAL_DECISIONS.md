@@ -589,3 +589,18 @@ spool left or speed, damage cap), so it agrees with the flown trip.
 **Shortcut:** the screen is added from code by `NavigationComputer` (it needs that node, which lives outside the ship
 scene) at a fixed spot on the Kestrel console; at true scale the inner planets and the Veyra stations crowd together
 (no zoom); you can't click the screen, because seated interact stands you up.
+
+
+### TD-068: Pilot-set power priorities on a cockpit screen (2026-12-21)
+The three fixed `PowerMode` orders give way to an order the pilot sets: `ShipState.PowerOrder` lists the tiers in serve
+order, Essential always first, then Propulsion, Shields and Systems in any order. The bus still serves tier by tier
+until supply runs out (a priority bus, like a real load-shedding switchboard); orders are chosen over per-tier shares
+because a share can't promise a tier its full draw, and the tier model is already in the tests. Keys 1/2/3 remain
+presets that set the order (`PowerMode` now reads back the matching preset, or null for a custom one); 4/5/6 move
+engines, shields or sensors+weapons to the top (`PrioritisePower`), so any of the six orders is two keys away.
+`PowerBus.IsServeOrder` guards every order: a missing, repeated or demoted Essential tier is rejected. The ship save
+stores `powerOrder`; saves without it load their `powerMode` preset. A fifth cockpit display (page `Power`, right of
+the centre display in `Kestrel.tscn`) lists the tiers in serve order with each one's demand and how much of it is
+met. The capacitor still draws nothing outside Flight mode (TD-067).
+**Shortcut:** set from the seat by keys, not by touching the screen (seated interact stands you up); no per-component
+breakers inside a tier.

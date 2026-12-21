@@ -356,8 +356,15 @@ Section("Save / load v1");
         Check(r.HullIntegrity == s.HullIntegrity && r.ShieldCharge == s.ShieldCharge && r.CapacitorCharge == s.CapacitorCharge
               && r.Propellant == s.Propellant && r.Thermal.Temperature == s.Thermal.Temperature && r.PowerMode == PowerMode.Shields,
           "round trip keeps hull, shields, capacitor, propellant, heat, power mode");
-        Check(ShipSave.Deserialize(System.Text.RegularExpressions.Regex.Replace(json, @"\s*""powerMode"": \d+,", ""), definition, catalog).PowerMode == PowerMode.Balanced,
+        Check(ShipSave.Deserialize(System.Text.RegularExpressions.Regex.Replace(json, @"\s*""powerMode"": \d+,|\s*""powerOrder"": \[[^\]]*\],", ""), definition, catalog).PowerMode == PowerMode.Balanced,
               "older save without a power mode loads as Balanced");
+        s.PrioritisePower(PowerTier.Systems);
+        var customJson = ShipSave.Serialize(s);
+        Check(ShipSave.Deserialize(customJson, definition, catalog).PowerOrder.SequenceEqual(s.PowerOrder.ToArray()), "round trip keeps a custom power order");
+        Check(ShipSave.Deserialize(System.Text.RegularExpressions.Regex.Replace(json, @"\s*""powerOrder"": \[[^\]]*\],", ""), definition, catalog).PowerMode == PowerMode.Shields,
+              "older save without a power order loads its preset");
+        Check(Throws(() => ShipSave.Deserialize(System.Text.RegularExpressions.Regex.Replace(customJson, @"""powerOrder"": \[[^\]]*\]", "\"powerOrder\": [1, 0, 2, 3]"), definition, catalog)),
+              "a save with an invalid power order is rejected");
         Check(r.Components.Zip(s.Components).All(p => p.First.Slot == p.Second.Slot && p.First.Integrity == p.Second.Integrity), "round trip keeps every component's integrity");
         Check(r.Weapons.Zip(s.Weapons).All(p => p.First.Ammo == p.Second.Ammo && p.First.Cooldown == p.Second.Cooldown), "round trip keeps weapon ammo and cooldown");
         Check(ShipSave.Serialize(r) == json, "re-serialising a loaded save gives identical JSON");
@@ -585,6 +592,27 @@ Section("Power modes");
     var healthy = NewShip(); var hb = new Body(); healthy.PowerMode = PowerMode.Weapons;
     Fly(healthy, hb, forward, false, 1f);
     Check(healthy.Limits.Forward == 750000f, "with enough power the mode changes nothing");
+
+    // Pilot-set order (TD-068): any order of the three, Essential always first.
+    var order = NewShip();
+    order.PrioritisePower(PowerTier.Systems);
+    order.PrioritisePower(PowerTier.Shields);
+    Check(order.PowerOrder.SequenceEqual(new[] { PowerTier.Essential, PowerTier.Shields, PowerTier.Systems, PowerTier.Propulsion }) && order.PowerMode == null,
+          "moving tiers to the top builds a custom order (no preset matches)");
+    order.PrioritisePower(PowerTier.Essential); order.PrioritisePower(PowerTier.Shields);
+    Check(order.PowerOrder[0] == PowerTier.Essential && order.PowerOrder[1] == PowerTier.Shields, "Essential can't be moved; the top tier stays put");
+    var custom = Starved(PowerMode.Balanced);
+    custom.SetPowerOrder(new[] { PowerTier.Essential, PowerTier.Shields, PowerTier.Systems, PowerTier.Propulsion });
+    Fly(custom, new Body(), forward, false, 0.5f);
+    Check(custom.Power.TierSatisfaction(PowerTier.Shields) == 1f && custom.Power.TierSatisfaction(PowerTier.Systems) == 1f
+          && custom.Limits.Forward < shields.Limits.Forward,
+          $"custom order shields > systems > engines: engines throttle to what's left ({custom.Limits.Forward / 1e3:F0} kN vs {shields.Limits.Forward / 1e3:F0} in shields mode)");
+    custom.PowerMode = PowerMode.Weapons;
+    Check(custom.PowerOrder.SequenceEqual(PowerBus.ServeOrder(PowerMode.Weapons).ToArray()) && custom.PowerMode == PowerMode.Weapons, "a preset key sets its order");
+    Check(Throws(() => custom.SetPowerOrder(new[] { PowerTier.Shields, PowerTier.Essential, PowerTier.Systems, PowerTier.Propulsion }))
+          && Throws(() => custom.SetPowerOrder(new[] { PowerTier.Essential, PowerTier.Shields, PowerTier.Shields, PowerTier.Propulsion }))
+          && Throws(() => custom.SetPowerOrder(new[] { PowerTier.Essential, PowerTier.Shields })),
+          "orders without Essential first, with repeats or missing tiers are rejected");
 }
 
 Section("Factions and target choice");
@@ -1313,6 +1341,7 @@ static bool Throws(Action action)
 {
     try { action(); return false; }
     catch (InvalidOperationException) { return true; }
+    catch (ArgumentException) { return true; }
     catch (System.Text.Json.JsonException) { return true; }
 }
 

@@ -124,7 +124,7 @@ Render frame:
 
 ## Planned (not implemented)
 
-- Physical interfaces in the interior bound to components (repair points, breaker panel, power distribution console).
+- Physical interfaces in the interior bound to components (breaker panel; a walk-up power console: the pilot's power order is set from the seat on the cockpit power screen, TD-068).
 - `Simulation/Combat`: projectiles, hit detection against hull sections/components, damage. Simulated without presentation so distant battles can run at lower detail.
 - Simulation detail levels for large ships: interior systems run full detail only when a crew member or player is aboard and nearby.
 - `Simulation/Coordinates`: double-precision hierarchical positions + floating origin.

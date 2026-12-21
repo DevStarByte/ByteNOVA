@@ -43,6 +43,8 @@ Read this first when resuming work in a new session.
 | In-engine: ship coasting at 30 m/s into an asteroid bounces off (can't pass through) and takes ~500 damage | smoke test |
 
 | Power modes: serve order, shields-first throttles thrust, weapons-first keeps capacitor and sensors; saved; old saves load as Balanced | unit tests |
+| Power order (TD-068): pilot-set order of engines/shields/systems, Essential fixed first; move-to-top, presets set it, invalid orders rejected; custom order throttles engines; saved, old saves load their preset | unit tests |
+| Power screen on the console: tiers in serve order with demand and supply bars | smoke test, `--dump-mfd` |
 | Factions: nearest-hostile target choice, keeps locked hostile, drops friendly, hostile-only lock | unit tests |
 | In-engine: two pirates fight together and only ever lock the player | smoke test |
 
@@ -109,7 +111,7 @@ counts as a collision). Judge the rest with a human play-test.
 ## Next (after review)
 
 1. Play-test Steps 3–4 by hand (feel of shake, audio mix, effect sizes at range).
-2. Physical power-distribution console (player-set priorities).
+2. ~~Physical power-distribution console~~ done as a cockpit power screen with seated keys (TD-068).
 3. AI evasion and difficulty tuning by hand; missiles/countermeasures.
 4. Save v2 with pose/velocity once a universe save exists.
 
