@@ -142,8 +142,12 @@ public partial class CockpitMfd : Node3D
         if (s.Atmosphere is { } air)
         {
             float kPa = air.PressurePa / 1000f;
-            Text(c, new Vector2(16, y), $"CABIN {kPa:F0} kPa  BREACH {air.Breaches.Count}  AIR {air.ReserveKg:F0} kg",
-                 air.Breaches.Count > 0 || kPa < 50f ? Danger : kPa < 90f ? Warn : Primary);
+            Text(c, new Vector2(16, y), $"BREACH {air.Breaches.Count}  AIR RESERVE {air.ReserveKg:F0} kg", air.Breaches.Count > 0 ? Danger : Primary);
+            y += 28f;
+            var zones = new System.Text.StringBuilder();
+            foreach (var zone in air.Zones) zones.Append($"{zone.Name.ToUpperInvariant()} {zone.PressurePa / 1000f:F0}  ");
+            foreach (var door in air.Doors) zones.Append(door.OpenFraction >= 1f ? "DOOR OPEN" : door.OpenFraction <= 0f ? "DOOR SHUT" : "DOOR MOVING");
+            Text(c, new Vector2(16, y), $"kPa {zones}", kPa < 50f ? Danger : kPa < 90f ? Warn : Primary, 17);
             y += 28f;
         }
         int offline = 0;

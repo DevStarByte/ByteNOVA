@@ -110,7 +110,7 @@ public sealed class ShipState
         CapacitorCharge = CapacitorCapacity;
         Limits = _nominal;
         if (definition.Cabin is { } cabin)
-            Atmosphere = new CabinAtmosphere(cabin.VolumeM3, Sum<LifeSupportDefinition>((l, _) => l.AirReserveKg));
+            Atmosphere = CabinAtmosphere.From(cabin, Sum<LifeSupportDefinition>((l, _) => l.AirReserveKg));
     }
 
     /// <summary>Breach opened per hit point of hull damage in a pressurised section, m² (a 12-damage round ≈ 2.4 cm²).</summary>

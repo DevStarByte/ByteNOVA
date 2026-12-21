@@ -965,6 +965,67 @@ Section("Cabin atmosphere and suit");
     saved.RepairAll();
     Check(saved.Atmosphere.Breaches.Count == 0 && MathF.Abs(saved.Atmosphere.PressurePa - CabinAtmosphere.NominalPressurePa) < 1f, "debug repair seals and repressurises");
 
+    // Pressure zones and doors (TD-070).
+    var zoned = NewShip().Atmosphere!;
+    var cockpit = zoned.Zones.First(z => z.Id == "cockpit");
+    var aft = zoned.Zones.First(z => z.Id == "cabin");
+    var door = zoned.Door("cockpit_door")!;
+    Check(zoned.Zones.Count == 2 && door.Open && door.OpenFraction == 1f && MathF.Abs(zoned.VolumeM3 - 60f) < 1e-3f
+          && zoned.ZoneAt(new Vector3(0f, 0f, -4.6f)) == cockpit && zoned.ZoneAt(new Vector3(0f, 0f, 3.4f)) == aft,
+          "Kestrel: cockpit and cabin zones (60 m³ together), the door between them open; the seat is in the cockpit, the hatch aft");
+    float chokedUp = 100_000f;
+    Check(MathF.Abs(CabinAtmosphere.OrificeFlowKgPerS(1f, chokedUp, 0f) - CabinAtmosphere.ChokedFlowCoefficient * chokedUp) < 1e-3f
+          && MathF.Abs(CabinAtmosphere.OrificeFlowKgPerS(1f, chokedUp, chokedUp * CabinAtmosphere.CriticalPressureRatio * 1.0001f)
+                       - CabinAtmosphere.ChokedFlowCoefficient * chokedUp) < 0.01f * CabinAtmosphere.ChokedFlowCoefficient * chokedUp
+          && CabinAtmosphere.OrificeFlowKgPerS(1f, chokedUp, chokedUp) == 0f && CabinAtmosphere.OrificeFlowKgPerS(1f, 50_000f, chokedUp) == 0f,
+          "door flow: choked to vacuum, continuous at the critical ratio, nothing at equal pressure or uphill");
+
+    var holed = NewShip(); holed.ApplyDamage(holed.ShieldCharge); holed.ApplyHit(Vector3.Zero, 300f); // aft cabin
+    var ha = holed.Atmosphere!; var hd = ha.Door("cockpit_door")!;
+    Check(ha.Breaches[0].Zone.Id == "cabin" && !hd.Open, "a breach aft is in the cabin zone and shuts the auto-close door");
+    var hb = new Body(); Fly(holed, hb, idle, true, 30f);
+    var hc = ha.Zones.First(z => z.Id == "cockpit"); var hz = ha.Zones.First(z => z.Id == "cabin");
+    Check(hd.OpenFraction == 0f && hc.PressurePa > 0.97f * CabinAtmosphere.NominalPressurePa && hz.PressurePa < 0.85f * CabinAtmosphere.NominalPressurePa
+          && ha.PressureAt(new Vector3(0f, 0f, -4.6f)) == hc.PressurePa,
+          $"door shut: the cockpit stays breathable ({hc.PressurePa / 1000f:F0} kPa) while the cabin vents ({hz.PressurePa / 1000f:F0} kPa)");
+    hd.Open = true;
+    float massBefore = ha.AirMassKg;
+    ha.Seal(ha.Breaches[0], 1f);
+    float maxCockpit = 0f; bool monotone = true; float lastGap = float.MaxValue;
+    for (int i = 0; i < 60 * 3; i++)
+    {
+        ha.Step(dt, 0f);
+        float gap = hc.PressurePa - hz.PressurePa;
+        if (gap < -1f || gap > lastGap + 1f) monotone = false;
+        lastGap = gap; maxCockpit = MathF.Max(maxCockpit, hc.PressurePa);
+    }
+    Check(hd.Open && MathF.Abs(hc.PressurePa - hz.PressurePa) < 0.001f * CabinAtmosphere.NominalPressurePa && monotone
+          && MathF.Abs(ha.AirMassKg - massBefore) < 1e-3f,
+          $"reopened (crew override), the door equalises within 3 s ({hc.PressurePa / 1000f:F1} / {hz.PressurePa / 1000f:F1} kPa) without overshoot, mass conserved");
+
+    var through = NewShip().Atmosphere!; through.Door("cockpit_door")!.Open = true;
+    through.AddBreach(new Vector3(0f, 0f, 2f), 0.01f); through.Door("cockpit_door")!.Open = true; // crew holds it open
+    for (int i = 0; i < 60 * 20; i++) through.Step(dt, 0f);
+    var tc = through.Zones.First(z => z.Id == "cockpit"); var tz = through.Zones.First(z => z.Id == "cabin");
+    Check(tc.PressurePa < 0.9f * CabinAtmosphere.NominalPressurePa && MathF.Abs(tc.PressurePa - tz.PressurePa) < 0.01f * tz.PressurePa,
+          $"door held open: the cockpit vents with the cabin ({tc.PressurePa / 1000f:F0} kPa)");
+
+    var zs = NewShip(); zs.ApplyDamage(zs.ShieldCharge); zs.ApplyHit(Vector3.Zero, 300f);
+    var zb = new Body(); Fly(zs, zb, idle, true, 10f);
+    var zsJson = ShipSave.Serialize(zs);
+    var zback = ShipSave.Deserialize(zsJson, definition, catalog).Atmosphere!;
+    Check(zback.Zones.Zip(zs.Atmosphere!.Zones).All(p => MathF.Abs(p.First.AirMassKg - p.Second.AirMassKg) < 1e-4f) && !zback.Door("cockpit_door")!.Open
+          && zback.Breaches[0].Zone.Id == "cabin",
+          "save round trip keeps air per zone, the door state and which zone a breach is in");
+    var preZones = System.Text.Json.Nodes.JsonNode.Parse(zsJson)!.AsObject();
+    preZones["cabin"]!.AsObject().Remove("zoneAirKg"); preZones["cabin"]!.AsObject().Remove("doorsOpen");
+    var zold = ShipSave.Deserialize(preZones.ToJsonString(), definition, catalog).Atmosphere!;
+    Check(MathF.Abs(zold.AirMassKg - zs.Atmosphere.AirMassKg) < 1e-3f && MathF.Abs(zold.Zones[0].PressurePa - zold.Zones[1].PressurePa) < 1f && zold.Door("cockpit_door")!.Open,
+          "older save without zones: the air is shared out evenly, the door as built");
+    string kestrelJson = File.ReadAllText(Path.Combine(root, "Data/Ships/kestrel_mk1.json"));
+    Check(Throws(() => ShipDefinition.FromJson(kestrelJson.Replace("\"zones\": [\"cockpit\", \"cabin\"]", "\"zones\": [\"cockpit\", \"galley\"]"), "k.json")),
+          "a door to an unknown zone is rejected");
+
     var suit = new SuitOxygen(capacityS: 60f, consciousSeconds: 20f);
     for (int i = 0; i < 60 * 30; i++) suit.Step(dt, CabinAtmosphere.NominalPressurePa);
     Check(!suit.OnSuitSupply && suit.RemainingS == 60f, "breathable cabin: suit stays full");

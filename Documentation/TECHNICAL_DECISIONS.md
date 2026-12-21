@@ -620,3 +620,25 @@ the centre display in `Kestrel.tscn`) lists the tiers in serve order with each o
 met. The capacitor still draws nothing outside Flight mode (TD-067).
 **Shortcut:** set from the seat by keys, not by touching the screen (seated interact stands you up); no per-component
 breakers inside a tier.
+
+
+### TD-070: Pressure zones and doors (2026-12-21)
+`CabinAtmosphere` (TD-042) now holds zones (`CabinZone`: volume, walkable box, air, its own breaches) joined by doors
+(`CabinDoor`: opening area, open time, auto-close), all from ship data (`cabin.zones`, `cabin.doors`); a ship that lists
+no zones is one zone, as before. Each zone vents through its breaches as before (exact choked decay). Between zones,
+air moves only through the open part of a door's opening (area × open fraction, so a closing panel throttles the flow),
+by compressible orifice flow: choked below the critical pressure ratio (0.528), subsonic above, never past equal
+pressure (mass conserved). Life support refills every zone from the shared reserve, by volume. A breach lands in the
+zone whose box holds it; the suit breathes the zone you stand or sit in.
+The Kestrel is split at the frame behind the pilot seat (z −3.5, where the nose and cabin hull sections meet): cockpit
+11 m³ and cabin 49 m³, through a 0.9 × 1.9 m sliding pressure door (1.71 m²) in a bulkhead. It stands open in normal
+flight; F opens or closes it. The seat's stand-up point moved forward of the bulkhead so the pilot stands up in the
+cockpit. The hatch is in the cabin and works as before. The Systems display shows each zone's pressure and the door state.
+**Automatic emergency close: yes.** A new breach in a zone shuts every auto-close door of that zone. It is a powered
+sliding door, which can shut against the airflow (a hinged door couldn't be relied on to). The pilot flies alone and may
+be busy or out cold when the hull is holed. And the pressure sensors that already raise the breach alarm are all it needs.
+Closing is triggered by the breach, not held: pressing F reopens the door (crew override, to reach a patch point or
+leave), and it stays open until the next new breach. That matches how real pressure-tight doors are handled: close
+on alarm, open by a person who chooses to.
+**Shortcut:** one explicit flow step per tick, clamped at equal pressure (fine for one door at 60 Hz); doors are
+airtight when shut (no seal leakage); the airlock still costs no air (TD-043); no door motor power or failure.
