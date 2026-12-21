@@ -8,8 +8,10 @@ namespace ByteNOVA.Gameplay.Ships;
 
 /// <summary>
 /// Flies one leg of station traffic with a ship's normal controls (TD-032): an arrival from 3 km out (where the
-/// long-range drive drops out) to the hangar mouth, or a departure from the mouth out to 3 km, where it jumps. Station-
-/// relative flight assist keeps it with the orbiting station. Idle ships are hidden and frozen in the pool.
+/// long-range drive drops out) to the hangar mouth, or a departure from the mouth out to 3 km, where it jumps. Both ends
+/// are real drive jumps (TD-071): an arrival drops in from 55 km out along the hangar axis, a departure spools and jumps
+/// out along it; the trip itself stays abstract. Station-relative flight assist keeps it with the orbiting station.
+/// Idle ships are hidden and frozen in the pool.
 /// </summary>
 public partial class TrafficPilot : Node
 {
@@ -19,6 +21,8 @@ public partial class TrafficPilot : Node
     /// <summary>Station-local points: the hangar mouth approach and the jump point out along the hangar axis.</summary>
     public static readonly Vector3 MouthLocal = new(0f, 6f, 60f), JumpLocal = new(0f, 6f, 3000f);
     const float ArriveM = 100f;
+    /// <summary>Where an arriving trader's drive is already cruising when it comes into view, station-local.</summary>
+    static readonly Vector3 DropInFromLocal = new(0f, 6f, 55_000f);
 
     readonly CombatPilot _pilot = new() { JinkAmplitude = 0f, AimWobbleDeg = 0f };
     World.Stations.OrbitalAnchor? _station;
@@ -31,6 +35,10 @@ public partial class TrafficPilot : Node
     public bool Waiting { get; private set; }
     public World.Stations.OrbitalAnchor? Station => _station;
     public string? TraderName { get; private set; }
+    /// <summary>Dropping in or jumping out with the long-range drive.</summary>
+    public bool Jumping => _jump != null;
+    AiJump? _jump;
+    World.Universe.WorldOrigin Origin => GetParent<World.Economy.TrafficController>().Origin;
 
     public override void _Ready() => Park();
 
@@ -46,36 +54,68 @@ public partial class TrafficPilot : Node
         Ship.ResetToFactory(new Transform3D(Basis.LookingAt(goal - from, station.GlobalBasis.Y), from));
         Ship.LinearVelocity = station.RelativeVelocity; // co-moving with the station, as the drive delivers it
         Ship.FlightAssist = true;
+        if (arriving)
+            _jump = AiJump.Arrive(Ship, Origin, World.Universe.WorldOrigin.ToUniverse(station.GlobalTransform * DropInFromLocal),
+                                  () => World.Universe.WorldOrigin.ToUniverse(station.GlobalTransform * JumpLocal), () => station.RelativeVelocity);
     }
 
     public override void _PhysicsProcess(double delta)
     {
         if (_station == null) return;
         if (Ship.State.Destroyed || !_station.GetChild<Node3D>(0).Visible) { Park(); return; } // lost, or the station is parked
+        if (_jump != null)
+        {
+            var steer = _jump.Step((float)delta);
+            if (_jump.Done)
+            {
+                bool leaving = _goalLocal == JumpLocal;
+                _jump = null;
+                if (leaving) Park(); // gone: the trip is abstract from here
+            }
+            else if (steer is { } point) Steer(point, delta);
+            return;
+        }
         var goal = _station.GlobalTransform * _goalLocal;
         if (Ship.GlobalPosition.DistanceTo(goal) < ArriveM || Waiting)
         {
-            if (!Jammed) { Park(); return; } // docked inside / jumped out
+            if (!Jammed) { if (_goalLocal == JumpLocal) JumpOut(); else Park(); return; } // jump out / docked inside
             Waiting = true;
             Ship.Command = default; // flight assist holds it at the jump point
             return;
         }
+        Steer(goal, delta);
+    }
+
+    void Steer(Vector3 to, double delta)
+    {
         var t = Ship.GlobalTransform;
         var q = t.Basis.GetRotationQuaternion();
         var decision = _pilot.Decide(new NQuaternion(q.X, q.Y, q.Z, q.W), ToN(t.Origin), ToN(Ship.LinearVelocity - Ship.ReferenceVelocity),
-                                     null, LockStatus.None, 1000f, (float)delta, float.PositiveInfinity, Combat.RockBounds, ToN(goal));
+                                     null, LockStatus.None, 1000f, (float)delta, float.PositiveInfinity, Combat.RockBounds, ToN(to));
         Ship.Command = decision.Command;
+    }
+
+    /// <summary>Spool and jump out along the hangar axis; the ship is gone once out of view.</summary>
+    void JumpOut()
+    {
+        Waiting = false;
+        var station = _station!;
+        var axis = station.GlobalBasis * Vector3.Back; // the hangar axis, outward (JumpLocal lies along +Z)
+        var outward = new System.Numerics.Vector3(axis.X, axis.Y, axis.Z) * 1e9f;
+        _jump = AiJump.Depart(Ship, Origin, () => station.UniversePos + outward, () => Vector3.Zero, vanish: true); // leaves from the station's frame
     }
 
     /// <summary>Jamming over: jump out (or, for an arrival, dock).</summary>
     public void Release()
     {
         Jammed = false;
-        Park();
+        if (Busy && Waiting && !Ship.State.Destroyed) JumpOut(); else Park();
     }
 
     void Park()
     {
+        _jump?.Abort();
+        _jump = null;
         Jammed = false;
         Waiting = false;
         _station = null;

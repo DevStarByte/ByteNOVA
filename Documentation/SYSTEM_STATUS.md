@@ -50,6 +50,8 @@ Read this first when resuming work in a new session.
 | Factions and reputation (TD-065): faction data, every station assigned, hostility from data and standing, pirate kills/rescues raise standing, attacks on traders lower it (one per ship per minute) until they turn hostile, clamp, save v2 round trip, v1 migration | unit tests |
 | Authority patrols (TD-069): route flown back and forth, leash to the nearest leg, FRIENDLY/NEUTRAL/HOSTILE labels, authority turns hostile on repeated fire | unit tests |
 | In-engine: a patrol answers a mayday at Kessin Claim and destroys the pirate; the player is paid nothing; a player kill pays reward, bounty and standing | smoke test |
+| AI jumps (TD-071): idle drive goes nowhere, 1.5 AU trip arrives at the stop point in the estimate less the pre-spool, a drive destroyed in flight drops out short | unit tests |
+| In-engine: trader drops in at Highport on its drive (no sensor contact while cruising) and flies in; released traders jump out; patrol changes duty and drops out at its Highport post | smoke test |
 
 | Energy weapons: plasma cannon fires without ammo from the capacitor (3 shots per full charge), recharge resumes fire; groups select guns/plasma; lead speed follows the selection; bad data rejected | unit tests |
 | In-engine: player's plasma cannon fires with the guns; AI fires its gun group only | smoke test |

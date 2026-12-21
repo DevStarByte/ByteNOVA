@@ -56,6 +56,7 @@ public partial class FlightSmokeTest : Node
         GetNode("../PlayerInput").ProcessMode = ProcessModeEnum.Disabled;
         foreach (var ai in GetTree().GetNodesInGroup(Gameplay.Combat.CombatWorld.ShipGroup))
             if (((Node)ai).GetNodeOrNull("AiPilot") is { } pilot) pilot.ProcessMode = ProcessModeEnum.Disabled; // held still until the AI phase
+        GetNode("../PatrolRotation").ProcessMode = ProcessModeEnum.Disabled; // the patrol's duty changes only when a test asks
         _ship.FlightAssist = true; // nobody is seated, so the player character switched it off
         Engine.TimeScale = 4.0;
         ProcessPhysicsPriority = -1; // write the command before the ship consumes it
@@ -584,6 +585,10 @@ public partial class FlightSmokeTest : Node
             _ship.GetNode<Gameplay.Interaction.Airlock>("DorsalHatch").Interact(player);
             Check(player.Interior.Host == stationBody, "docked, the hatch leads down onto the station deck (the player is on the station's grid)");
             player.MoveToGrid(player.Interior, port.DeckStand + Vector3.Up, Vector3.Forward); // let go 1 m above the deck
+            var stationAnchor = GetNode<World.Stations.OrbitalAnchor>("../VeyraHighport");
+            Check(GetNode<World.Economy.TrafficController>("../TrafficController").Launch(stationAnchor, true, "Test Trader"), "a trader arriving at Highport becomes a real ship");
+            _trafficShip = GetNode<ShipController>("../TrafficShip1");
+            _trafficStartDistance = _trafficShip.GlobalPosition.DistanceTo(stationAnchor.GlobalTransform * Gameplay.Ships.TrafficPilot.JumpLocal);
         }
         else if (_stationStep == 1 && _time >= _stationStart + 2.5f)
         {
@@ -602,9 +607,11 @@ public partial class FlightSmokeTest : Node
             Check(ops.Text.Contains("KESTREL MK I  CLAMPED"), "the operations screen shows our ship clamped on pad 1");
             Check(ops.Text.Contains("TRAFFIC") && ops.Text.Contains("KESSIN FREIGHT"), "the operations screen lists trader traffic (Kessin Freight is docked here)");
             var stationAnchor = GetNode<World.Stations.OrbitalAnchor>("../VeyraHighport");
-            Check(GetNode<World.Economy.TrafficController>("../TrafficController").Launch(stationAnchor, true, "Test Trader"), "a trader arriving at Highport becomes a real ship 3 km out");
-            _trafficShip = GetNode<ShipController>("../TrafficShip1");
-            _trafficStartDistance = _trafficShip.GlobalPosition.DistanceTo(stationAnchor.GlobalTransform * Gameplay.Ships.TrafficPilot.MouthLocal);
+            var arriving = GetNode<Gameplay.Ships.TrafficPilot>("../TrafficController/Pilot1");
+            int trafficId = _combat.IdOf(_trafficShip!);
+            Check(_trafficStartDistance > 50_000f && arriving.Jumping && _trafficShip!.State.Drive!.State == Simulation.Ships.LongRangeDrive.DriveState.Cruising
+                  && !_ship.State.Sensors.Contacts.Any(c => c.Id == trafficId),
+                  $"it drops in on the long-range drive from {_trafficShip!.GlobalPosition.DistanceTo(stationAnchor.GlobalTransform * Gameplay.Ships.TrafficPilot.JumpLocal) / 1000f:F1} km (first seen {_trafficStartDistance / 1000f:F0} km out), out of combat while cruising");
             var lift = GetNode<Gameplay.Interaction.Elevator>("../VeyraHighport/Highport/Lift");
             player.MoveToGrid(player.Interior, new Vector3(3.8f, 0f, -83.2f), Vector3.Forward); // onto the lift platform in the operations room
             lift.Request(1);
@@ -616,10 +623,12 @@ public partial class FlightSmokeTest : Node
             var up = player.Interior.ToShipLocal(player.GlobalPosition);
             Check(lift.AtTop && up.Y > 10.8f && up.Y < 11.1f, $"the lift carries the player up to the observation deck (feet at {up.Y - 0.95f:F2} m)");
             var mouth = GetNode<World.Stations.OrbitalAnchor>("../VeyraHighport").GlobalTransform * Gameplay.Ships.TrafficPilot.MouthLocal;
-            float closed = _trafficStartDistance - _trafficShip!.GlobalPosition.DistanceTo(mouth);
+            var jumpPoint = GetNode<World.Stations.OrbitalAnchor>("../VeyraHighport").GlobalTransform * Gameplay.Ships.TrafficPilot.JumpLocal;
+            float closed = jumpPoint.DistanceTo(mouth) - _trafficShip!.GlobalPosition.DistanceTo(mouth);
             float rel = (_trafficShip.LinearVelocity - _trafficShip.ReferenceVelocity).Length();
-            Check(_trafficShip.Visible && closed > 200f && rel > 30f && rel < 100f && _trafficShip.ReferenceName == "Veyra Highport",
-                  $"the trader flies in toward the hangar: {closed:F0} m closed in 6.5 s at {rel:F0} m/s relative to the orbiting station");
+            Check(!GetNode<Gameplay.Ships.TrafficPilot>("../TrafficController/Pilot1").Jumping && _trafficShip.Visible && _trafficShip.State.Mode == Simulation.Ships.ShipMode.Flight
+                  && closed > 20f && rel > 5f && rel < 100f && _trafficShip.ReferenceName == "Veyra Highport",
+                  $"it dropped out at the jump point and flies in toward the hangar: {closed:F0} m closed at {rel:F0} m/s relative to the orbiting station");
             var terminal = GetNode<Gameplay.Interaction.TradeTerminal>("../VeyraHighport/Highport/TradeTerminal");
             var panel = GetNode<Presentation.HUD.TradePanel>("../HUD/TradePanel");
             _creditsBefore = GetNode<World.Economy.EconomyWorld>("../EconomyWorld").Account.Credits;
@@ -732,6 +741,8 @@ public partial class FlightSmokeTest : Node
     }
 
     double _standingBefore;
+    bool _patrolCruiseSeen, _rotationStarted;
+    float _cruiseSince = -1f;
     float _patrolStart;
 
     /// <summary>A third raid with the pirate standing off (no boarding) and an authority patrol 3 km out: the patrol must come and win.</summary>
@@ -783,9 +794,14 @@ public partial class FlightSmokeTest : Node
             Check(_combat.Reputation.Standing("traders") > _standingBefore, $"the traders think better of the player ({_standingBefore:F0} → {_combat.Reputation.Standing("traders"):F0})");
             Check(!traffic.RaidUnderway && traffic.Comms.Contains("driven off") && !RaidTrader.RaidPending,
                   $"destroy the pirate first: \"{traffic.Comms}\" (raid called off, cargo saved)");
+            Check(traffic.Pilots.Any(p => p.Jumping), "the released traders spool and jump out instead of vanishing");
+        }
+        else if (_raidStep == 2 && traffic.Pilots.Any(p => !p.Busy))
+        {
+            _raidStep = 3; // a traffic ship is free again: its jump out is over
             StartPatrolRescue();
         }
-        else if (_raidStep == 2 && (!traffic.RaidUnderway || _time >= _patrolStart + 180f))
+        else if (_raidStep == 3 && (!traffic.RaidUnderway || _time >= _patrolStart + 180f))
         {
             var patrol = GetNode<ShipController>("../PatrolShip1");
             Check(!traffic.RaidUnderway && traffic.Comms.Contains("driven off") && !traffic.Comms.Contains("cr sent")
@@ -793,9 +809,50 @@ public partial class FlightSmokeTest : Node
                   $"an authority patrol answers the mayday and drives the pirate off in {_time - _patrolStart:F0} s; the player is paid nothing: \"{traffic.Comms}\"");
             Check(patrol.GetNode<Gameplay.Combat.AiPilot>("AiPilot").Alive && !_combat.AreHostile(patrol, _combat.IdOf(_ship)),
                   "the patrol survives and is not hostile to the player");
-            patrol.GetNode("AiPilot").ProcessMode = ProcessModeEnum.Disabled;
-            _raidPhase = false;
-            StartGravityPhase();
+            _raidStep = 4;
+            _patrolStart = _time;
+            GetNode("../PatrolRotation").ProcessMode = ProcessModeEnum.Inherit;
+        }
+        else if (_raidStep == 4)
+        {
+            var rotation = GetNode<Gameplay.Combat.PatrolRotation>("../PatrolRotation");
+            var patrol = GetNode<ShipController>("../PatrolShip1");
+            if (!_rotationStarted)
+            {
+                // The fight just ended: the patrol takes a tick or two to stand down before it will leave.
+                if (rotation.RotateNow())
+                {
+                    _rotationStarted = true;
+                    Check(patrol.State.Mode == Simulation.Ships.ShipMode.Nav, $"a change of duty: the patrol switches to Nav mode for the jump to Veyra Highport ({_time - _patrolStart:F1} s after the fight)");
+                }
+                else if (_time < _patrolStart + 5f) return;
+                else _patrolStart = -1e9f; // never started: the check below fails and says so
+            }
+            if (rotation.Jump is { Cruising: true } && !_patrolCruiseSeen)
+            {
+                if (_cruiseSince < 0f) _cruiseSince = _time;
+                else if (_time - _cruiseSince > 0.3f) // sensor pictures are a tick behind
+                {
+                    _patrolCruiseSeen = true;
+                    int id = _combat.IdOf(patrol);
+                    Check(!_ship.State.Sensors.Contacts.Any(c => c.Id == id),
+                          $"the patrol aligns, spools and jumps after {_cruiseSince - _patrolStart:F1} s; mid-jump it is out of combat (no sensor contact)");
+                }
+            }
+            if (rotation.Jump == null || _time >= _patrolStart + 300f)
+            {
+                var origin = GetNode<World.Universe.WorldOrigin>("../WorldOrigin");
+                var at = origin.ParkedAt(patrol);
+                double off = at is { } p ? p.DistanceTo(rotation.Post) : double.PositiveInfinity;
+                // The post moves on with Veyra (~30 km/s) and the station: allow one tick of that since it was last placed.
+                double allowed = Simulation.Ships.LongRangeDrive.ArriveM + 35_000 * GetPhysicsProcessDeltaTime(); // the delta already carries the time scale
+                Check(_patrolCruiseSeen && rotation.Jump == null && rotation.AtStation && off < allowed && patrol.State.Mode == Simulation.Ships.ShipMode.Flight,
+                      $"{_time - _patrolStart:F0} s later it drops out at its Highport post, 1.5 AU away ({off:F0} m off the moving post, within {allowed:F0} m), parked out of the player's sight");
+                rotation.ProcessMode = ProcessModeEnum.Disabled;
+                patrol.GetNode("AiPilot").ProcessMode = ProcessModeEnum.Disabled;
+                _raidPhase = false;
+                StartGravityPhase();
+            }
         }
     }
 }

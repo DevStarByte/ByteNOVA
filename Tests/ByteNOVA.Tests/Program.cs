@@ -1398,6 +1398,39 @@ Section("Authority patrols");
           $"keep firing on a patrol and the authority turns hostile ({rep.Standing("halden_authority"):F0})");
 }
 
+Section("AI long-range jumps");
+{
+    var from = new UniversePosition(1.62e11, 0, 2.2e7); // off Veyra
+    var to = new UniversePosition(3.9e11, 100, -24500); // the belt
+    var s = NewShip();
+    var transit = new DriveTransit(from);
+    Check(!transit.Step(s.Drive!, dt, to) && transit.At == from, "an idle drive goes nowhere");
+    s.SetMode(ShipMode.Nav);
+    s.Drive!.Precharge(10f);
+    Check(s.EngageDrive(from.DistanceTo(to)), "Nav mode, spooled: the drive engages for a 1.5 AU hop");
+    double t = 0; bool arrived = false;
+    while (!arrived && t < 3600) { arrived = transit.Step(s.Drive, 0.1f, to); t += 0.1; }
+    double estimate = LongRangeDrive.EstimateTripSeconds(s.Drive.Definition, from.DistanceTo(to));
+    Check(arrived && transit.At.DistanceTo(to) < 1 && s.Drive.State == LongRangeDrive.DriveState.Idle,
+          $"it drops out at the stop point in {t:F0} s (estimate {estimate:F0} s)");
+    Check(Math.Abs(t - (estimate - s.Drive.Definition.SpoolS)) < 1, "the trip takes the player's estimate less the spool already done in Nav mode");
+
+    var chaser = NewShip(); var drop = new DriveTransit(from + new Vector3(0, 0, 55000));
+    chaser.SetMode(ShipMode.Nav); chaser.Drive!.Precharge(10f); chaser.EngageDrive(55000);
+    var station = from; bool caught = false; double ct = 0;
+    while (!caught && ct < 60) { station += new Vector3(30000 * 0.1f, 0, 0); caught = drop.Step(chaser.Drive, 0.1f, station); ct += 0.1; } // Veyra's pace round the star
+    Check(caught && drop.At.DistanceTo(station) < 1, $"a stop point moving at 30 km/s (an orbiting station) is still reached, in {ct:F1} s");
+
+    var broken = NewShip(); var wreck = new DriveTransit(from);
+    broken.SetMode(ShipMode.Nav); broken.Drive!.Precharge(10f); broken.EngageDrive(from.DistanceTo(to));
+    for (int i = 0; i < 100; i++) wreck.Step(broken.Drive, 0.1f, to);
+    broken.ApplyDamage(1e6f, broken.Drive.Component);
+    bool landed = false;
+    for (int i = 0; i < 100 && !landed; i++) landed = wreck.Step(broken.Drive, 0.1f, to);
+    Check(!landed && broken.Drive.State == LongRangeDrive.DriveState.Idle && wreck.At.DistanceTo(to) > 1e9,
+          "a drive destroyed in flight drops the ship out where it is, short of the stop point");
+}
+
 Console.WriteLine(failures == 0 ? "\nAll tests passed." : $"\n{failures} test(s) failed.");
 return failures == 0 ? 0 : 1;
 

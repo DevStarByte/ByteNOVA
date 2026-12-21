@@ -166,7 +166,7 @@ public partial class CombatWorld : Node
         {
             var ship = _ships[id];
             var t = ship.GlobalTransform;
-            if (!ship.State.Destroyed && ship.Visible)
+            if (!ship.State.Destroyed && ship.Visible && ship.State.Drive?.State != Simulation.Ships.LongRangeDrive.DriveState.Cruising) // mid-jump: out of combat
             {
                 var hull = ship.State.Definition.Hull;
                 _targets[count++] = new HitTarget(id, ToN(t.Origin), ToN(t.Basis.GetRotationQuaternion()),

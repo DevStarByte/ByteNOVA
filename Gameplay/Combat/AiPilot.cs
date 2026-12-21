@@ -26,6 +26,12 @@ public partial class AiPilot : Node
     [Export] public Vector3[] Route { get; set; } = global::System.Array.Empty<Vector3>();
     const int PatrolPoints = 6;
     PatrolRoute? _route;
+    /// <summary>Fly the <see cref="Route"/> (when not diverted); off while posted elsewhere.</summary>
+    public bool FollowRoute { get; set; } = true;
+    /// <summary>Set by whoever runs a jump: fly toward this world point and leave fights alone (aligning for the drive).</summary>
+    public Vector3? SteerTo { get; set; }
+    /// <summary>Had a target last tick.</summary>
+    public bool Engaged { get; private set; }
     int _waypoint;
 
     readonly CombatPilot _pilot = new();
@@ -59,12 +65,13 @@ public partial class AiPilot : Node
         float muzzleSpeed = state.AimMuzzleVelocity ?? 1000f;
         var q = t.Basis.GetRotationQuaternion();
         var home = World.Universe.WorldOrigin.ToWorld(_spawnAt);
-        bool onRoute = _route != null && _realHome == null; // a diverted pilot hunts around the mayday instead
+        bool onRoute = _route != null && FollowRoute && _realHome == null; // a diverted pilot hunts around the mayday instead
         bool leashed = (onRoute ? _route!.DistanceFrom(ToN(t.Origin - home)) : t.Origin.DistanceTo(home)) > LeashM;
-        var waypoint = onRoute ? home + ToG(_route!.Next(ToN(t.Origin - home))) : NextWaypoint(home, t.Origin);
-        var target = leashed ? null : CombatPilot.PickTarget(sensors.Contacts, sensors.LockedContact, id => Combat.AreHostile(Ship, id));
+        var waypoint = SteerTo ?? (onRoute ? home + ToG(_route!.Next(ToN(t.Origin - home))) : NextWaypoint(home, t.Origin));
+        var target = leashed || SteerTo != null ? null : CombatPilot.PickTarget(sensors.Contacts, sensors.LockedContact, id => Combat.AreHostile(Ship, id));
+        Engaged = target != null;
         if (leashed && sensors.LockStatus != Simulation.Combat.LockStatus.None) sensors.ClearLock();
-        var decision = _pilot.Decide(new NQuaternion(q.X, q.Y, q.Z, q.W), ToN(t.Origin), ToN(Ship.LinearVelocity),
+        var decision = _pilot.Decide(new NQuaternion(q.X, q.Y, q.Z, q.W), ToN(t.Origin), ToN(Ship.LinearVelocity - Ship.ReferenceVelocity),
                                      target, sensors.LockStatus, muzzleSpeed, (float)delta,
                                      Combat.IncomingMissiles(Ship).NearestM, Combat.RockBounds, ToN(waypoint));
         Ship.Command = decision.Command;
@@ -79,7 +86,9 @@ public partial class AiPilot : Node
 
     Simulation.Universe.UniversePosition? _realHome; // set while diverted to a raid
 
-    public bool Alive => !Ship.State.Destroyed && Ship.Visible;
+    /// <summary>In play: not destroyed, not parked, not mid-jump.</summary>
+    public bool Alive => !Ship.State.Destroyed && Ship.Visible && Ship.CanProcess();
+    public bool Diverted => _realHome != null;
 
     /// <summary>Send this pilot to hunt around a point (a raid): its patrol and leash centre on it until it returns home.</summary>
     public void Divert(Vector3 worldPoint)
@@ -93,6 +102,9 @@ public partial class AiPilot : Node
         if (_realHome is { } home) _spawnAt = home;
         _realHome = null;
     }
+
+    /// <summary>Moves home (patrol centre, leash anchor, where replacements turn up) to a universe position.</summary>
+    public void SetHomeAt(Simulation.Universe.UniversePosition at) => _spawnAt = at;
 
     public void SetHome(Vector3 worldPosition)
     {

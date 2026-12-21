@@ -31,6 +31,31 @@ public partial class WorldOrigin : Node
     /// <summary>Forget a parked node because something put it back into play itself (a pooled ship launched nearby).</summary>
     public void Release(Node3D node) => _parked.Remove(node);
 
+    /// <summary>Where a parked node really is, or null if it's in play.</summary>
+    public UniversePosition? ParkedAt(Node3D node) => _parked.TryGetValue(node, out var p) ? p.At : null;
+
+    /// <summary>
+    /// Puts a world-space node at a universe position (an AI ship dropping out of a jump): in play if it's near, else
+    /// parked there, shown again when the player comes close. True if it's in play.
+    /// </summary>
+    public bool Place(Node3D node, UniversePosition at)
+    {
+        var local = ToWorld(at);
+        if (local.Length() > ParkDistanceM * 0.9f)
+        {
+            _parked[node] = (at, true);
+            node.Visible = false;
+            node.ProcessMode = ProcessModeEnum.Disabled;
+            return false;
+        }
+        _parked.Remove(node);
+        node.GlobalPosition = local;
+        node.ResetPhysicsInterpolation();
+        node.Visible = true;
+        node.ProcessMode = ProcessModeEnum.Inherit;
+        return true;
+    }
+
     /// <summary>Universe position of the engine's origin.</summary>
     public static UniversePosition Offset { get; private set; }
     /// <summary>Raised after a shift with the vector every world position was moved by (subtract it to follow).</summary>
