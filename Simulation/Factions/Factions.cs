@@ -23,6 +23,8 @@ public sealed class FactionDefinition
     public Dictionary<string, double> Destroyed { get; set; } = new();
     /// <summary>… when the player saves one of its ships from a raid.</summary>
     public Dictionary<string, double> Rescued { get; set; } = new();
+    /// <summary>Standing changes when the player takes a crate of cargo from one of this faction's ships (TD-075).</summary>
+    public Dictionary<string, double> Robbed { get; set; } = new();
     /// <summary>How well this faction's pilots fly and fight (null: <see cref="PilotSkill"/> defaults).</summary>
     public PilotSkill? Pilot { get; set; }
 }
@@ -65,7 +67,7 @@ public sealed class FactionData
             if (string.IsNullOrWhiteSpace(f.Id) || f.Id == Reputation.Player || !ids.Add(f.Id) || !double.IsFinite(f.PlayerStanding))
                 throw new InvalidOperationException($"{source}: faction '{f.Id}' needs a unique id (not '{Reputation.Player}') and a finite playerStanding");
         foreach (var f in data.Factions)
-            if (f.HostileTo.Concat(f.Attacked.Keys).Concat(f.Destroyed.Keys).Concat(f.Rescued.Keys).FirstOrDefault(id => !ids.Contains(id)) is { } unknown)
+            if (f.HostileTo.Concat(f.Attacked.Keys).Concat(f.Destroyed.Keys).Concat(f.Rescued.Keys).Concat(f.Robbed.Keys).FirstOrDefault(id => !ids.Contains(id)) is { } unknown)
                 throw new InvalidOperationException($"{source}: faction '{f.Id}' refers to unknown faction '{unknown}'");
         if (data.Factions.FirstOrDefault(f => f.Pilot is { } p && !(p.AimErrorDeg >= 0 && p.AimErrorDeg < 20 && p.ReactionS >= 0 && p.ReactionS < 10 && p.Evasion >= 0 && p.Evasion <= 1)) is { } clumsy)
             throw new InvalidOperationException($"{source}: faction '{clumsy.Id}' pilot skill out of range (aimErrorDeg 0–20, reactionS 0–10, evasion 0–1)");
@@ -135,6 +137,9 @@ public sealed class Reputation
     }
 
     public void PlayerRescued(string faction) => Apply(Faction(faction)?.Rescued);
+
+    /// <summary>The player took a crate from one of the faction's ships (each crate counts).</summary>
+    public void PlayerRobbed(string faction) => Apply(Faction(faction)?.Robbed);
 
     void Apply(Dictionary<string, double>? deltas)
     {

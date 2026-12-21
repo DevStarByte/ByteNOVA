@@ -35,7 +35,8 @@ Read this first when resuming work in a new session.
 | Closed loop: AI Kestrel under the real flight model swings 67° onto a target and fires | unit test |
 | In-engine: AI Kestrel locks the player, fires, lands hits; flies the same ship model | smoke test |
 
-| Player death (TD-066): wreck stays where the ship died; the player wakes in the last docked station's infirmary, a fresh ship clamped on its pad, cargo lost, fees billed, death counted | unit + smoke tests |
+| Salvage (TD-075): die with cargo, revive, fly back to the drifting wreck, carry its cargo crate by crate on EVA into the own hold; adrift ships boardable; robbing costs standing; save v5 | unit + smoke tests |
+| Player death (TD-066): the wreck drifts on from where the ship died with the cargo aboard; the player wakes in the last docked station's infirmary, a fresh ship clamped on its pad, fees billed, death counted | unit + smoke tests |
 | AI aim wander within its skill bound; AI still lands hits in-engine (18 in 8 s at 700 m) | unit + smoke tests |
 
 | Collisions: free bumps ≤ 3 m/s, energy-scaled damage, lethal at 100 m/s, bad inputs ignored | unit tests |

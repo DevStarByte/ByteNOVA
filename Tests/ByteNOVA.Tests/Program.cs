@@ -1410,7 +1410,7 @@ Section("World save");
         foreach (var (ms, ts) in new[] { (markets, traders), (markets2, traders2) }) { foreach (var m in ms.Values) m.Tick(60); foreach (var t in ts) t.Tick(60, ms, eco, (_, _) => 150); }
     Check(traders.Zip(traders2).All(p => p.First.Account.Credits == p.Second.Account.Credits && p.First.Location == p.Second.Location),
           "a loaded world carries on exactly as the saved one would have");
-    var wrong = WorldSave.Serialize(save).Replace("\"version\": 4", "\"version\": 99");
+    var wrong = WorldSave.Serialize(save).Replace("\"version\": 5", "\"version\": 99");
     Check(Throws(() => WorldSave.Deserialize(wrong)), "unknown save version rejected");
     var nan = WorldSave.Serialize(save).Replace("\"timeS\": 5400", "\"timeS\": -1");
     Check(Throws(() => WorldSave.Deserialize(nan)), "invalid numbers rejected");
@@ -1490,15 +1490,66 @@ Section("Revival after death (TD-066)");
     var independent = new Trader("Independent", "kessin_claim", 8, 4000, 600);
     Check(Revival.Decide("kessin_claim", markets, new[] { independent }, eco).FleetShip == null, "someone else's ship is never taken");
 
-    var v3 = WorldSave.Serialize(new WorldSaveData { DockedAt = "ores_outpost", Wrecks = { new[] { 1.6e11, 0, 2.2e7, 0, 0, 0, 1 } } });
-    var back = WorldSave.Deserialize(v3);
-    Check(back.Wrecks.Single()[0] == 1.6e11 && back.LastDockedAt == null, "wrecks come back from a v3 save");
-    string Old(int version) => v3.Replace("\"version\": 4", $"\"version\": {version}").Replace("\"lastDockedAt\": null,", "").Replace("\"wrecks\": [", "\"x\": [");
+    // Older saves, written the way their versions wrote them.
+    var current = WorldSave.Serialize(new WorldSaveData { DockedAt = "ores_outpost" });
+    string Old(int version, string wrecks = "[]") => current.Replace("\"version\": 5", $"\"version\": {version}").Replace("\"lastDockedAt\": null,", "")
+        .Replace("\"derelicts\": []", version >= 3 ? $"\"lastDockedAt\": \"kessin_claim\", \"wrecks\": {wrecks}" : "\"x\": 0");
     var v2 = WorldSave.Deserialize(Old(2));
     var v1 = WorldSave.Deserialize(Old(1));
-    Check(new[] { v1, v2 }.All(s => s.Version == WorldSave.CurrentVersion && s.LastDockedAt == "ores_outpost" && s.Wrecks.Count == 0),
-          "v1 and v2 saves migrate up the chain: the player last docked where the save was docked, no wrecks");
-    Check(Throws(() => WorldSave.Deserialize(v3.Replace("\"wrecks\": [", "\"wrecks\": [[1, 2],"))), "a malformed wreck is rejected");
+    Check(new[] { v1, v2 }.All(s => s.Version == WorldSave.CurrentVersion && s.LastDockedAt == "ores_outpost" && s.Derelicts.Count == 0),
+          "v1 and v2 saves migrate: the player last docked where the save was docked, no wrecks");
+    var v3 = WorldSave.Deserialize(Old(3, "[[1.6e11, 0, 2.2e7, 0, 0, 0, 1]]"));
+    var v4 = WorldSave.Deserialize(Old(4, "[[1.6e11, 0, 2.2e7, 0, 0, 0, 1]]"));
+    Check(new[] { v3, v4 }.All(s => s.Version == 5 && s.LastDockedAt == "kessin_claim" && s.Wrecks == null && s.Derelicts.Single() is { } d && d.Position[0] == 1.6e11
+          && d.Rotation[3] == 1 && d.Velocity.All(v => v == 0) && d.Cargo.Count == 0), "v3 and v4 wrecks migrate to v5 derelicts: at rest, hold empty");
+    Check(Throws(() => WorldSave.Deserialize(Old(4, "[[1, 2]]"))), "a malformed older wreck is rejected");
+}
+
+Section("Salvage and boarding (TD-075)");
+{
+    var eco = EconomyData.FromJson(File.ReadAllText(Path.Combine(root, "Data/Economy/halden_economy.json")), "halden_economy.json");
+    var wreckHold = new CargoHold(8);
+    var account = new Account(1_000_000);
+    var market = new Market(eco.Markets.First(m => m.Id == "veyra_highport"), eco);
+    Trade.Buy(market, wreckHold, account, eco.Commodity("food"), 1.2);
+    var first = Salvage.TakeCrate(wreckHold, eco);
+    Check(first is { Good: "food", Tonnes: Salvage.CrateTonnes } && Math.Abs(wreckHold.Tonnes("food") - 0.7) < 1e-9, "a crate is 0.5 t taken from the hold");
+    Salvage.TakeCrate(wreckHold, eco);
+    var last = Salvage.TakeCrate(wreckHold, eco);
+    Check(last is { Tonnes: var t } && Math.Abs(t - 0.2) < 1e-9 && Salvage.TakeCrate(wreckHold, eco) == null, "the last crate holds what's left; then nothing");
+    var own = new CargoHold(eco.Commodity("food").VolumePerTonneM3 * 0.6);
+    Check(Salvage.Stow(own, first!.Value, eco) && !Salvage.Stow(own, first.Value, eco) && Math.Abs(own.Tonnes("food") - 0.5) < 1e-9,
+          "a crate stows only where it fits; a full hold refuses it unchanged");
+
+    var whole = NewShip();
+    Check(!Salvage.Adrift(whole), "a working ship can't be boarded");
+    var noEngine = NewShip(); Slot(noEngine, "main_engine").Damage(1e9f);
+    var noReactor = NewShip(); Slot(noReactor, "reactor").Damage(1e9f);
+    var wrecked = NewShip(); wrecked.ApplyDamage(1e9f);
+    Check(Salvage.Adrift(noEngine) && Salvage.Adrift(noReactor) && Salvage.Adrift(wrecked) && !noEngine.Destroyed,
+          "a ship is adrift with its engine or its reactor gone (hull still whole), or wrecked");
+
+    var pack = new ManeuveringPack();
+    var dvFree = pack.Step(new Vector3(0, 0, -1), Quaternion.Identity, Vector3.Zero, false, Vector3.Zero, 1f).Length();
+    var loaded = new ManeuveringPack { LoadKg = 500f };
+    var dvLoaded = loaded.Step(new Vector3(0, 0, -1), Quaternion.Identity, Vector3.Zero, false, Vector3.Zero, 1f).Length();
+    float k = ManeuveringPack.SuitedMassKg / (ManeuveringPack.SuitedMassKg + 500f);
+    Check(Math.Abs(dvLoaded - dvFree * k) < 1e-4 && Math.Abs((loaded.DeltaVCapacityMps - loaded.RemainingDeltaV) - dvFree) < 1e-3,
+          $"carrying 500 kg the suit accelerates {dvLoaded:F2} instead of {dvFree:F2} m/s², on the same gas");
+
+    var factions = FactionData.FromJson(File.ReadAllText(Path.Combine(root, "Data/Factions/halden_factions.json")), "halden_factions.json");
+    var rep = new Reputation(factions);
+    rep.PlayerRobbed("traders");
+    double tradersAfter = rep.Standing("traders");
+    rep.PlayerRobbed("pirates");
+    rep.PlayerRobbed(Reputation.Player);
+    Check(tradersAfter < 0 && rep.Standing("halden_authority") < 0 && rep.Standing("traders") == tradersAfter,
+          $"robbing a trader costs standing with traders ({tradersAfter}) and the Authority; robbing pirates or your own wreck doesn't");
+
+    var save = new WorldSaveData { Derelicts = { new() { Position = new[] { 1.6e11, 0, 2.2e7 }, Velocity = new[] { 2f, 0, 0 }, Cargo = { ["food"] = 0.7 } } } };
+    var back = WorldSave.Deserialize(WorldSave.Serialize(save));
+    Check(back.Derelicts.Single() is { } dd && dd.Velocity[0] == 2f && dd.Cargo["food"] == 0.7, "a derelict's drift and cargo survive a save");
+    Check(Throws(() => WorldSave.Deserialize(WorldSave.Serialize(save).Replace("\"food\": 0.7", "\"food\": -1"))), "negative derelict cargo is rejected");
 }
 
 Section("Factions and reputation");
@@ -1534,7 +1585,7 @@ Section("Factions and reputation");
     var rep2 = new Reputation(data);
     rep2.Restore(back.Standings);
     Check(data.Factions.All(f => rep2.Standing(f.Id) == rep.Standing(f.Id)), "standings survive a world save round trip");
-    var v1 = WorldSave.Serialize(new WorldSaveData()).Replace("\"version\": 4", "\"version\": 1").Replace("\"standings\": {}", "\"x\": 0");
+    var v1 = WorldSave.Serialize(new WorldSaveData()).Replace("\"version\": 5", "\"version\": 1").Replace("\"standings\": {}", "\"x\": 0");
     var migrated = WorldSave.Deserialize(v1);
     var rep3 = new Reputation(data);
     rep3.Restore(migrated.Standings);
@@ -1628,12 +1679,12 @@ Section("Mining (TD-073)");
 
     var world = new WorldSaveData { RocksCut = { ["kessin_belt"] = saved }, RocksScanned = { ["kessin_belt"] = new() { 0, 1 } } };
     var worldBack = WorldSave.Deserialize(WorldSave.Serialize(world));
-    Check(worldBack.Version == 4 && worldBack.RocksCut["kessin_belt"].Count == 3 && Math.Abs(worldBack.RocksCut["kessin_belt"][0] - saved[0]) < 1e-9
+    Check(worldBack.Version == WorldSave.CurrentVersion && worldBack.RocksCut["kessin_belt"].Count == 3 && Math.Abs(worldBack.RocksCut["kessin_belt"][0] - saved[0]) < 1e-9
           && worldBack.RocksScanned["kessin_belt"].SequenceEqual(new[] { 0, 1 }),
-          "world save v4 keeps cut and scanned rocks");
-    var v3 = WorldSave.Serialize(new WorldSaveData()).Replace("\"version\": 4", "\"version\": 3").Replace("\"rocksCut\": {}", "\"x\": 0");
+          "the world save keeps cut and scanned rocks");
+    var v3 = WorldSave.Serialize(new WorldSaveData()).Replace("\"version\": 5", "\"version\": 3").Replace("\"rocksCut\": {}", "\"x\": 0");
     var fromV3 = WorldSave.Deserialize(v3);
-    Check(fromV3.Version == 4 && fromV3.RocksCut.Count == 0, "a v3 save migrates to v4 with untouched rocks");
+    Check(fromV3.Version == WorldSave.CurrentVersion && fromV3.RocksCut.Count == 0, "a v3 save migrates up the chain with untouched rocks");
 }
 
 Section("Production chains (TD-076)");

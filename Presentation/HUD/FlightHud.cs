@@ -303,9 +303,21 @@ public partial class FlightHud : Control
             ($"PACK ΔV   {eva.Pack.RemainingDeltaV,7:F1} m/s", eva.Pack.RemainingDeltaV < 5f ? Warn : Primary),
             ($"SUIT O2   {(int)o2.RemainingS / 60}:{(int)o2.RemainingS % 60:D2}", o2.RemainingS < 60f ? Danger : Primary),
             (eva.MatchShip ? "MATCHING SHIP VELOCITY" : "", Warn),
+            (eva.Carried is { } crate ? $"CARRYING  {crate.Tonnes:0.00} t {crate.Good.ToUpperInvariant()}" : "", Warn),
+            (eva.Notice, Dim),
         };
         DrawBlock(new Vector2(24, 24), lines);
-        if (eva.NearHatch is { } hatch)
+        string? salvagePrompt = eva.NearHatch is { } own && eva.Carried is { } held
+            ? (own.Ship.State.Cargo.FreeM3 > 0 ? $"[F]  Stow the {held.Good} in the hold" : $"[F]  Hold full: let go of the {held.Good}")
+            : eva.NearSalvage is { } salvage
+                ? eva.Carried == null ? $"[F]  Take a crate from the {salvage.Label}" + (salvage.Faction != Simulation.Factions.Reputation.Player ? "  (theft)" : "") : "Hands full"
+                : null;
+        if (salvagePrompt != null)
+        {
+            float width = _font.GetStringSize(salvagePrompt, fontSize: FontSize + 2).X;
+            DrawString(_font, center + new Vector2(-width / 2f, 48f), salvagePrompt, fontSize: FontSize + 2, modulate: Primary);
+        }
+        else if (eva.NearHatch is { } hatch)
         {
             string prompt = $"[F]  Enter the {hatch.Ship.State.Definition.Model} through the hatch";
             float width = _font.GetStringSize(prompt, fontSize: FontSize + 2).X;

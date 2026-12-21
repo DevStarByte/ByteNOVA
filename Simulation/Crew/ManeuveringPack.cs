@@ -12,6 +12,11 @@ public sealed class ManeuveringPack
     public float AccelerationMps2 { get; }
     public float DeltaVCapacityMps { get; }
     public float RemainingDeltaV { get; private set; }
+    /// <summary>The suited person with the pack, kg: what <see cref="AccelerationMps2"/> and the Δv are rated for.</summary>
+    public const float SuitedMassKg = 140f;
+    /// <summary>Something held (a crate), kg: the same thrust and gas move more mass, so less acceleration and Δv.</summary>
+    public float LoadKg { get; set; }
+    float Unloaded => SuitedMassKg / (SuitedMassKg + MathF.Max(0f, LoadKg));
 
     public ManeuveringPack(float accelerationMps2 = 1.2f, float deltaVCapacityMps = 40f)
     {
@@ -27,7 +32,8 @@ public sealed class ManeuveringPack
     public Vector3 Step(Vector3 localCommand, Quaternion orientation, Vector3 velocity, bool match, Vector3 referenceVelocity, float dt)
     {
         if (!(dt > 0f) || !float.IsFinite(dt) || RemainingDeltaV <= 0f) return Vector3.Zero;
-        float budget = MathF.Min(AccelerationMps2 * dt, RemainingDeltaV);
+        float k = Unloaded; // RemainingDeltaV is counted for the unloaded suit
+        float budget = MathF.Min(AccelerationMps2 * k * dt, RemainingDeltaV * k);
         Vector3 dv;
         if (match)
         {
@@ -44,7 +50,7 @@ public sealed class ManeuveringPack
             if (length > 1f) localCommand /= length;
             dv = Vector3.Transform(localCommand, orientation) * budget;
         }
-        RemainingDeltaV = MathF.Max(0f, RemainingDeltaV - dv.Length());
+        RemainingDeltaV = MathF.Max(0f, RemainingDeltaV - dv.Length() / k);
         return dv;
     }
 
