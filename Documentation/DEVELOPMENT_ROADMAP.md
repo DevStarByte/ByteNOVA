@@ -78,7 +78,9 @@ Done (2026-12-20): pirate raids on trade routes through the belt; Kessin Claim m
 Done (2026-12-20): raids near you are physical: jammed trader, mayday, pirates board or are driven off (TD-062).
 Done (2026-12-21): buy a ship and hire a captain to trade for you with your credits (TD-063).
 Done (2026-12-21): mining: belt rocks hold ore and ice from data; a mining laser in Mining mode cuts them into the hold;
-Scan reads a rock's make-up; depletion saved (world save v4) (TD-073). Refining is still to come.
+Scan reads a rock's make-up; depletion saved (world save v4) (TD-073).
+Done (2026-12-21): production chains: data-driven station recipes; the outpost smelts ore into metal, Highport's fab
+turns metal and water into electronics; they starve or fill up and move prices (TD-076).
 **Deliverable:** earn money trading and mining.
 
 ## ⬜ Phase 8: NPCs and factions

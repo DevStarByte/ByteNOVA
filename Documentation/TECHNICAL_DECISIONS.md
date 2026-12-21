@@ -758,3 +758,23 @@ not a tweak of the physics. The trade panel now sells part tonnes (mined loads a
 **Shortcut:** a part-cut rock keeps its full collider; rocks are spheres to the beam; no ore beneficiation step (the
 cutter keeps exactly the commodity fraction); no refining (the outpost's metal production would need a recipe system,
 so it is not the small step it looks like); AI ships don't mine.
+
+
+### TD-076: Production chains and refining (2026-12-21)
+Stations get recipes in the economy data (`markets[].recipes`): inputs and outputs in tonnes per cycle, and the plant's
+capacity in cycles per game hour. `Market.Tick` runs them on game time against the market's own stock, after the
+abstract production and consumption, in steps of at most 60 s, so a long catch-up gives the same result as many short
+ticks. Each step a recipe runs as many cycles as its capacity, its inputs in stock and the room for its outputs allow.
+It reports RUNNING, SHORT OF INPUT (starved) or STORE FULL. That changes stock, and prices follow stock, so a
+starved plant raises the price of its output where it stands, and a full metal store makes metal cheap.
+**Chains now:**
+- Ores Mining Outpost smelter: 2 t ore → 1 t metal (the slag stays behind), 6 cycles/h.
+- Veyra Highport electronics fab: 1 t metal + 0.5 t water → 0.25 t electronics, 2 cycles/h.
+- They replace exactly the abstract rates they took over (outpost ore consumption 15 → 0, metal production 6 → 0;
+  Highport metal consumption 6 → 4, water 25 → 24, electronics production 2 → 1.5). While the chains run, nothing
+  moves compared with before, so prices and yields are unchanged as asked. When Highport runs out of metal its fab
+  stops and electronics get scarcer, so metal (and the ore behind it) is worth hauling to the right place.
+**Display:** the trade screen shows each plant, its achieved and full rate, its status and its recipe.
+**Saved:** production adds no state of its own (it lives in market stock, already saved), so no save version is needed.
+**Shortcut:** no power or crew limit on plants yet; every station runs the same abstract model whether or not the
+player is near; recipes are fixed per station (no build-out or upgrades).

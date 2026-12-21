@@ -1636,6 +1636,57 @@ Section("Mining (TD-073)");
     Check(fromV3.Version == 4 && fromV3.RocksCut.Count == 0, "a v3 save migrates to v4 with untouched rocks");
 }
 
+Section("Production chains (TD-076)");
+{
+    var eco = EconomyData.FromJson(File.ReadAllText(Path.Combine(root, "Data/Economy/halden_economy.json")), "halden_economy.json");
+    Dictionary<string, Market> Fresh() => eco.Markets.ToDictionary(m => m.Id, m => new Market(m, eco));
+    var markets = Fresh();
+    var outpost = markets["ores_outpost"];
+    double ore0 = outpost.Stock("ore"), metal0 = outpost.Stock("metal");
+    long metalBid0 = outpost.BidPrice("metal");
+    outpost.Tick(3600);
+    Check(Math.Abs(outpost.Stock("metal") - metal0 - 6) < 1e-6 && Math.Abs(outpost.Stock("ore") - ore0 - (45 - 12)) < 1e-6
+          && outpost.Status("smelter") == RecipeStatus.Running && Math.Abs(outpost.ActualCyclesPerHour("smelter") - 6) < 1e-6,
+          $"an hour at the Ores Mining Outpost: the smelter turns 12 t of ore into 6 t of metal (ore {ore0:F0} → {outpost.Stock("ore"):F0} t with the mines' 45 t)");
+    Check(outpost.BidPrice("metal") < metalBid0, $"more metal in stock, lower price there ({metalBid0} → {outpost.BidPrice("metal")} cr/t)");
+
+    var highport = markets["veyra_highport"];
+    double hm = highport.Stock("metal"), he = highport.Stock("electronics"), hw = highport.Stock("water");
+    highport.Tick(3600);
+    Check(Math.Abs(highport.Stock("metal") - (hm - 4 - 2)) < 1e-6 && Math.Abs(highport.Stock("electronics") - (he + 1.5 - 0.5 + 0.5)) < 1e-6
+          && Math.Abs(highport.Stock("water") - (hw + 40 - 24 - 1)) < 1e-6,
+          "an hour at Highport: the electronics fab takes 2 t of metal and 1 t of water for 0.5 t of electronics");
+    highport.Tick(3600 * 30); // metal runs out
+    double eStarved = highport.Stock("electronics");
+    highport.Tick(3600);
+    Check(highport.Stock("metal") < 1e-9 && highport.Status("electronics_fab") == RecipeStatus.Starved && Math.Abs(highport.Stock("electronics") - eStarved - (1.5 - 0.5)) < 1e-6,
+          "no metal, no fab: Highport's electronics output falls to its other sources (it's starved)");
+    Trade.Sell(highport, CargoHoldWith(eco, "metal", 20), new Account(0), eco.Commodity("metal"), 20);
+    highport.Tick(3600);
+    Check(highport.Status("electronics_fab") == RecipeStatus.Running && highport.Stock("metal") > 0, "hauling in 20 t of metal restarts the fab");
+
+    var full = Fresh()["ores_outpost"];
+    full.Tick(3600 * 200); // metal piles up to capacity
+    Check(full.Stock("metal") >= 600 - 1e-6 && full.Status("smelter") == RecipeStatus.Full, "metal store full: the smelter stops (and the ore piles up instead)");
+    var a = Fresh()["ores_outpost"]; var b2 = Fresh()["ores_outpost"];
+    a.Tick(3600);
+    for (int i = 0; i < 3600; i++) b2.Tick(1);
+    Check(Math.Abs(a.Stock("metal") - b2.Stock("metal")) < 1e-6 && Math.Abs(a.Stock("ore") - b2.Stock("ore")) < 1e-6, "one hour at once = 3,600 one-second ticks");
+
+    string json = File.ReadAllText(Path.Combine(root, "Data/Economy/halden_economy.json"));
+    string Recipe(Action<System.Text.Json.Nodes.JsonObject> change)
+    {
+        var root2 = System.Text.Json.Nodes.JsonNode.Parse(json)!.AsObject();
+        var smelter = root2["markets"]!.AsArray().First(m => (string)m!["id"]! == "ores_outpost")!["recipes"]![0]!.AsObject();
+        change(smelter);
+        return root2.ToJsonString();
+    }
+    Check(Throws(() => EconomyData.FromJson(Recipe(r => r["inputs"] = new System.Text.Json.Nodes.JsonObject { ["gold"] = 2 }), "e.json"))
+          && Throws(() => EconomyData.FromJson(Recipe(r => r["cyclesPerHour"] = 0), "e.json"))
+          && EconomyData.FromJson(Recipe(_ => { }), "e.json").Markets.Count == 3,
+          "a recipe using a good its market doesn't trade (gold), or with no rate, is rejected");
+}
+
 Section("AI long-range jumps");
 {
     var from = new UniversePosition(1.62e11, 0, 2.2e7); // off Veyra
@@ -1671,6 +1722,8 @@ Section("AI long-range jumps");
 
 Console.WriteLine(failures == 0 ? "\nAll tests passed." : $"\n{failures} test(s) failed.");
 return failures == 0 ? 0 : 1;
+
+CargoHold CargoHoldWith(EconomyData e, string id, double tonnes) { var h = new CargoHold(1000); h.Add(e.Commodity(id), tonnes); return h; }
 
 float ShipReactorEfficiency(ShipState ship) => ship.Components.Select(c => c.Definition).OfType<ReactorDefinition>().First().ConversionEfficiency;
 
