@@ -28,6 +28,13 @@
       1.55,
       1.05,
       4.45
+    ],
+    "zones": [
+      { "id": "cockpit", "name": "Cockpit", "volumeM3": 11, "min": [-1.55, -0.95, -5.35], "max": [1.55, 1.05, -3.5] },
+      { "id": "cabin", "name": "Cabin", "volumeM3": 49, "min": [-1.55, -0.95, -3.5], "max": [1.55, 1.05, 4.45] }
+    ],
+    "doors": [
+      { "id": "cockpit_door", "zones": ["cockpit", "cabin"], "areaM2": 1.71, "openS": 1.2, "autoClose": true, "open": true }
     ]
   },
   "assist": {
