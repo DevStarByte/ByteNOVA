@@ -1749,11 +1749,16 @@ Section("Co-op snapshots (TD-077)");
     };
     snap.Crew.Add(new(1, 0f, -0.1f, -4.6f, 0f, true));
     snap.Crew.Add(new(987654321, 0.8f, -0.1f, 2f, 1f, false));
-    snap.Ships.Add(new(7, 3.9e11 + 1, 2, 3, 0f, 0f, 0f, 1f));
+    snap.Ships.Add(new(7, 3.9e11 + 1, 2, 3, 0f, 0f, 0f, 1f, "res://Scenes/Ships/Kestrel.tscn", "res://Data/Ships/kestrel_mk1.json"));
+    snap.Rounds.Add(new(10f, 0f, -300f, 0f, 0f, -1100f));
+    snap.Missiles.Add(new(0f, 5f, -900f, 0f, 0f, -400f));
+    snap.Fires.Add(new("shield", 0.6f, 2.5f));
+    snap.Breaches.Add(new(1.55f, 0.2f, -1f, 0.006f));
     var bytes = snap.Encode();
     var back = ByteNOVA.Networking.Replication.ShipSnapshot.Decode(bytes);
     Check(back.Encode().SequenceEqual(bytes) && back.Position[0] == 3.9e11 && back.Crew[1].PeerId == 987654321 && !back.Crew[1].Visible
-          && back.Ships[0].X == 3.9e11 + 1 && back.PowerOrder.SequenceEqual(new byte[] { 0, 2, 1, 3 }) && back.Docked,
+          && back.Ships[0].X == 3.9e11 + 1 && back.PowerOrder.SequenceEqual(new byte[] { 0, 2, 1, 3 }) && back.Docked
+          && back.Ships[0].Scene.EndsWith("Kestrel.tscn") && back.Rounds[0].Vz == -1100f && back.Missiles.Count == 1 && back.Fires[0].Slot == "shield" && back.Breaches[0].AreaM2 == 0.006f,
           $"a snapshot survives the wire exactly ({bytes.Length} bytes; universe positions keep metre precision at 2.6 AU)");
     bool Rejects(byte[] data) { try { ByteNOVA.Networking.Replication.ShipSnapshot.Decode(data); return false; } catch (System.IO.InvalidDataException) { return true; } }
     var nan = (byte[])bytes.Clone(); BitConverter.GetBytes(double.NaN).CopyTo(nan, 1);
@@ -1762,6 +1767,12 @@ Section("Co-op snapshots (TD-077)");
     Check(Rejects(bytes[..^3]) && Rejects(bytes.Concat(new byte[] { 1 }).ToArray()) && Rejects(nan) && Rejects(Array.Empty<byte>())
           && Rejects(new byte[] { 99 }) && Rejects(crowd.Encode()),
           "malformed snapshots are rejected: truncated, trailing bytes, NaN, empty, unknown format, too many entries");
+    var fx = new List<ByteNOVA.Networking.Replication.EffectBatch.Effect> { new(ByteNOVA.Networking.Replication.EffectBatch.Kind.HullHit, -1, 1f, 0f, -2f, 30f), new(ByteNOVA.Networking.Replication.EffectBatch.Kind.RockHit, -1, 100f, 0f, 0f, 0f) };
+    var fxBytes = ByteNOVA.Networking.Replication.EffectBatch.Encode(fx);
+    bool FxRejects(byte[] d) { try { ByteNOVA.Networking.Replication.EffectBatch.Decode(d); return false; } catch (System.IO.InvalidDataException) { return true; } }
+    var badKind = (byte[])fxBytes.Clone(); badKind[2] = 99;
+    Check(ByteNOVA.Networking.Replication.EffectBatch.Decode(fxBytes).SequenceEqual(fx) && FxRejects(fxBytes[..^1]) && FxRejects(badKind) && FxRejects(fxBytes.Concat(new byte[] { 0 }).ToArray()),
+          "combat effect batches (hits, explosions, rock strikes) survive the wire; malformed ones are rejected");
     var later = ByteNOVA.Networking.Replication.ShipSnapshot.Decode(bytes);
     later.HostTimeS = 13.5; later.Position = new[] { 3.9e11 + 100, -12.25, 6.7e8 };
     var (x, _, _) = ByteNOVA.Networking.Replication.ShipSnapshot.LerpPosition(back, later, 13.0);
