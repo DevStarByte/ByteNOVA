@@ -625,7 +625,6 @@ the pirate, the trader jumps out with its cargo, the player is paid nothing.
 ship's replacement turns up at home after 90 s (as with pirates); patrols don't hail or warn the player before firing;
 pirate kills by the patrol don't change anyone's standing.
 
-
 ### TD-068: Pilot-set power priorities on a cockpit screen (2026-12-21)
 The three fixed `PowerMode` orders give way to an order the pilot sets: `ShipState.PowerOrder` lists the tiers in serve
 order, Essential always first, then Propulsion, Shields and Systems in any order. The bus still serves tier by tier
