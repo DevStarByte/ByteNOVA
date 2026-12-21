@@ -1347,6 +1347,29 @@ Section("Factions and reputation");
     Check(Throws(() => FactionData.FromJson("{\"factions\":[{\"id\":\"a\",\"hostileTo\":[\"b\"]}]}", "bad")), "a hostile-to on an unknown faction is rejected");
 }
 
+Section("Authority patrols");
+{
+    var route = new PatrolRoute(new[] { Vector3.Zero, new Vector3(0, 0, -10000), new Vector3(5000, 0, -10000) });
+    var order = new List<int>();
+    var at = Vector3.Zero;
+    for (int i = 0; i < 6; i++) { at = route.Next(at); order.Add(route.Index); }
+    Check(string.Join(",", order) == "1,2,1,0,1,2", $"a route is flown back and forth ({string.Join(",", order)})");
+    Check(route.Next(new Vector3(0, 0, -5000)) == new Vector3(5000, 0, -10000) && route.Index == 2, "far from the next point the target holds");
+    Check(MathF.Abs(route.DistanceFrom(new Vector3(800, 0, -5000)) - 800) < 1e-3f, "leash distance is to the nearest leg, not the nearest point");
+    Check(MathF.Abs(route.DistanceFrom(new Vector3(0, 0, 3000)) - 3000) < 1e-3f, "beyond the route's end it is the distance to the end");
+    Check(new PatrolRoute(new[] { Vector3.One }).Next(Vector3.One) == Vector3.One, "a one-point route holds its point");
+
+    var data = FactionData.FromJson(File.ReadAllText(Path.Combine(root, "Data/Factions/halden_factions.json")), "halden_factions.json");
+    var rep = new Reputation(data);
+    Check(rep.AreHostile("halden_authority", "pirates") && !rep.AreHostile("halden_authority", Reputation.Player), "the authority fights pirates, not a player in good standing");
+    Check(rep.Attitude("pirates") == "HOSTILE" && rep.Attitude("halden_authority") == "NEUTRAL" && rep.Attitude("unknown") == "NEUTRAL", "labels: pirates HOSTILE, authority NEUTRAL at the start");
+    for (int i = 0; i < 7; i++) rep.PlayerDestroyed("pirates", i);
+    Check(rep.Attitude("halden_authority") == "FRIENDLY", $"seven pirates destroyed: the authority is FRIENDLY ({rep.Standing("halden_authority"):F0})");
+    rep.PlayerAttacked("halden_authority", 50, 0); rep.PlayerAttacked("halden_authority", 50, 100); rep.PlayerAttacked("halden_authority", 50, 200);
+    Check(rep.AreHostile("halden_authority", Reputation.Player) && rep.Attitude("halden_authority") == "HOSTILE",
+          $"keep firing on a patrol and the authority turns hostile ({rep.Standing("halden_authority"):F0})");
+}
+
 Console.WriteLine(failures == 0 ? "\nAll tests passed." : $"\n{failures} test(s) failed.");
 return failures == 0 ? 0 : 1;
 

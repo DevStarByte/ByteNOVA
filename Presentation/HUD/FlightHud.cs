@@ -358,7 +358,7 @@ public partial class FlightHud : Control
             {
                 var def = scanned.State.Definition;
                 DrawString(_font, p + new Vector2(r + 6f, isLock ? 30f : 4f),
-                    $"{def.Manufacturer.ToUpperInvariant()} {def.Model.ToUpperInvariant()}  {scanned.Faction.ToUpperInvariant()}  {contact.Distance / 1000f:F1} km  HULL {scanned.State.HullHealth * 100f:F0} %",
+                    $"{def.Manufacturer.ToUpperInvariant()} {def.Model.ToUpperInvariant()}  {(Combat.Reputation.Faction(scanned.Faction)?.Name ?? scanned.Faction).ToUpperInvariant()} ({Combat.Reputation.Attitude(scanned.Faction)})  {contact.Distance / 1000f:F1} km  HULL {scanned.State.HullHealth * 100f:F0} %",
                     fontSize: FontSize - 2, modulate: Dim);
             }
             if (!isLock) continue;

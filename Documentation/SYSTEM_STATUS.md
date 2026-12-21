@@ -46,6 +46,8 @@ Read this first when resuming work in a new session.
 | Factions: nearest-hostile target choice, keeps locked hostile, drops friendly, hostile-only lock | unit tests |
 | In-engine: two pirates fight together and only ever lock the player | smoke test |
 | Factions and reputation (TD-065): faction data, every station assigned, hostility from data and standing, pirate kills/rescues raise standing, attacks on traders lower it (one per ship per minute) until they turn hostile, clamp, save v2 round trip, v1 migration | unit tests |
+| Authority patrols (TD-069): route flown back and forth, leash to the nearest leg, FRIENDLY/NEUTRAL/HOSTILE labels, authority turns hostile on repeated fire | unit tests |
+| In-engine: a patrol answers a mayday at Kessin Claim and destroys the pirate; the player is paid nothing; a player kill pays reward, bounty and standing | smoke test |
 
 | Energy weapons: plasma cannon fires without ammo from the capacitor (3 shots per full charge), recharge resumes fire; groups select guns/plasma; lead speed follows the selection; bad data rejected | unit tests |
 | In-engine: player's plasma cannon fires with the guns; AI fires its gun group only | smoke test |

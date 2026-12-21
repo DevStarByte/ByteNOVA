@@ -729,6 +729,28 @@ public partial class FlightSmokeTest : Node
         pirate.Command = default;
     }
 
+    double _standingBefore;
+    float _patrolStart;
+
+    /// <summary>A third raid with the pirate standing off (no boarding) and an authority patrol 3 km out: the patrol must come and win.</summary>
+    void StartPatrolRescue()
+    {
+        _patrolStart = _time;
+        _creditsBefore = GetNode<World.Economy.EconomyWorld>("../EconomyWorld").Account.Credits;
+        var claim = GetNode<World.Stations.OrbitalAnchor>("../KessinClaim");
+        var jump = claim.GlobalTransform * TrafficPilot.JumpLocal;
+        var patrol = GetNode<ShipController>("../PatrolShip1");
+        GetNode<World.Universe.WorldOrigin>("../WorldOrigin").Release(patrol); // it may be parked: bring it into play here
+        patrol.ProcessMode = ProcessModeEnum.Inherit;
+        patrol.ResetToFactory(new Transform3D(Basis.Identity, jump + new Vector3(0f, 0f, 3000f)));
+        patrol.GetNode("AiPilot").ProcessMode = ProcessModeEnum.Inherit;
+        Check(_combat.AreHostile(patrol, _combat.IdOf(GetNode<ShipController>("../EnemyShip"))), "the authority patrol and the pirates are hostile (faction data)");
+        LaunchRaid();
+        var pirate = GetNode<ShipController>("../EnemyShip");
+        pirate.GlobalPosition = jump + new Vector3(1500f, 0f, 0f); // beyond boarding range: only a fight ends this raid
+        pirate.ResetPhysicsInterpolation();
+    }
+
     TrafficPilot? _raidTeleport;
     Vector3 _raidJump;
 
@@ -747,14 +769,29 @@ public partial class FlightSmokeTest : Node
             Check(!traffic.RaidUnderway && traffic.Comms.Contains("boarded") && RaidTrader.RaidPending,
                   $"20 s with a pirate alongside: \"{traffic.Comms}\" (the cargo won't arrive)");
             _creditsBefore = GetNode<World.Economy.EconomyWorld>("../EconomyWorld").Account.Credits;
+            _standingBefore = _combat.Reputation.Standing("traders");
             LaunchRaid();
-            GetNode<ShipController>("../EnemyShip").State.ApplyDamage(1e9f); // the player gets there first
+            GetNode<ShipController>("../EnemyShip").State.ApplyHit(global::System.Numerics.Vector3.Zero, 1e9f, _combat.IdOf(_ship)); // the player gets there first
         }
         else if (_raidStep == 1 && _time >= _raidStart + 23f)
         {
-            Check(GetNode<World.Economy.EconomyWorld>("../EconomyWorld").Account.Credits == _creditsBefore + traffic.RescueReward, "the rescued trader pays the reward");
+            _raidStep = 2;
+            var credits = GetNode<World.Economy.EconomyWorld>("../EconomyWorld").Account.Credits;
+            Check(credits == _creditsBefore + traffic.RescueReward + PlayerRespawn.PirateBounty, "the rescued trader pays the reward (and the stations the bounty)");
+            Check(_combat.Reputation.Standing("traders") > _standingBefore, $"the traders think better of the player ({_standingBefore:F0} → {_combat.Reputation.Standing("traders"):F0})");
             Check(!traffic.RaidUnderway && traffic.Comms.Contains("driven off") && !RaidTrader.RaidPending,
                   $"destroy the pirate first: \"{traffic.Comms}\" (raid called off, cargo saved)");
+            StartPatrolRescue();
+        }
+        else if (_raidStep == 2 && (!traffic.RaidUnderway || _time >= _patrolStart + 180f))
+        {
+            var patrol = GetNode<ShipController>("../PatrolShip1");
+            Check(!traffic.RaidUnderway && traffic.Comms.Contains("driven off") && !traffic.Comms.Contains("cr sent")
+                  && GetNode<World.Economy.EconomyWorld>("../EconomyWorld").Account.Credits == _creditsBefore,
+                  $"an authority patrol answers the mayday and drives the pirate off in {_time - _patrolStart:F0} s; the player is paid nothing: \"{traffic.Comms}\"");
+            Check(patrol.GetNode<Gameplay.Combat.AiPilot>("AiPilot").Alive && !_combat.AreHostile(patrol, _combat.IdOf(_ship)),
+                  "the patrol survives and is not hostile to the player");
+            patrol.GetNode("AiPilot").ProcessMode = ProcessModeEnum.Disabled;
             _raidPhase = false;
             StartGravityPhase();
         }

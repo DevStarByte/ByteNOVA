@@ -11,7 +11,8 @@ namespace ByteNOVA.World.Economy;
 /// Makes trader traffic physical where the player can see it: when a trader arrives at or leaves a station that is near
 /// (not parked), a pooled ship flies that leg. Elsewhere traders stay abstract. A departure that is due to be raided is
 /// jammed at the jump point and the pirates come for it: board it (20 s within 300 m) and the cargo is lost; destroy the
-/// pirates first and the raid is called off.
+/// pirates first and the raid is called off. AI ships hostile to the raiders within <see cref="ResponseRangeM"/> answer the
+/// mayday (an authority patrol); the reward and the traders' thanks go to the player only if the player destroyed a raider.
 /// </summary>
 public partial class TrafficController : Node
 {
@@ -22,12 +23,16 @@ public partial class TrafficController : Node
     [Export] public float GiveUpSeconds { get; set; } = 600f;
     /// <summary>What a rescued trader pays (to whoever is listening: the player).</summary>
     [Export] public long RescueReward { get; set; } = 1500;
+    /// <summary>Ships hostile to the raiders this close to a mayday come to help, m.</summary>
+    [Export] public float ResponseRangeM { get; set; } = 30000f;
 
     sealed class Raid
     {
         public required Trader Trader;
         public required TrafficPilot Pilot;
         public required List<AiPilot> Pirates;
+        public required List<AiPilot> Responders;
+        public bool PlayerFought; // the player destroyed one of the raiders
         public float Boarding, Age;
     }
 
@@ -40,8 +45,27 @@ public partial class TrafficController : Node
     public double CommsAge => _time - CommsAt;
     double _time;
 
-    public override void _Ready() => Economy.TraderMoved += OnTraderMoved;
-    public override void _ExitTree() => Economy.TraderMoved -= OnTraderMoved;
+    CombatWorld Combat => Pilots.First().Combat;
+
+    public override void _Ready()
+    {
+        Economy.TraderMoved += OnTraderMoved;
+        Combat.ShipEventRaised += OnShipEvent;
+        ProcessPhysicsPriority = 1; // after CombatWorld: a raider's destruction (and who did it) is known before the raid is judged
+    }
+
+    public override void _ExitTree()
+    {
+        Economy.TraderMoved -= OnTraderMoved;
+        Combat.ShipEventRaised -= OnShipEvent;
+    }
+
+    void OnShipEvent(ShipController ship, Simulation.Ships.ShipEvent e)
+    {
+        if (e.Kind != Simulation.Ships.ShipEventKind.Destroyed || Combat.ShipById(e.SourceId) is not { Faction: Simulation.Factions.Reputation.Player }) return;
+        foreach (var raid in _raids)
+            if (raid.Pirates.Any(p => p.Ship == ship)) raid.PlayerFought = true;
+    }
 
     void OnTraderMoved(Trader trader, string marketId, bool arrived)
     {
@@ -62,16 +86,19 @@ public partial class TrafficController : Node
 
     void StartRaid(Trader trader, TrafficPilot pilot)
     {
-        var reputation = pilot.Combat.Reputation; // raiders: AI ships of any faction hostile to the trader's (the player never is one)
-        var pirates = GetTree().GetNodesInGroup(CombatWorld.ShipGroup).OfType<ShipController>()
-            .Where(s => s.Faction != Simulation.Factions.Reputation.Player && reputation.AreHostile(s.Faction, pilot.Ship.Faction))
+        var reputation = pilot.Combat.Reputation; // the player is never a raider or a responder: AI ships only
+        var active = GetTree().GetNodesInGroup(CombatWorld.ShipGroup).OfType<ShipController>()
             .Select(s => s.GetNodeOrNull<AiPilot>("AiPilot"))
             .OfType<AiPilot>()
             .Where(p => p.ProcessMode != ProcessModeEnum.Disabled && p.Alive)
             .ToList();
+        var pirates = active.Where(p => reputation.AreHostile(p.Ship.Faction, pilot.Ship.Faction)).ToList();
         if (pirates.Count == 0) return; // nobody to come: the raid stays abstract
+        var responders = active.Where(p => !pirates.Contains(p) && !reputation.AreHostile(p.Ship.Faction, pilot.Ship.Faction)
+                                           && pirates.Any(r => reputation.AreHostile(p.Ship.Faction, r.Ship.Faction))
+                                           && p.Ship.GlobalPosition.DistanceTo(pilot.Ship.GlobalPosition) < ResponseRangeM).ToList();
         pilot.Jammed = true;
-        _raids.Add(new Raid { Trader = trader, Pilot = pilot, Pirates = pirates });
+        _raids.Add(new Raid { Trader = trader, Pilot = pilot, Pirates = pirates, Responders = responders });
         Say($"MAYDAY: {trader.Name} jammed at the jump point off {pilot.Station!.DisplayName}. Pirates inbound.");
     }
 
@@ -95,12 +122,16 @@ public partial class TrafficController : Node
             {
                 raid.Trader.CancelRaid();
                 raid.Pilot.Release();
-                Economy.Account.Credits += RescueReward;
-                raid.Pilot.Combat.Reputation.PlayerRescued(ship.Faction);
-                End(raid, $"{raid.Trader.Name}: pirates driven off. Jumping out with the cargo. Thank you: {RescueReward:N0} cr sent.");
+                if (raid.PlayerFought)
+                {
+                    Economy.Account.Credits += RescueReward;
+                    raid.Pilot.Combat.Reputation.PlayerRescued(ship.Faction);
+                }
+                End(raid, $"{raid.Trader.Name}: pirates driven off. Jumping out with the cargo."
+                          + (raid.PlayerFought ? $" Thank you: {RescueReward:N0} cr sent." : ""));
                 continue;
             }
-            foreach (var p in hunters) p.Divert(point);
+            foreach (var p in hunters.Concat(raid.Responders)) p.Divert(point);
             bool alongside = hunters.Any(p => p.Ship.GlobalPosition.DistanceTo(point) < BoardingRangeM);
             raid.Boarding = alongside ? raid.Boarding + dt : 0f;
             if (raid.Boarding >= BoardingSeconds || raid.Age >= GiveUpSeconds)
@@ -113,7 +144,7 @@ public partial class TrafficController : Node
 
     void End(Raid raid, string message)
     {
-        foreach (var p in raid.Pirates) p.ReturnHome();
+        foreach (var p in raid.Pirates.Concat(raid.Responders)) p.ReturnHome();
         _raids.Remove(raid);
         Say(message);
     }

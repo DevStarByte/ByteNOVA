@@ -605,3 +605,23 @@ spool left or speed, damage cap), so it agrees with the flown trip.
 **Shortcut:** the screen is added from code by `NavigationComputer` (it needs that node, which lives outside the ship
 scene) at a fixed spot on the Kestrel console; at true scale the inner planets and the Veyra stations crowd together
 (no zoom); you can't click the screen, because seated interact stands you up.
+
+### TD-069: Halden Authority patrols (2026-12-21)
+Two authority Kestrels (existing ship data, faction `halden_authority`) live in the belt like the pirates in their den
+(TD-048): no spawn timers, no waves. Their home is 5 km from the start field; they fly a route (`AiPilot.Route`, points
+relative to home, flown back and forth by `Simulation/Combat/PatrolRoute`) 11 km out from near Kessin Claim to the
+edge of pirate space, 7–8 km short of the den's loop. They engage whatever `Reputation` says is hostile to the
+authority: pirates always, the player once standing with the authority is below −25. The leash is measured from the
+route (nearest leg, 8 km), so a chase never pulls them deep into the den. A raid's mayday (TD-062) now also calls AI
+ships within 30 km that are hostile to the raiders and not to the trader: they are diverted to the jammed trader like
+the raiders and return to their route afterwards. The rescue reward and the traders' standing now go to the player
+only if the player destroyed one of the raiders (a raid the patrol breaks pays the player nothing). The Scan-mode label
+shows the faction's name and how it sees the player: FRIENDLY (standing ≥ 25), NEUTRAL or HOSTILE.
+Why the belt and not Veyra Highport: the Highport orbits Veyra 1.5 AU from the belt; an AI ship can't fly that at
+sublight, and AI ships don't use the long-range drive yet.
+Smoke test: a third raid at Kessin Claim with the pirate standing off and a patrol 3 km out: the patrol comes, destroys
+the pirate, the trader jumps out with its cargo, the player is paid nothing.
+**Shortcut:** no Veyra–belt leg (needs AI jumps); responders are picked when the mayday goes out; a destroyed patrol
+ship's replacement turns up at home after 90 s (as with pirates); patrols don't hail or warn the player before firing;
+pirate kills by the patrol don't change anyone's standing.
+
