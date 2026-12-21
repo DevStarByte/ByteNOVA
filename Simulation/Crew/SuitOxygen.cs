@@ -4,7 +4,8 @@ namespace ByteNOVA.Simulation.Crew;
 
 /// <summary>
 /// A flight suit's emergency oxygen. Below <see cref="BreathablePressurePa"/> the wearer breathes from the suit; above it
-/// the suit refills from cabin air. When the suit runs dry the wearer has <see cref="ConsciousSeconds"/> of useful
+/// the suit refills from cabin air. Foul air (smoke, too little oxygen) also closes the suit up: no smoke gets to a
+/// suited pilot until the suit runs dry (TD-072). When the suit runs dry the wearer has <see cref="ConsciousSeconds"/> of useful
 /// consciousness, then is lost.
 /// </summary>
 public sealed class SuitOxygen
@@ -28,10 +29,10 @@ public sealed class SuitOxygen
         RemainingS = capacityS;
     }
 
-    public void Step(float dt, float ambientPressurePa)
+    public void Step(float dt, float ambientPressurePa, bool foulAir = false)
     {
         if (!(dt > 0f) || !float.IsFinite(dt)) return;
-        OnSuitSupply = !(ambientPressurePa >= BreathablePressurePa);
+        OnSuitSupply = foulAir || !(ambientPressurePa >= BreathablePressurePa);
         if (!OnSuitSupply)
         {
             RemainingS = MathF.Min(CapacityS, RemainingS + RefillRate * dt);

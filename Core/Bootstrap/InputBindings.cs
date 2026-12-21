@@ -15,7 +15,7 @@ public static class InputBindings
         ("Space", "Jump"),
         ("Mouse", "Look"),
         ("F", "Interact"),
-        ("F (hold)", "Repair at an access panel (lamp: red = damaged)"),
+        ("F (hold)", "Repair at an access panel (lamp: red = damaged); seal a breach; spray a fire (extinguisher in hand)"),
         ("M", "Mute / unmute audio"),
         ("F1", "Show / hide this help"),
     };

@@ -35,6 +35,21 @@ public sealed class ShipSaveData
         /// <summary>Added with TD-070: air per zone and door states, in definition order. Absent = air shared by volume, doors as built.</summary>
         public List<float>? ZoneAirKg { get; set; }
         public List<bool>? DoorsOpen { get; set; }
+        /// <summary>Added with TD-072: oxygen and combustion products per zone. Absent = fresh air.</summary>
+        public List<float>? ZoneOxygenKg { get; set; }
+        public List<float>? ZoneSmokeKg { get; set; }
+    }
+
+    /// <summary>Added with TD-072: fires burning, by component slot. Absent = none.</summary>
+    public List<FireSave>? Fires { get; set; }
+    /// <summary>Added with TD-072. Absent = a full extinguisher.</summary>
+    public float? ExtinguisherAgentKg { get; set; }
+
+    public sealed class FireSave
+    {
+        public string Slot { get; set; } = "";
+        public float Intensity { get; set; }
+        public float FuelKg { get; set; }
     }
 
     public sealed class BreachSave
@@ -89,7 +104,11 @@ public static class ShipSave
             Breaches = air.Breaches.Select(b => new ShipSaveData.BreachSave { Point = new[] { b.LocalPoint.X, b.LocalPoint.Y, b.LocalPoint.Z }, AreaM2 = b.AreaM2 }).ToList(),
             ZoneAirKg = air.Zones.Select(z => z.AirMassKg).ToList(),
             DoorsOpen = air.Doors.Select(d => d.Open).ToList(),
+            ZoneOxygenKg = air.Zones.Select(z => z.OxygenKg).ToList(),
+            ZoneSmokeKg = air.Zones.Select(z => z.SmokeKg).ToList(),
         } : null,
+        Fires = ship.Fires?.Fires.Select(f => new ShipSaveData.FireSave { Slot = f.Component.Slot, Intensity = f.Intensity, FuelKg = f.FuelKg }).ToList(),
+        ExtinguisherAgentKg = ship.ExtinguisherAgentKg,
     }, WriteOptions);
 
     /// <summary>Builds a ship from its definition and applies the save. Throws on version, definition or slot mismatch.</summary>
@@ -130,13 +149,16 @@ public static class ShipSave
         {
             if (!float.IsFinite(cabin.AirMassKg) || !float.IsFinite(cabin.ReserveKg) ||
                 cabin.Breaches.Any(b => b.Point is not { Length: 3 } || b.Point.Any(v => !float.IsFinite(v)) || !float.IsFinite(b.AreaM2))
-                || cabin.ZoneAirKg?.Any(v => !float.IsFinite(v)) == true)
+                || cabin.ZoneAirKg?.Any(v => !float.IsFinite(v)) == true || cabin.ZoneOxygenKg?.Any(v => !float.IsFinite(v)) == true
+                || cabin.ZoneSmokeKg?.Any(v => !float.IsFinite(v)) == true)
                 throw new InvalidOperationException("Ship save has an invalid cabin record");
             // A zone layout that no longer matches the definition (the ship was rebuilt): share the air out instead.
             var zoneAir = cabin.ZoneAirKg?.Count == atmosphere.Zones.Count ? cabin.ZoneAirKg : null;
             var doorsOpen = cabin.DoorsOpen?.Count == atmosphere.Doors.Count ? cabin.DoorsOpen : null;
+            var zoneO2 = zoneAir != null && cabin.ZoneOxygenKg?.Count == atmosphere.Zones.Count ? cabin.ZoneOxygenKg : null;
+            var zoneSmoke = zoneAir != null && cabin.ZoneSmokeKg?.Count == atmosphere.Zones.Count ? cabin.ZoneSmokeKg : null;
             atmosphere.Restore(cabin.AirMassKg, cabin.ReserveKg,
-                               cabin.Breaches.Select(b => (new System.Numerics.Vector3(b.Point[0], b.Point[1], b.Point[2]), b.AreaM2)), zoneAir, doorsOpen);
+                               cabin.Breaches.Select(b => (new System.Numerics.Vector3(b.Point[0], b.Point[1], b.Point[2]), b.AreaM2)), zoneAir, doorsOpen, zoneO2, zoneSmoke);
         }
         if (!Enum.IsDefined(data.PowerMode)) throw new InvalidOperationException($"Unknown power mode {(int)data.PowerMode}");
         ship.PowerMode = data.PowerMode;
@@ -145,6 +167,11 @@ public static class ShipSave
             if (!PowerBus.IsServeOrder(order)) throw new InvalidOperationException("Ship save has an invalid power order");
             ship.SetPowerOrder(order);
         }
+        if (data.Fires?.Any(f => !float.IsFinite(f.Intensity) || !float.IsFinite(f.FuelKg) || ship.Components.All(c => c.Slot != f.Slot)) == true
+            || data.ExtinguisherAgentKg is { } agent && !float.IsFinite(agent))
+            throw new InvalidOperationException("Ship save has an invalid fire record");
+        ship.RestoreFires(data.ExtinguisherAgentKg ?? ship.Definition.ExtinguisherAgentKg,
+                          (data.Fires ?? new()).Select(f => (f.Slot, f.Intensity, f.FuelKg)));
         ship.Restore(data.HullIntegrity, data.ShieldCharge, data.CapacitorCharge, data.Propellant, data.TemperatureK);
         return ship;
     }

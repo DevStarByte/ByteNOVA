@@ -68,6 +68,8 @@ Read this first when resuming work in a new session.
 | Atmosphere: exact choked-flow decay (50 cm² halves 60 m³ in 70 s), breach merge/seal, refill from reserve, empty reserve, breaches only in pressurised sections and reachable inside, destroyed life support, save round trip; suit O2 drain, hypoxia, recovery, incapacitation | unit tests |
 | In-engine: cabin hit opens a breach, cabin vents, patch points appear at each breach, holding them seals the hull, life support repressurises, pilot survives | smoke test |
 | Pressure zones (TD-070): Kestrel cockpit + cabin; door flow choked/subsonic and continuous; breach shuts the auto-close door, cockpit holds while the cabin vents; reopened door equalises without overshoot, mass conserved; door held open vents both; per-zone save, older saves share air by volume; bad door data rejected | unit tests |
+| Fire (TD-072): only components in the pressure hull burn; heavy hit on a powered component ignites, light hit doesn't; grows, burns O₂, smokes, heats, damages; spreads to the neighbour; extinguisher puts it out (CO₂ into the air); venting starves it, shut door spares the cockpit; foul air puts the suit on its own supply; brownout fault and overheating ignite; save round trip; repair clears | unit tests |
+| In-engine: heavy hit starts a cabin fire, it spreads, a fire point at each; extinguisher taken off the wall puts them out; second fire starved by venting the cabin, cockpit stays at pressure | smoke test |
 | In-engine: walk through the open cockpit door into the cockpit; breach shuts the door (doorway blocked, cockpit at pressure); F reopens it | smoke test |
 
 | EVA pack: thrust along the wearer's axes, no faster diagonally, exact match without overshoot, Δv budget, refill, NaN guards | unit tests |

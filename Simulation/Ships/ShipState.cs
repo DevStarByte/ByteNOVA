@@ -37,6 +37,20 @@ public sealed class ShipState
     public ShipEventLog Events { get; } = new();
     /// <summary>Cabin air, or null for an unpressurised ship.</summary>
     public CabinAtmosphere? Atmosphere { get; }
+    /// <summary>Fires aboard (TD-072); null without a pressurised cabin (nothing to burn in).</summary>
+    public ShipFires? Fires { get; }
+    public float ExtinguisherAgentKg { get; private set; }
+
+    /// <summary>One hit taking this share of a powered component's integrity sets it alight (shorted, arcing).</summary>
+    public const float HeavyHitFraction = 0.3f;
+    /// <summary>Overheat beyond the hull limit, integrated (K·s), that sets the weakest powered component alight.</summary>
+    public const float OverheatIgnitionKs = 300f;
+    /// <summary>A damaged powered component (below <see cref="FaultHealth"/>) under brownout this long faults and catches fire, s.</summary>
+    public const float FaultIgnitionS = 30f;
+    public const float FaultHealth = 0.75f;
+    public const float ExtinguisherSprayKgPerS = 0.5f;
+    float _overheatExposure;
+    readonly Dictionary<ComponentState, float> _faultExposure = new();
     /// <summary>True while the power bus sheds load or propulsion is throttled for lack of power.</summary>
     public bool Brownout { get; private set; }
     public FlightLimits Limits { get; private set; }
@@ -111,6 +125,25 @@ public sealed class ShipState
         Limits = _nominal;
         if (definition.Cabin is { } cabin)
             Atmosphere = CabinAtmosphere.From(cabin, Sum<LifeSupportDefinition>((l, _) => l.AirReserveKg));
+        if (Atmosphere is { } air)
+            Fires = new ShipFires(components.Where(c => SectionAt(_mountPositions[c.Slot]) is { Pressurized: true }).Select(c =>
+            {
+                var mount = _mountPositions[c.Slot];
+                var zone = air.ZoneAt(mount);
+                return new ShipFires.Fuel(c, zone, mount, Vector3.Clamp(mount, zone.Min, zone.Max));
+            }).ToList());
+        ExtinguisherAgentKg = definition.ExtinguisherAgentKg;
+    }
+
+    static bool Powered(ComponentState c) => !c.Destroyed && c.Definition.PowerDrawW > 0f;
+
+    /// <summary>Sprays the hand extinguisher at a fire for <paramref name="dt"/> seconds. Returns true if the fire went out.</summary>
+    public bool SprayExtinguisher(ShipFire fire, float dt)
+    {
+        if (Fires == null || !(dt > 0f) || !float.IsFinite(dt) || ExtinguisherAgentKg <= 0f) return false;
+        float kg = MathF.Min(ExtinguisherAgentKg, ExtinguisherSprayKgPerS * dt);
+        ExtinguisherAgentKg -= kg;
+        return Fires.Spray(fire, kg);
     }
 
     /// <summary>Breach opened per hit point of hull damage in a pressurised section, m² (a 12-damage round ≈ 2.4 cm²).</summary>
@@ -217,9 +250,10 @@ public sealed class ShipState
         foreach (var r in MissileRacks) r.Cooldown = MathF.Max(0f, r.Cooldown - dt);
         foreach (var c in Countermeasures) c.Cooldown = MathF.Max(0f, c.Cooldown - dt);
 
-        // 5. Heat: every delivered watt becomes heat, plus reactor waste, standby, drive and weapon heat; radiators reject ∝ T⁴.
+        // 5. Heat: every delivered watt becomes heat, plus reactor waste, standby, drive, weapon heat and fires; radiators reject ∝ T⁴.
         float delivered = Power.Delivered;
-        float heatIn = delivered + delivered * (1f / reactorEfficiency - 1f) + reactorIdleHeat + driveHeat + _pendingHeatJ / dt;
+        float fireHeat = Fires?.Step(dt) ?? 0f;
+        float heatIn = delivered + delivered * (1f / reactorEfficiency - 1f) + reactorIdleHeat + driveHeat + _pendingHeatJ / dt + fireHeat;
         _pendingHeatJ = 0f;
         float temperature = Thermal.Temperature;
         float heatOut = Sum<RadiatorDefinition>((r, c) =>
@@ -234,6 +268,7 @@ public sealed class ShipState
         float excess = Thermal.Temperature - Definition.Hull.MaxTemperatureK;
         if (excess > 0f)
             foreach (var c in Components) c.Damage(Definition.Hull.OverheatDamagePerKelvinSecond * excess * dt);
+        if (Fires != null && !Destroyed) Ignitions(excess, dt);
 
         return output;
     }
@@ -359,7 +394,9 @@ public sealed class ShipState
         float rest = amount - absorbed;
         if (rest <= 0f) return;
         HullIntegrity = MathF.Max(0f, HullIntegrity - rest);
+        bool powered = component != null && Powered(component);
         component?.Damage(rest);
+        if (powered && Fires != null && rest >= HeavyHitFraction * component!.Definition.Integrity) Fires.Ignite(component);
         if (Atmosphere != null && rest >= MinBreachDamage && SectionAt(localPoint) is { Pressurized: true })
         {
             var cabin = Definition.Cabin!;
@@ -415,6 +452,40 @@ public sealed class ShipState
         foreach (var c in Components) c.Repair(c.Definition.Integrity);
         HullIntegrity = Definition.Hull.Integrity;
         Atmosphere?.Restore(Atmosphere.NominalMassKg, Atmosphere.ReserveKg, Array.Empty<(Vector3, float)>());
+        Fires?.Clear();
+        ExtinguisherAgentKg = Definition.ExtinguisherAgentKg;
+        _overheatExposure = 0f;
+        _faultExposure.Clear();
+    }
+
+    /// <summary>Fires from real causes: sustained overheating, or an electrical fault in a damaged component under brownout.</summary>
+    void Ignitions(float overheatK, float dt)
+    {
+        var fires = Fires!;
+        _overheatExposure = overheatK > 0f ? _overheatExposure + overheatK * dt : MathF.Max(0f, _overheatExposure - 10f * dt);
+        if (_overheatExposure >= OverheatIgnitionKs)
+        {
+            _overheatExposure = 0f;
+            var weakest = fires.Burnable.Where(f => Powered(f.Component) && !fires.IsBurning(f.Component)).OrderBy(f => f.Component.Health).FirstOrDefault();
+            if (weakest.Component != null) fires.Ignite(weakest.Component);
+        }
+        foreach (var fuel in fires.Burnable)
+        {
+            var c = fuel.Component;
+            bool fault = Brownout && Powered(c) && c.Health < FaultHealth && !fires.IsBurning(c);
+            float exposure = fault ? _faultExposure.GetValueOrDefault(c) + dt : 0f;
+            if (exposure >= FaultIgnitionS) { exposure = 0f; fires.Ignite(c); }
+            _faultExposure[c] = exposure;
+        }
+    }
+
+    internal void RestoreFires(float extinguisherAgentKg, IEnumerable<(string Slot, float Intensity, float FuelKg)> fires)
+    {
+        ExtinguisherAgentKg = Math.Clamp(extinguisherAgentKg, 0f, Definition.ExtinguisherAgentKg);
+        if (Fires == null) return;
+        Fires.Clear();
+        foreach (var (slot, intensity, fuel) in fires)
+            if (Components.FirstOrDefault(c => c.Slot == slot) is { } c) Fires.Ignite(c, intensity, fuel);
     }
 
     /// <summary>Restores persisted values (used by <see cref="ShipSave"/>). Values are clamped to the definition's limits.</summary>

@@ -660,3 +660,34 @@ leave), and it stays open until the next new breach. That matches how real press
 on alarm, open by a person who chooses to.
 **Shortcut:** one explicit flow step per tick, clamped at equal pressure (fine for one door at 60 Hz); doors are
 airtight when shut (no seal leakage); the airlock still costs no air (TD-043); no door motor power or failure.
+
+
+### TD-072: Fire aboard (2026-12-21)
+Each pressure zone (TD-070) now tracks its oxygen and its combustion products inside its air mass. Leaks, door flow and
+refill carry the mixture; life support's flow also passes the scrubbers (products out) and gets its oxygen topped up
+from the reserve. A fire (`ShipFires`, `ShipFire`) burns on a component. Only components inside the pressure hull can
+burn: the engine bay has no air. Each fire belongs to the zone holding the component, and the crew reaches it on that
+zone's deck or wall, like a breach.
+**Physics:** up to 60 kW per fire (a fully involved electronics bay). Oxygen is consumed at 13.1 MJ/kg (Huggett's
+constant) and fuel at 25 MJ/kg, from 3 kg of fuel per component; both turn into products in the zone's air. The fire
+grows with the oxygen partial pressure and dies below 14 kPa (≈ 14 % at sea level: flaming combustion stops). Starved,
+or out of fuel, it dies down. Its heat goes into the ship's thermal model, and it damages its component (1.5 %/s at full
+strength). After 10 s at half strength it catches the nearest intact component within 2.5 m in the same zone.
+**Causes, all deterministic:**
+- one hit taking ≥ 30 % of a powered component's integrity (shorted, arcing);
+- sustained overheating (300 K·s past the hull limit), which ignites the weakest powered component;
+- a damaged (< 75 %) powered component under brownout for 30 s (an electrical fault).
+**Fighting it:** the CO₂ hand extinguisher (`extinguisherAgentKg`, 4 kg on the Kestrel) hangs on the engineering wall.
+F takes it; holding F at a fire sprays 0.5 kg/s, and each kg knocks the fire down by 0.6, so a full fire takes about
+2 s. The CO₂ goes into the zone's air. Venting a zone (a breach, the door shut) starves the fire in seconds, and the
+auto-close door keeps the cockpit's air.
+**Crew and displays:** air above 10 g/m³ of products, or below 16 kPa O₂, is foul. The suit closes up and supplies its
+own air (there is no separate helmet), so smoke only harms you once the suit runs dry. The HUD shows FIRE per zone
+(plus SMOKE), the Systems display marks the zone, and the cabin lighting goes to alert.
+**Saved:** fires (slot, intensity, fuel), the extinguisher charge, and each zone's oxygen and products.
+Older saves load fresh air, no fires and a full extinguisher.
+**Also:** Locker0 clipped 4 cm through the TD-070 bulkhead. It is now a 0.98 m-deep box between the bulkhead and
+Locker1 (1 cm clear each side). `--fire` starts a test fire.
+**Shortcut:** one fire per component; ignition exposure (overheat, fault timers) isn't saved; fire doesn't cross zones
+by itself (only its smoke and oxygen use, through an open door); the carried extinguisher is a flag on its wall bracket
+(no hand model; the bracket's collider stays); no fire-suppression system.

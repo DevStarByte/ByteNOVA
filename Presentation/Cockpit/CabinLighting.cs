@@ -28,7 +28,7 @@ public partial class CabinLighting : OmniLight3D
         if (s == null) return;
         _time += (float)delta;
         bool noPower = s.Power.Supply <= 0f;
-        bool alert = s.Destroyed || s.HullHealth < 0.5f ||
+        bool alert = s.Destroyed || s.HullHealth < 0.5f || s.Fires?.Fires.Count > 0 ||
                      s.Atmosphere is { } air && (air.Breaches.Count > 0 || air.PressurePa < 0.9f * CabinAtmosphere.NominalPressurePa);
         if (noPower)
         {

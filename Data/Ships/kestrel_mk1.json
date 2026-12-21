@@ -16,6 +16,7 @@
   },
   "propellantCapacityKg": 4000,
   "interiorGravity": 9.81,
+  "extinguisherAgentKg": 4,
   "weaponConvergenceM": 500,
   "cabin": {
     "volumeM3": 60,

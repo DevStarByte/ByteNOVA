@@ -69,6 +69,7 @@ godot-mono --headless --path . -- --smoke-test       # in-engine flight + combat
 godot-mono --path . -- --seated                      # start in the pilot seat (quick testing)
 godot-mono --path . -- --seated --dump-mfd           # also save the view and each cockpit display to user://mfd_*.png after 3 s
 godot-mono --path . -- --breach                      # debug: start with a hole in the cabin wall (try sealing it)
+godot-mono --path . -- --fire                        # debug: start with the shield generator under the cabin deck on fire
 godot-mono --path . -- --eva                         # start outside on EVA, on the roof by the hatch
 godot-mono --path . -- --docked                      # start docked at Veyra Highport, standing on the hangar deck
 godot-mono --path . -- --docked --trade              # ...with the trade terminal open
