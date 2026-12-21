@@ -70,6 +70,7 @@ public partial class ShipQuickSave : Node
             if (station != null && port == null) throw new InvalidOperationException($"Saved station '{save.DockedAt}' has no docking port");
             Ship.DockedAt?.Toggle(Ship);
             Ship.ReplaceState(state);
+            Economy.PrepareFleet(save);
             WorldSave.RestoreEconomy(save, Economy.Data, Economy.Markets, Economy.Traders, Economy.Account, Ship.State.Cargo);
             System.SetTime(save.TimeS);
 

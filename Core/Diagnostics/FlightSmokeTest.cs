@@ -619,13 +619,18 @@ public partial class FlightSmokeTest : Node
             terminal.Interact(player);
             Check(panel.IsOpen && player.InputLocked && terminal.Market?.Definition.Id == "veyra_highport", "the operations room's terminal opens Highport's market (movement locked)");
             Input.ParseInputEvent(new InputEventKey { PhysicalKeycode = Key.B, Keycode = Key.B, Pressed = true }); // buy 1 t of the first good (food)
+            GetNode<World.Economy.EconomyWorld>("../EconomyWorld").Account.Credits += 30000; // enough for a ship
+            _creditsBefore += 30000;
+            Input.ParseInputEvent(new InputEventKey { PhysicalKeycode = Key.H, Keycode = Key.H, Pressed = true }); // buy a ship + captain
         }
         else if (_stationStep == 4 && _time >= _stationStart + 11.5f)
         {
             _stationStep = 5;
             var eco = GetNode<World.Economy.EconomyWorld>("../EconomyWorld");
             var market = eco.Market("veyra_highport")!;
-            long paid = _creditsBefore - eco.Account.Credits;
+            Check(eco.Fleet.Count() == 1 && eco.Fleet.First().Location == "veyra_highport",
+                  "pressing H bought a Kestrel with a captain: it trades for us from Highport");
+            long paid = _creditsBefore - eco.Account.Credits - eco.Data.FleetShipPrice;
             Check(System.Math.Abs(_ship.State.Cargo.Tonnes("food") - 1) < 1e-9 && paid > 0 && paid <= market.AskPrice("food"),
                   $"pressing B bought 1 t of food for {paid} cr: it's loaded into the docked ship's hold");
             Input.ParseInputEvent(new InputEventKey { PhysicalKeycode = Key.Escape, Keycode = Key.Escape, Pressed = true });
@@ -646,6 +651,7 @@ public partial class FlightSmokeTest : Node
             Check(loaded && economy.Account.Credits == savedCredits && System.Math.Abs(_ship.State.Cargo.Tonnes("food") - savedFood) < 1e-9
                   && _ship.State.Cargo.Tonnes("water") == 0 && _ship.DockedAt == port && _ship.GlobalPosition.DistanceTo(port.GlobalPosition) < 0.01f,
                   $"F6 loads it back: {savedCredits:N0} cr, {savedFood:F0} t food, docked on Highport's pad");
+            Check(economy.Fleet.Count() == 1, "the player's fleet comes back with the save");
             GetNode<Gameplay.Interaction.BoardingGantry>("../VeyraHighport/Highport/Gantry").Interact(player);
             Check(player.Interior.Host == _ship, "the gantry takes the player back aboard");
             Check(port.Toggle(_ship) && _ship.DockedAt == null && !_ship.Freeze, "K again releases the clamps");

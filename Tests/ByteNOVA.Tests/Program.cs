@@ -1255,6 +1255,24 @@ Section("Pirate raids");
     Check(Raids(400) == Raids(400), "raids are deterministic for a given trader");
 }
 
+
+Section("Player fleet");
+{
+    var eco = EconomyData.FromJson(File.ReadAllText(Path.Combine(root, "Data/Economy/halden_economy.json")), "halden_economy.json");
+    var markets = eco.Markets.ToDictionary(m => m.Id, m => new Market(m, eco));
+    var wallet = new Account(10000);
+    var mine = new Trader("Your Kestrel 1", "veyra_highport", 8, wallet, 600, playerOwned: true);
+    mine.Tick(600, markets, eco, (_, _) => 150);
+    Check(mine.State == Trader.TraderState.Travelling && wallet.Credits < 10000, $"a fleet trader buys its cargo with the player's credits ({10000 - wallet.Credits} cr)");
+    long afterBuy = wallet.Credits;
+    mine.Tick(150, markets, eco, (_, _) => 150);
+    Check(wallet.Credits > 10000, $"and its sale pays the player back with profit ({wallet.Credits - 10000:+0} cr)");
+    var save = new WorldSaveData();
+    WorldSave.CaptureEconomy(save, markets, new[] { mine }, wallet, new CargoHold(8));
+    var back = WorldSave.Deserialize(WorldSave.Serialize(save));
+    Check(back.Traders.Single().PlayerOwned, "the save remembers which traders are the player's");
+}
+
 Console.WriteLine(failures == 0 ? "\nAll tests passed." : $"\n{failures} test(s) failed.");
 return failures == 0 ? 0 : 1;
 

@@ -35,12 +35,20 @@ public sealed class Trader
     public string? LastRaidedRoute { get; private set; }
     readonly Random _rng;
 
+    /// <summary>Flies for the player, trading with the player's account.</summary>
+    public bool PlayerOwned { get; }
+
     public Trader(string name, string location, double holdM3, long credits, double dockSeconds)
+        : this(name, location, holdM3, new Account(credits), dockSeconds, playerOwned: false) { }
+
+    /// <param name="account">Whose money it trades with (the player's, for a player-owned trader).</param>
+    public Trader(string name, string location, double holdM3, Account account, double dockSeconds, bool playerOwned)
     {
         Name = name;
         Location = location;
         Hold = new CargoHold(holdM3);
-        Account = new Account(credits);
+        Account = account;
+        PlayerOwned = playerOwned;
         DockSeconds = dockSeconds;
         SecondsLeft = dockSeconds;
         _rng = new Random(StableHash(name)); // deterministic per trader: same world, same fate

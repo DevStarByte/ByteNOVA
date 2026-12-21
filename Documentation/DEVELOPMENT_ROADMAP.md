@@ -72,6 +72,7 @@ Done (2026-12-20): station-relative flight assist; trader arrivals and departure
 Done (2026-12-20): world save v1: time, credits, cargo, markets, traders, ship and its place (TD-060).
 Done (2026-12-20): pirate raids on trade routes through the belt; Kessin Claim market (TD-061).
 Done (2026-12-20): raids near you are physical: jammed trader, mayday, pirates board or are driven off (TD-062).
+Done (2026-12-21): buy a ship and hire a captain to trade for you with your credits (TD-063).
 **Deliverable:** earn money trading and mining.
 
 ## ⬜ Phase 8: NPCs and factions

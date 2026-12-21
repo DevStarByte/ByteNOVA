@@ -557,3 +557,12 @@ Rewards: a rescued trader pays 1,500 cr; the stations pay a 750 cr bounty for ev
 **Shortcut:** jamming is instant and unexplained (no jammer ship); pirates already locked onto the player stay on the
 player; rewards are fixed amounts.
 
+### TD-063: First fleet step: buy a ship and hire a captain to trade for you (2026-12-21)
+At a station's trade terminal H buys a Kestrel with a captain (24,000 cr, data) that trades for the player from that
+station: it is a trader like the independents (same routes, same raids, same physical traffic), but it buys and sells
+with the player's own account, so its profits and its losses arrive in the player's credits. Captains are paid
+60 cr per game hour per ship (data), even when the account is empty (debt). Saves mark player-owned traders and
+recreate them on load. The terminal shows the fleet size.
+**Shortcut:** no orders yet (the captain picks routes like the independents); no ship list or recall; the hired ship
+is abstract except when its traffic flies near the player.
+

@@ -206,5 +206,7 @@
       "radiusM": 30000,
       "chancePerPass": 0.3
     }
-  ]
+  ],
+  "fleetShipPrice": 24000,
+  "captainWagePerHour": 60
 }

@@ -57,6 +57,7 @@ public partial class TradePanel : Control
             case Key.Down: _row = goods == null ? 0 : (_row + 1) % goods.Count; break;
             case Key.B: Do(true, tonnes); break;
             case Key.V: Do(false, tonnes); break;
+            case Key.H: Hire(); break;
             case Key.F or Key.Escape: Close(); break;
             default: return;
         }
@@ -84,6 +85,15 @@ public partial class TradePanel : Control
         };
     }
 
+    void Hire()
+    {
+        if (_terminal?.Station is not { } station) return;
+        var eco = (World.Economy.EconomyWorld)GetTree().GetFirstNodeInGroup(World.Economy.EconomyWorld.Group);
+        _message = eco.HireTrader(station.MarketId) is { } t
+            ? $"{t.Name} is yours: it trades from here with your credits ({eco.Data.CaptainWagePerHour} cr/h captain's pay)."
+            : $"A ship with a captain costs {eco.Data.FleetShipPrice:N0} cr.";
+    }
+
     public override void _Draw()
     {
         if (_terminal?.Market is not { } market || _player == null) return;
@@ -107,6 +117,7 @@ public partial class TradePanel : Control
         }
         y += 8f;
         Line(_message, Warn);
+        Line($"FLEET {eco.Fleet.Count()} ship(s)   H: buy a Kestrel and hire a captain to trade for you ({eco.Data.FleetShipPrice:N0} cr)", Dim);
         Line("UP/DOWN pick   B buy 1 t   V sell 1 t   SHIFT ×5   F / ESC close", Dim);
     }
 }

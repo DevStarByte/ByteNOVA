@@ -18,6 +18,9 @@ public partial class EconomyWorld : Node
     readonly Dictionary<string, Market> _markets = new();
     readonly List<Trader> _traders = new();
     public IReadOnlyList<Trader> Traders => _traders;
+    public IEnumerable<Trader> Fleet => _traders.Where(t => t.PlayerOwned);
+    double _wageClock;
+    float _holdM3 = 8f;
     Simulation.Ships.LongRangeDriveDefinition? _drive;
 
     public override void _EnterTree()
@@ -39,6 +42,7 @@ public partial class EconomyWorld : Node
         // Traders fly the same ship the player does: its hold and its drive.
         var reference = GetTree().GetNodesInGroup(Gameplay.Combat.CombatWorld.ShipGroup).OfType<Gameplay.Ships.ShipController>().First();
         _drive = reference.State.Drive?.Definition;
+        _holdM3 = reference.State.Cargo.CapacityM3 is var c and > 0 ? (float)c : _holdM3;
         foreach (var t in Data.Traders)
             _traders.Add(new Trader(t.Name, t.Start, reference.State.Cargo.CapacityM3, Data.TraderCredits, Data.DockSeconds));
     }
@@ -49,6 +53,12 @@ public partial class EconomyWorld : Node
     public override void _PhysicsProcess(double delta)
     {
         foreach (var market in _markets.Values) market.Tick(delta);
+        _wageClock += delta;
+        if (_wageClock >= 3600) // captains are paid by the hour (and still paid when the account runs dry: debt)
+        {
+            _wageClock -= 3600;
+            Account.Credits -= Data.CaptainWagePerHour * Fleet.Count();
+        }
         foreach (var trader in _traders)
         {
             var (state, location) = (trader.State, trader.Location);
@@ -65,6 +75,28 @@ public partial class EconomyWorld : Node
         var a = Station(from); var b = Station(to);
         if (a == null || b == null || _drive == null) return 3600;
         return Simulation.Ships.LongRangeDrive.EstimateTripSeconds(_drive, a.UniversePos.DistanceTo(b.UniversePos));
+    }
+
+    /// <summary>Buy a ship and hire a captain to trade for the player from this market. False if the player can't afford it.</summary>
+    public Trader? HireTrader(string marketId)
+    {
+        if (!_markets.ContainsKey(marketId) || Account.Credits < Data.FleetShipPrice) return null;
+        Account.Credits -= Data.FleetShipPrice;
+        return AddFleetTrader($"Your Kestrel {Fleet.Count() + 1}", marketId);
+    }
+
+    Trader AddFleetTrader(string name, string marketId)
+    {
+        var trader = new Trader(name, marketId, _holdM3, Account, Data.DockSeconds, playerOwned: true);
+        _traders.Add(trader);
+        return trader;
+    }
+
+    /// <summary>Before restoring a save: recreate the player's fleet so the save can fill it in.</summary>
+    public void PrepareFleet(Simulation.Persistence.WorldSaveData save)
+    {
+        _traders.RemoveAll(t => t.PlayerOwned);
+        foreach (var t in save.Traders.Where(t => t.PlayerOwned)) AddFleetTrader(t.Name, t.Location);
     }
 
     /// <summary>Chance a straight route between two stations gets raided: every pirate zone it crosses gets a try.</summary>

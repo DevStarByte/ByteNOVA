@@ -38,6 +38,7 @@ public sealed class WorldSaveData
         public long Credits { get; set; }
         public Dictionary<string, double> Cargo { get; set; } = new();
         public bool RaidPending { get; set; }
+        public bool PlayerOwned { get; set; }
     }
 }
 
@@ -55,7 +56,7 @@ public static class WorldSave
         save.Traders = traders.Select(t => new WorldSaveData.TraderSave
         {
             Name = t.Name, State = t.State, Location = t.Location, Destination = t.Destination, Carrying = t.Carrying,
-            SecondsLeft = t.SecondsLeft, Credits = t.Account.Credits, Cargo = Holdings(t.Hold), RaidPending = t.RaidPending,
+            SecondsLeft = t.SecondsLeft, Credits = t.Account.Credits, Cargo = Holdings(t.Hold), RaidPending = t.RaidPending, PlayerOwned = t.PlayerOwned,
         }).ToList();
     }
 
@@ -69,7 +70,8 @@ public static class WorldSave
         foreach (var t in traders)
         {
             if (save.Traders.FirstOrDefault(s => s.Name == t.Name) is not { } s || !markets.ContainsKey(s.Location)) continue;
-            t.Restore(s.State, s.Location, s.Destination is { } d && markets.ContainsKey(d) ? d : null, s.Carrying, s.SecondsLeft, s.Credits, s.RaidPending);
+            t.Restore(s.State, s.Location, s.Destination is { } d && markets.ContainsKey(d) ? d : null, s.Carrying, s.SecondsLeft,
+                      t.PlayerOwned ? account.Credits : s.Credits, s.RaidPending); // a player-owned trader shares the player's account
             Fill(t.Hold, s.Cargo, data);
         }
     }

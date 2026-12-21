@@ -44,6 +44,10 @@ public sealed class EconomyData
     /// <summary>Independent traders (each flies a ship the player could fly).</summary>
     public List<TraderDefinition> Traders { get; set; } = new();
     public long TraderCredits { get; set; } = 4000;
+    /// <summary>What the player pays for a ship with a captain to trade for them, cr.</summary>
+    public long FleetShipPrice { get; set; } = 24000;
+    /// <summary>A hired captain's pay, cr per game hour.</summary>
+    public long CaptainWagePerHour { get; set; } = 60;
     /// <summary>Turnaround at each station: docking, loading, paperwork, s.</summary>
     public double DockSeconds { get; set; } = 600;
 
