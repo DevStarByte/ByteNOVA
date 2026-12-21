@@ -79,7 +79,53 @@ godot-mono --path . -- --docked --trade              # ...with the trade termina
 godot-mono --path . -- --docked --stand=0,10,-74     # diagnostics: stand at a grid-local point (here: observation deck)
 godot-mono --path . -- --view-body=veyra --dump-mfd  # diagnostics: zoomed snapshot of a star-system body
 godot-mono --headless --fixed-fps 60 -- --autoplay=180  # balance probe: AI flies your ship, prints the fight every 15 s
+godot-mono --headless --path . -- --net-test             # co-op over ENet on localhost: host + a client process, exit code 0 = pass
+godot-mono --headless --path . -- --steam-selftest       # Steam (needs the Steam client running): AppID 480, relays, lobby, P2P peer loopback
+godot-mono --path . -- --host-enet[=port]                # debug co-op without Steam: host by address (default port 24597)
+godot-mono --path . -- --join-enet=192.168.1.20[:port]   # ...and join it from another machine on the LAN
+godot-mono --path . -- --steam-host                      # host co-op over Steam straight away (same as the menu's Host co-op)
+godot-mono --path . -- --steam-join=<lobby id>           # join a Steam lobby by id (the host's banner shows it)
 ```
+
+## Co-op over Steam (first slice, TD-077)
+
+One player hosts; up to three friends join as crew in the host's Kestrel. The host runs the whole world and flies;
+crew walk the ship, open and shut the cockpit door, and see the ship move, the other ships nearby and the ship's state on
+their HUD and the cockpit screens. Saves are the host's only. Development uses Steam's shared test app **Spacewar
+(AppID 480)**, so Steam shows you as "playing Spacewar".
+
+**Two PCs, two Steam accounts: step by step**
+
+1. On **both** PCs: Steam running and logged in (each with its own account), the two accounts are Steam friends,
+   Godot 4.8 Mono and the .NET 10 SDK installed, and this repository checked out **at the same commit** (the lobby
+   refuses a different build).
+2. On **both** PCs, from the repository folder: `godot-mono --headless --path . -- --steam-selftest`. Expect each step
+   to say PASS and the last line `STEAM SELFTEST PASSED`. It checks Steam starts as AppID 480, Steam's relay network is
+   reachable, a lobby can be created, and our Steam transport carries the game's replication. The final INFO line
+   about a P2P connection to yourself doesn't count.
+3. **PC A (host):** `godot-mono --path .`, then **Host co-op (Steam)** in the main menu. The game starts. Top left you
+   should see `CO-OP HOST  STEAM LOBBY <number>  ·  0 CREW ABOARD`.
+4. **PC B (crew):** `godot-mono --path .`, then **Join co-op (Steam)**. The screen lists friends who are in a lobby;
+   click **Join <host's name>**. Other ways in, all with ByteNOVA already running on PC B:
+   - accept PC A's invite in Steam chat (PC A presses F3, which needs the Steam overlay; see the note below);
+   - pick **Join game** on PC A in your Steam friends list;
+   - start with `godot-mono --path . -- --steam-join=<number from PC A's banner>`.
+5. **What you should see:**
+   - On PC B: you stand inside PC A's Kestrel, beside where PC A started. Top left reads
+     `CO-OP CREW  STEAM LOBBY … · HOST <name>`, with the ship's mode, speed, hull, shields, power and cabin pressures.
+     WASD walks, Space jumps, mouse looks, and F next to the cockpit door opens or shuts it.
+   - On PC A: the banner says `1 CREW ABOARD`, and an orange capsule (PC B) moves when PC B walks.
+   - When PC A sits in the pilot seat and flies (K releases the docking clamps, W thrusts), PC B sees the ship move
+     through the windows, and the cockpit screens and HUD values change.
+6. **Leaving:**
+   - PC B: Esc → **Quit to main menu**. On PC A the capsule disappears and the banner goes back to 0 crew.
+   - PC A: Esc → **Quit to main menu**. PC B returns to its main menu with "The host ended the game".
+
+Notes: Steam handles NAT and relays, so no ports need opening. An invite accepted while ByteNOVA is **not** running would
+start Spacewar itself (that's what AppID 480 is), so start ByteNOVA first. The in-game Steam overlay (needed only for
+F3 invites) appears only when the game is started through Steam. Running from a terminal, use the Join co-op list,
+"Join game" or the lobby id instead. For an exported build add `--steam-appid=480` (the project's `steam_appid.txt`
+is for runs from source and isn't exported).
 
 ## Assets
 

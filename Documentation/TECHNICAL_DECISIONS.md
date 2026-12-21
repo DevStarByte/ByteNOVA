@@ -805,3 +805,67 @@ starved plant raises the price of its output where it stands, and a full metal s
 **Saved:** production adds no state of its own (it lives in market stock, already saved), so no save version is needed.
 **Shortcut:** no power or crew limit on plants yet; every station runs the same abstract model whether or not the
 player is near; recipes are fixed per station (no build-out or upgrades).
+
+
+### TD-077: Co-op multiplayer over Steam, first slice (2026-12-21)
+**Library: Steamworks.NET (2024.8.0, MIT) rather than GodotSteam.** This is a C#-only project on Godot 4.8 Mono.
+- *Steamworks.NET* is plain .NET, independent of the Godot version, and wraps Steamworks SDK 1.60 for Windows, Linux and
+  macOS. It also gives lobbies, invites (overlay dialog, `GameLobbyJoinRequested_t`, rich presence) and Steam
+  Networking Sockets P2P directly.
+- *GodotSteam* is a GDExtension that needs a build matching 4.8 and separate community C# bindings, and its Godot
+  multiplayer peer is another plugin. That is three moving parts against one.
+- The cost of Steamworks.NET is our own `MultiplayerPeerExtension`, which was needed anyway to own the handshake.
+- Packaging traps, handled in the build:
+  - The NuGet package's default assembly is its Windows build, which packs callback structs at 8 bytes. Linux needs the
+    linux-x64 build (4 bytes), swapped into local Linux builds after compiling. Exports publish with a runtime
+    identifier and pick the right one themselves.
+  - The package ships no native libraries. Valve's redistributables (`libsteam_api.so`, `steam_api64.dll`) come from
+    the same Steamworks.NET release, are vendored under `Networking/Steam/Native` (Godot ignores the folder), copied
+    next to the assembly, and loaded by a DllImport resolver.
+- Development runs as **Spacewar, AppID 480**: `steam_appid.txt` for runs from source (Godot doesn't export `.txt`
+  files by default), and `--steam-appid=480` for exported builds.
+**Transport:** `INetTransport` hands a ready `MultiplayerPeer` to `NetSession`; gameplay sees only Godot's
+MultiplayerAPI.
+- *Steam:* the host creates a friends-only lobby (tagged `game=bytenova` and a protocol version, because Spacewar is
+  shared by every test game) and listens with `CreateListenSocketP2P`. A client enters the lobby and
+  `ConnectP2P`s to the owner; Steam does the NAT traversal and relays. `SteamMultiplayerPeer` frames each message with
+  a kind and the Godot channel; reliable maps to reliable, unreliable to unreliable, both no-Nagle. A HELLO/WELCOME
+  handshake gives each client its Godot peer id. `LoopbackPair()` runs the same class over Steam's in-process socket
+  pair for the self-test.
+- *ENet:* by address, for automated tests and LAN debugging only.
+**Authority and replication:** the host runs the whole simulation as in single player (economy, AI, combat, universe,
+saves). A client sends only input (walk vector, look yaw, jump, interact) and runs the game scene as a view.
+- *Client view:* authority systems are disabled; the host's other ships are removed and come back as puppets; the
+  Kestrel is a frozen `NetPuppet`; the HUD is a crew HUD; the camera rides its own crew body.
+- *Snapshots:* `NetSync` sends a `ShipSnapshot` 20 times a second. It holds universe positions in double precision,
+  so each peer applies its **own floating origin** (`WorldOrigin.ToWorld`; the client's origin shifts with its puppet
+  ship like the host's), plus rotation, velocities, the ShipState values the HUD and screens read (hull, shields,
+  capacitor, propellant, temperature, power supply, tier demands and order, mode, zone air, door positions), the
+  game clock, the crew, and the ships within 30 km.
+- *Client smoothing:* it buffers snapshots and interpolates 100 ms behind the host's clock, which it follows with a
+  gently corrected offset. The ship is placed in the physics step and the camera uses the interpolated transform
+  (physics interpolation).
+- *Crew bodies:* host-side `CrewAvatar`s walk the interior grid (deck gravity, the ship's acceleration, zero-g) from
+  their client's input, dropping reordered packets and clamping values. Their positions come back in snapshots.
+- *Validation:* snapshot decoding is a trust boundary and rejects anything malformed.
+**Hazards:**
+- *Floating origin per peer:* handled with universe positions, and the ENet test crosses both peers' 5 km shift.
+- *Single "Player" node paths in Gameplay:* every system using `../Player` is disabled on a client, and the host's
+  player stays the only player.
+- *Test-only code:* the probe node is added only with `--net-test*`, and `NetSync.TestMove` is the one test hook.
+- *Pause:* pausing no longer freezes a shared world, and quitting goes through the session so the others are told.
+**Saves** stay the host's: a client has no quick-save node and no save button. **Disconnects:** a client dropping
+removes its body; the host ending (or the connection failing) sends clients to the main menu with a message.
+**Proof:**
+- `--net-test` passes over ENet (two processes).
+- `--steam-selftest` passes on this machine: AppID 480, relays, lobby, and snapshot and reliable RPCs through
+  `SteamMultiplayerPeer` over a Steam socket pair.
+- `--steam-host` creates a lobby in the real game, and `--steam-join` enters and validates one.
+- Two Steam accounts on two machines can't be tested here: README has the exact steps.
+**Shortcuts:**
+- No client prediction (crew walking has the round trip's latency).
+- Crew can walk and use doors, but not seats, consoles, the hatch or trading.
+- Combat effects, fires, breaches and rock depletion aren't replicated to crew (they see the results in the HUD).
+- The other ships are drawn as Kestrels.
+- Crew can't own ships yet; no host migration; 4 players at most.
+- Overlay invites need the game started through Steam.

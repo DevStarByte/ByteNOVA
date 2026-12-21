@@ -1,6 +1,9 @@
 using System;
 using System.Linq;
 using ByteNOVA.Core.Config;
+using ByteNOVA.Networking;
+using ByteNOVA.Networking.Steam;
+using ByteNOVA.Networking.Transports;
 using Godot;
 
 namespace ByteNOVA.Presentation.Menus;
@@ -13,6 +16,10 @@ public partial class MainMenu : Control
 {
     Control _main = null!;
     Control _settings = null!;
+    Control _join = null!;
+    VBoxContainer _lobbies = null!;
+    Label _message = null!;
+    static bool _commandLineHandled;
     VBoxContainer _column = null!;
     SettingsPanel _settingsPanel = null!;
     Button _play = null!;
@@ -23,6 +30,13 @@ public partial class MainMenu : Control
     public override void _Ready()
     {
         GameSettings.Load();
+        if (NetSession.PendingMessage != null && OS.GetCmdlineUserArgs().Contains("--net-test-client=hostquit"))
+        {
+            GD.Print($"[net-test] client back at the main menu: {NetSession.PendingMessage}");
+            GetTree().Quit(0);
+            return;
+        }
+        if (!_commandLineHandled && StartFromCommandLine()) return;
         if (ShouldBootDirectly())
         {
             GetTree().ChangeSceneToFile("res://Scenes/Main.tscn");
@@ -53,8 +67,13 @@ public partial class MainMenu : Control
 
         _main = BuildMain();
         _settings = BuildSettings();
+        _join = BuildJoin();
         _column.AddChild(_main);
         _column.AddChild(_settings);
+        _column.AddChild(_join);
+        _message.Text = NetSession.PendingMessage ?? "";
+        NetSession.PendingMessage = null;
+        if (OS.GetCmdlineUserArgs().Contains("--steam-selftest")) AddChild(new Core.Diagnostics.SteamSelfTest());
         ShowMain();
         Sunrise();
     }
@@ -112,6 +131,7 @@ public partial class MainMenu : Control
     public override void _Process(double delta)
     {
         if (_planet != null) _planet.RotateObjectLocal(Vector3.Up, (float)delta * 0.012f);
+        if (NetSession.Current == null) SteamService.RunCallbacks(); // invites arrive while the menu is open
     }
 
     public override void _UnhandledInput(InputEvent e)
@@ -147,8 +167,12 @@ public partial class MainMenu : Control
         box.AddChild(new Label { Text = "A hard sci-fi space simulation", ThemeTypeVariation = "Caption" });
         box.AddChild(Spacer(48));
 
+        _message = new Label { ThemeTypeVariation = "Caption", AutowrapMode = TextServer.AutowrapMode.WordSmart, CustomMinimumSize = new Vector2(540, 0) };
+        box.AddChild(_message);
         _play = MenuItem("Play", () => GetTree().ChangeSceneToFile("res://Scenes/Main.tscn"));
         box.AddChild(_play);
+        box.AddChild(MenuItem("Host co-op (Steam)", HostSteam));
+        box.AddChild(MenuItem("Join co-op (Steam)", ShowJoin));
         _settingsButton = MenuItem("Settings", ShowSettings);
         box.AddChild(_settingsButton);
         box.AddChild(MenuItem("Quit to desktop", () => GetTree().Quit()));
@@ -174,14 +198,90 @@ public partial class MainMenu : Control
     {
         _main.Visible = true;
         _settings.Visible = false;
+        _join.Visible = false;
         (focus ?? _play).CallDeferred(Control.MethodName.GrabFocus);
     }
 
     void ShowSettings()
     {
+        _join.Visible = false;
         _main.Visible = false;
         _settings.Visible = true;
         _settingsPanel.FocusFirst();
+    }
+
+    // --- Co-op (TD-077)
+
+    void HostSteam()
+    {
+        _message.Text = "Starting Steam and creating a friends-only lobby...";
+        NetSession.Start(GetTree(), NetRole.Host, new SteamTransport());
+    }
+
+    void JoinSteam(ulong lobby)
+    {
+        _message.Text = $"Joining lobby {lobby}...";
+        NetSession.Start(GetTree(), NetRole.Client, new SteamTransport(), lobby.ToString());
+    }
+
+    Control BuildJoin()
+    {
+        var box = new VBoxContainer();
+        box.AddThemeConstantOverride("separation", 12);
+        box.AddChild(new Label { Text = "Join co-op", ThemeTypeVariation = "Heading" });
+        box.AddChild(new Label
+        {
+            Text = "Accept a friend's Steam invite (or pick Join game on them in your Steam friends list) while this screen is open, or pick a friend below.",
+            ThemeTypeVariation = "Caption", AutowrapMode = TextServer.AutowrapMode.WordSmart, CustomMinimumSize = new Vector2(540, 0),
+        });
+        _lobbies = new VBoxContainer();
+        box.AddChild(_lobbies);
+        box.AddChild(MenuItem("Refresh", RefreshLobbies));
+        box.AddChild(MenuItem("Back", () => ShowMain()));
+        return box;
+    }
+
+    void ShowJoin()
+    {
+        _main.Visible = false;
+        _settings.Visible = false;
+        _join.Visible = true;
+        if (!SteamService.Init()) { _message.Text = SteamService.Error ?? "Steam failed to start."; ShowMain(); return; }
+        SteamInvites.Listen();
+        SteamInvites.JoinRequested -= JoinSteam;
+        SteamInvites.JoinRequested += JoinSteam;
+        RefreshLobbies();
+    }
+
+    void RefreshLobbies()
+    {
+        foreach (var child in _lobbies.GetChildren()) child.QueueFree();
+        var friends = SteamInvites.FriendsInLobbies();
+        if (friends.Count == 0) _lobbies.AddChild(new Label { Text = "No friends in a lobby right now.", ThemeTypeVariation = "Caption" });
+        foreach (var (name, lobby) in friends) _lobbies.AddChild(MenuItem($"Join {name}", () => JoinSteam(lobby)));
+    }
+
+    /// <summary>
+    /// Command-line starts: --steam-host, --steam-join=&lt;lobby&gt; (or Steam's "+connect_lobby &lt;id&gt;"), and for tests and
+    /// LAN debugging --host-enet[=port], --join-enet=address[:port], --net-test[=port]. True if a session started.
+    /// </summary>
+    bool StartFromCommandLine()
+    {
+        _commandLineHandled = true;
+        var args = OS.GetCmdlineUserArgs();
+        string? Value(string prefix) => args.FirstOrDefault(a => a.StartsWith(prefix, StringComparison.Ordinal))?[prefix.Length..];
+        int Port(string? text) => int.TryParse(text?.TrimStart('='), out int p) ? p : EnetTransport.DefaultPort;
+        if (args.Contains("--steam-host")) { NetSession.Start(GetTree(), NetRole.Host, new SteamTransport()); return true; }
+        string? lobby = Value("--steam-join=");
+        if (lobby == null && SteamInvites.TryParseConnect(string.Join(' ', OS.GetCmdlineArgs()), out ulong fromSteam)) lobby = fromSteam.ToString();
+        if (lobby != null) { NetSession.Start(GetTree(), NetRole.Client, new SteamTransport(), lobby); return true; }
+        if (args.FirstOrDefault(a => a.StartsWith("--host-enet") || a.StartsWith("--net-test") && !a.StartsWith("--net-test-client")) is { } host)
+        {
+            NetSession.Start(GetTree(), NetRole.Host, new EnetTransport(Port(host.Contains('=') ? host[(host.IndexOf('=') + 1)..] : null)));
+            return true;
+        }
+        if (Value("--join-enet=") is { } address) { NetSession.Start(GetTree(), NetRole.Client, new EnetTransport(), address); return true; }
+        return false;
     }
 
     static Button MenuItem(string text, Action action)
