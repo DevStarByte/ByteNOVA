@@ -1052,6 +1052,17 @@ Section("Long-range drive");
     var aborted = NewShip().Drive!; aborted.Engage(system); aborted.Disengage();
     Check(aborted.Step(dt, system) == 0 && aborted.State == LongRangeDrive.DriveState.Idle, "disengaging stops the trip");
     Check(NewShip().Drive!.Step(float.NaN, system) == 0, "NaN tick does nothing");
+
+    var eta = NewShip().Drive!;
+    double before = eta.EtaSeconds(system);
+    eta.Engage(system);
+    double etaLeft = system, flown = 0;
+    while (flown < 40) { etaLeft -= eta.Step(dt, etaLeft); flown += dt; }
+    double midEta = eta.EtaSeconds(etaLeft);
+    var (rest, _) = Trip(eta, etaLeft);
+    Check(Math.Abs(before - seconds) < 2 && Math.Abs(midEta - rest) < 2,
+          $"nav ETA matches the flight: {before:F0} s before ({seconds:F0} flown), {midEta:F0} s mid-cruise ({rest:F0} flown)");
+    Check(hurt.Drive.EtaSeconds(system) > before && double.IsPositiveInfinity(bd.EtaSeconds(left)), "ETA slower with a damaged drive, none with a broken one");
 }
 
 

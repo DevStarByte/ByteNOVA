@@ -468,6 +468,9 @@ public partial class FlightSmokeTest : Node
         var nav = GetNode<NavigationComputer>("../NavigationComputer");
         while (nav.Target.BodyId != "veyra") nav.SelectNext();
         _driveFrom = nav.Here;
+        Check(_ship.GetNodeOrNull<Presentation.Cockpit.CockpitMfd>("MfdNav") is { Page: Presentation.Cockpit.CockpitMfd.PageKind.Nav } screen && screen.Nav == nav
+              && _ship.State.Drive!.EtaSeconds(nav.DistanceM) is > 30 and < 600,
+              $"nav screen in the cockpit shows Veyra, ETA {_ship.State.Drive!.EtaSeconds(nav.DistanceM):F0} s");
         Check(nav.Toggle() && _ship.State.Drive!.State == Simulation.Ships.LongRangeDrive.DriveState.Spooling, $"drive engaged toward Veyra ({nav.DistanceM / 1.496e11:F2} AU)");
     }
 

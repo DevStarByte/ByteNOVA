@@ -15,10 +15,12 @@ public partial class CockpitMfd : Node3D
 {
     public const string Group = "cockpit_mfd";
 
-    public enum PageKind { Systems, Radar, Damage }
+    public enum PageKind { Systems, Radar, Damage, Nav }
 
     [Export] public ShipController Ship { get; set; } = null!;
     [Export] public PageKind Page { get; set; }
+    /// <summary>The navigation this screen shows (Nav page only).</summary>
+    [Export] public NavigationComputer? Nav { get; set; }
     [Export] public Vector2 SizeM { get; set; } = new(0.5f, 0.4f);
     [Export] public Vector2I Resolution { get; set; } = new(512, 410);
     [Export] public float RefreshInterval { get; set; } = 0.1f;
@@ -94,6 +96,7 @@ public partial class CockpitMfd : Node3D
         {
             case PageKind.Systems: DrawSystems(c, size); break;
             case PageKind.Radar: DrawRadar(c, size); break;
+            case PageKind.Nav: DrawNav(c, size); break;
             default: DrawDamage(c, size); break;
         }
     }
@@ -230,4 +233,73 @@ public partial class CockpitMfd : Node3D
         }
         else Text(c, new Vector2(16, size.Y - 16), $"{s.Sensors.Contacts.Count} CONTACT(S)", Dim, 17);
     }
+
+    /// <summary>
+    /// Top-down map of the system to true (linear) scale: orbits, bodies, stations, the ship and the selected destination,
+    /// plus the destination list with distance and drive ETA. N/J in the seat change the pick and engage, as everywhere.
+    /// </summary>
+    void DrawNav(MfdCanvas c, Vector2 size)
+    {
+        if (Nav == null) return;
+        var system = Nav.System.System;
+        double time = Nav.System.TimeS;
+        Text(c, new Vector2(16, 32), "NAV", Primary, 24);
+        Text(c, new Vector2(80, 32), system.Name.ToUpperInvariant(), Dim);
+
+        double extent = 0; // fit the widest orbit around the star (moons ride on their planets)
+        foreach (var b in system.Bodies) if (b.Parent == Simulation.Universe.StarSystem.StarId) extent = Math.Max(extent, b.OrbitRadiusM);
+        var here = Nav.Here;
+        extent = Math.Max(extent, Math.Sqrt(here.X * here.X + here.Z * here.Z)) * 1.08;
+        float radius = 150f;
+        var center = new Vector2(170f, 215f);
+        Vector2 Map(Simulation.Universe.UniversePosition p) => center + new Vector2((float)(p.X / extent), (float)(p.Z / extent)) * radius;
+
+        c.DrawCircle(center, 4f, new Color(1f, 0.92f, 0.78f));
+        foreach (var b in system.Bodies)
+        {
+            if (b.Parent == Simulation.Universe.StarSystem.StarId) c.DrawArc(center, (float)(b.OrbitRadiusM / extent) * radius, 0f, Mathf.Tau, 96, new Color(Dim, 0.25f), 1f);
+            var p = Map(system.PositionOf(b.Id, time));
+            c.DrawCircle(p, b.Kind == "moon" ? 2f : 3.5f, new Color(b.Color[0], b.Color[1], b.Color[2]));
+            if (b.Kind != "moon") Text(c, p + new Vector2(6, -4), b.Name.ToUpperInvariant(), Dim, 13);
+        }
+
+        var aim = Map(Nav.AimPoint);
+        var ship = Map(here);
+        c.DrawLine(ship, aim, new Color(Warn, 0.7f), 1f);
+        c.DrawArc(aim, 7f, 0f, Mathf.Tau, 16, Warn, 2f);
+        c.DrawColoredPolygon(new[] { ship + new Vector2(0, -6), ship + new Vector2(5, 5), ship + new Vector2(-5, 5) }, Primary);
+
+        // Destination list (the same list N steps through).
+        float x = 336f, y = 62f;
+        for (int i = 0; i < Nav.Destinations.Count && y < size.Y - 70; i++, y += 20f)
+        {
+            bool picked = i == Nav.Selected;
+            string name = Nav.Destinations[i].Name.ToUpperInvariant();
+            if (name.Length > 18) name = name[..18];
+            if (picked) c.DrawRect(new Rect2(x - 6, y - 15, size.X - x, 19), new Color(Warn, 0.18f));
+            Text(c, new Vector2(x, y), name, picked ? Warn : Dim, 14);
+        }
+
+        var drive = Ship.State.Drive;
+        double distance = Nav.DistanceM;
+        string state = drive?.State switch
+        {
+            Simulation.Ships.LongRangeDrive.DriveState.Spooling => $"SPOOL {drive.SpoolLeftS:F1} s",
+            Simulation.Ships.LongRangeDrive.DriveState.Cruising => $"DRIVE {Distance(drive.SpeedMps)}/s",
+            null => "NO DRIVE",
+            _ => distance < drive.Definition.MinJumpM ? "TOO CLOSE FOR DRIVE" : "[J] ENGAGE  [N] NEXT",
+        };
+        double eta = drive?.EtaSeconds(distance) ?? double.PositiveInfinity;
+        string etaText = double.IsInfinity(eta) ? "--" : eta >= 3600 ? $"{eta / 3600:F1} h" : eta >= 60 ? $"{(int)eta / 60}:{(int)eta % 60:00} min" : $"{eta:F0} s";
+        Text(c, new Vector2(16, size.Y - 22), $"{Nav.Target.Name.ToUpperInvariant()}  {Distance(distance)}  ETA {etaText}", Warn, 17);
+        Text(c, new Vector2(336, 32), state, drive?.State is Simulation.Ships.LongRangeDrive.DriveState.Idle ? Dim : Warn, 14);
+    }
+
+    static string Distance(double m) => m switch
+    {
+        < 10_000 => $"{m:F0} m",
+        < 1e7 => $"{m / 1000:F0} km",
+        < 1.5e10 => $"{m / 1e6:F0} Mm",
+        _ => $"{m / 1.495978707e11:F2} AU",
+    };
 }

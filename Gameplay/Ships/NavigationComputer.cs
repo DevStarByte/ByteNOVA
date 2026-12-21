@@ -33,6 +33,18 @@ public partial class NavigationComputer : Node
         foreach (var body in System.System.Bodies) _destinations.Add(new Destination(body.Name, body.Id, default));
         foreach (var node in GetTree().GetNodesInGroup(World.Stations.OrbitalAnchor.Group))
             if (node is World.Stations.OrbitalAnchor station) _destinations.Add(new Destination(station.DisplayName, null, default, station));
+        // shortcut: the nav screen is placed from code (left of the centre display, on the console face) because the ship
+        // scene has detail work in progress; move it into Kestrel.tscn as a CockpitMfd with Page = Nav when that lands.
+        Ship.CallDeferred(Node.MethodName.AddChild, new Presentation.Cockpit.CockpitMfd
+        {
+            Name = "MfdNav",
+            Ship = Ship,
+            Nav = this,
+            Page = Presentation.Cockpit.CockpitMfd.PageKind.Nav,
+            SizeM = new Vector2(0.4f, 0.32f),
+            Position = new Vector3(-0.47f, -0.36f, -5.3f),
+            Rotation = new Vector3(-0.35f, 0.25f, 0f),
+        });
     }
 
     public override void _UnhandledInput(InputEvent e)
