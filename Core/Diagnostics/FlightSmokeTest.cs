@@ -47,6 +47,7 @@ public partial class FlightSmokeTest : Node
     Simulation.Universe.UniversePosition _spawnPosition;
     Simulation.Universe.UniversePosition _deathAt;
     long _creditsAtDeath;
+    float _backFromRespawnAt = -1f;
     readonly System.Collections.Generic.List<(ShipController Ship, Simulation.Ships.ShipEvent Event)> _events = new();
     int _missileHits;
     Gameplay.Combat.CombatWorld _combat = null!;
@@ -146,7 +147,9 @@ public partial class FlightSmokeTest : Node
         if (_respawnPhase)
         {
             if (_time < 33f) return;
-            FinishRespawnPhase();
+            if (_backFromRespawnAt < 0f) { FinishRespawnPhase(); _backFromRespawnAt = _time; return; }
+            if (_time < _backFromRespawnAt + 0.1f) return; // CombatWorld rebuilds its rock list for the field we're back in
+            StartRockPhase();
             return;
         }
         if (_aiPhase)
@@ -262,16 +265,15 @@ public partial class FlightSmokeTest : Node
         Check(player.Interior == port.StationGrid && player.State == PlayerCharacter.Mode.OnFoot && stand.DistanceTo(bed.Position + Vector3.Up * 0.95f) < 0.5f,
               $"the player wakes on foot in the station infirmary (station-local {stand})");
 
-        // Back to the test's own start point for the phases that follow.
+        // Back to the test's own start point for the phases that follow. Aboard first: the floating origin follows the
+        // player's grid, and a recentre while standing in the station would park the ship.
+        var hull = _ship.GetNode<ShipInterior>("Hull");
+        player.MoveToGrid(hull, hull.SpawnPoint?.Position ?? Vector3.Zero, Vector3.Forward);
         port.Toggle(_ship);
-        World.Universe.WorldOrigin origin = GetNode<World.Universe.WorldOrigin>("../WorldOrigin");
-        origin.Recenter(_spawnPosition);
+        GetNode<World.Universe.WorldOrigin>("../WorldOrigin").Recenter(_spawnPosition);
         _ship.GlobalTransform = Transform3D.Identity;
         _ship.LinearVelocity = Vector3.Zero;
         _ship.ResetPhysicsInterpolation();
-        var hull = _ship.GetNode<ShipInterior>("Hull");
-        player.MoveToGrid(hull, hull.SpawnPoint?.Position ?? Vector3.Zero, Vector3.Forward);
-        StartRockPhase();
     }
 
     /// <summary>Coast the ship into a real asteroid at 30 m/s, nobody at the controls.</summary>

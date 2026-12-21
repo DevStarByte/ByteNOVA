@@ -120,8 +120,10 @@ public partial class PlayerRespawn : Node
     {
         var wreck = new StaticBody3D { Name = $"PlayerWreck{_wrecks.Count + 1}" };
         var scorched = new StandardMaterial3D { AlbedoColor = new Color(0.08f, 0.07f, 0.065f), Roughness = 0.95f };
-        foreach (var mesh in Ship.GetNode("Hull").GetChildren().OfType<MeshInstance3D>())
-            wreck.AddChild(new MeshInstance3D { Mesh = mesh.Mesh, Transform = mesh.Transform, MaterialOverride = scorched });
+        var toShip = Ship.GlobalTransform.AffineInverse();
+        var outside = Ship.GetNodeOrNull("Hull/Exterior") ?? Ship.GetNode("Hull"); // the hulk is seen from outside
+        foreach (var mesh in outside.FindChildren("*", "MeshInstance3D", true, false).OfType<MeshInstance3D>())
+            wreck.AddChild(new MeshInstance3D { Mesh = mesh.Mesh, Transform = toShip * mesh.GlobalTransform, MaterialOverride = scorched });
         foreach (var shape in Ship.GetChildren().OfType<CollisionShape3D>())
             wreck.AddChild(new CollisionShape3D { Shape = shape.Shape, Transform = shape.Transform });
         GetParent().AddChild(wreck);

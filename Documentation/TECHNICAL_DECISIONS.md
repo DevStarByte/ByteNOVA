@@ -567,6 +567,20 @@ recreate them on load. The terminal shows the fleet size.
 is abstract except when its traffic flies near the player.
 
 
+### TD-066: Open-world respawn: wake at the last docked station, the wreck stays (2026-12-21)
+Replaces the fixed respawn point (TD-033). When the player dies (ship destroyed, or the pilot lost to hypoxia), a hulk
+of the ship stays where it died, with the cargo aboard it, and 5 s later the player wakes on foot in the infirmary of
+the station they last docked at (Veyra Highport if never docked; an `Infirmary` marker on the station grid, else the
+deck stand). On that station's pad, clamped, waits a ship: a fleet ship (TD-063) docked there becomes the player's
+(it leaves the fleet, its cargo comes along), otherwise the hull insurer's replacement. The infirmary bills
+`medicalFee` (1,200 cr) and the insurer keeps `insuranceDeductible` (2,400 cr, 10% of the hull), both in economy data,
+from the player's account (debt allowed, like captains' wages). `Revival.Decide` (Simulation/Crew) holds the rules and
+is unit-tested. World save v2 adds `lastDockedAt` and `wrecks`; a v1 save migrates with `lastDockedAt = dockedAt`.
+Fleet names now take the first free number (saves match traders by name).
+**Shortcut:** the wreck holds its position in the local frame (no drift, no orbit), can't be boarded or salvaged and
+isn't a sensor contact; if the pad is taken the new ship isn't clamped; the infirmary is a marker on the upper deck,
+not a modelled room.
+
 ### TD-067: Ship operating modes: Flight, Nav, Scan (2026-12-21)
 The pilot switches the ship between three modes (B: Nav, V: Scan, the same key again: Flight), so long-range travel
 and searching are deliberate states rather than hidden keys. **Flight:** weapons live; the drive won't engage.
