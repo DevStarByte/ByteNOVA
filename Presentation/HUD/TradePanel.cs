@@ -72,10 +72,11 @@ public partial class TradePanel : Control
         var eco = (World.Economy.EconomyWorld)GetTree().GetFirstNodeInGroup(World.Economy.EconomyWorld.Group);
         var good = eco.Data.Commodity(market.Goods.ElementAt(_row).Commodity);
         var hold = _player.OwnShip.State.Cargo;
+        if (!buy && hold.Tonnes(good.Id) is > 0 and var held) tonnes = System.Math.Min(tonnes, held); // mined loads come in part tonnes
         var result = buy ? Trade.Buy(market, hold, eco.Account, good, tonnes) : Trade.Sell(market, hold, eco.Account, good, tonnes);
         _message = result switch
         {
-            TradeResult.Ok => $"{(buy ? "Bought" : "Sold")} {tonnes:F0} t of {good.Name.ToLowerInvariant()}.",
+            TradeResult.Ok => $"{(buy ? "Bought" : "Sold")} {tonnes:0.###} t of {good.Name.ToLowerInvariant()}.",
             TradeResult.NotEnoughCredits => "Not enough credits.",
             TradeResult.NotEnoughSpace => "Not enough room in the hold.",
             TradeResult.NotEnoughStock => "The station hasn't got that much.",
@@ -114,6 +115,15 @@ public partial class TradePanel : Control
             string row = $"{c.Name,-18}{market.Stock(c.Id),9:F0}{market.AskPrice(c.Id),10:N0}{market.BidPrice(c.Id),11:N0}{hold.Tonnes(c.Id),10:F0}";
             Line((i == _row ? "> " : "  ") + row, i == _row ? Primary : Dim);
             i++;
+        }
+        foreach (var r in market.Recipes) // what the station makes, and whether it can right now (TD-076)
+        {
+            string Side(System.Collections.Generic.Dictionary<string, double> goods) => string.Join(" + ", goods.Select(kv => $"{kv.Value:0.##} t {kv.Key}"));
+            var status = market.Status(r.Id);
+            var color = status == RecipeStatus.Running ? Dim : Warn;
+            Line($"PLANT  {r.Name.ToUpperInvariant()}  {market.ActualCyclesPerHour(r.Id):0.#} of {r.CyclesPerHour:0.#} cycles/h  " +
+                 (status == RecipeStatus.Running ? "RUNNING" : status == RecipeStatus.Starved ? "SHORT OF INPUT" : "STORE FULL"), color);
+            Line($"       each cycle: {Side(r.Inputs)} → {Side(r.Outputs)}", color);
         }
         y += 8f;
         Line(_message, Warn);

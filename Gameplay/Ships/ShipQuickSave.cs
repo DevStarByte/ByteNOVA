@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using ByteNOVA.Gameplay.Player;
 using ByteNOVA.Simulation.Persistence;
@@ -61,6 +62,11 @@ public partial class ShipQuickSave : Node
             };
             WorldSave.CaptureEconomy(save, Economy.Markets, Economy.Traders, Economy.Account, Ship.State.Cargo);
             save.Standings = Reputation.Capture();
+            foreach (var field in MineableFields())
+            {
+                save.RocksCut[field.FieldId] = field.Rocks!.CaptureCut();
+                save.RocksScanned[field.FieldId] = field.Rocks.Scanned.OrderBy(i => i).ToList();
+            }
             ShipSave.WriteAtomic(path, WorldSave.Serialize(save));
             GD.Print($"[save] world saved to {path}");
             return true;
@@ -83,11 +89,21 @@ public partial class ShipQuickSave : Node
             var station = save.DockedAt is { } id ? Economy.Station(id) : null;
             var port = station?.FindChildren("*", "", true, false).OfType<DockingPort>().FirstOrDefault();
             if (station != null && port == null) throw new InvalidOperationException($"Saved station '{save.DockedAt}' has no docking port");
+            var fields = MineableFields().ToList();
+            foreach (var field in fields) // check the rock records against a scratch copy first
+                new Simulation.Mining.RockField(field.Rocks!.Belt, field.Seed, field.Rocks.Rocks.Select(r => r.InitialMassKg / field.Rocks.Belt.DensityKgPerM3).ToList())
+                    .RestoreCut(save.RocksCut.GetValueOrDefault(field.FieldId) ?? new());
             Ship.DockedAt?.Toggle(Ship);
             Ship.ReplaceState(state);
             Economy.PrepareFleet(save);
             WorldSave.RestoreEconomy(save, Economy.Data, Economy.Markets, Economy.Traders, Economy.Account, Ship.State.Cargo);
             Reputation.Restore(save.Standings);
+            foreach (var field in fields)
+            {
+                field.Rocks!.RestoreCut(save.RocksCut.GetValueOrDefault(field.FieldId) ?? new());
+                field.Rocks.RestoreScanned(save.RocksScanned.GetValueOrDefault(field.FieldId) ?? new());
+                field.RefreshAll();
+            }
             System.SetTime(save.TimeS);
             Respawn.LastDockedAt = save.LastDockedAt;
             Respawn.ClearWrecks();
@@ -128,6 +144,9 @@ public partial class ShipQuickSave : Node
             return false;
         }
     }
+
+    System.Collections.Generic.IEnumerable<World.Asteroids.AsteroidField> MineableFields() =>
+        GetTree().GetNodesInGroup(World.Asteroids.AsteroidField.Group).OfType<World.Asteroids.AsteroidField>().Where(f => f.Rocks != null && f.FieldId != "");
 
     Simulation.Factions.Reputation Reputation => ((Gameplay.Combat.CombatWorld)GetTree().GetFirstNodeInGroup(Gameplay.Combat.CombatWorld.WorldGroup)).Reputation;
 }

@@ -50,14 +50,14 @@
           "target": 800,
           "capacity": 2500,
           "productionPerHour": 40,
-          "consumptionPerHour": 25
+          "consumptionPerHour": 24
         },
         {
           "commodity": "electronics",
           "stock": 40,
           "target": 30,
           "capacity": 120,
-          "productionPerHour": 2,
+          "productionPerHour": 1.5,
           "consumptionPerHour": 0.5
         },
         {
@@ -74,7 +74,21 @@
           "target": 120,
           "capacity": 600,
           "productionPerHour": 0,
-          "consumptionPerHour": 6
+          "consumptionPerHour": 4
+        }
+      ],
+      "recipes": [
+        {
+          "id": "electronics_fab",
+          "name": "Electronics fab",
+          "inputs": {
+            "metal": 1,
+            "water": 0.5
+          },
+          "outputs": {
+            "electronics": 0.25
+          },
+          "cyclesPerHour": 2
         }
       ]
     },
@@ -88,14 +102,14 @@
           "target": 900,
           "capacity": 4000,
           "productionPerHour": 45,
-          "consumptionPerHour": 15
+          "consumptionPerHour": 0
         },
         {
           "commodity": "metal",
           "stock": 160,
           "target": 120,
           "capacity": 600,
-          "productionPerHour": 6,
+          "productionPerHour": 0,
           "consumptionPerHour": 0
         },
         {
@@ -121,6 +135,19 @@
           "capacity": 60,
           "productionPerHour": 0,
           "consumptionPerHour": 0.3
+        }
+      ],
+      "recipes": [
+        {
+          "id": "smelter",
+          "name": "Smelter",
+          "inputs": {
+            "ore": 2
+          },
+          "outputs": {
+            "metal": 1
+          },
+          "cyclesPerHour": 6
         }
       ]
     },

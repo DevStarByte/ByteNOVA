@@ -29,11 +29,26 @@ public sealed class GoodDefinition
     public double ConsumptionPerHour { get; set; }
 }
 
+/// <summary>A production line: per cycle it takes <see cref="Inputs"/> from stock and adds <see cref="Outputs"/>, tonnes.</summary>
+public sealed class RecipeDefinition
+{
+    public string Id { get; set; } = "";
+    public string Name { get; set; } = "";
+    public Dictionary<string, double> Inputs { get; set; } = new();
+    public Dictionary<string, double> Outputs { get; set; } = new();
+    /// <summary>Cycles per game hour at full rate (the plant's capacity).</summary>
+    public double CyclesPerHour { get; set; }
+}
+
+public enum RecipeStatus { Running, Starved, Full }
+
 public sealed class MarketDefinition
 {
     public string Id { get; set; } = "";
     public string Name { get; set; } = "";
     public List<GoodDefinition> Goods { get; set; } = new();
+    /// <summary>What the station makes from what (TD-076); runs on game time against the market's stock.</summary>
+    public List<RecipeDefinition> Recipes { get; set; } = new();
 }
 
 /// <summary>Data/Economy/*.json: the commodities and every market in the system.</summary>
@@ -97,6 +112,15 @@ public sealed class EconomyData
                 if (!ids.Contains(g.Commodity) || !(g.Target > 0) || !(g.Capacity >= g.Target) || g.Stock < 0 || g.Stock > g.Capacity
                     || g.ProductionPerHour < 0 || g.ConsumptionPerHour < 0)
                     throw new InvalidOperationException($"{source}: market '{m.Id}' good '{g.Commodity}' is invalid (unknown commodity or bad stock numbers)");
+        foreach (var m in data.Markets)
+            foreach (var r in m.Recipes)
+            {
+                var traded = m.Goods.Select(g => g.Commodity).ToHashSet();
+                if (string.IsNullOrWhiteSpace(r.Id) || !(r.CyclesPerHour > 0) || r.Outputs.Count == 0
+                    || r.Inputs.Concat(r.Outputs).Any(kv => !traded.Contains(kv.Key) || !(kv.Value > 0) || !double.IsFinite(kv.Value))
+                    || r.Inputs.Keys.Intersect(r.Outputs.Keys).Any())
+                    throw new InvalidOperationException($"{source}: market '{m.Id}' recipe '{r.Id}' is invalid (needs an id, cycles > 0, outputs, positive amounts of goods the market trades)");
+            }
         return data;
     }
 
@@ -113,14 +137,24 @@ public sealed class Market
 
     readonly EconomyData _data;
     readonly Dictionary<string, double> _stock;
+    readonly Dictionary<string, (RecipeStatus Status, double CyclesPerHour)> _recipes = new();
     public MarketDefinition Definition { get; }
+    /// <summary>Longest step production integrates at once (a long catch-up runs as many short ones), s.</summary>
+    public const double MaxStepS = 60;
 
     public Market(MarketDefinition definition, EconomyData data)
     {
         Definition = definition;
         _data = data;
         _stock = definition.Goods.ToDictionary(g => g.Commodity, g => g.Stock);
+        foreach (var r in definition.Recipes) _recipes[r.Id] = (RecipeStatus.Running, r.CyclesPerHour);
     }
+
+    public IEnumerable<RecipeDefinition> Recipes => Definition.Recipes;
+    /// <summary>Whether a recipe ran at full rate last step, or what held it back.</summary>
+    public RecipeStatus Status(string recipeId) => _recipes[recipeId].Status;
+    /// <summary>Cycles per hour the recipe achieved last step.</summary>
+    public double ActualCyclesPerHour(string recipeId) => _recipes[recipeId].CyclesPerHour;
 
     public IEnumerable<GoodDefinition> Goods => Definition.Goods;
     public double Stock(string id) => _stock.TryGetValue(id, out var s) ? s : 0;
@@ -143,8 +177,29 @@ public sealed class Market
     public void Tick(double seconds)
     {
         if (!(seconds > 0) || !double.IsFinite(seconds)) return;
-        foreach (var g in Definition.Goods)
-            _stock[g.Commodity] = Math.Clamp(_stock[g.Commodity] + (g.ProductionPerHour - g.ConsumptionPerHour) * seconds / 3600, 0, g.Capacity);
+        while (seconds > 0)
+        {
+            double dt = Math.Min(seconds, MaxStepS);
+            seconds -= dt;
+            foreach (var g in Definition.Goods)
+                _stock[g.Commodity] = Math.Clamp(_stock[g.Commodity] + (g.ProductionPerHour - g.ConsumptionPerHour) * dt / 3600, 0, g.Capacity);
+            foreach (var r in Definition.Recipes) Produce(r, dt);
+        }
+    }
+
+    /// <summary>Runs a recipe for <paramref name="dt"/>: as many cycles as its rate, its inputs in stock and room for its outputs allow.</summary>
+    void Produce(RecipeDefinition r, double dt)
+    {
+        double want = r.CyclesPerHour * dt / 3600, cycles = want;
+        var status = RecipeStatus.Running;
+        foreach (var (id, amount) in r.Inputs)
+            if (Stock(id) / amount < cycles) { cycles = Stock(id) / amount; status = RecipeStatus.Starved; }
+        foreach (var (id, amount) in r.Outputs)
+            if (Room(id) / amount < cycles) { cycles = Room(id) / amount; status = RecipeStatus.Full; }
+        cycles = Math.Max(0, cycles);
+        foreach (var (id, amount) in r.Inputs) _stock[id] = Math.Max(0, _stock[id] - cycles * amount);
+        foreach (var (id, amount) in r.Outputs) _stock[id] = Math.Min(Good(id).Capacity, _stock[id] + cycles * amount);
+        _recipes[r.Id] = (cycles >= want * 0.999 ? RecipeStatus.Running : status, cycles / dt * 3600);
     }
 
     internal void SetStock(string id, double tonnes)

@@ -730,6 +730,54 @@ Locker1 (1 cm clear each side). `--fire` starts a test fire.
 by itself (only its smoke and oxygen use, through an open door); the carried extinguisher is a flag on its wall bracket
 (no hand model; the bracket's collider stays); no fire-suppression system.
 
+
+### TD-073: Mining (2026-12-21)
+**Rocks:** each rock in a belt field holds commodities from data (`Data/Asteroids/kessin_belt.json`): bulk density
+2,700 kg/m³ and, per commodity, a range for its mass fraction (iron-nickel ore 8–45 %, water ice 0–12 %; the rest is
+silicate waste). A rock's mass is its ellipsoid volume × density. Its fractions are drawn per rock from the field's seed
+(splitmix64, engine-free), so the belt is the same on every machine and only what has been cut is state
+(`Simulation/Mining/RockField`). Rocks are big (a 3 m rock is ~170 t), so most never visibly shrink. A rock is drawn at
+(mass left)^⅓ of its size, and a rock cut away entirely loses its collider and round stopper.
+**Laser:** the ML-1 mining laser is a data-driven component (`mining_laser`: 1 MW, 40 % wall-plug efficiency, 250 m
+reach, 420 kg, on the Kestrel's nose). It cuts by thermal spallation: the beam heats the rock face until it flakes
+off. Spallation costs 0.07–0.4 MJ/kg in the literature; we use 0.25 MJ/kg, so the 400 kW beam frees 1.6 kg/s. The
+1 MW comes from the Systems tier, so it shares power with sensors and weapons under the pilot's power order (TD-068).
+The 400 kW beam leaves the ship; the other 600 kW and the reactor's losses become heat. A damaged laser cuts slower.
+**Mining mode:** a new `ShipMode.Mining` (H), with weapons safe like Nav and Scan: the trigger fires the laser instead
+of the guns, so a miner can't shoot by accident, and the capacitor stops drawing. The rock on the nose line within
+reach is cut. The yield goes straight into the hold with real mass and volume (ore 0.4 m³/t, ice 1.05 m³/t), the waste
+stays behind, and a full hold stops the cut.
+**Scan mode:** holding a rock on the nose for 1 s, within 5 km, reads its make-up. The HUD then shows ore and ice
+percentages and mass, and Mining mode shows the cut and loading rates and the hold.
+**Saved:** world save v4 records the mass cut per rock and the scanned rocks, per field. v3 migrates with untouched rocks.
+**Economics, honestly:** a rich rock yields about 0.6 kg/s of ore and ice, about 2 t/h. At the outpost's ore bid
+(~100 cr/t, it is long on ore) that is a couple of hundred credits an hour, less than hauling a cargo. Highport pays more for
+ore. Mining is realistic and slow by design. Faster yields would need a bigger laser, a mining ship, or richer bodies,
+not a tweak of the physics. The trade panel now sells part tonnes (mined loads are fractional).
+**Shortcut:** a part-cut rock keeps its full collider; rocks are spheres to the beam; no ore beneficiation step (the
+cutter keeps exactly the commodity fraction); no refining (the outpost's metal production would need a recipe system,
+so it is not the small step it looks like); AI ships don't mine.
+
+
+### TD-076: Production chains and refining (2026-12-21)
+Stations get recipes in the economy data (`markets[].recipes`): inputs and outputs in tonnes per cycle, and the plant's
+capacity in cycles per game hour. `Market.Tick` runs them on game time against the market's own stock, after the
+abstract production and consumption, in steps of at most 60 s, so a long catch-up gives the same result as many short
+ticks. Each step a recipe runs as many cycles as its capacity, its inputs in stock and the room for its outputs allow.
+It reports RUNNING, SHORT OF INPUT (starved) or STORE FULL. That changes stock, and prices follow stock, so a
+starved plant raises the price of its output where it stands, and a full metal store makes metal cheap.
+**Chains now:**
+- Ores Mining Outpost smelter: 2 t ore → 1 t metal (the slag stays behind), 6 cycles/h.
+- Veyra Highport electronics fab: 1 t metal + 0.5 t water → 0.25 t electronics, 2 cycles/h.
+- They replace exactly the abstract rates they took over (outpost ore consumption 15 → 0, metal production 6 → 0;
+  Highport metal consumption 6 → 4, water 25 → 24, electronics production 2 → 1.5). While the chains run, nothing
+  moves compared with before, so prices and yields are unchanged as asked. When Highport runs out of metal its fab
+  stops and electronics get scarcer, so metal (and the ore behind it) is worth hauling to the right place.
+**Display:** the trade screen shows each plant, its achieved and full rate, its status and its recipe.
+**Saved:** production adds no state of its own (it lives in market stock, already saved), so no save version is needed.
+**Shortcut:** no power or crew limit on plants yet; every station runs the same abstract model whether or not the
+player is near; recipes are fixed per station (no build-out or upgrades).
+
 ### TD-075: Salvage and boarding by hand (2026-12-21)
 A wreck (`Wreck`, a RigidBody3D) now drifts on with the velocity and spin the dead ship had, in the local frame; gravity
 pulls it like a ship and a frame change re-expresses its velocity (`GravityField`). It keeps the dead ship's cargo. Its
@@ -740,8 +788,8 @@ the hold full the crate is let go (said on the HUD before). The crate's mass loa
 for 140 kg + 500 kg, so 0.26 instead of 1.2 m/s² and a quarter of the Δv (`ManeuveringPack.LoadKg`). Taking from
 another faction's ship is robbery: each crate applies that faction's `robbed` standing changes (data: a trader -4 with
 traders and -2 with the Authority, an Authority ship -10 and -2; pirates and the player's own wreck: none). A traffic
-ship's hold of record is its trader's (`TrafficPilot.TraderName`). World save v4 stores derelicts with position,
-rotation, drift velocity and cargo; a v3 wreck migrates at rest with an empty hold.
+ship's hold of record is its trader's (`TrafficPilot.TraderName`). World save v5 stores derelicts with position,
+rotation, drift velocity and cargo; a v3/v4 wreck migrates at rest with an empty hold.
 **Shortcut:** cargo is taken at the hatch, not carried out of a walkable interior (wrecks have none); pirates carry no
 loot yet, so boarding one adrift yields nothing; a let-go crate is gone (no floating crate body); a parked wreck holds
 still until it is back in range (no dead reckoning); AI wrecks still vanish (only the player's ship leaves a wreck).

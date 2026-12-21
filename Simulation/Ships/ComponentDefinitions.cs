@@ -24,6 +24,7 @@ namespace ByteNOVA.Simulation.Ships;
 [JsonDerivedType(typeof(CountermeasureDefinition), "countermeasure")]
 [JsonDerivedType(typeof(LifeSupportDefinition), "life_support")]
 [JsonDerivedType(typeof(LongRangeDriveDefinition), "long_range_drive")]
+[JsonDerivedType(typeof(MiningLaserDefinition), "mining_laser")]
 public abstract class ComponentDefinition
 {
     public string Id { get; set; } = "";
@@ -144,6 +145,30 @@ public sealed class SensorDefinition : ComponentDefinition
         check.Positive(ScanSignatureFactor, "scanSignatureFactor");
         check.Positive(LockTimeS, "lockTimeS");
         check.Positive(LockConeDeg, "lockConeDeg");
+    }
+}
+
+/// <summary>
+/// Rock-cutting laser (TD-073): spalls rock by heating its surface (thermal spallation). Draws its power from the Systems
+/// tier in Mining mode; <see cref="BeamEfficiency"/> of it leaves as the beam, the rest is heat aboard.
+/// </summary>
+public sealed class MiningLaserDefinition : ComponentDefinition
+{
+    /// <summary>Beam power per electrical watt (wall-plug efficiency).</summary>
+    public float BeamEfficiency { get; set; }
+    /// <summary>Beam energy to spall and free one kg of rock, J/kg.</summary>
+    public float SpecificEnergyJPerKg { get; set; }
+    /// <summary>Farthest a spot stays tight enough to cut, m.</summary>
+    public float RangeM { get; set; }
+
+    public override void Validate(Check check)
+    {
+        base.Validate(check);
+        check.Positive(PowerDrawW, "powerDrawW");
+        check.Positive(BeamEfficiency, "beamEfficiency");
+        if (BeamEfficiency > 1f) throw new System.InvalidOperationException($"{Id}: beamEfficiency can't exceed 1");
+        check.Positive(SpecificEnergyJPerKg, "specificEnergyJPerKg");
+        check.Positive(RangeM, "rangeM");
     }
 }
 

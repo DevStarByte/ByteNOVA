@@ -35,7 +35,7 @@ Read this first when resuming work in a new session.
 | Closed loop: AI Kestrel under the real flight model swings 67° onto a target and fires | unit test |
 | In-engine: AI Kestrel locks the player, fires, lands hits; flies the same ship model | smoke test |
 
-| Salvage (TD-075): die with cargo, revive, fly back to the drifting wreck, carry its cargo crate by crate on EVA into the own hold; adrift ships boardable; robbing costs standing; save v4 | unit + smoke tests |
+| Salvage (TD-075): die with cargo, revive, fly back to the drifting wreck, carry its cargo crate by crate on EVA into the own hold; adrift ships boardable; robbing costs standing; save v5 | unit + smoke tests |
 | Player death (TD-066): the wreck drifts on from where the ship died with the cargo aboard; the player wakes in the last docked station's infirmary, a fresh ship clamped on its pad, fees billed, death counted | unit + smoke tests |
 | AI aim wander within its skill bound; AI still lands hits in-engine (18 in 8 s at 700 m) | unit + smoke tests |
 
@@ -70,6 +70,10 @@ Read this first when resuming work in a new session.
 
 | Atmosphere: exact choked-flow decay (50 cm² halves 60 m³ in 70 s), breach merge/seal, refill from reserve, empty reserve, breaches only in pressurised sections and reachable inside, destroyed life support, save round trip; suit O2 drain, hypoxia, recovery, incapacitation | unit tests |
 | In-engine: cabin hit opens a breach, cabin vents, patch points appear at each breach, holding them seals the hull, life support repressurises, pilot survives | smoke test |
+| Production (TD-076): outpost smelter 12 t ore → 6 t metal per hour, metal price there falls; Highport fab 2 t metal + 1 t water → 0.5 t electronics; starved without metal, restarted by hauled metal; full store stops it; one big tick = many small; bad recipes rejected | unit tests |
+| In-engine: an hour of game time at the docked outpost, the smelter turns ore into metal | smoke test |
+| Mining (TD-073): belt data validated, yields are traded commodities; rock mass = volume × density, make-up deterministic per seed; laser only in Mining mode (weapons safe), 1 MW from Systems, 1.6 kg/s, beam energy leaves the ship, damaged laser slower; cut loads ore/ice with mass, waste stays; depleted rock gone; full hold stops the cut; depletion round trip; ore sells at the outpost; world save v4 and v3 migration | unit tests |
+| In-engine: Scan reads a belt rock's make-up in a second; Mining mode cuts it into the hold (≥ 30 kg ore); dock at the Ores Mining Outpost, sell ore and ice, credits go up | smoke test |
 | Pressure zones (TD-070): Kestrel cockpit + cabin; door flow choked/subsonic and continuous; breach shuts the auto-close door, cockpit holds while the cabin vents; reopened door equalises without overshoot, mass conserved; door held open vents both; per-zone save, older saves share air by volume; bad door data rejected | unit tests |
 | Fire (TD-072): only components in the pressure hull burn; heavy hit on a powered component ignites, light hit doesn't; grows, burns O₂, smokes, heats, damages; spreads to the neighbour; extinguisher puts it out (CO₂ into the air); venting starves it, shut door spares the cockpit; foul air puts the suit on its own supply; brownout fault and overheating ignite; save round trip; repair clears | unit tests |
 | In-engine: heavy hit starts a cabin fire, it spreads, a fire point at each; extinguisher taken off the wall puts them out; second fire starved by venting the cabin, cockpit stays at pressure | smoke test |

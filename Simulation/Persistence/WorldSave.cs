@@ -7,7 +7,7 @@ using ByteNOVA.Simulation.Ships;
 
 namespace ByteNOVA.Simulation.Persistence;
 
-/// <summary>Everything the world needs to pick up where the player left off (version 4).</summary>
+/// <summary>Everything the world needs to pick up where the player left off (version 5).</summary>
 public sealed class WorldSaveData
 {
     public int Version { get; set; }
@@ -30,11 +30,15 @@ public sealed class WorldSaveData
     public Dictionary<string, double> Standings { get; set; } = new();
     /// <summary>Market id of the station the player last docked at: where they wake after dying (v3, TD-066).</summary>
     public string? LastDockedAt { get; set; }
-    /// <summary>v3 only: wrecks as [x, y, z, qx, qy, qz, qw]. Migrated into <see cref="Derelicts"/>; never written.</summary>
+    /// <summary>v3 and v4 only: wrecks as [x, y, z, qx, qy, qz, qw]. Migrated into <see cref="Derelicts"/>; never written.</summary>
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public List<double[]>? Wrecks { get; set; }
-    /// <summary>Wrecks the player's deaths left behind, drifting, with the cargo still aboard (v4, TD-075).</summary>
+    /// <summary>Wrecks the player's deaths left behind, drifting, with the cargo still aboard (v5, TD-075).</summary>
     public List<WreckSave> Derelicts { get; set; } = new();
+    /// <summary>Mass cut from rocks, kg, by field id and rock index (v4, TD-073).</summary>
+    public Dictionary<string, Dictionary<int, double>> RocksCut { get; set; } = new();
+    /// <summary>Rocks whose composition has been scanned, by field id (v4).</summary>
+    public Dictionary<string, List<int>> RocksScanned { get; set; } = new();
 
     public sealed class WreckSave
     {
@@ -65,7 +69,7 @@ public sealed class WorldSaveData
 /// <summary>World save: capture and restore the economy and player data; files go through <see cref="ShipSave.WriteAtomic"/>.</summary>
 public static class WorldSave
 {
-    public const int CurrentVersion = 4;
+    public const int CurrentVersion = 5;
     static readonly JsonSerializerOptions WriteOptions = new(DataJson.Options) { WriteIndented = true };
 
     public static void CaptureEconomy(WorldSaveData save, IReadOnlyDictionary<string, Market> markets, IEnumerable<Trader> traders, Account account, CargoHold playerCargo)
@@ -109,8 +113,10 @@ public static class WorldSave
         if (save.Version == 1) save.Version = 2;
         // v2 -> v3 (TD-066): the player last docked where the save was docked, if anywhere; no wrecks yet.
         if (save.Version == 2) { save.LastDockedAt = save.DockedAt; save.Version = 3; }
-        // v3 -> v4 (TD-075): wrecks become derelicts that drift and keep cargo; a v3 wreck was at rest and empty.
-        if (save.Version == 3)
+        // v3 -> v4 (TD-073): no rock has been cut or scanned yet.
+        if (save.Version == 3) save.Version = 4;
+        // v4 -> v5 (TD-075): wrecks become derelicts that drift and keep cargo; an older wreck was at rest and empty.
+        if (save.Version == 4)
         {
             if (save.Wrecks?.Any(w => w is not { Length: 7 }) == true) throw new InvalidOperationException("World save has a malformed wreck");
             save.Derelicts = (save.Wrecks ?? new()).Select(w => new WorldSaveData.WreckSave
@@ -118,7 +124,7 @@ public static class WorldSave
                 Position = w[..3], Rotation = w[3..].Select(v => (float)v).ToArray(),
             }).ToList();
             save.Wrecks = null;
-            save.Version = 4;
+            save.Version = 5;
         }
         if (save.Version != CurrentVersion) throw new InvalidOperationException($"Unsupported world save version {save.Version} (expected {CurrentVersion})");
         if (!double.IsFinite(save.TimeS) || save.TimeS < 0 || save.Position is not { Length: 3 } || save.Position.Any(v => !double.IsFinite(v))

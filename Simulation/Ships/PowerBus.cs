@@ -14,7 +14,7 @@ public enum PowerTier
 }
 
 /// <summary>Ship operating mode; see <see cref="ShipState.Mode"/>.</summary>
-public enum ShipMode { Flight, Nav, Scan }
+public enum ShipMode { Flight, Nav, Scan, Mining }
 
 /// <summary>Power presets (keys 1/2/3): each sets the pilot's serve order (<see cref="ShipState.PowerOrder"/>).</summary>
 public enum PowerMode

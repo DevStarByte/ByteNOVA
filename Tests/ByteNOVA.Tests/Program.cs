@@ -5,6 +5,7 @@ using ByteNOVA.Simulation.Factions;
 using ByteNOVA.Simulation.Persistence;
 using ByteNOVA.Simulation.Crew;
 using ByteNOVA.Simulation.Flight;
+using ByteNOVA.Simulation.Mining;
 using ByteNOVA.Simulation.Ships;
 using ByteNOVA.Simulation.Universe;
 
@@ -39,9 +40,9 @@ void Fly(ShipState s, Body b, FlightCommand cmd, bool assist, float seconds)
 Section("Data");
 {
     var s = NewShip();
-    Check(MathF.Abs(s.DryMass - 22000f) < 0.5f, $"dry mass = hull structure + components ({s.DryMass} kg)");
-    Check(s.Components.Count == 19 && s.Weapons.Count == 3 && s.MissileRacks.Count == 1 && s.Countermeasures.Count == 1,
-          "all 19 component mounts resolved; 3 weapons on hardpoints, a missile bay and a decoy dispenser");
+    Check(MathF.Abs(s.DryMass - 22420f) < 0.5f, $"dry mass = hull structure + components ({s.DryMass} kg)");
+    Check(s.Components.Count == 20 && s.Weapons.Count == 3 && s.MissileRacks.Count == 1 && s.Countermeasures.Count == 1,
+          "all 20 component mounts resolved (mining laser included); 3 weapons on hardpoints, a missile bay and a decoy dispenser");
     Check(Throws(() => ShipDefinition.FromJson("{\"hull\":{\"integrity\":-1}}", "bad.json")), "invalid ship definition rejected");
     Check(Throws(() => new ComponentCatalog().AddJson("[{\"type\":\"engine\",\"id\":\"x\",\"massKg\":1,\"integrity\":1,\"thrustN\":0,\"ispS\":1}]", "bad.json")),
           "invalid component rejected (zero thrust)");
@@ -539,7 +540,7 @@ Section("Collisions and asteroids");
     Check(ImpactDamage.FromDeltaV(kestrel.Mass, 2.9f) == 0f && ImpactDamage.FromDeltaV(kestrel.Mass, ImpactDamage.SafeDeltaV) == 0f,
           "bumps at or below 3 m/s are free");
     float d10 = ImpactDamage.FromDeltaV(kestrel.Mass, 10f), d50 = ImpactDamage.FromDeltaV(kestrel.Mass, 50f);
-    Check(MathF.Abs(d10 - 59.15f) < 0.5f && d50 > d10, $"damage grows with impact energy (10 m/s: {d10:F0} HP, 50 m/s: {d50:F0} HP)");
+    Check(MathF.Abs(d10 - 59.15f * kestrel.Mass / 26000f) < 0.5f && d50 > d10, $"damage grows with impact energy (10 m/s: {d10:F0} HP, 50 m/s: {d50:F0} HP)");
     Check(ImpactDamage.FromDeltaV(kestrel.Mass, 100f) > kestrel.ShieldCharge + kestrel.HullIntegrity, "ramming a rock at 100 m/s destroys a Kestrel through full shields");
     Check(ImpactDamage.FromDeltaV(mass, float.NaN) == 0f && ImpactDamage.FromDeltaV(0f, 50f) == 0f && ImpactDamage.FromDeltaV(mass, -20f) == 0f,
           "non-finite, zero-mass or negative inputs do no damage");
@@ -1409,7 +1410,7 @@ Section("World save");
         foreach (var (ms, ts) in new[] { (markets, traders), (markets2, traders2) }) { foreach (var m in ms.Values) m.Tick(60); foreach (var t in ts) t.Tick(60, ms, eco, (_, _) => 150); }
     Check(traders.Zip(traders2).All(p => p.First.Account.Credits == p.Second.Account.Credits && p.First.Location == p.Second.Location),
           "a loaded world carries on exactly as the saved one would have");
-    var wrong = WorldSave.Serialize(save).Replace("\"version\": 4", "\"version\": 99");
+    var wrong = WorldSave.Serialize(save).Replace("\"version\": 5", "\"version\": 99");
     Check(Throws(() => WorldSave.Deserialize(wrong)), "unknown save version rejected");
     var nan = WorldSave.Serialize(save).Replace("\"timeS\": 5400", "\"timeS\": -1");
     Check(Throws(() => WorldSave.Deserialize(nan)), "invalid numbers rejected");
@@ -1491,16 +1492,17 @@ Section("Revival after death (TD-066)");
 
     // Older saves, written the way their versions wrote them.
     var current = WorldSave.Serialize(new WorldSaveData { DockedAt = "ores_outpost" });
-    string Old(int version, string wrecks = "[]") => current.Replace("\"version\": 4", $"\"version\": {version}").Replace("\"lastDockedAt\": null,", "")
-        .Replace("\"derelicts\": []", version == 3 ? $"\"lastDockedAt\": \"kessin_claim\", \"wrecks\": {wrecks}" : "\"x\": 0");
+    string Old(int version, string wrecks = "[]") => current.Replace("\"version\": 5", $"\"version\": {version}").Replace("\"lastDockedAt\": null,", "")
+        .Replace("\"derelicts\": []", version >= 3 ? $"\"lastDockedAt\": \"kessin_claim\", \"wrecks\": {wrecks}" : "\"x\": 0");
     var v2 = WorldSave.Deserialize(Old(2));
     var v1 = WorldSave.Deserialize(Old(1));
     Check(new[] { v1, v2 }.All(s => s.Version == WorldSave.CurrentVersion && s.LastDockedAt == "ores_outpost" && s.Derelicts.Count == 0),
           "v1 and v2 saves migrate: the player last docked where the save was docked, no wrecks");
     var v3 = WorldSave.Deserialize(Old(3, "[[1.6e11, 0, 2.2e7, 0, 0, 0, 1]]"));
-    Check(v3.Version == 4 && v3.LastDockedAt == "kessin_claim" && v3.Wrecks == null && v3.Derelicts.Single() is { } d && d.Position[0] == 1.6e11 && d.Rotation[3] == 1
-          && d.Velocity.All(v => v == 0) && d.Cargo.Count == 0, "a v3 wreck migrates to a v4 derelict: at rest, hold empty");
-    Check(Throws(() => WorldSave.Deserialize(Old(3, "[[1, 2]]"))), "a malformed v3 wreck is rejected");
+    var v4 = WorldSave.Deserialize(Old(4, "[[1.6e11, 0, 2.2e7, 0, 0, 0, 1]]"));
+    Check(new[] { v3, v4 }.All(s => s.Version == 5 && s.LastDockedAt == "kessin_claim" && s.Wrecks == null && s.Derelicts.Single() is { } d && d.Position[0] == 1.6e11
+          && d.Rotation[3] == 1 && d.Velocity.All(v => v == 0) && d.Cargo.Count == 0), "v3 and v4 wrecks migrate to v5 derelicts: at rest, hold empty");
+    Check(Throws(() => WorldSave.Deserialize(Old(4, "[[1, 2]]"))), "a malformed older wreck is rejected");
 }
 
 Section("Salvage and boarding (TD-075)");
@@ -1583,7 +1585,7 @@ Section("Factions and reputation");
     var rep2 = new Reputation(data);
     rep2.Restore(back.Standings);
     Check(data.Factions.All(f => rep2.Standing(f.Id) == rep.Standing(f.Id)), "standings survive a world save round trip");
-    var v1 = WorldSave.Serialize(new WorldSaveData()).Replace("\"version\": 4", "\"version\": 1").Replace("\"standings\": {}", "\"x\": 0");
+    var v1 = WorldSave.Serialize(new WorldSaveData()).Replace("\"version\": 5", "\"version\": 1").Replace("\"standings\": {}", "\"x\": 0");
     var migrated = WorldSave.Deserialize(v1);
     var rep3 = new Reputation(data);
     rep3.Restore(migrated.Standings);
@@ -1613,6 +1615,127 @@ Section("Authority patrols");
     rep.PlayerAttacked("halden_authority", 50, 0); rep.PlayerAttacked("halden_authority", 50, 100); rep.PlayerAttacked("halden_authority", 50, 200);
     Check(rep.AreHostile("halden_authority", Reputation.Player) && rep.Attitude("halden_authority") == "HOSTILE",
           $"keep firing on a patrol and the authority turns hostile ({rep.Standing("halden_authority"):F0})");
+}
+
+Section("Mining (TD-073)");
+{
+    var belt = BeltDefinition.FromJson(File.ReadAllText(Path.Combine(root, "Data/Asteroids/kessin_belt.json")), "kessin_belt.json");
+    Check(Throws(() => BeltDefinition.FromJson("{\"densityKgPerM3\": 2700, \"yields\": [{\"commodity\": \"ore\", \"minFraction\": 0.6, \"maxFraction\": 0.7}, {\"commodity\": \"water\", \"minFraction\": 0.3, \"maxFraction\": 0.4}]}", "b.json"))
+          && Throws(() => BeltDefinition.FromJson("{\"densityKgPerM3\": 0}", "b.json")), "belt data that adds up past the whole rock, or has no density, is rejected");
+    var eco = EconomyData.FromJson(File.ReadAllText(Path.Combine(root, "Data/Economy/halden_economy.json")), "halden_economy.json");
+    Check(belt.Yields.All(y => eco.Commodities.Any(c => c.Id == y.Commodity)), "the belt yields commodities the economy trades (ore, water)");
+
+    var volumes = new[] { RockField.EllipsoidVolume(3, 2, 2.5), RockField.EllipsoidVolume(40, 30, 50), 1.0 };
+    var field = new RockField(belt, 1337, volumes);
+    var again = new RockField(belt, 1337, volumes);
+    var other = new RockField(belt, 7, volumes);
+    var r0 = field.Rocks[0];
+    Check(MathF.Abs((float)(r0.InitialMassKg - volumes[0] * 2700)) < 1f && field.Rocks.Zip(again.Rocks).All(p => p.First.Fractions.SequenceEqual(p.Second.Fractions))
+          && !field.Rocks.Zip(other.Rocks).All(p => p.First.Fractions.SequenceEqual(p.Second.Fractions))
+          && field.Rocks.All(r => r.Fractions["ore"] is >= 0.08f and <= 0.45f && r.Fractions["water"] is >= 0f and <= 0.12f),
+          $"each rock's mass is volume × density ({r0.InitialMassKg / 1000:F0} t) and its make-up is the same every time for a seed (ore {r0.Fractions["ore"]:P0}, water {r0.Fractions["water"]:P0})");
+
+    var s = NewShip(); var b = new Body();
+    s.MiningLaserOn = true;
+    Fly(s, b, idle, true, 1f);
+    Check(s.LaserCutKgPerS == 0f && s.LaserBeamW == 0f, "in Flight mode the trigger doesn't fire the mining laser");
+    float heatOff = NewShipHeatIn();
+    Check(s.SetMode(ShipMode.Mining) && !s.TryFire(s.Weapons[0]), "Mining mode: weapons safe");
+    Fly(s, b, idle, true, 1f);
+    float expected = 1e6f * 0.4f / 250_000f;
+    Check(MathF.Abs(s.LaserCutKgPerS - expected) < 1e-3f && s.Power.TierDemand(PowerTier.Systems) >= 1e6f,
+          $"Mining mode, trigger held: 1 MW from the Systems tier, a 400 kW beam frees {s.LaserCutKgPerS:F2} kg/s of rock");
+    Check(MathF.Abs(s.Thermal.HeatIn - heatOff - (1e6f - s.LaserBeamW + 1e6f * (1f / ShipReactorEfficiency(s) - 1f))) < 0.02f * 1e6f,
+          $"the beam's 400 kW leaves the ship; the other 600 kW and the reactor's losses heat it (+{(s.Thermal.HeatIn - heatOff) / 1000:F0} kW)");
+    var hurt = NewShip(); hurt.SetMode(ShipMode.Mining); hurt.MiningLaserOn = true;
+    Slot(hurt, "mining_laser").SetIntegrity(Slot(hurt, "mining_laser").Definition.Integrity * 0.25f);
+    var hb = new Body(); Fly(hurt, hb, idle, true, 0.1f);
+    Check(MathF.Abs(hurt.LaserCutKgPerS - expected * 0.5f) < 1e-3f, "a laser at 25 % health cuts at half rate");
+
+    var hold = new CargoHold(8);
+    double before = r0.MassKg;
+    var loaded = field.Cut(0, 100, hold, eco.Commodity);
+    Check(MathF.Abs((float)(before - r0.MassKg) - 100f) < 1e-3f && Math.Abs(hold.Tonnes("ore") * 1000 - 100.0 * r0.Fractions["ore"]) < 1e-6
+          && Math.Abs(loaded["water"] - 100.0 * r0.Fractions["water"]) < 1e-6 && MathF.Abs(hold.MassKg - (float)(loaded["ore"] + loaded["water"])) < 1e-3f,
+          $"cutting 100 kg loads its ore ({loaded["ore"]:F0} kg) and ice ({loaded["water"]:F1} kg) into the hold with their mass; the waste stays behind");
+    var tiny = field.Rocks[2];
+    field.Cut(2, 1e9, new CargoHold(1000), eco.Commodity);
+    Check(tiny.Depleted && tiny.SizeScale == 0f && field.Cut(2, 10, new CargoHold(1000), eco.Commodity).Count == 0, "a rock cut away to nothing is gone, and gives no more");
+    var full = new CargoHold(0.001);
+    field.Cut(1, 1e6, full, eco.Commodity);
+    Check(full.FreeM3 >= -1e-9 && full.UsedM3 > 0.0009, $"a full hold stops the cut ({full.UsedM3 * 1000:F2} of 1 l)");
+    var saved = field.CaptureCut();
+    var restored = new RockField(belt, 1337, volumes);
+    restored.RestoreCut(saved);
+    Check(saved.Count == 3 && restored.Rocks.Zip(field.Rocks).All(p => Math.Abs(p.First.MassKg - p.Second.MassKg) < 1e-6)
+          && Throws(() => restored.RestoreCut(new Dictionary<int, double> { [99] = 1 })),
+          "depletion round trip: only cut rocks are recorded; a record for a rock that doesn't exist is rejected");
+
+    var markets = eco.Markets.ToDictionary(m => m.Id, m => new Market(m, eco));
+    var account = new Account(0);
+    double ore = hold.Tonnes("ore");
+    Check(Trade.Sell(markets["ores_outpost"], hold, account, eco.Commodity("ore"), ore) == TradeResult.Ok && account.Credits > 0 && hold.Tonnes("ore") < 1e-9,
+          $"the mined ore sells at the Ores Mining Outpost ({ore * 1000:F0} kg for {account.Credits} cr)");
+
+    var world = new WorldSaveData { RocksCut = { ["kessin_belt"] = saved }, RocksScanned = { ["kessin_belt"] = new() { 0, 1 } } };
+    var worldBack = WorldSave.Deserialize(WorldSave.Serialize(world));
+    Check(worldBack.Version == WorldSave.CurrentVersion && worldBack.RocksCut["kessin_belt"].Count == 3 && Math.Abs(worldBack.RocksCut["kessin_belt"][0] - saved[0]) < 1e-9
+          && worldBack.RocksScanned["kessin_belt"].SequenceEqual(new[] { 0, 1 }),
+          "the world save keeps cut and scanned rocks");
+    var v3 = WorldSave.Serialize(new WorldSaveData()).Replace("\"version\": 5", "\"version\": 3").Replace("\"rocksCut\": {}", "\"x\": 0");
+    var fromV3 = WorldSave.Deserialize(v3);
+    Check(fromV3.Version == WorldSave.CurrentVersion && fromV3.RocksCut.Count == 0, "a v3 save migrates up the chain with untouched rocks");
+}
+
+Section("Production chains (TD-076)");
+{
+    var eco = EconomyData.FromJson(File.ReadAllText(Path.Combine(root, "Data/Economy/halden_economy.json")), "halden_economy.json");
+    Dictionary<string, Market> Fresh() => eco.Markets.ToDictionary(m => m.Id, m => new Market(m, eco));
+    var markets = Fresh();
+    var outpost = markets["ores_outpost"];
+    double ore0 = outpost.Stock("ore"), metal0 = outpost.Stock("metal");
+    long metalBid0 = outpost.BidPrice("metal");
+    outpost.Tick(3600);
+    Check(Math.Abs(outpost.Stock("metal") - metal0 - 6) < 1e-6 && Math.Abs(outpost.Stock("ore") - ore0 - (45 - 12)) < 1e-6
+          && outpost.Status("smelter") == RecipeStatus.Running && Math.Abs(outpost.ActualCyclesPerHour("smelter") - 6) < 1e-6,
+          $"an hour at the Ores Mining Outpost: the smelter turns 12 t of ore into 6 t of metal (ore {ore0:F0} → {outpost.Stock("ore"):F0} t with the mines' 45 t)");
+    Check(outpost.BidPrice("metal") < metalBid0, $"more metal in stock, lower price there ({metalBid0} → {outpost.BidPrice("metal")} cr/t)");
+
+    var highport = markets["veyra_highport"];
+    double hm = highport.Stock("metal"), he = highport.Stock("electronics"), hw = highport.Stock("water");
+    highport.Tick(3600);
+    Check(Math.Abs(highport.Stock("metal") - (hm - 4 - 2)) < 1e-6 && Math.Abs(highport.Stock("electronics") - (he + 1.5 - 0.5 + 0.5)) < 1e-6
+          && Math.Abs(highport.Stock("water") - (hw + 40 - 24 - 1)) < 1e-6,
+          "an hour at Highport: the electronics fab takes 2 t of metal and 1 t of water for 0.5 t of electronics");
+    highport.Tick(3600 * 30); // metal runs out
+    double eStarved = highport.Stock("electronics");
+    highport.Tick(3600);
+    Check(highport.Stock("metal") < 1e-9 && highport.Status("electronics_fab") == RecipeStatus.Starved && Math.Abs(highport.Stock("electronics") - eStarved - (1.5 - 0.5)) < 1e-6,
+          "no metal, no fab: Highport's electronics output falls to its other sources (it's starved)");
+    Trade.Sell(highport, CargoHoldWith(eco, "metal", 20), new Account(0), eco.Commodity("metal"), 20);
+    highport.Tick(3600);
+    Check(highport.Status("electronics_fab") == RecipeStatus.Running && highport.Stock("metal") > 0, "hauling in 20 t of metal restarts the fab");
+
+    var full = Fresh()["ores_outpost"];
+    full.Tick(3600 * 200); // metal piles up to capacity
+    Check(full.Stock("metal") >= 600 - 1e-6 && full.Status("smelter") == RecipeStatus.Full, "metal store full: the smelter stops (and the ore piles up instead)");
+    var a = Fresh()["ores_outpost"]; var b2 = Fresh()["ores_outpost"];
+    a.Tick(3600);
+    for (int i = 0; i < 3600; i++) b2.Tick(1);
+    Check(Math.Abs(a.Stock("metal") - b2.Stock("metal")) < 1e-6 && Math.Abs(a.Stock("ore") - b2.Stock("ore")) < 1e-6, "one hour at once = 3,600 one-second ticks");
+
+    string json = File.ReadAllText(Path.Combine(root, "Data/Economy/halden_economy.json"));
+    string Recipe(Action<System.Text.Json.Nodes.JsonObject> change)
+    {
+        var root2 = System.Text.Json.Nodes.JsonNode.Parse(json)!.AsObject();
+        var smelter = root2["markets"]!.AsArray().First(m => (string)m!["id"]! == "ores_outpost")!["recipes"]![0]!.AsObject();
+        change(smelter);
+        return root2.ToJsonString();
+    }
+    Check(Throws(() => EconomyData.FromJson(Recipe(r => r["inputs"] = new System.Text.Json.Nodes.JsonObject { ["gold"] = 2 }), "e.json"))
+          && Throws(() => EconomyData.FromJson(Recipe(r => r["cyclesPerHour"] = 0), "e.json"))
+          && EconomyData.FromJson(Recipe(_ => { }), "e.json").Markets.Count == 3,
+          "a recipe using a good its market doesn't trade (gold), or with no rate, is rejected");
 }
 
 Section("AI long-range jumps");
@@ -1650,6 +1773,10 @@ Section("AI long-range jumps");
 
 Console.WriteLine(failures == 0 ? "\nAll tests passed." : $"\n{failures} test(s) failed.");
 return failures == 0 ? 0 : 1;
+
+CargoHold CargoHoldWith(EconomyData e, string id, double tonnes) { var h = new CargoHold(1000); h.Add(e.Commodity(id), tonnes); return h; }
+
+float ShipReactorEfficiency(ShipState ship) => ship.Components.Select(c => c.Definition).OfType<ReactorDefinition>().First().ConversionEfficiency;
 
 float NewShipHeatIn() { var n = NewShip(); var nb = new Body(); Fly(n, nb, idle, true, dt); return n.Thermal.HeatIn; }
 
