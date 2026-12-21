@@ -1,4 +1,4 @@
-[gd_scene load_steps=41 format=3]
+[gd_scene load_steps=42 format=3]
 
 [ext_resource type="Script" path="res://Core/Bootstrap/GameBootstrap.cs" id="1_boot"]
 [ext_resource type="PackedScene" path="res://Scenes/Ships/Kestrel.tscn" id="2_ship"]
@@ -33,6 +33,7 @@
 [ext_resource type="Script" path="res://World/Economy/TrafficController.cs" id="30_traffic"]
 [ext_resource type="Script" path="res://Gameplay/Ships/TrafficPilot.cs" id="31_trafficpilot"]
 [ext_resource type="Script" path="res://Gameplay/Combat/PatrolRotation.cs" id="32_rotation"]
+[ext_resource type="Script" path="res://Gameplay/Ships/MiningLaser.cs" id="33_mining"]
 
 [sub_resource type="ShaderMaterial" id="sky_mat"]
 shader = ExtResource("7_sky")
@@ -138,6 +139,8 @@ Combat = NodePath("../../CombatWorld")
 [node name="AsteroidField" type="MultiMeshInstance3D" parent="."]
 script = ExtResource("6_rocks")
 RockMaterial = ExtResource("24_rock")
+BeltPath = "res://Data/Asteroids/kessin_belt.json"
+FieldId = "kessin_belt"
 
 [node name="PlayerShip" parent="." instance=ExtResource("2_ship")]
 Faction = "player"
@@ -290,9 +293,14 @@ script = ExtResource("25_gravity")
 System = NodePath("../StarSystem")
 Player = NodePath("../Player")
 
+[node name="MiningLaser" type="Node3D" parent="." node_paths=PackedStringArray("Ship", "Economy")]
+script = ExtResource("33_mining")
+Ship = NodePath("../PlayerShip")
+Economy = NodePath("../EconomyWorld")
+
 [node name="HUD" type="CanvasLayer" parent="."]
 
-[node name="FlightHud" type="Control" parent="HUD" node_paths=PackedStringArray("Ship", "PlayerInput", "Player", "Combat", "Respawn", "Suit", "Nav", "Gravity", "Traffic")]
+[node name="FlightHud" type="Control" parent="HUD" node_paths=PackedStringArray("Ship", "PlayerInput", "Player", "Combat", "Respawn", "Suit", "Nav", "Gravity", "Traffic", "Mining")]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
@@ -310,6 +318,7 @@ Suit = NodePath("../../PilotSuit")
 Nav = NodePath("../../NavigationComputer")
 Gravity = NodePath("../../GravityField")
 Traffic = NodePath("../../TrafficController")
+Mining = NodePath("../../MiningLaser")
 
 [node name="TradePanel" type="Control" parent="HUD"]
 layout_mode = 3

@@ -23,7 +23,11 @@ public partial class FlightSmokeTest : Node
     bool _aiPhase;
     bool _respawnPhase;
     bool _rockPhase;
-    bool _breachPhase, _breachSealed, _evaPhase, _drivePhase, _walkPhase, _firePhase;
+    bool _breachPhase, _breachSealed, _evaPhase, _drivePhase, _walkPhase, _firePhase, _miningPhase;
+    int _miningStage;
+    float _miningStart;
+    int _miningRock;
+    double _rockMassBefore;
     int _fireStage;
     float _fireStart;
     float _walkStart;
@@ -134,6 +138,11 @@ public partial class FlightSmokeTest : Node
         if (_evaPhase)
         {
             EvaPhase();
+            return;
+        }
+        if (_miningPhase)
+        {
+            MiningPhase();
             return;
         }
         if (_firePhase)
@@ -467,6 +476,79 @@ public partial class FlightSmokeTest : Node
                 state.RepairAll();
                 air.Door("cockpit_door")!.Open = true;
                 _firePhase = false;
+                StartMiningPhase();
+                return;
+        }
+    }
+
+    /// <summary>Park 80 m off a belt rock, scan it, cut it in Mining mode, then dock at the Ores Mining Outpost and sell the ore.</summary>
+    void StartMiningPhase()
+    {
+        _miningPhase = true;
+        _miningStage = 0;
+        _miningStart = _time;
+        var field = GetNode<World.Asteroids.AsteroidField>("../AsteroidField");
+        var obstacles = field.LocalObstacles;
+        _miningRock = System.Linq.Enumerable.First(System.Linq.Enumerable.Range(0, obstacles.Count),
+            i => obstacles[i].Radius is > 8f and < 30f && obstacles[i].Center.Length() > 600f);
+        var c = obstacles[_miningRock].Center;
+        var rock = field.GlobalTransform * new Vector3(c.X, c.Y, c.Z);
+        var outward = (rock - field.GlobalPosition).Normalized();
+        var at = rock + outward * (obstacles[_miningRock].Radius + 80f);
+        _ship.GlobalTransform = new Transform3D(Basis.LookingAt(rock - at, Vector3.Up), at);
+        _ship.LinearVelocity = Vector3.Zero;
+        _ship.AngularVelocity = Vector3.Zero;
+        _ship.ResetPhysicsInterpolation();
+        _ship.State.RepairAll();
+        _rockMassBefore = field.Rocks!.Rocks[_miningRock].MassKg;
+        Check(!GetNode<PlayerShipInput>("../PlayerInput").Active && _ship.State.SetMode(Simulation.Ships.ShipMode.Scan), "Scan mode with a belt rock on the nose");
+    }
+
+    void MiningPhase()
+    {
+        var field = GetNode<World.Asteroids.AsteroidField>("../AsteroidField");
+        var miner = GetNode<Gameplay.Ships.MiningLaser>("../MiningLaser");
+        var state = _ship.State;
+        switch (_miningStage)
+        {
+            case 0:
+                if (_time < _miningStart + 1.5f) return;
+                Check(miner.Aimed?.Index == _miningRock && field.Rocks!.Scanned.Contains(_miningRock),
+                      $"a second on the nose and the scan reads the rock's make-up (ore {field.Rocks.Rocks[_miningRock].Fractions["ore"]:P0}, water {field.Rocks.Rocks[_miningRock].Fractions["water"]:P0})");
+                state.SetMode(Simulation.Ships.ShipMode.Mining);
+                _miningStage = 1;
+                _miningStart = _time;
+                return;
+            case 1:
+                state.MiningLaserOn = true;
+                if (state.Cargo.Tonnes("ore") < 0.03 && _time < _miningStart + 90f) return; // 30 kg of ore: a few credits' worth
+                state.MiningLaserOn = false;
+                double ore = state.Cargo.Tonnes("ore") * 1000, cut = _rockMassBefore - field.Rocks!.Rocks[_miningRock].MassKg;
+                Check(ore >= 30 && cut > miner.LoadedKg && System.Math.Abs(state.Cargo.MassKg - miner.LoadedKg) < 0.5,
+                      $"Mining mode, trigger held: {cut:F0} kg cut from the rock in {_time - _miningStart:F0} s, {ore:F1} kg of ore and the ice in the hold ({state.Cargo.MassKg:F1} kg)");
+                state.SetMode(Simulation.Ships.ShipMode.Flight);
+                var eco = GetNode<World.Economy.EconomyWorld>("../EconomyWorld");
+                var outpost = eco.Station("ores_outpost")!;
+                var port = System.Linq.Enumerable.First(System.Linq.Enumerable.OfType<DockingPort>(outpost.FindChildren("*", "", true, false)));
+                GetNode<World.Universe.WorldOrigin>("../WorldOrigin").Recenter(outpost.UniversePos);
+                outpost.Call("_PhysicsProcess", 0.0);
+                _ship.GlobalTransform = port.GlobalTransform;
+                _ship.LinearVelocity = port.StationVelocity;
+                _ship.ResetPhysicsInterpolation();
+                Check(port.Toggle(_ship) && _ship.DockedAt == port, "docked at the Ores Mining Outpost");
+                long before = eco.Account.Credits;
+                var outpostMarket = eco.Market("ores_outpost")!;
+                var sold = Simulation.Economy.Trade.Sell(outpostMarket, state.Cargo, eco.Account, eco.Data.Commodity("ore"), state.Cargo.Tonnes("ore"));
+                var soldIce = state.Cargo.Tonnes("water") > 0 ? Simulation.Economy.Trade.Sell(outpostMarket, state.Cargo, eco.Account, eco.Data.Commodity("water"), state.Cargo.Tonnes("water")) : Simulation.Economy.TradeResult.Ok;
+                Check(sold == Simulation.Economy.TradeResult.Ok && soldIce == Simulation.Economy.TradeResult.Ok && eco.Account.Credits > before && state.Cargo.MassKg < 1e-3f,
+                      $"the mined ore and ice sell there: +{eco.Account.Credits - before} cr");
+                // Back to the test's start point for the phases that follow.
+                port.Toggle(_ship);
+                GetNode<World.Universe.WorldOrigin>("../WorldOrigin").Recenter(_spawnPosition);
+                _ship.GlobalTransform = Transform3D.Identity;
+                _ship.LinearVelocity = Vector3.Zero;
+                _ship.ResetPhysicsInterpolation();
+                _miningPhase = false;
                 StartEvaPhase();
                 return;
         }

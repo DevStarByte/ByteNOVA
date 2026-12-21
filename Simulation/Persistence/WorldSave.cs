@@ -32,6 +32,10 @@ public sealed class WorldSaveData
     public string? LastDockedAt { get; set; }
     /// <summary>Wrecks the player's deaths left behind: universe position and rotation [x, y, z, qx, qy, qz, qw] (v3).</summary>
     public List<double[]> Wrecks { get; set; } = new();
+    /// <summary>Mass cut from rocks, kg, by field id and rock index (v4, TD-073).</summary>
+    public Dictionary<string, Dictionary<int, double>> RocksCut { get; set; } = new();
+    /// <summary>Rocks whose composition has been scanned, by field id (v4).</summary>
+    public Dictionary<string, List<int>> RocksScanned { get; set; } = new();
 
     public sealed class TraderSave
     {
@@ -51,7 +55,7 @@ public sealed class WorldSaveData
 /// <summary>World save: capture and restore the economy and player data; files go through <see cref="ShipSave.WriteAtomic"/>.</summary>
 public static class WorldSave
 {
-    public const int CurrentVersion = 3;
+    public const int CurrentVersion = 4;
     static readonly JsonSerializerOptions WriteOptions = new(DataJson.Options) { WriteIndented = true };
 
     public static void CaptureEconomy(WorldSaveData save, IReadOnlyDictionary<string, Market> markets, IEnumerable<Trader> traders, Account account, CargoHold playerCargo)
@@ -95,6 +99,8 @@ public static class WorldSave
         if (save.Version == 1) save.Version = 2;
         // v2 -> v3 (TD-066): the player last docked where the save was docked, if anywhere; no wrecks yet.
         if (save.Version == 2) { save.LastDockedAt = save.DockedAt; save.Version = 3; }
+        // v3 -> v4 (TD-073): no rock has been cut or scanned yet.
+        if (save.Version == 3) save.Version = 4;
         if (save.Version != CurrentVersion) throw new InvalidOperationException($"Unsupported world save version {save.Version} (expected {CurrentVersion})");
         if (!double.IsFinite(save.TimeS) || save.TimeS < 0 || save.Position is not { Length: 3 } || save.Position.Any(v => !double.IsFinite(v))
             || save.Rotation is not { Length: 4 } || save.Velocity is not { Length: 3 } || save.Rotation.Concat(save.Velocity).Any(v => !float.IsFinite(v))

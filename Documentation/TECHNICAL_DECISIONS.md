@@ -759,3 +759,29 @@ hits dealt 427, taken 233, missiles out 8 / in 11, collision damage 0. The stand
 (TD-066) aren't hazards; no teamwork (no wingmen covering each other, no formation); the propellant reserve only
 delays running dry: AI ships in long fights still end up adrift until refuelling exists.
 
+### TD-073: Mining (2026-12-21)
+**Rocks:** each rock in a belt field holds commodities from data (`Data/Asteroids/kessin_belt.json`): bulk density
+2,700 kg/m³ and, per commodity, a range for its mass fraction (iron-nickel ore 8–45 %, water ice 0–12 %; the rest is
+silicate waste). A rock's mass is its ellipsoid volume × density. Its fractions are drawn per rock from the field's seed
+(splitmix64, engine-free), so the belt is the same on every machine and only what has been cut is state
+(`Simulation/Mining/RockField`). Rocks are big (a 3 m rock is ~170 t), so most never visibly shrink. A rock is drawn at
+(mass left)^⅓ of its size, and a rock cut away entirely loses its collider and round stopper.
+**Laser:** the ML-1 mining laser is a data-driven component (`mining_laser`: 1 MW, 40 % wall-plug efficiency, 250 m
+reach, 420 kg, on the Kestrel's nose). It cuts by thermal spallation: the beam heats the rock face until it flakes
+off. Spallation costs 0.07–0.4 MJ/kg in the literature; we use 0.25 MJ/kg, so the 400 kW beam frees 1.6 kg/s. The
+1 MW comes from the Systems tier, so it shares power with sensors and weapons under the pilot's power order (TD-068).
+The 400 kW beam leaves the ship; the other 600 kW and the reactor's losses become heat. A damaged laser cuts slower.
+**Mining mode:** a new `ShipMode.Mining` (H), with weapons safe like Nav and Scan: the trigger fires the laser instead
+of the guns, so a miner can't shoot by accident, and the capacitor stops drawing. The rock on the nose line within
+reach is cut. The yield goes straight into the hold with real mass and volume (ore 0.4 m³/t, ice 1.05 m³/t), the waste
+stays behind, and a full hold stops the cut.
+**Scan mode:** holding a rock on the nose for 1 s, within 5 km, reads its make-up. The HUD then shows ore and ice
+percentages and mass, and Mining mode shows the cut and loading rates and the hold.
+**Saved:** world save v4 records the mass cut per rock and the scanned rocks, per field. v3 migrates with untouched rocks.
+**Economics, honestly:** a rich rock yields about 0.6 kg/s of ore and ice, about 2 t/h. At the outpost's ore bid
+(~100 cr/t, it is long on ore) that is a couple of hundred credits an hour, less than hauling a cargo. Highport pays more for
+ore. Mining is realistic and slow by design. Faster yields would need a bigger laser, a mining ship, or richer bodies,
+not a tweak of the physics. The trade panel now sells part tonnes (mined loads are fractional).
+**Shortcut:** a part-cut rock keeps its full collider; rocks are spheres to the beam; no ore beneficiation step (the
+cutter keeps exactly the commodity fraction); no refining (the outpost's metal production would need a recipe system,
+so it is not the small step it looks like); AI ships don't mine.

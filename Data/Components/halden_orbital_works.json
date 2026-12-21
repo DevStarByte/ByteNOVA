@@ -69,6 +69,17 @@
     "lockConeDeg": 20
   },
   {
+    "type": "mining_laser",
+    "id": "hw_ml1_mining_laser",
+    "name": "ML-1 Mining Laser",
+    "massKg": 420,
+    "integrity": 60,
+    "powerDrawW": 1000000,
+    "beamEfficiency": 0.4,
+    "specificEnergyJPerKg": 250000,
+    "rangeM": 250
+  },
+  {
     "type": "cargo",
     "id": "hw_cr2_cargo",
     "name": "CR-2 Cargo Rack",

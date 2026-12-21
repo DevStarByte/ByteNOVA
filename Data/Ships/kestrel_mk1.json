@@ -226,7 +226,8 @@
         0,
         6.0
       ]
-    }
+    },
+    { "slot": "mining_laser", "component": "hw_ml1_mining_laser", "position": [0.6, -1.3, -6.2] }
   ],
   "hullSections": [
     {
@@ -241,7 +242,7 @@
         1.5,
         -3.5
       ],
-      "slots": [
+      "slots": ["mining_laser", 
         "sensors",
         "hardpoint_nose",
         "weapon_nose"

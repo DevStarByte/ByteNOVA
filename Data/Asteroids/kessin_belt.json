@@ -1,0 +1,9 @@
+{
+  "id": "kessin_belt",
+  "name": "Kessin belt",
+  "densityKgPerM3": 2700,
+  "yields": [
+    { "commodity": "ore", "minFraction": 0.08, "maxFraction": 0.45 },
+    { "commodity": "water", "minFraction": 0.0, "maxFraction": 0.12 }
+  ]
+}

@@ -72,10 +72,11 @@ public partial class TradePanel : Control
         var eco = (World.Economy.EconomyWorld)GetTree().GetFirstNodeInGroup(World.Economy.EconomyWorld.Group);
         var good = eco.Data.Commodity(market.Goods.ElementAt(_row).Commodity);
         var hold = _player.OwnShip.State.Cargo;
+        if (!buy && hold.Tonnes(good.Id) is > 0 and var held) tonnes = System.Math.Min(tonnes, held); // mined loads come in part tonnes
         var result = buy ? Trade.Buy(market, hold, eco.Account, good, tonnes) : Trade.Sell(market, hold, eco.Account, good, tonnes);
         _message = result switch
         {
-            TradeResult.Ok => $"{(buy ? "Bought" : "Sold")} {tonnes:F0} t of {good.Name.ToLowerInvariant()}.",
+            TradeResult.Ok => $"{(buy ? "Bought" : "Sold")} {tonnes:0.###} t of {good.Name.ToLowerInvariant()}.",
             TradeResult.NotEnoughCredits => "Not enough credits.",
             TradeResult.NotEnoughSpace => "Not enough room in the hold.",
             TradeResult.NotEnoughStock => "The station hasn't got that much.",
