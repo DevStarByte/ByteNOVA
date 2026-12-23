@@ -390,6 +390,40 @@ Section("Save / load v1");
     finally { if (Directory.Exists(dir)) Directory.Delete(dir, recursive: true); }
 }
 
+Section("Save / load v2");
+{
+    var dir = Path.Combine(Path.GetTempPath(), "bytenova-tests-v2-" + Guid.NewGuid().ToString("N"));
+    try
+    {
+        var s = NewShip(); var b = new Body();
+        Fly(s, b, forward, false, 20f);
+        s.Position = new Vector3(1.6e11, 0, 2.2e7);
+        s.Rotation = Quaternion.CreateFromYawPitchRoll(0.1f, 0.2f, 0.3f);
+        s.LinearVelocity = new Vector3(100f, 0f, -50f);
+        s.AngularVelocity = new Vector3(0f, 0.01f, 0f);
+
+        var json = ShipSave.Serialize(s);
+        var r = ShipSave.Deserialize(json, definition, catalog);
+        Check(r.Position == s.Position && r.Rotation == s.Rotation && r.LinearVelocity == s.LinearVelocity && r.AngularVelocity == s.AngularVelocity,
+              "v2 round trip keeps pose and velocity");
+        Check(ShipSave.Serialize(r) == json, "v2 re-serialising a loaded save gives identical JSON");
+
+        // v1 save without pose/velocity loads defaults
+        var v1Json = System.Text.RegularExpressions.Regex.Replace(json, @",\s*""(position|rotation|linearVelocity|angularVelocity)"":\s*\[[^\]]*\]", "");
+        var v1Loaded = ShipSave.Deserialize(v1Json, definition, catalog);
+        Check(v1Loaded.Position == Vector3.Zero && v1Loaded.Rotation == Quaternion.Identity
+              && v1Loaded.LinearVelocity == Vector3.Zero && v1Loaded.AngularVelocity == Vector3.Zero,
+              "v1 save without pose/velocity loads defaults");
+
+        // Invalid array lengths are rejected
+        Check(Throws(() => ShipSave.Deserialize(json.Replace("\"position\": [1.6e11, 0, 2.2e7]", "\"position\": [1, 2]"), definition, catalog)),
+              "position with wrong length rejected");
+        Check(Throws(() => ShipSave.Deserialize(json.Replace("\"rotation\": [0.1, 0.2, 0.3, 1]", "\"rotation\": [0.1, 0.2, 0.3]"), definition, catalog)),
+              "rotation with wrong length rejected");
+    }
+    finally { if (Directory.Exists(dir)) Directory.Delete(dir, recursive: true); }
+}
+
 Section("Ship events");
 {
     List<ShipEvent> Drain(ShipState ship) { var list = new List<ShipEvent>(); ship.Events.DrainTo(list); return list; }
