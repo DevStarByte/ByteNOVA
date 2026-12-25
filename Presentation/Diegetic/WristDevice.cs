@@ -35,7 +35,7 @@ public partial class WristDevice : Node
         {
             Name = "WristScreen", SizeM = new Vector2(0.09f, 0.06f), Resolution = new Vector2I(480, 320), RefreshS = 0.25f, ActiveDistanceM = 1.5f,
             RotationDegrees = new Vector3(-90f, 0f, 0f), // face out of the forearm (+Y)
-            Paint = Draw,
+            Paint = Draw, VisualLayers = _mounts.Layers,
         };
         _mounts.Wrist.AddChild(_screen);
     }

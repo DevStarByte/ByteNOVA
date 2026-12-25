@@ -21,6 +21,8 @@ public partial class WorldScreen : Node3D
     /// <summary>Only redraws while a camera is this close, m.</summary>
     [Export] public float ActiveDistanceM { get; set; } = 15f;
 
+    /// <summary>Render layers of the glass (the first-person layer for suit displays).</summary>
+    public uint VisualLayers { get; set; } = 1u;
     public Action<MfdCanvas>? Paint { get; set; }
     public static readonly Font MonoFont = new SystemFont { FontNames = new[] { "JetBrains Mono", "DejaVu Sans Mono", "Liberation Mono", "monospace" } };
     public static readonly Color Primary = new(0.55f, 0.9f, 1f);
@@ -47,7 +49,7 @@ public partial class WorldScreen : Node3D
             material.NoDepthTest = true;
             material.RenderPriority = 10;
         }
-        _quad = new MeshInstance3D { Mesh = new QuadMesh { Size = SizeM }, MaterialOverride = material, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off };
+        _quad = new MeshInstance3D { Mesh = new QuadMesh { Size = SizeM }, MaterialOverride = material, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off, Layers = VisualLayers };
         AddChild(_quad);
         if (!Glass)
             AddChild(new MeshInstance3D

@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="576"><defs><radialGradient id="g" cx="30%" cy="30%" r="90%"><stop offset="0" stop-color="#1b2d55"/><stop offset="1" stop-color="#05080f"/></radialGradient><radialGradient id="p" cx="50%" cy="20%" r="80%"><stop offset="0" stop-color="#3a7ab0"/><stop offset="1" stop-color="#132a46"/></radialGradient></defs>
+<rect width="1024" height="576" fill="url(#g)"/>
+<g fill="#cfd8e6"><circle cx="90" cy="70" r="2.5"/><circle cx="300" cy="140" r="2"/><circle cx="520" cy="60" r="3"/><circle cx="880" cy="110" r="2.5"/><circle cx="960" cy="260" r="2"/><circle cx="160" cy="300" r="2"/><circle cx="700" cy="200" r="2"/></g>
+<ellipse cx="760" cy="760" rx="560" ry="330" fill="url(#p)"/><ellipse cx="760" cy="760" rx="575" ry="342" fill="none" stroke="#4d93c4" stroke-width="4"/>
+<g transform="translate(760 250) rotate(25) scale(0.55) translate(-256 -256)"><path d="M256 80 L292 250 L400 320 L400 350 L290 330 L270 370 L242 370 L222 330 L112 350 L112 320 L220 250 Z" fill="#dfe6f2"/><path d="M256 150 L270 230 L242 230 Z" fill="#38b6ff"/><ellipse cx="256" cy="410" rx="22" ry="40" fill="#ffb347"/></g>
+<text x="70" y="270" font-family="DejaVu Sans, sans-serif" font-weight="bold" font-size="96" fill="#eef3fa" letter-spacing="6">BYTENOVA</text>
+<text x="74" y="330" font-family="DejaVu Sans, sans-serif" font-size="34" fill="#8fb8dc">Join my crew</text></svg>

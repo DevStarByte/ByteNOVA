@@ -24,8 +24,6 @@ public partial class VisorDisplay : Node
     [Export] public PlayerRespawn Respawn { get; set; } = null!;
     [Export] public PilotSuit Suit { get; set; } = null!;
     [Export] public World.Economy.TrafficController? Traffic { get; set; }
-    /// <summary>The visor's distance in front of the eyes on the stand-in mount, m.</summary>
-    const float VisorM = 0.12f;
 
     ISuitMounts _mounts = null!;
     WorldScreen _glass = null!;
@@ -39,14 +37,14 @@ public partial class VisorDisplay : Node
     public override void _Ready()
     {
         _mounts = SuitMounts.For(Player);
-        _glass = new WorldScreen { Name = "VisorGlass", Glass = true, RefreshS = 0f, ActiveDistanceM = 1f, Paint = Draw };
+        _glass = new WorldScreen { Name = "VisorGlass", Glass = true, RefreshS = 0f, ActiveDistanceM = 1f, Paint = Draw, VisualLayers = _mounts.Layers };
         _mounts.Visor.AddChild(_glass);
         _shadeMaterial = new StandardMaterial3D
         {
             ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded, Transparency = BaseMaterial3D.TransparencyEnum.Alpha,
             AlbedoColor = new Color(0f, 0f, 0f, 0f), NoDepthTest = true, RenderPriority = 9, // under the projection's light
         };
-        _shade = new MeshInstance3D { Name = "VisorShade", Mesh = new QuadMesh(), MaterialOverride = _shadeMaterial, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off };
+        _shade = new MeshInstance3D { Name = "VisorShade", Mesh = new QuadMesh(), MaterialOverride = _shadeMaterial, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off, Layers = _mounts.Layers };
         _mounts.Visor.AddChild(_shade);
         Combat.ShipEventRaised += OnShipEvent;
     }
@@ -73,7 +71,8 @@ public partial class VisorDisplay : Node
         _glass.Visible = _mounts.HelmetOn;
         // The glass fills the eye's field of view at its distance, so the page maps onto what you see.
         var size = GetViewport().GetVisibleRect().Size;
-        float h = 2f * VisorM * MathF.Tan(Mathf.DegToRad(Player.Eyes.Fov) / 2f);
+        float d = MathF.Max(0.06f, -(Player.Eyes.GlobalTransform.AffineInverse() * _glass.GlobalPosition).Z); // the mount's distance ahead of the eyes
+        float h = 2f * d * MathF.Tan(Mathf.DegToRad(Player.Eyes.Fov) / 2f);
         var res = new Vector2I((int)MathF.Min(size.X, 1920f), (int)MathF.Min(size.Y, 1920f * size.Y / MathF.Max(1f, size.X)));
         var glassSize = new Vector2(h * size.X / MathF.Max(1f, size.Y), h);
         _glass.Resize(glassSize, res);

@@ -1013,3 +1013,127 @@ infirmary, and a trader's captain walks in from the berth.
 (nobody goes up to the observation deck); the hangar door is opened, never shut, by NPCs; a visitor is only a ship's
 captain (traders fly single-seat Kestrels); no conversation or reactions; the clerk's absence closes a counter even mid-deal.
 
+
+### TD-090: Discord Rich Presence and joining from Discord (2026-12-25)
+**Library: DiscordRichPresence 1.6 (Lachee, MIT)**, over the local Discord IPC socket. It builds for net9.0 and runs on
+net10 on Linux; it finds the socket under `$XDG_RUNTIME_DIR` (plus Flatpak and Snap paths), reconnects with backoff
+on its own, and registers the `discord-<appid>://` launch handler (a `.desktop` file and `xdg-mime` on Linux). The
+application id lives in `GameSettings.DiscordAppId`.
+**What Discord shows** (`DiscordPresence` autoload, refreshed every 5 s, identical presences skipped):
+- details from the game state: "In the main menu", "Docked at <station>", "Flying near <place>", "On EVA near
+  <place>", "Aboard ship near <place>" (crew); the place is the nav computer's nearest destination;
+- state "Solo" or "In co-op: crew n/4" (Steam lobby member count); elapsed time since launch;
+- art keys the user uploads to the Discord app: large `logo`, small `docked` / `flying` / `eva` / `coop` (co-op wins in
+  a session), with a tooltip. Sources in `Assets/Branding/discord/`.
+**Joining:** while in a Steam lobby the presence carries a party (id derived from the lobby by hash, size, max 4). The
+host also sets a join secret `bytenova:1:<lobby id>`.
+- `ACTIVITY_JOIN`: the secret is a trust boundary: decoding wants our prefix and version, digits only, and a Steam id of
+  the chat type in the public universe; your own current lobby is ignored. Then it starts the same Steam join as
+  `--steam-join`, whose transport checks the lobby is ByteNOVA, the protocol and that you aren't its owner.
+- `ACTIVITY_JOIN_REQUEST` ("Ask to join"): answered automatically, yes only when hosting with room; no screen popup
+  (no screen HUD rule); Discord's own UI covers it.
+- Discord starts the game for a joiner through the registered launch command (the export, or the editor binary with
+  `--path` when run from source), then delivers the join event once the game connects.
+**Failure:** setup (registration, connection) runs off the main thread; Discord missing or closed is silent and the
+library keeps retrying. Never started in headless runs (unit, smoke and net tests) or with `--no-discord`.
+**App icon:** `Assets/Branding/icon.svg` (original wedge ship over a planet's limb), PNGs at 1024 and 512, the 512 set
+as `application/config/icon`.
+**Proof:** unit tests for secrets, the request rule and texts. A live run against a stand-in IPC server (the real
+Discord client wasn't running) showed the handshake, both subscriptions, the docked presence with its art, a foreign
+secret ignored and a request declined when solo.
+**Shortcuts:**
+- A crew member's place is the ship's nearest destination ("Aboard ship"), not docked or EVA (crew can't use the hatch).
+- Only the host hands out the join secret; crew show the party without one.
+- A Discord join while hosting ends your own session first (it's an explicit choice in Discord).
+- Discord's invite/ask-to-join buttons may need the app's Rich Presence invites enabled in the Developer Portal.
+
+### TD-082: First-person body, one articulated suit body for everyone (2026-12-25)
+`SuitBody` (Gameplay/Player) is a whole human in a spacesuit built from plain primitives on a hand-built set of joint nodes,
+spawnable on its own (`new SuitBody(style)`: feet on the floor, facing -Z; set `Pose`, `Pitch`, `Reach`, `Carry`, call
+`Animate(dt, localVelocity)`). The player (`FirstPersonBody`, the eye point is the camera), co-op crew on the host
+(`CrewAvatar`) and on clients (`NetSync`, from snapshot crew entries) all use it; station NPCs will too (TD-085 adapter).
+Kinematics are engine-free in `BodyMath` (unit-tested): two-bone IK for arms and legs, and a gait whose phase advances by
+distance over stride, so a planted foot moves back exactly as far as the body moves on (no sliding). Stride grows with
+speed; the stance fraction is capped so the planted foot stays in leg reach, which turns a fast walk into a run with a
+flight phase. The head pitches on the neck (the eye is fixed, the neck follows) and the waist bends, so looking down puts
+the eyes ahead of the chest. Seated grips and pedals are offsets from the seated eye (Kestrel: side throttle, side stick,
+new `PilotSeat` pedals); holding F reaches for the focused interactable (a tap: 0.45 s). First person: the body is on
+visual layer 20, which only the player's camera renders; it casts shadows (lights get the layer); the helmet is
+shadow-only and a dark visor rim (an ellipse fitted to FOV and aspect) covers just the view's corners, so the camera never
+shows the inside of a mesh. Crouch (C) lowers the eye 0.53 m at the same 4/s ease as the body. Sitting down and standing up
+ease the view and body over 0.7 s instead of snapping. Mounts for TD-089: `SuitBody.WristMount` (back of the left
+forearm, raised with `RaiseWrist`), `FirstPersonBody.VisorMount` (camera-fixed) and `SuitBody.VisorMount` (head).
+`HeightScale` scales the rig; the eye, grips and reach targets stay world-fixed, so other heights still reach the stick.
+Co-op: `ShipSnapshot.CrewEntry` adds stance, pitch, carry, seat (255 = none; TD-086 fills it) and an optional ship-local
+reach target, snapshot format 3; client input carries pitch and crouch; the host's own entry now sends its real yaw.
+Station NPCs (TD-085) now spawn it through `HumanBodies.Factory` (`SuitBody.ForNpc`: clothes colour, height, helmet off for a bare
+head; sit/work/stand mapped onto its poses).
+**Shortcut:** the 1.8 m capsule stays while crouching; the EVA camera turns with the suit, so you don't see your body on
+EVA; the seat transition moves the view, not the capsule along a path (d6's airlock/handover path replaces it); no
+per-finger grip IK; one cockpit layout (Kestrel) for the default seated targets; the seated eye doesn't move with height; NPCs sleep sitting up and wear the suit's pack (body and suit layers split in TD-088).
+
+### TD-087: Autonomous universe: agent detail levels, NPC miners and haulers (2026-12-25)
+**Three detail levels** (`Simulation/Agents`, `World/Agents/AgentDirector`). Every NPC miner is simulated at one of three levels, re-chosen each second:
+- *Full:* inside loaded space (sector streaming's `ISectorQuery.IsLoaded`, the 100 km bubble around the player): a pooled Kestrel
+  flown by a `MinerPilot` with ship controls only (TD-032), its own ML-1 laser in Mining mode, pirates seeing and attacking it like
+  any ship.
+- *Coarse:* same system, within 1,000 km of the player: the agent model ticked every second, position always known.
+- *Abstract:* farther: the same model in 60 s steps.
+Coarse and abstract are one deterministic model (`MinerAgent`). Legs are analytic: accelerate to 75 m/s at the ship's braking
+acceleration (reverse thrust ÷ mass), cruise, brake to rest. Propellant is paid up front by the rocket equation at the engines'
+Isp. Mining is linear in time at the laser's real rate (power × beam efficiency × health ÷ 0.25 MJ/kg). `Tick` steps from event
+to event, so a day in 1 s, 60 s or 1 h steps ends identically (unit test). The director keeps the time each agent is owed and
+pays it in full before any level change: nothing is simulated twice or skipped.
+**Transitions** hand over the same `ShipState` object (hold, propellant, every component's damage), so nothing is copied and
+nothing can duplicate. Promotion places the ship exactly where the model has it, moving along its leg (0.000 m in the smoke
+test). Demotion re-plans the current leg from the ship's position with the speed it already has toward the goal; while mining
+it stays on the spot. A ship must be outside loaded space for 10 s before demotion (no flicker at the edge). `SectorUnloaded`
+demotes miners in that field before its nodes go. Interface with sector streaming (TD-084, bytenova-42): streaming owns loading
+by place and never spawns, parks or frees ships; agents own ship lifecycles. `ISectorQuery { IsLoaded, Field, RockPosition,
+SectorLoaded, SectorUnloaded }` is what `SectorStreamer` provides. Until that branch lands, `LocalSectors` answers from the master
+tree's static belt field.
+**Miners:** four (economy data `miners`: name, home market, field) work out of Kessin Claim in the Kessin belt. Docked, a miner
+sells its ore and ice (slippage pricing, below) and buys the dock's service from its own credits (repair, then propellant from
+the station's stock, TD-078). Then it flies to the free rock with the best value per kg ÷ (1 + distance / 10 km), holds 100 m
+off its bounding radius and cuts it through `RockField.Cut` (the TD-073 depletion, saved and drawn) until the hold is full. A
+depleted rock sends it to the next one. Two miners never work the same rock. Pirates prey on them through the raid logic: in
+the coarse and abstract models every trip home through a raid zone is a roll (TD-061) and the stolen cargo goes to the den's
+stash (TD-081); at full detail the pirates are physical. A destroyed miner's wreck keeps its cargo, and its company sends a new
+ship from home after 2 h. A ship with no thrust or no propellant is towed home by a station tug at 20 m/s instead of being
+stuck. The claim's abstract ore production drops from 30 to 22 t/h, which the miners now supply (about 2.5 t/h loaded each),
+like TD-076 replaced abstract rates. The station's operations screen lists its miners (docked, outbound, cutting with hold %,
+inbound, raided): no HUD.
+**Haulers:** traders with contract goods (`traders[].goods`): Smelter Hauling and Fab Logistics carry metal and electronics
+between the smelter and the fab (TD-076), and take any paying backhaul when their goods pay nothing from where they are, so
+they don't sit idle at a station that trades neither.
+**Slippage pricing (bug found by the week-long test):** `Trade.Buy/Sell` charged a whole lot at the price before the trade. A
+hauler buying 53 t of metal out of an 85 t stock paid the old price and then sold into the scarcity it had made itself: a
+money pump (one hauler had 10 M cr after a simulated week, and the player could have done the same). Each tonne now costs the
+price the stock has when it is taken (`Market.BuyCost/SellRevenue`: the mean of the price curve over the stock change, Simpson's
+rule), and traders plan with what a lot really earns. A 2 t food purchase costs 729 cr instead of 728.
+**Fix on the way:** a pirate's starting loot (TD-081) never loaded, because `AiPilot._Ready` ran before its parent ship had
+made its state (a NullReferenceException at every start). It is deferred now.
+**Proof:**
+- Unit tests: legs are continuous and end at rest on the goal; a full cycle sells and is serviced; step-size independence;
+  24 promote/demote round trips mid-leg end the same as a run without them (same objects, same trips, same propellant);
+  demoted while mining it keeps the physical ship's damage, cargo and propellant, and the dock repairs it; certain raids send
+  the whole load to the den; a towed ship isn't stuck; distinct rocks; save round trip mid-cycle; invalid miners rejected.
+- A simulated week (markets, 9 traders including the haulers, 4 miners, a metal shortage made at Highport on day 2): every
+  miner makes 35+ trips and ends with credits, Highport's fab is starved 0 h of the last 4 days, 7 goods are pinned at empty or
+  full against 14 with nobody flying, and the haulers turn a profit.
+- Smoke test: a coarse miner is promoted where the model had it, demoted and promoted again with nothing lost, fills its hold
+  with its own laser, flies into Kessin Claim's hangar and sells there.
+- `--autoplay --autoplay-roam` moves the stand-in 300 km out, back, 2,000 km out, back every 300 s, so miners cross every
+  level in both directions. Each report audits the books: one ship per full agent, finite positions, holds within capacity,
+  and every kg the rocks lost was loaded by a miner in the model or by a physical laser.
+**Save:** `miners` in the world save (state, leg, hold, ship save, credits, raid stream). Additive, so there is no version bump:
+a save without it starts the data's miners fresh.
+**Shortcut / not done:**
+- Only miners have the three-level model. Traders and haulers keep TD-057/059: an abstract trip, with physical legs at a
+  station near the player. Pirates and patrols stay on floating-origin parking (full or frozen).
+- Physical miners hold station in the belt frame (the belt doesn't orbit), so a miner home at an orbiting station would need
+  the station's reference velocity.
+- The coarse model brakes harder than the ship could when a demoted ship is fast close to its goal (rare: legs are km long).
+- Four pooled ships: a fifth miner in loaded space stays coarse.
+- Food and water still run out at the belt stations: the traders' 8 m³ holds can't carry 15 t/h of food and 24 t/h of water
+  over AU trips. That is the existing economy's balance, not changed here.

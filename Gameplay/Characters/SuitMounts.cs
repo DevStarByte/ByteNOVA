@@ -9,6 +9,8 @@ namespace ByteNOVA.Gameplay.Characters;
 /// </summary>
 public interface ISuitMounts
 {
+    /// <summary>Render layers for what's mounted (the first-person layer: only the wearer's eyes see it).</summary>
+    uint Layers { get; }
     /// <summary>A helmet is on: the visor projection shows only then.</summary>
     bool HelmetOn { get; }
     /// <summary>Inner visor: origin at the visor centre in front of the eyes, -Z the looking direction, +Y up.</summary>
@@ -22,7 +24,8 @@ public interface ISuitMounts
 
 public static class SuitMounts
 {
-    public static Func<Player.PlayerCharacter, ISuitMounts> Factory { get; set; } = p => new CameraMounts(p.Eyes);
+    /// <summary>The player's body (TD-082) carries them; without one (a test scene), the camera stand-in does.</summary>
+    public static Func<Player.PlayerCharacter, ISuitMounts> Factory { get; set; } = p => p.Body is { VisorMount: not null } body ? new BodyMounts(body) : new CameraMounts(p.Eyes);
     static readonly System.Collections.Generic.Dictionary<Player.PlayerCharacter, ISuitMounts> _made = new();
     /// <summary>The player's mounts, made on first use.</summary>
     public static ISuitMounts For(Player.PlayerCharacter player)
@@ -45,11 +48,25 @@ public sealed class CameraMounts : ISuitMounts
         eyes.AddChild(_wrist);
     }
 
+    public uint Layers => 1u;
     public bool HelmetOn => true; // shortcut: the suit's helmet is always on until helmets can come off
     public Node3D Visor { get; }
     public Node3D Wrist => _wrist;
     public float WristRaised => _wrist.Raised;
     public void RaiseWrist(bool up) => _wrist.Up = up;
+}
+
+/// <summary>The articulated body's mounts (TD-082): the visor rides the camera inside the helmet rim, the wrist the left forearm.</summary>
+public sealed class BodyMounts : ISuitMounts
+{
+    readonly Player.FirstPersonBody _body;
+    public BodyMounts(Player.FirstPersonBody body) => _body = body;
+    public uint Layers => Player.FirstPersonBody.ViewLayer;
+    public bool HelmetOn => _body.HelmetOn;
+    public Node3D Visor => _body.VisorMount;
+    public Node3D Wrist => _body.Body.WristMount;
+    public float WristRaised => _body.Body.WristRaised;
+    public void RaiseWrist(bool up) => _body.RaiseWrist(up);
 }
 
 /// <summary>The stand-in forearm: below the view, or raised in front of the eyes, screen (+Y) toward them.</summary>

@@ -69,6 +69,7 @@ Read this first when resuming work in a new session.
 
 | AI avoidance: escape direction away from rocks on the flight path, ignores rocks off-path/behind/beyond look-ahead; overrides attack; missile jinks; closed loop clears a rock it would otherwise hit | unit tests |
 
+| First-person body (TD-082): one articulated `SuitBody` for the player, co-op crew and (later) NPCs; two-bone IK legs and arms, a distance-driven gait whose planted feet never slide (walk with double support, run with a flight phase), crouch (C), head pitching on the neck plus a waist bend so looking down shows chest, legs and boots; seated hands on throttle/stick and boots on new rudder pedals; holding F reaches for the focused panel/patch/door; extinguisher and EVA crate in the hands; EVA floats with pack-nozzle glow; casts shadows, helmet shadow-only in first person with a visor rim at the view's corners; sit/stand eases over 0.7 s; wrist-display and visor mounts; height scale keeps eye, grips and reach world-fixed; co-op crew entries carry stance, pitch, carry, seat and reach (snapshot format 3) | unit tests (IK, gait, pose round trip/rejects), `--net-test` (client sees the host crouch), rendered `--stand= --look=`, `--walk`, `--crouch`, `--seated --look=`, `--extinguisher`, `--reach`, `--wrist`, `--eva --body-cam=`, `--suit-dummy=` views |
 | Cockpit MFDs: systems, radar (contacts, lock) and damage pages render; side screens inside the seated view | `--seated --dump-mfd` snapshots |
 | Nav screen (TD-064): Halden map, destination list, mode, drive state; ETA matches a flown trip within 2 s (idle and mid-cruise, damaged, broken) | unit tests, smoke test, `--dump-mfd` |
 
@@ -81,6 +82,7 @@ Read this first when resuming work in a new session.
 | Co-op slice 2 (TD-079): snapshot v2 round trip with rounds, missiles, fires, breaches and ship scene/definition; effect batches round trip, malformed rejected; in-engine the client sees the host's gunfire (rounds in flight) and a hit effect | unit tests, `--net-test` |
 | Co-op over ENet, two processes (TD-077): client connects, crew body spawns in the host's ship; 2 km/s ship motion across both peers' floating-origin shifts reaches the client exactly; client input moves only its own body; client drop removes its body, client exits clean; host quit sends the client to the menu with a message | `--net-test` |
 | Steam on this machine (TD-077): SteamAPI as AppID 480, relay network available, friends-only lobby created and tagged; Godot MultiplayerAPI host and client through SteamMultiplayerPeer over a Steam socket pair: 40/40 snapshot RPCs decode identically, reliable RPCs both ways; in-game `--steam-host` creates a lobby and listens; `--steam-join` enters a lobby and validates it (refuses your own) | `--steam-selftest`, manual runs |
+| Discord (TD-090): join secret round trip; malformed, foreign, non-lobby and wrong-version secrets rejected; party id hides the lobby; ask-to-join accepted only with room; presence text and small image per state (docked, flying, EVA, menu, co-op wins); live against a stand-in IPC server: handshake, ACTIVITY_JOIN(_REQUEST) subscribed, presence "Docked at Veyra Highport / Solo" with logo + docked art, foreign secret ignored, request declined when solo; off in headless runs | unit tests, manual run (real Discord client not running at the time) |
 | Production (TD-076): outpost smelter 12 t ore → 6 t metal per hour, metal price there falls; Highport fab 2 t metal + 1 t water → 0.5 t electronics; starved without metal, restarted by hauled metal; full store stops it; one big tick = many small; bad recipes rejected | unit tests |
 | In-engine: an hour of game time at the docked outpost, the smelter turns ore into metal | smoke test |
 | Mining (TD-073): belt data validated, yields are traded commodities; rock mass = volume × density, make-up deterministic per seed; laser only in Mining mode (weapons safe), 1 MW from Systems, 1.6 kg/s, beam energy leaves the ship, damaged laser slower; cut loads ore/ice with mass, waste stays; depleted rock gone; full hold stops the cut; depletion round trip; ore sells at the outpost; world save v4 and v3 migration | unit tests |
@@ -96,7 +98,12 @@ Read this first when resuming work in a new session.
 | EVA pack: thrust along the wearer's axes, no faster diagonally, exact match without overshoot, Δv budget, refill, NaN guards | unit tests |
 | In-engine EVA: out through the hatch at the hull's point velocity, +2.40 m/s for 2.40 m/s Δv, suit oxygen in vacuum, match velocity, hatch offered within reach, back in on the deck | smoke test |
 
-Totals: 489 unit checks across 50 sections, 145 smoke checks.
+| NPC miners and agent LOD (TD-087): analytic legs end at rest; a cycle mines, sells, services; 1 s / 60 s / 1 h steps end identically; promote/demote round trips change nothing; demotion keeps damage, cargo, propellant; raids, tow, distinct rocks, save round trip | unit tests |
+| Autonomous economy (TD-087): a simulated week with miners, traders and haulers: nobody stuck, a metal shortage recovered, fewer goods pinned than with nobody flying, haulers profitable; slippage pricing ends the hauling money pump | unit tests |
+| In-engine: a coarse miner promoted where the model had it (0.000 m), demoted and promoted again with nothing lost, fills its hold with its own laser, flies into Kessin Claim's hangar and sells | smoke test |
+| Agent LOD under roaming: miners cross full/coarse/abstract both ways every 300 s; books audited (one ship per agent, rock mass lost = mass loaded) | `--autoplay=7200 --autoplay-roam` |
+
+Totals: 542 unit checks across 54 sections, 151 smoke checks (2026-12-25).
 
 ## Playtest readiness review (done before Step 3)
 

@@ -68,7 +68,7 @@ public partial class AiPilot : Node
         if (Route.Length > 0) _route = new PatrolRoute(global::System.Array.ConvertAll(Route, ToN));
         Combat.Reputation.PilotSkill(Ship.Faction).ApplyTo(_pilot); // faction data: aim, reaction, evasion
         _loot = new global::System.Random(Name.ToString().GetHashCode() ^ Ship.Name.ToString().Length); // per pilot, same each run
-        Callable.From(StockLoot).CallDeferred(); // the ship (our parent) makes its state after our _Ready
+        Callable.From(StockLoot).CallDeferred(); // children are ready before their ship and the economy
     }
 
     global::System.Random _loot = null!;

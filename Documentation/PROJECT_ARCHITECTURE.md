@@ -137,6 +137,10 @@ Render frame:
   - `SteamTransport`: friends-only lobby, join, invite.
   - `SteamMultiplayerPeer`: a `MultiplayerPeerExtension` over Steam Networking Sockets P2P with a HELLO/WELCOME handshake.
   - `SteamInvites`: invite and "Join game" callbacks, friends in lobbies.
+- `Networking/Discord/` (TD-090): Rich Presence over the local Discord IPC (DiscordRichPresence package).
+  - `DiscordRules`: engine-free presence text, small image per state, Steam lobby join secret, ask-to-join rule.
+  - `DiscordPresence`: autoload; state every 5 s, party + join secret (host) while in a Steam lobby, `ACTIVITY_JOIN`
+    starts a Steam join like `--steam-join`. Off headless and with `--no-discord`. App id in `GameSettings.DiscordAppId`.
 - `Networking/NetSession`: under the tree root. Installs the peer, switches scenes, ends sessions with a message.
 - `Networking/Replication`:
   - `ShipSnapshot`: engine-free, validated binary format: universe positions, ShipState essentials, crew, nearby ships.

@@ -26,6 +26,8 @@ public partial class ShipQuickSave : Node
     [Export] public PlayerCharacter Player { get; set; } = null!;
     [Export] public PlayerRespawn Respawn { get; set; } = null!;
 
+    World.Agents.AgentDirector? Agents => GetTree().GetFirstNodeInGroup(World.Agents.AgentDirector.Group) as World.Agents.AgentDirector;
+
     public override void _UnhandledInput(InputEvent e)
     {
         if (GetTree().Paused) return;
@@ -73,6 +75,7 @@ public partial class ShipQuickSave : Node
             WorldSave.CaptureEconomy(save, Economy.Markets, Economy.Traders, Economy.Account, Ship.State.Cargo);
             save.Standings = Reputation.Capture();
             save.Contracts = Economy.Contracts.Capture();
+            save.Miners = Agents?.Capture() ?? new();
             foreach (var field in MineableFields())
             {
                 save.RocksCut[field.FieldId] = field.Rocks!.CaptureCut();
@@ -100,6 +103,7 @@ public partial class ShipQuickSave : Node
             var station = save.DockedAt is { } id ? Economy.Station(id) : null;
             var port = station?.FindChildren("*", "", true, false).OfType<DockingPort>().FirstOrDefault();
             if (station != null && port == null) throw new InvalidOperationException($"Saved station '{save.DockedAt}' has no docking port");
+            var minerShips = save.Miners.Select(m => ShipSave.Deserialize(m.ShipJson, Ship.State.Definition, Ship.Catalog)).ToList();
             var fields = MineableFields().ToList();
             foreach (var field in fields) // check the rock records against a scratch copy first
                 new Simulation.Mining.RockField(field.Rocks!.Belt, field.Seed, field.Rocks.Rocks.Select(r => r.InitialMassKg / field.Rocks.Belt.DensityKgPerM3).ToList())
@@ -116,6 +120,7 @@ public partial class ShipQuickSave : Node
                 field.Rocks.RestoreScanned(save.RocksScanned.GetValueOrDefault(field.FieldId) ?? new());
                 field.RefreshAll();
             }
+            Agents?.Restore(save.Miners, minerShips); // after the rocks: miners pick up their cut where it is
             System.SetTime(save.TimeS);
             Respawn.LastDockedAt = save.LastDockedAt;
             Respawn.ClearWrecks();
