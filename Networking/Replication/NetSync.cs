@@ -126,6 +126,9 @@ public partial class NetSync : Node
         else
         {
             ConfigureClientScene();
+            // Diagnostics: --net-yaw=deg starts the client looking that way (render the host's body from the client).
+            if (OS.GetCmdlineUserArgs().FirstOrDefault(x => x.StartsWith("--net-yaw=")) is { } yawArg && float.TryParse(yawArg[10..], System.Globalization.CultureInfo.InvariantCulture, out float yawDeg))
+                _yaw = Mathf.DegToRad(yawDeg);
             // Who we are goes with the hello, so the host dresses our crew body right from the start (TD-088).
             RpcId(1, MethodName.ClientReady, System.Text.Json.JsonSerializer.Serialize(PlayerProfile.Current, Simulation.Ships.DataJson.Options));
         }
