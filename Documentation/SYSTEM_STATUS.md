@@ -1,6 +1,6 @@
 # ByteNOVA — System Status
 
-Last updated: 2026-12-19 · Phases 1–3 complete (combat foundation) · Godot 4.8.stable.mono · .NET SDK 11.0.100 (targets net10.0)
+Last updated: 2026-12-25 · Phases 1–3 complete (combat foundation) · Godot 4.8.stable.mono · .NET SDK 11.0.100 (targets net10.0)
 
 Read this first when resuming work in a new session.
 
@@ -81,6 +81,7 @@ Read this first when resuming work in a new session.
 | Co-op slice 2 (TD-079): snapshot v2 round trip with rounds, missiles, fires, breaches and ship scene/definition; effect batches round trip, malformed rejected; in-engine the client sees the host's gunfire (rounds in flight) and a hit effect | unit tests, `--net-test` |
 | Co-op over ENet, two processes (TD-077): client connects, crew body spawns in the host's ship; 2 km/s ship motion across both peers' floating-origin shifts reaches the client exactly; client input moves only its own body; client drop removes its body, client exits clean; host quit sends the client to the menu with a message | `--net-test` |
 | Steam on this machine (TD-077): SteamAPI as AppID 480, relay network available, friends-only lobby created and tagged; Godot MultiplayerAPI host and client through SteamMultiplayerPeer over a Steam socket pair: 40/40 snapshot RPCs decode identically, reliable RPCs both ways; in-game `--steam-host` creates a lobby and listens; `--steam-join` enters a lobby and validates it (refuses your own) | `--steam-selftest`, manual runs |
+| Discord (TD-090): join secret round trip; malformed, foreign, non-lobby and wrong-version secrets rejected; party id hides the lobby; ask-to-join accepted only with room; presence text and small image per state (docked, flying, EVA, menu, co-op wins); live against a stand-in IPC server: handshake, ACTIVITY_JOIN(_REQUEST) subscribed, presence "Docked at Veyra Highport / Solo" with logo + docked art, foreign secret ignored, request declined when solo; off in headless runs | unit tests, manual run (real Discord client not running at the time) |
 | Production (TD-076): outpost smelter 12 t ore → 6 t metal per hour, metal price there falls; Highport fab 2 t metal + 1 t water → 0.5 t electronics; starved without metal, restarted by hauled metal; full store stops it; one big tick = many small; bad recipes rejected | unit tests |
 | In-engine: an hour of game time at the docked outpost, the smelter turns ore into metal | smoke test |
 | Sector streaming (TD-084): sector data validated; generated belt fields identical per seed and different across seeds, on the belt's orbit, inside their cell, clear of the start; field ids rebuild their field; load inside 100 km, unload beyond 120 km; nearest first; only deltas saved; save restore keeps fields in use, resets the rest; bad rock records rejected | unit tests |
@@ -92,10 +93,13 @@ Read this first when resuming work in a new session.
 | In-engine: heavy hit starts a cabin fire, it spreads, a fire point at each; extinguisher taken off the wall puts them out; second fire starved by venting the cabin, cockpit stays at pressure | smoke test |
 | In-engine: walk through the open cockpit door into the cockpit; breach shuts the door (doorway blocked, cockpit at pressure); F reopens it | smoke test |
 
+| Station life (TD-085): layout of 69 route points all reachable; berth → exchange routed through the hangar door; 12-hour rotas (shift, meal, hour off, 8 h sleep, breakfast, hour off); hot bunking never double-books a bed, seat or spot; every Highport counter staffed all day; 06:00 handover leaves the exchange unstaffed 26 s; trader captain waits at a shut door, walks to the exchange, back to the berth 3 min before departure; walkers wait for someone in the way; bad data rejected | unit tests |
+| In-engine: Highport alive with the player aboard (17 people, each with a body and a deck-grid capsule); all three counters staffed; the contracts office works at its own screen (no overlay), exchange keys ignored there; unstaffed counter won't serve; every route link clear of walls at chest height; respawn bed in the infirmary; a trader's captain walks in from the berth | smoke test |
+
 | EVA pack: thrust along the wearer's axes, no faster diagonally, exact match without overshoot, Δv budget, refill, NaN guards | unit tests |
 | In-engine EVA: out through the hatch at the hull's point velocity, +2.40 m/s for 2.40 m/s Δv, suit oxygen in vacuum, match velocity, hatch offered within reach, back in on the deck | smoke test |
 
-Totals: 481 unit checks across 50 sections, 146 smoke checks (2026-12-25).
+Totals: 522 unit checks across 52 sections, 155 smoke checks (2026-12-25).
 
 ## Playtest readiness review (done before Step 3)
 

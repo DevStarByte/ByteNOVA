@@ -9,6 +9,7 @@ using ByteNOVA.Simulation.Flight;
 using ByteNOVA.Simulation.Mining;
 using ByteNOVA.Simulation.Ships;
 using ByteNOVA.Simulation.Universe;
+using ByteNOVA.Simulation.Stations;
 
 // Dependency-free test runner for the engine-free simulation layer. Exit code 0 = all passed.
 var root = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../../.."));
@@ -2103,6 +2104,117 @@ Section("Contracts");
           "accepted contracts survive a world save (v6)");
     var v5 = WorldSave.Serialize(new WorldSaveData { ShipJson = AnyShip.Json }).Replace("\"version\": 6", "\"version\": 5").Replace("\"contracts\": []", "\"x\": 0");
     Check(WorldSave.Deserialize(v5) is { Version: 6, Contracts.Count: 0 }, "a v5 save loads as v6 with no contracts");
+}
+
+Section("Station life: routes and rotas (TD-085)");
+{
+    var stations = ByteNOVA.Simulation.Stations.StationsData.FromJson(File.ReadAllText(Path.Combine(root, "Data/Stations/halden_stations.json")), "halden_stations.json");
+    var g = stations.Graph("hub");
+    var hp = stations.Roster("veyra_highport")!;
+    Check(g.Connected && stations.Stations.Count == 3 && hp.Staff.Count == 14, $"layout of {g.Count} points all reachable; three stations staffed, Highport by 14");
+    var route = g.Route(g["h_berth"], g["v_ex"])!;
+    float straight = System.Numerics.Vector3.Distance(g.Position(route[0]), g.Position(route[^1])), walked = g.Length(route);
+    bool viaDoor = route.Zip(route.Skip(1)).Any(p => g.DoorBetween(p.First, p.Second) == "HangarDoor");
+    Check(viaDoor && walked >= straight && walked < 55f, $"berth to the exchange: {route.Count} points, {walked:F0} m walked (17 m as the crow flies, but round the hangar wall), through the hangar door");
+    Check(g.Route(g["q_b1a"], g["i_bed3"]) is { Count: > 3 } && g.Route(g["s_sv"], g["h_pade"]) != null, "cabin to infirmary and counter to pad are routed");
+
+    var clerk = hp.Staff.First(p => p.Name == "Ines Varga");
+    var night = hp.Staff.First(p => p.Name == "Tomas Okafor");
+    double H(double h) => h * 3600 + 5 * 86400; // day five, hour h
+    Check(Rota.At(clerk, H(10)) == Activity.Duty && Rota.At(clerk, H(18.5)) == Activity.Meal && Rota.At(clerk, H(19.5)) == Activity.Leisure
+          && Rota.At(clerk, H(23)) == Activity.Sleep && Rota.At(clerk, H(4.5)) == Activity.Meal && Rota.At(clerk, H(5.5)) == Activity.Leisure,
+          "day shift: 06–18 on, meal, an hour off, 20–04 asleep, breakfast, an hour before the shift");
+    Check(Rota.At(night, H(22)) == Activity.Duty && Rota.At(night, H(12)) == Activity.Sleep && Rota.At(night, H(6.5)) == Activity.Meal,
+          "night shift: 18–06 on, asleep 08–16");
+
+    bool shared = false;
+    foreach (var st in stations.Stations)
+        for (double t = 0; t < 86400; t += 300)
+            shared |= st.Staff.Select(p => (p, a: Rota.At(p, t))).Where(x => x.a != Activity.Duty)
+                .GroupBy(x => x.a == Activity.Sleep ? x.p.Bed : x.a == Activity.Meal ? x.p.Seat : x.p.Leisure).Any(grp => grp.Count() > 1);
+    Check(!shared, "hot bunking: no bed, mess seat or spot is wanted by two people at once, at any station, all day");
+
+    var crew = new StationCrew(g, hp);
+    bool allDay = true;
+    for (double t = 0; t < 86400; t += 1800) { crew.Place(t); allDay &= crew.OnPost("s_ex") && crew.OnPost("s_ct") && crew.OnPost("s_sv"); }
+    Check(allDay, "placed by the rota, every Highport counter is staffed at every half hour");
+
+    crew.Place(H(5.9));
+    double gap = 0, worst = 0;
+    for (double t = H(5.9); t < H(6.25); t += 0.25)
+    {
+        crew.Step(t, 0.25f, _ => true);
+        gap = crew.OnPost("s_ex") ? 0 : gap + 0.25;
+        worst = Math.Max(worst, gap);
+    }
+    var relief = crew.People.First(n => n.Name == "Ines Varga");
+    Check(worst > 0 && worst < 90 && relief.Arrived && relief.Node == g["s_ex"], $"06:00 handover: the night clerk walks off, the day clerk walks in; the exchange is unstaffed {worst:F0} s");
+
+    var trader = new StationCrew(g, hp);
+    trader.Place(H(12));
+    trader.SetVisitors(new[] { new Visit("Corran Vale", 150, 450) });
+    for (int i = 0; i < 240; i++) trader.Step(H(12), 0.125f, _ => false);
+    var visitor = trader.Visitors.Single();
+    Check(visitor.WaitingForDoor == "HangarDoor" && visitor.Node == g["h_door"], "a trader's captain walks in from the berth and waits at the shut hangar door");
+    for (int i = 0; i < 480; i++) trader.Step(H(12), 0.125f, _ => true);
+    Check(visitor.Arrived && visitor.Node == g["v_ex"] && visitor.Activity == Activity.Visit, "door open: on to the exchange counter");
+    var at = visitor.Position;
+    trader.SetVisitors(new[] { new Visit("Corran Vale", 300, 450) });
+    trader.Step(H(12), 0.5f, _ => true);
+    Check(visitor.Position == at, "standing at the counter while still trading");
+    int ticks = 0;
+    while (trader.Visitors.Any() && ticks++ < 1000) { trader.SetVisitors(new[] { new Visit("Corran Vale", 450, 150) }); trader.Step(H(12), 0.125f, _ => true); }
+    Check(!trader.Visitors.Any() && ticks * 0.125 > 25, $"three minutes before departure the captain walks back to the berth and boards ({ticks * 0.125:F0} s)");
+    trader.SetVisitors(new[] { new Visit("Corran Vale", 200, 400) });
+    trader.SetVisitors(Array.Empty<Visit>());
+    Check(!trader.Visitors.Any(), "a ship gone takes its crew with it");
+    trader.SetVisitors(new[] { new Visit("Late Arrival", 60, 540) });
+    Check(!trader.Visitors.Any(), "no one walks in while the ship is still clamping");
+
+    var walker = new StationCrew(g, hp);
+    walker.Place(H(5.99));
+    walker.Step(H(6.01), 0.5f, _ => true);
+    var w = walker.People.First(n => n.Walking && n.Velocity != System.Numerics.Vector3.Zero);
+    var stuck = w.Position;
+    walker.Step(H(6.01), 0.5f, _ => true, _ => true);
+    Check(w.Position == stuck && w.Velocity == System.Numerics.Vector3.Zero, "someone in the way: walkers wait");
+    walker.Step(H(6.01), float.NaN, _ => true);
+    Check(w.Position == stuck, "a NaN tick moves nobody");
+
+    string bad = File.ReadAllText(Path.Combine(root, "Data/Stations/halden_stations.json"));
+    Check(Throws(() => ByteNOVA.Simulation.Stations.StationsData.FromJson(bad.Replace("\"v_ex\",", "\"nowhere\","), "bad")), "a roster naming an unknown point is rejected");
+    Check(Throws(() => ByteNOVA.Simulation.Stations.StationsData.FromJson(bad.Replace("\"role\": \"medic\"", "\"role\": \"wizard\""), "bad")), "an unknown role is rejected");
+    Check(Throws(() => ByteNOVA.Simulation.Stations.StationsData.FromJson(bad.Replace("\"nodes\": {", "\"nodes\": {\"island\": [500, 0, 500],"), "bad")), "a point no route reaches is rejected");
+}
+
+Section("Discord presence and join secret (TD-090)");
+{
+    const ulong lobby = 109775241021923456; // universe 1, chat type 8: a Steam lobby id
+    Check(ByteNOVA.Networking.Discord.DiscordRules.IsSteamLobbyId(lobby), "test lobby id has Steam's lobby shape");
+    string secret = ByteNOVA.Networking.Discord.DiscordRules.EncodeJoinSecret(lobby);
+    Check(ByteNOVA.Networking.Discord.DiscordRules.TryDecodeJoinSecret(secret, out ulong back) && back == lobby, "join secret round-trips the lobby id");
+    Check(secret.Length <= 128, "join secret fits Discord's 128-byte limit");
+    foreach (var bad in new string?[] { null, "", "bytenova:1:", "bytenova:1:-5", "bytenova:1: 109775241021923456", "bytenova:1:1e9",
+                                        "bytenova:1:999999999999999999999", "bytenova:2:109775241021923456", "otherGame:109775241021923456",
+                                        "bytenova:1:76561197960287930" /* a user id, not a lobby */, "bytenova:1:109775241021923456x" })
+        Check(!ByteNOVA.Networking.Discord.DiscordRules.TryDecodeJoinSecret(bad, out _), $"rejected join secret: {bad ?? "null"}");
+    string party = ByteNOVA.Networking.Discord.DiscordRules.PartyId(lobby);
+    Check(party.StartsWith("bn-") && !party.Contains(lobby.ToString()) && party == ByteNOVA.Networking.Discord.DiscordRules.PartyId(lobby), "party id is stable and hides the lobby id");
+    Check(ByteNOVA.Networking.Discord.DiscordRules.AcceptJoinRequest(2, 4) && !ByteNOVA.Networking.Discord.DiscordRules.AcceptJoinRequest(4, 4)
+          && !ByteNOVA.Networking.Discord.DiscordRules.AcceptJoinRequest(0, 4), "ask to join: accepted only with room in a session");
+
+    (string, string) T(ByteNOVA.Networking.Discord.PresenceActivity a, string? place, int crew = 0, int max = 0) =>
+        ByteNOVA.Networking.Discord.DiscordRules.Text(new(a, place, crew, max));
+    Check(T(ByteNOVA.Networking.Discord.PresenceActivity.Docked, "Veyra Highport") == ("Docked at Veyra Highport", "Solo"), "docked text");
+    Check(T(ByteNOVA.Networking.Discord.PresenceActivity.Flying, "Kessin belt field", 2, 4) == ("Flying near Kessin belt field", "In co-op: crew 2/4"), "flying in co-op text");
+    Check(T(ByteNOVA.Networking.Discord.PresenceActivity.Eva, null) == ("On EVA", "Solo"), "EVA with no place known");
+    Check(T(ByteNOVA.Networking.Discord.PresenceActivity.Menu, null) == ("In the main menu", ""), "menu text");
+    var D = ByteNOVA.Networking.Discord.DiscordRules.SmallImage;
+    Check(D(new(ByteNOVA.Networking.Discord.PresenceActivity.Docked, "Veyra Highport"))?.Key == "docked"
+          && D(new(ByteNOVA.Networking.Discord.PresenceActivity.Flying, null))?.Key == "flying"
+          && D(new(ByteNOVA.Networking.Discord.PresenceActivity.Eva, null))?.Key == "eva"
+          && D(new(ByteNOVA.Networking.Discord.PresenceActivity.Eva, null, 2, 4))?.Key == "coop"
+          && D(new(ByteNOVA.Networking.Discord.PresenceActivity.Menu, null)) == null, "small image by state, co-op wins");
 }
 
 Section("Sector streaming (TD-084)");

@@ -102,7 +102,7 @@ public partial class GameBootstrap : Node3D
     {
         var v = xyz.Split(',').Select(p => float.Parse(p, System.Globalization.CultureInfo.InvariantCulture)).ToArray();
         var player = GetNode<Gameplay.Player.PlayerCharacter>("Player");
-        player.MoveToGrid(player.Interior, new Vector3(v[0], v[1], v[2]), Vector3.Forward);
+        player.MoveToGrid(player.Interior, new Vector3(v[0], v[1], v[2]), v.Length > 3 ? Vector3.Forward.Rotated(Vector3.Up, Mathf.DegToRad(v[3])) : Vector3.Forward); // optional yaw°
     }
 
     void StartEva()
