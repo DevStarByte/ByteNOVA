@@ -45,6 +45,8 @@ public partial class NetSync : Node
     // Client
     readonly List<ShipSnapshot> _snapshots = new();
     readonly Dictionary<long, SuitBody> _crewBodies = new();
+    /// <summary>Client: the bodies drawn for the other people aboard, by peer (tests).</summary>
+    public IReadOnlyDictionary<long, SuitBody> CrewBodies => _crewBodies;
     readonly Dictionary<int, ShipController> _puppets = new();
     double _clientTime, _timeOffset;
     bool _haveOffset;

@@ -27,6 +27,15 @@ public partial class FirstPersonBody : Node3D
     public SuitBody Body { get; private set; } = null!;
     /// <summary>Where the hand is reaching, ship-local (host replicates it to crew views), or null.</summary>
     public Vector3? ReachShipLocal { get; private set; }
+    /// <summary>
+    /// Visor projection mount: the visor's centre in front of the eyes (-Z = view direction, +Y up), riding the camera so a
+    /// projection stays put in the visor whatever the head does. Children render on the first-person layer if given it.
+    /// </summary>
+    public Node3D VisorMount { get; private set; } = null!;
+    /// <summary>The helmet is always closed for now (suits without one come with TD-088).</summary>
+    public bool HelmetOn => true;
+    /// <summary>Raise or lower the left wrist to read its display (<see cref="SuitBody.WristMount"/>).</summary>
+    public void RaiseWrist(bool up) => Body.RaiseWrist = up;
 
     Camera3D _eyes = null!;
     Node3D _rim = null!;
@@ -46,9 +55,11 @@ public partial class FirstPersonBody : Node3D
         Body = new SuitBody(PlayerModel.StyleFor(Multiplayer.GetUniqueId()), firstPerson: true, layers: ViewLayer) { TopLevel = true };
         AddChild(Body);
         BuildRim();
+        VisorMount = new Node3D { Name = "VisorMount", Position = new Vector3(0f, 0f, -0.09f) };
+        AddChild(VisorMount);
         EnableViewLayerOnLights();
         GetTree().NodeAdded += OnNodeAdded;
-        _extinguishers = Player.OwnShip.FindChildren("*", nameof(ExtinguisherStation), true, false).OfType<ExtinguisherStation>().ToArray();
+        _extinguishers = Player.OwnShip.FindChildren("*", "", true, false).OfType<ExtinguisherStation>().ToArray();
     }
 
     public override void _ExitTree() => GetTree().NodeAdded -= OnNodeAdded;
@@ -104,6 +115,8 @@ public partial class FirstPersonBody : Node3D
             var shipBasis = _eyes.GlobalBasis * Basis.FromEuler(new Vector3(pitch, yaw, 0f)).Inverse();
             return new Transform3D(shipBasis * new Basis(Vector3.Up, yaw), _eyes.GlobalTransform.Origin);
         }
+        if (Player.TransitionEyeShipLocal is { } moving) // sitting down / standing up: the body follows the moving head
+            return Player.Interior.Host.GetGlobalTransformInterpolated() * moving;
         if (mode == PlayerCharacter.Mode.Seated && Player.Seat != null)
             return Player.Interior.Host.GetGlobalTransformInterpolated() * Player.Seat.EyeShipLocal;
         if (mode == PlayerCharacter.Mode.Eva)
@@ -152,7 +165,7 @@ public partial class FirstPersonBody : Node3D
     void BuildRim()
     {
         _rim = new Node3D { Name = "HelmetRim" };
-        _eyes.AddChild(_rim);
+        AddChild(_rim); // this node sits at the camera's origin
         var ring = new MeshInstance3D
         {
             Name = "Rim",
@@ -172,7 +185,7 @@ public partial class FirstPersonBody : Node3D
     {
         _rim.Visible = Enabled;
         const float d = 0.08f;  // just beyond the camera's 0.05 m near plane
-        const float k = 1.30f;  // ellipse √2 would touch the corners; 1.30 trims them
+        const float k = 1.38f;  // an ellipse at √2 just touches the corners; 1.38 trims them
         float half = d * MathF.Tan(Mathf.DegToRad(_eyes.Fov) * 0.5f);
         var size = GetViewport().GetVisibleRect().Size;
         float aspect = size.Y > 0f ? size.X / size.Y : 16f / 9f;

@@ -39,6 +39,17 @@ public sealed partial class SuitBody : Node3D
     public CarryKind Carry { get; set; }
     /// <summary>Suit pack thrusters firing (EVA).</summary>
     public bool Thrusting { get; set; }
+    /// <summary>Raise the left forearm in front of the eyes to read the wrist display.</summary>
+    public bool RaiseWrist { get; set; }
+    /// <summary>0 arm down … 1 wrist raised and readable.</summary>
+    public float WristRaised => _wrist;
+    /// <summary>
+    /// Mount for a wrist display: on the back of the left forearm, +Y out of the screen, -Z toward the hand. A small screen
+    /// (about 0.09 × 0.06 m) goes here; it rides the arm through every pose.
+    /// </summary>
+    public Node3D WristMount { get; private set; } = null!;
+    /// <summary>Mount at the visor's centre in front of the eyes (-Z = where the head looks, +Y up) for crew seen from outside.</summary>
+    public Node3D VisorMount { get; private set; } = null!;
     /// <summary>Seated: stick deflection (-1..1) and throttle lever travel (-1 back … 1 forward).</summary>
     public Vector2 Stick { get; set; }
     public float Throttle { get; set; }
@@ -51,7 +62,11 @@ public sealed partial class SuitBody : Node3D
     public float HeightScale { get => _rig.Scale.X; set => _rig.Scale = Vector3.One * value; }
 
     /// <summary>The (smoothed) eye point for the current stance, body-local, before height scaling.</summary>
-    public Vector3 Eye => Pose == Stance.Seated ? EyeSeated : EyeStand.Lerp(EyeCrouch, _crouch);
+    public Vector3 Eye => EyeRig * HeightScale;
+    /// <summary>The eye in the rig's own (1.80 m) frame; everything is posed in this frame, then scaled.</summary>
+    Vector3 EyeRig => Pose == Stance.Seated ? EyeSeated : EyeStand.Lerp(EyeCrouch, _crouch);
+    /// <summary>A point given in the body's frame (world-sized, e.g. a grip or a panel) in the rig's 1.80 m frame.</summary>
+    Vector3 ToRig(Vector3 bodyLocal) => bodyLocal / HeightScale;
 
     public readonly bool FirstPerson;
     public readonly PlayerModel.Style Style;
@@ -67,7 +82,7 @@ public sealed partial class SuitBody : Node3D
     readonly uint _layers;
 
     BodyMath.Gait _gait;
-    float _crouch, _reach, _time, _float;
+    float _crouch, _reach, _time, _float, _wrist;
     Vector3 _reachTarget;
 
     public SuitBody() : this(PlayerModel.Styles[0]) { }
@@ -95,7 +110,8 @@ public sealed partial class SuitBody : Node3D
         _crouch = Mathf.MoveToward(_crouch, Pose == Stance.Crouch ? 1f : 0f, dt * 4f);
         _float = Mathf.MoveToward(_float, Pose == Stance.Float || (!onFloor && Pose != Stance.Seated) ? 1f : 0f, dt * 2f);
         _reach = Mathf.MoveToward(_reach, Reach != null ? 1f : 0f, dt * 5f);
-        if (Reach is { } r) _reachTarget = r;
+        _wrist = Mathf.MoveToward(_wrist, RaiseWrist && Carry == CarryKind.None && Pose != Stance.Seated ? 1f : 0f, dt * 4f);
+        if (Reach is { } r) _reachTarget = ToRig(r);
 
         var j = Pose == Stance.Seated ? Seated() : Standing(localVelocity, speed);
         Apply(j);
@@ -111,9 +127,10 @@ public sealed partial class SuitBody : Node3D
 
     Joints Standing(Vector3 velocity, float speed)
     {
-        var eye = Eye;
+        var eye = EyeRig;
         float lean = BodyMath.WaistLean(Pitch) * (1f - _float);
-        var chest = eye + new Vector3(0f, -0.20f, 0.10f + 0.04f * _crouch);
+        // The head pitches on the neck, so looking down puts the eyes ahead of the chest; the waist bends a little more.
+        var chest = NeckFor(eye, Pitch) + new Vector3(0f, -0.07f, 0.6f * lean + 0.04f * _crouch);
         var pelvis = new Vector3(0f, Mathf.Lerp(0.97f, 0.50f, _crouch), lean + 0.10f * _crouch);
 
         // Gait: feet planted for the stance part of the cycle (they slide back exactly as the body moves on).
@@ -165,17 +182,19 @@ public sealed partial class SuitBody : Node3D
     Joints Seated()
     {
         var eye = EyeSeated;
-        var chest = eye + new Vector3(0f, -0.20f, 0.10f);
+        var chest = NeckFor(eye, Pitch) + new Vector3(0f, -0.07f, 0f);
         var pelvis = new Vector3(0f, 0.57f, 0.06f);
-        var throttle = SeatHandL ?? eye + ThrottleFromEye + new Vector3(0f, 0f, -Throttle * 0.06f);
-        var stick = SeatHandR ?? eye + StickFromEye + new Vector3(Stick.X * 0.04f, 0f, -Stick.Y * 0.04f);
+        // Grips and pedals are where they are in the cockpit (offsets from the eye, world-sized): taller or shorter bodies reach for the same spots.
+        float k = 1f / HeightScale;
+        var throttle = SeatHandL is { } hl ? ToRig(hl) : eye + (ThrottleFromEye + new Vector3(0f, 0f, -Throttle * 0.06f)) * k;
+        var stick = SeatHandR is { } hr ? ToRig(hr) : eye + (StickFromEye + new Vector3(Stick.X * 0.04f, 0f, -Stick.Y * 0.04f)) * k;
         var j = new Joints
         {
             Pelvis = pelvis, Chest = chest,
             ShoulderL = chest + new Vector3(-0.20f, 0f, 0f), ShoulderR = chest + new Vector3(0.20f, 0f, 0f),
             HipL = pelvis + new Vector3(-0.10f, -0.06f, 0f), HipR = pelvis + new Vector3(0.10f, -0.06f, 0f),
             HandL = throttle, HandR = stick,
-            AnkleL = SeatFootL ?? eye + PedalLFromEye, AnkleR = SeatFootR ?? eye + PedalRFromEye,
+            AnkleL = SeatFootL is { } fl ? ToRig(fl) : eye + PedalLFromEye * k, AnkleR = SeatFootR is { } fr ? ToRig(fr) : eye + PedalRFromEye * k,
             ElbowPoleL = new Vector3(-1f, -1f, 0.6f), ElbowPoleR = new Vector3(1f, -1f, 0.6f),
             KneePole = new Vector3(0f, 0.6f, -1f), GripL = 0.9f, GripR = 0.9f, ToeL = 0.25f, ToeR = 0.25f,
         };
@@ -186,7 +205,7 @@ public sealed partial class SuitBody : Node3D
     /// <summary>Carried things go in the hands; a reach target pulls the nearer hand to it (overriding what it held).</summary>
     void Hold(ref Joints j)
     {
-        var front = j.Chest + new Vector3(0f, -0.38f, -0.40f);
+        var front = j.Chest + new Vector3(0f, -0.30f, -0.44f);
         if (Carry == CarryKind.Crate)
         {
             j.HandL = front + new Vector3(-0.22f, 0f, 0f);
@@ -196,13 +215,20 @@ public sealed partial class SuitBody : Node3D
         }
         else if (Carry == CarryKind.Extinguisher)
         {
-            j.HandR = j.Chest + new Vector3(0.20f, -0.50f, -0.28f);
-            j.HandL = j.Chest + new Vector3(-0.02f, -0.36f, -0.44f);
+            j.HandR = j.Chest + new Vector3(0.17f, -0.40f, -0.38f);
+            j.HandL = j.Chest + new Vector3(-0.04f, -0.26f, -0.50f);
             j.ElbowPoleR = new Vector3(1f, -1f, 0.3f); j.ElbowPoleL = new Vector3(-1f, -1f, 0f);
             j.GripL = j.GripR = 0.85f;
         }
+        if (_wrist > 0f)
+        {
+            // Forearm across in front of the face, back of the wrist turned up toward the eyes.
+            float lift = _wrist * _wrist * (3f - 2f * _wrist);
+            j.HandL = j.HandL.Lerp(EyeRig + new Vector3(0.02f, -0.22f, -0.30f), lift);
+            j.ElbowPoleL = j.ElbowPoleL.Lerp(new Vector3(-1f, -0.6f, 0f), lift);
+        }
         if (_reach <= 0f) return;
-        bool left = Carry == CarryKind.None && _reachTarget.X < -0.05f;
+        bool left = Carry == CarryKind.None && _wrist <= 0f && _reachTarget.X < -0.05f;
         float w = _reach * _reach * (3f - 2f * _reach);
         if (left) { j.HandL = j.HandL.Lerp(_reachTarget, w); j.GripL = Mathf.Lerp(j.GripL, 0.15f, w); }
         else { j.HandR = j.HandR.Lerp(_reachTarget, w); j.GripR = Mathf.Lerp(j.GripR, 0.15f, w); }
@@ -210,14 +236,15 @@ public sealed partial class SuitBody : Node3D
 
     void Apply(Joints j)
     {
-        var torsoDir = j.Chest - j.Pelvis;
         var torso = Bone(j.Chest, j.Pelvis, Vector3.Back);
         _torso.Transform = new Transform3D(torso, j.Chest);
         _pelvis.Transform = new Transform3D(torso, j.Pelvis);
-        _head.Transform = new Transform3D(Basis.FromEuler(new Vector3(Pitch * 0.85f, 0f, 0f)), j.Chest + torsoDir.Normalized() * 0.07f);
+        _head.Transform = new Transform3D(Basis.FromEuler(new Vector3(Pitch, 0f, 0f)), NeckFor(EyeRig, Pitch));
 
-        Arm(j.ShoulderL, j.HandL, j.ElbowPoleL, j.GripL, -1f, _upperArmL, _elbowL, _forearmL, _handL, _fingersL);
-        Arm(j.ShoulderR, j.HandR, j.ElbowPoleR, j.GripR, 1f, _upperArmR, _elbowR, _forearmR, _handR, _fingersR);
+        // Raising the wrist twists the left forearm so the display on its back turns toward the eyes.
+        var twistL = Vector3.Forward.Lerp(Vector3.Down, _wrist * _wrist * (3f - 2f * _wrist)).Normalized();
+        Arm(j.ShoulderL, j.HandL, j.ElbowPoleL, j.GripL, -1f, twistL, _upperArmL, _elbowL, _forearmL, _handL, _fingersL);
+        Arm(j.ShoulderR, j.HandR, j.ElbowPoleR, j.GripR, 1f, Vector3.Forward, _upperArmR, _elbowR, _forearmR, _handR, _fingersR);
         Leg(j.HipL, j.AnkleL, j.KneePole, j.ToeL, _thighL, _kneeL, _shinL, _footL);
         Leg(j.HipR, j.AnkleR, j.KneePole, j.ToeR, _thighR, _kneeR, _shinR, _footR);
 
@@ -227,14 +254,14 @@ public sealed partial class SuitBody : Node3D
         _thrusterMat.EmissionEnergyMultiplier = Thrusting ? 3f : 0.15f;
     }
 
-    static void Arm(Vector3 shoulder, Vector3 hand, Vector3 pole, float grip, float side,
+    static void Arm(Vector3 shoulder, Vector3 hand, Vector3 pole, float grip, float side, Vector3 twist,
                     Node3D upper, Node3D elbowNode, Node3D fore, Node3D handNode, Node3D[] fingers)
     {
         var wrist = ToGodot(BodyMath.Reachable(ToNum(shoulder), ToNum(hand), BodyMath.UpperArm, BodyMath.Forearm));
         var elbow = ToGodot(BodyMath.SolveJoint(ToNum(shoulder), ToNum(wrist), BodyMath.UpperArm, BodyMath.Forearm, ToNum(pole)));
         upper.Transform = new Transform3D(Bone(shoulder, elbow, Vector3.Back), shoulder);
         elbowNode.Position = elbow;
-        var foreBasis = Bone(elbow, wrist, Vector3.Forward);
+        var foreBasis = Bone(elbow, wrist, twist);
         fore.Transform = new Transform3D(foreBasis, elbow);
         // The hand continues the forearm: fingers down local -Y, index toward local -Z, palm facing side·X (the midline).
         handNode.Transform = new Transform3D(foreBasis, wrist);
@@ -254,6 +281,12 @@ public sealed partial class SuitBody : Node3D
         shin.Transform = new Transform3D(shinBasis, knee);
         foot.Transform = new Transform3D(new Basis(Vector3.Right, Mathf.Clamp(toe, -0.5f, 0.6f)), a); // toes up in the swing
     }
+
+    /// <summary>The eye point in the head's frame (the head pivots at the top of the neck).</summary>
+    static readonly Vector3 EyeFromNeck = new(0f, 0.13f, -0.10f);
+
+    /// <summary>Top of the neck for an eye point and head pitch: the eye is where the camera is, the neck follows.</summary>
+    static Vector3 NeckFor(Vector3 eye, float pitch) => eye - Basis.FromEuler(new Vector3(pitch, 0f, 0f)) * EyeFromNeck;
 
     /// <summary>A bone frame at <paramref name="from"/> whose local -Y points at <paramref name="to"/>; local +Z follows <paramref name="hint"/>.</summary>
     static Basis Bone(Vector3 from, Vector3 to, Vector3 hint)
@@ -326,6 +359,12 @@ public sealed partial class SuitBody : Node3D
         (_upperArmL, _elbowL, _forearmL, _handL) = BuildArm(-1, suit, trim, rubber, accent);
         (_upperArmR, _elbowR, _forearmR, _handR) = BuildArm(1, suit, trim, rubber, accent);
         BuildFingers(_handL, _fingersL, -1, rubber, trim);
+        // Back of the left forearm (palm side is local -X for the left arm): +Y out of the screen = local +X, -Z = toward the hand.
+        WristMount = Node(_forearmL, "WristMount");
+        WristMount.Transform = new Transform3D(new Basis(new Vector3(0f, 0f, 1f), new Vector3(1f, 0f, 0f), new Vector3(0f, 1f, 0f)),
+                                               new Vector3(0.056f, -BodyMath.Forearm + 0.09f, 0f)); // on the device face
+        VisorMount = Node(_head, "VisorMount");
+        VisorMount.Position = EyeFromNeck + new Vector3(0f, 0f, -0.09f);
         BuildFingers(_handR, _fingersR, 1, rubber, trim);
 
         // Legs
@@ -353,7 +392,7 @@ public sealed partial class SuitBody : Node3D
         var fore = Node(_rig, $"Forearm{s}");
         Add(fore, "Sleeve", new CylinderMesh { TopRadius = 0.049f, BottomRadius = 0.04f, Height = BodyMath.Forearm, Material = suit }, new(0f, -BodyMath.Forearm / 2f, 0f));
         Box(fore, "Gauntlet", trim, new(0.09f, 0.10f, 0.09f), new(0f, -BodyMath.Forearm + 0.07f, 0f));
-        if (side < 0) Box(fore, "WristPad", accent, new(0.012f, 0.06f, 0.05f), new(0.05f, -BodyMath.Forearm + 0.07f, 0f));
+        if (side < 0) Box(fore, "WristDevice", trim, new(0.014f, 0.105f, 0.075f), new(0.048f, -BodyMath.Forearm + 0.09f, 0f)); // carries the wrist display
         Add(fore, "Cuff", new TorusMesh { InnerRadius = 0.035f, OuterRadius = 0.05f, Rings = 12, RingSegments = 6, Material = rubber }, new(0f, -BodyMath.Forearm + 0.01f, 0f));
         var hand = Node(_rig, $"Hand{s}");
         Box(hand, "Palm", rubber, new(0.03f, 0.10f, 0.085f), new(0f, -0.05f, 0f));

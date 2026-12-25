@@ -46,11 +46,31 @@ public partial class PlayerCharacter : CharacterBody3D
     public float LookYaw => _yaw;
     public float LookPitch => _pitch;
     /// <summary>Crouched (C toggles): eyes lower, slower walk. shortcut: the 1.8 m capsule stays, so crouching gets you under nothing; shrink it when low passages exist.</summary>
-    public bool Crouching { get; private set; }
+    public bool Crouching { get; set; }
     /// <summary>0 standing … 1 fully crouched, eased like the body's own crouch so camera and body stay together.</summary>
     public float CrouchBlend { get; private set; }
     /// <summary>Eye height above the body's centre right now (lower while crouched).</summary>
     public float CurrentEyeHeight => EyeHeight - CrouchDrop * CrouchBlend;
+    /// <summary>Diagnostics: walk input that replaces the keys (rendered walking views).</summary>
+    public Vector2? DebugMove { get; set; }
+
+    /// <summary>Diagnostics: set the on-foot look direction (rad).</summary>
+    public void SetLook(float yaw, float pitch)
+    {
+        (_yaw, _pitch) = (yaw, Math.Clamp(pitch, -1.5f, 1.5f));
+        if (State == Mode.Seated) (_freeLook, _holdFreeLook) = (new Vector2(yaw, pitch), true); // seated: a held free look
+    }
+    bool _holdFreeLook;
+
+    /// <summary>Sitting down or standing up takes this long; the view moves with the head instead of snapping.</summary>
+    public const float SeatMoveS = 0.7f;
+    Transform3D _moveFrom;
+    float _moveT = 1f;
+    /// <summary>While sitting down or standing up: the eased eye point, upright (ship-local), for the body to follow.</summary>
+    public Transform3D? TransitionEyeShipLocal { get; private set; }
+
+    /// <summary>The view right now, ship-local (where the move to or from the seat starts).</summary>
+    Transform3D CurrentView => Interior.Host.GlobalTransform.AffineInverse() * Eyes.GlobalTransform;
     /// <summary>How far the eyes drop crouching: the body's standing eye 1.65 m to crouched 1.12 m.</summary>
     public const float CrouchDrop = 0.53f;
 
@@ -104,7 +124,7 @@ public partial class PlayerCharacter : CharacterBody3D
         if (State != Mode.OnFoot) return;
         float dt = (float)delta;
 
-        var input = InputLocked ? Vector2.Zero : Input.GetVector("move_left", "move_right", "move_forward", "move_back");
+        var input = DebugMove ?? (InputLocked ? Vector2.Zero : Input.GetVector("move_left", "move_right", "move_forward", "move_back"));
         if (Crouching && Input.IsActionPressed("sprint")) Crouching = false; // sprinting stands you up
         float speed = Crouching ? WalkSpeed * 0.45f : Input.IsActionPressed("sprint") ? RunSpeed : WalkSpeed;
 
@@ -143,7 +163,7 @@ public partial class PlayerCharacter : CharacterBody3D
         Transform3D view;
         if (State == Mode.Seated && Seat != null)
         {
-            if (!Input.IsActionPressed("free_look"))
+            if (!Input.IsActionPressed("free_look") && !_holdFreeLook)
                 _freeLook = _freeLook.Lerp(Vector2.Zero, 1f - MathF.Exp(-8f * (float)delta));
             var eye = Seat.EyeShipLocal;
             view = new Transform3D(eye.Basis * Basis.FromEuler(new Vector3(_freeLook.Y, _freeLook.X, 0f)), eye.Origin);
@@ -154,11 +174,22 @@ public partial class PlayerCharacter : CharacterBody3D
             var eye = Interior.ToShipLocal(GetGlobalTransformInterpolated().Origin) + Vector3.Up * (CurrentEyeHeight + bob);
             view = new Transform3D(Basis.FromEuler(new Vector3(_pitch, _yaw, 0f)), eye);
         }
+        TransitionEyeShipLocal = null;
+        if (_moveT < 1f && State != Mode.Eva)
+        {
+            _moveT = MathF.Min(1f, _moveT + (float)delta / SeatMoveS);
+            float t = _moveT * _moveT * (3f - 2f * _moveT);
+            var upright = State == Mode.Seated && Seat != null ? Seat.EyeShipLocal.Basis : new Basis(Vector3.Up, _yaw);
+            var origin = _moveFrom.Origin.Lerp(view.Origin, t);
+            view = new Transform3D(new Basis(_moveFrom.Basis.GetRotationQuaternion().Slerp(view.Basis.GetRotationQuaternion(), t)), origin);
+            TransitionEyeShipLocal = new Transform3D(upright, origin);
+        }
         Eyes.GlobalTransform = Interior.Host.GetGlobalTransformInterpolated() * view;
     }
 
     public void Sit(PilotSeat seat)
     {
+        (_moveFrom, _moveT) = (CurrentView, 0f);
         Seat = seat;
         State = Mode.Seated;
         Crouching = false;
@@ -172,6 +203,7 @@ public partial class PlayerCharacter : CharacterBody3D
     public void StandUp()
     {
         if (Seat == null) return;
+        (_moveFrom, _moveT) = (CurrentView, 0f);
         GlobalPosition = Interior.ToProxy(Seat.ExitShipLocal + Vector3.Up * 0.95f);
         ResetPhysicsInterpolation(); // teleport: don't interpolate from the old position
         var forward = Seat.EyeShipLocal.Basis * Vector3.Forward;

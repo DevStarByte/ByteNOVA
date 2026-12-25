@@ -111,7 +111,7 @@ public partial class CrewAvatar : CharacterBody3D
     {
         var here = ShipLocal;
         var shipInverse = Grid.Host.GlobalTransform.AffineInverse();
-        var door = Grid.Host.FindChildren("*", nameof(Door), true, false).OfType<Door>()
+        var door = Grid.Host.FindChildren("*", "", true, false).OfType<Door>()
             .Select(d => (Door: d, Distance: (shipInverse * d.GlobalPosition).DistanceTo(here)))
             .Where(d => d.Distance <= DoorReachM).OrderBy(d => d.Distance).Select(d => d.Door).FirstOrDefault();
         door?.Toggle();

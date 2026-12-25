@@ -51,7 +51,7 @@ public static class BodyMath
     /// <paramref name="maxHalfStance"/> ahead of or behind the hip (what the leg can reach). Faster gaits get a flight phase (running).
     /// </summary>
     public static float StanceFraction(float stride, float maxHalfStance = 0.36f) =>
-        Math.Clamp(2f * maxHalfStance / MathF.Max(stride, 1e-3f), 0.3f, 0.62f);
+        Math.Clamp(2f * maxHalfStance / MathF.Max(stride, 1e-3f), 0.22f, 0.62f);
 
     /// <summary>
     /// One foot over a gait cycle. <paramref name="phase"/> runs from 0 to 1: the foot touches down ahead of the hip at 0, is planted
