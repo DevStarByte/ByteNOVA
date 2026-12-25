@@ -31,17 +31,21 @@ public static class Evacuation
     public const float MaxClosingMps = 40f;
 
     /// <summary>
-    /// Flight-assist command that brings a ship's point (its hatch) to a drifting person and holds it there (TD-083):
-    /// match their velocity, close along the line at a speed that falls off with distance. Both vectors in the ship
-    /// frame: <paramref name="offset"/> from the ship's point to the person, <paramref name="personVelocity"/> relative
-    /// to what flight assist holds against. No rotation: the ship keeps its attitude.
+    /// Raw-thrust command (flight assist off) that brings a ship's point (its hatch) to a drifting person and holds it there
+    /// (TD-083): close along the line at a speed that falls off with distance, and null the velocity difference. Flown
+    /// decoupled because assist only holds speeds within its limits of a reference frame, and near a planet the person may
+    /// be in orbit km/s from it. Both vectors in the ship frame: <paramref name="offset"/> from the ship's point to the
+    /// person, <paramref name="relativeVelocity"/> the ship's velocity minus the person's. No rotation: the ship keeps its attitude.
     /// </summary>
-    public static FlightCommand ApproachCommand(Vector3 offset, Vector3 personVelocity, FlightAssistTuning fa)
+    public static FlightCommand ApproachCommand(Vector3 offset, Vector3 relativeVelocity, ShipState ship)
     {
         float d = offset.Length();
-        var desired = personVelocity + (d > 1e-3f ? offset / d * MathF.Min(MaxClosingMps, ApproachGain * d) : Vector3.Zero);
-        var c = new Vector3(desired.X / fa.MaxLateralSpeed, desired.Y / fa.MaxVerticalSpeed,
-                            desired.Z / (desired.Z < 0f ? fa.MaxForwardSpeed : fa.MaxReverseSpeed));
-        return new FlightCommand(Vector3.Clamp(c, -Vector3.One, Vector3.One), Vector3.Zero);
+        var closing = d > 1e-3f && float.IsFinite(d) ? offset / d * MathF.Min(MaxClosingMps, ApproachGain * d) : Vector3.Zero;
+        var force = (closing - (float.IsFinite(relativeVelocity.Length()) ? relativeVelocity : Vector3.Zero)) * (ship.Definition.Assist.LinearGain * ship.Mass);
+        var l = ship.Limits;
+        var c = new Vector3(force.X / l.Lateral, force.Y / l.Vertical, force.Z / (force.Z < 0f ? l.Forward : l.Reverse));
+        return new FlightCommand(Vector3.Clamp(Finite(c), -Vector3.One, Vector3.One), Vector3.Zero);
     }
+
+    static Vector3 Finite(Vector3 v) => new(float.IsFinite(v.X) ? v.X : 0f, float.IsFinite(v.Y) ? v.Y : 0f, float.IsFinite(v.Z) ? v.Z : 0f);
 }

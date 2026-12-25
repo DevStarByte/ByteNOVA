@@ -123,6 +123,7 @@ public partial class CockpitMfd : Node3D
         Text(c, new Vector2(16, 32), "SYS", Primary, 24);
         Text(c, new Vector2(80, 32), Ship.FlightAssist ? "FA ON" : "FA OFF", Ship.FlightAssist ? Primary : Warn);
         Text(c, new Vector2(200, 32), $"PWR {s.PowerMode?.ToString().ToUpperInvariant() ?? "CUSTOM"}", Primary);
+        Text(c, new Vector2(370, 32), $"GRAV {s.InteriorGravity / 9.81f:F2} g", s.InteriorGravity < 0.1f ? Warn : Dim); // deck plating (TD-083)
 
         float y = 76f;
         const float step = 34f;
@@ -155,6 +156,7 @@ public partial class CockpitMfd : Node3D
         int offline = 0;
         foreach (var comp in s.Components) if (comp.Destroyed) offline++;
         Text(c, new Vector2(16, y), offline == 0 ? "ALL SYSTEMS NOMINAL" : $"{offline} COMPONENT(S) OFFLINE", offline == 0 ? Dim : Danger);
+        if (Simulation.Crew.Evacuation.Doomed(s) is { } doom) Text(c, new Vector2(16, y + 30f), $"ABANDON SHIP: {doom} - DORSAL HATCH", Danger);
     }
 
     /// <summary>Every component's integrity in two columns: where the ship is hurt and what is offline.</summary>

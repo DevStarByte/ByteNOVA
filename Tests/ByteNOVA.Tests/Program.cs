@@ -2105,6 +2105,51 @@ Section("Contracts");
     Check(WorldSave.Deserialize(v5) is { Version: 6, Contracts.Count: 0 }, "a v5 save loads as v6 with no contracts");
 }
 
+Section("Boarding and evacuation (TD-083)");
+{
+    var s = NewShip(); var b = new Body();
+    Fly(s, b, idle, true, dt);
+    Check(MathF.Abs(s.InteriorGravity - definition.InteriorGravity) < 1e-4f, $"a powered ship has its deck gravity ({s.InteriorGravity:F2} m/s²)");
+    Slot(s, "main_engine").Damage(1e9f);
+    Fly(s, b, idle, true, dt);
+    Check(Salvage.Adrift(s) && MathF.Abs(s.InteriorGravity - definition.InteriorGravity) < 1e-4f, "engine gone but reactor running: adrift, gravity still on");
+    Slot(s, "reactor").Damage(1e9f);
+    Fly(s, b, idle, true, dt);
+    Check(s.InteriorGravity == 0f, "reactor gone: no power for the plating, weightless");
+    var dead = NewShip(); dead.ApplyDamage(1e9f);
+    Check(dead.InteriorGravity == 0f, "a destroyed ship is weightless");
+
+    Check(Salvage.CrateTonnesAt(0) == Salvage.CrateTonnes && Salvage.CrateTonnesAt(double.NaN) == Salvage.CrateTonnes, "weightless: a whole 0.5 t crate by hand");
+    Check(Math.Abs(Salvage.CrateTonnesAt(9.81) - 0.02548) < 1e-4 && Salvage.CrateTonnesAt(0.1) == Salvage.CrateTonnes, "at 1 g only ~25 kg; at 0.1 g the crate again");
+    var eco = EconomyData.FromJson(File.ReadAllText(Path.Combine(root, "Data/Economy/halden_economy.json")), "halden_economy.json");
+    var hold = CargoHoldWith(eco, "food", 1.0);
+    Check(Salvage.TakeCrate(hold, eco, Salvage.CrateTonnesAt(9.81)) is { Good: "food" } sack && Math.Abs(sack.Tonnes - 0.02548) < 1e-4 && Math.Abs(hold.Tonnes("food") - (1 - sack.Tonnes)) < 1e-9,
+          "taking under gravity removes only what is carried");
+
+    Check(Evacuation.Doomed(NewShip()) == null, "a healthy ship is a refuge");
+    var hull = NewShip(); hull.ApplyDamage(hull.ShieldCharge + 0.9f * hull.HullIntegrity);
+    Check(Evacuation.Doomed(hull) == "HULL CRITICAL", $"hull at {hull.HullHealth:P0}: abandon ship");
+    var dark = NewShip(); Slot(dark, "reactor").Damage(1e9f);
+    Check(Evacuation.Doomed(dark) == "REACTOR LOST", "reactor lost: abandon ship");
+    Check(Evacuation.Doomed(dead) == null, "a destroyed ship asks nothing");
+
+    // Pickup approach, decoupled: a ship 800 m off, 30 m/s adrift of a person, brings its point to them and holds it there.
+    var r = NewShip(); var rb = new Body { V = new Vector3(-27f, 0f, -1f) };
+    Vector3 p = Vector3.Zero, person = new(-500f, 200f, -600f), drift = new(3f, 0f, -1f);
+    float worst = 0f;
+    for (int i = 0; i < (int)(120f / dt); i++)
+    {
+        var cmd = Evacuation.ApproachCommand(person - p, rb.V - drift, r);
+        var o = r.Step(cmd, false, rb.V, rb.W, dt);
+        rb.V += o.Force / r.Mass * dt; rb.W += o.Torque / r.Definition.InertiaFor(r.Mass) * dt;
+        p += rb.V * dt; person += drift * dt;
+        if (i * dt > 100f) worst = MathF.Max(worst, Vector3.Distance(p, person));
+    }
+    Check(worst < 1f && Vector3.Distance(rb.V, drift) < 0.2f, $"the pickup approach holds the hatch at the drifting person (within {worst:F2} m, {Vector3.Distance(rb.V, drift):F2} m/s)");
+    var nan = Evacuation.ApproachCommand(new Vector3(float.NaN, 0, 0), new Vector3(0, float.PositiveInfinity, 0), r).Translation;
+    Check(float.IsFinite(nan.X) && float.IsFinite(nan.Y) && float.IsFinite(nan.Z), "a NaN offset gives a finite command (hold velocity)");
+}
+
 Console.WriteLine(failures == 0 ? "\nAll tests passed." : $"\n{failures} test(s) failed.");
 return failures == 0 ? 0 : 1;
 

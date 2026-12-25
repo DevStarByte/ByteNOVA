@@ -159,18 +159,25 @@ public partial class PlayerRespawn : Node
         var ship = pilot.Ship;
         var hatch = ship.GetChildren().OfType<Interaction.Airlock>().FirstOrDefault();
         if (hatch == null) return;
-        if (ship.GlobalPosition.DistanceTo(me) > ApproachRangeM) { pilot.SteerTo = me; return; }
+        if (ship.GlobalPosition.DistanceTo(me) > ApproachRangeM) // far: its own pilot flies there
+        {
+            pilot.ProcessMode = ProcessModeEnum.Inherit;
+            ship.FlightAssist = true;
+            hatch.Unlocked = false;
+            pilot.SteerTo = me;
+            return;
+        }
         // Pickup approach: its own pilot stands down and the ship is flown hatch first to the player.
         pilot.ProcessMode = ProcessModeEnum.Disabled;
         Combat.SetFiring(ship, false);
         hatch.Unlocked = true;
-        ship.FlightAssist = true;
+        ship.FlightAssist = false; // decoupled: assist can't match someone in orbit far from its reference frame
         var basis = ship.GlobalBasis.Orthonormalized();
         bool eva = Player.State == PlayerCharacter.Mode.Eva;
         var goal = eva ? me - basis.Y * PickupBelowM : me + (hatch.OuterWorldPoint - me).Normalized() * StandOffVesselM;
         var velocity = eva ? Player.Eva.Velocity : ((RigidBody3D)Player.Interior.Host).LinearVelocity;
         var toLocal = basis.Transposed();
-        ship.Command = Evacuation.ApproachCommand(ToN(toLocal * (goal - hatch.OuterWorldPoint)), ToN(toLocal * (velocity - ship.ReferenceVelocity)), ship.State.Definition.Assist);
+        ship.Command = Evacuation.ApproachCommand(ToN(toLocal * (goal - hatch.OuterWorldPoint)), ToN(toLocal * (ship.LinearVelocity - velocity)), ship.State);
     }
 
     /// <summary>The nearest patrol in beacon range that is on duty and not hostile to the player.</summary>
@@ -187,6 +194,7 @@ public partial class PlayerRespawn : Node
         if (Rescuer is not { } pilot) return;
         pilot.SteerTo = null;
         pilot.ProcessMode = ProcessModeEnum.Inherit;
+        pilot.Ship.FlightAssist = true; // its own pilot flies coupled
         foreach (var hatch in pilot.Ship.GetChildren().OfType<Interaction.Airlock>()) hatch.Unlocked = false;
         if (!keep) Rescuer = null;
     }

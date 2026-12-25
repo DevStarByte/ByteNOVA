@@ -59,6 +59,9 @@ public partial class EvaController : CharacterBody3D
 
     public void Begin(RigidBody3D vessel, Transform3D at, Vector3 velocity)
     {
+        // Idle, this body may have been parked far off by the floating origin (a respawn's recentre): back into play.
+        GetTree().CurrentScene.GetNodeOrNull<World.Universe.WorldOrigin>("WorldOrigin")?.Release(this);
+        ProcessMode = ProcessModeEnum.Inherit;
         Ship = vessel;
         _ownState = Player.OwnShip.State;
         GlobalTransform = at;
@@ -113,11 +116,14 @@ public partial class EvaController : CharacterBody3D
             if (roll != 0f) GlobalBasis = (new Basis(GlobalBasis.Z, roll) * GlobalBasis).Orthonormalized();
         }
 
+        var before = GlobalPosition;
         var q = GlobalBasis.GetRotationQuaternion();
         var dv = Pack.Step(ToN(Command), new System.Numerics.Quaternion(q.X, q.Y, q.Z, q.W), ToN(Velocity), MatchShip, ToN(ShipPointVelocity()), dt);
         Velocity += new Vector3(dv.X, dv.Y, dv.Z);
         MoveAndSlide();
-        NearHatch = FindHatch();
+        // Hulls may read a step behind or ahead of this body here (bodies sync their transforms at different points of the
+        // physics step), and in orbit a step is ~270 m: in reach from where we were or where we are.
+        NearHatch = FindHatch(GlobalPosition) ?? FindHatch(before);
     }
 
     /// <summary>
@@ -183,9 +189,9 @@ public partial class EvaController : CharacterBody3D
     public Vector3 ShipPointVelocity() =>
         Ship == null ? Vector3.Zero : Ship.LinearVelocity + Ship.AngularVelocity.Cross(GlobalPosition - Ship.GlobalPosition);
 
-    Airlock? FindHatch() => GetTree().GetNodesInGroup(Airlock.Group).OfType<Airlock>()
-        .Where(h => h.OpensFor(Player.OwnShip) && h.OuterWorldPoint.DistanceTo(GlobalPosition) < HatchRange)
-        .MinBy(h => h.OuterWorldPoint.DistanceTo(GlobalPosition));
+    Airlock? FindHatch(Vector3 at) => GetTree().GetNodesInGroup(Airlock.Group).OfType<Airlock>()
+        .Where(h => h.OpensFor(Player.OwnShip) && h.OuterWorldPoint.DistanceTo(at) < HatchRange)
+        .MinBy(h => h.OuterWorldPoint.DistanceTo(at));
 
     static System.Numerics.Vector3 ToN(Vector3 v) => new(v.X, v.Y, v.Z);
 }

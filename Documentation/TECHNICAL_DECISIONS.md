@@ -974,3 +974,45 @@ it back. World save v6 adds `crates` and each derelict's `faction` and `ageS`; a
 Wrecks and crates are host-simulated; clients don't see them yet (co-op's job).
 **Shortcut:** the den's stash isn't saved, nor what a living pirate carries; no deliberate let-go key (only with the
 hold full); no ship scoop and no gravity for crates; no dead reckoning while parked; no HUD prompt for a floating crate.
+
+### TD-083: Boarded-ship interiors, escape and evacuation (2026-12-25)
+**Boarding.** A hatch (`Airlock`) now belongs to any vessel, a ship or a wreck (`Airlock.Ship` is a `RigidBody3D`). From
+EVA it opens (`OpensFor`) on the own ship, a wreck, a ship adrift (TD-075), or a rescuer that unlocked it. Going in puts
+the body on that vessel's own walkable grid. Cargo is no longer taken at the hatch from outside. It comes out at the
+cargo-bay hatch on the deck (`CargoAccess`, Kestrel cabin z 2.3 over the bay), from the hold of record (a wreck's own, a
+traffic ship's trader's). A crate's size follows deck gravity: what one person lifts under weight (`Salvage.LiftLimitN`
+250 N, ~25 kg at 1 g), a whole 0.5 t crate weightless. The crate stays in hand through the hatch (`EvaController.Carry`),
+and its inertia slows weightless floating inside as it slows the suit pack outside. The hatch needs both hands, so a
+person comes in empty-handed.
+**Interior gravity decided:** artificial plating on the Essential bus (`ShipState.InteriorGravity` = data gravity × Essential
+satisfaction; 0 without supply or destroyed). A dead ship is weightless, inside the player's own ship too. A wreck's grid
+is built from the dead ship's whole hull (`Wreck.Of`: all Hull meshes, hatches, cargo bay) with `DeckGravity` 0.
+**Air:** the suit breathes the air of the vessel the body is in (`PilotSuit`): a boarded ship's real zones, vacuum in a
+wreck (a destroyed hull is holed) and on EVA, station decks at nominal pressure.
+**Evacuation: why not an escape pod.** The Kestrel is an 11 × 14 m light fighter with a 60 m³ cabin and no room for a
+pod. Its crew bail out through the dorsal hatch in their suits (EVA pack, 40 m/s Δv, 10 min of suit oxygen).
+`Evacuation.Doomed` says when: hull under 15 %, reactor lost, or a fire with the extinguisher empty. The cue is in-world:
+a hard red strobe in the cabin lights, a klaxon every 2 s, and an `ABANDON SHIP` line on the systems MFD (which also shows
+deck gravity). A ship destroyed with the player out of it (on EVA, or aboard another vessel) is lost, not the player
+(`PlayerRespawn.Abandon`). Its wreck drifts on with the cargo, and its node waits hidden, frozen and without collisions.
+No death is counted. Aboard another ship as it is destroyed, the player dies with it.
+**Pickup.** The suit's distress beacon calls while the ship is lost, or while the player is out of an own ship that is
+adrift. The nearest patrol in 100 km that is on duty and not hostile flies out on its own pilot. Inside 2 km its pilot
+stands down and the ship is flown decoupled (`Evacuation.ApproachCommand`) to hold its hatch 1 m below the drifting
+person. Decoupled because assist only holds speeds within its limits of a reference frame, and in orbit the person may be
+km/s from it. It closes at min(40 m/s, 0.2/s × distance) and nulls the velocity difference; 600 m takes ~30 s. Its
+hatch is unlocked. Aboard (its gravity, its air) it goes home to its base (`AiPilot.ResupplyNow`). Berthed there, the
+player steps off onto the deck and the insurer's replacement is on the pad (deductible only, no infirmary fee). If the
+rescue never comes, the suit runs dry and the normal death and revival follow. An adrift own ship given up for a pickup
+is left as a derelict.
+**Fixes found on the way:** an idle EVA body parked far off by a respawn's recentre is taken back into play when it is used
+(`EvaController.Begin`). A hatch counts as in reach from the suit's position before or after its move: hulls sync their
+transforms at different points of the physics step, and in orbit a step is ~270 m.
+**No save change:** wrecks rebuild their interior from the ship on load. A quick-save while shipless saves a lost ship's
+state (shortcut below).
+**Shortcuts:** hatches still teleport the body between grid and space (next slice: a cycling airlock, physical doors and a
+seamless handover, shared with TD-086). The suit beacon state shows nowhere in-world yet (a visor or wrist display is
+TD-082's). A spinning wreck's centrifugal pull is ignored. The rescuer's approach doesn't avoid rocks inside 2 km. Past
+2 km it flies on its own assist, which near a planet but far from a station frame may not keep up with an orbiting
+person. Saving while shipless isn't blocked. The smoke test skips the patrol's flight home.
+
