@@ -80,6 +80,7 @@ public partial class ShipQuickSave : Node
             save.RocksCut = Sectors.Map.CaptureCut(); // every field with cut or scanned rocks, loaded or not (TD-084)
             save.RocksScanned = Sectors.Map.CaptureScanned();
             save.Miners = Agents?.Capture() ?? new();
+            save.Factions = Agents?.CaptureFactions();
             ShipSave.WriteAtomic(path, WorldSave.Serialize(save));
             GD.Print($"[save] world saved to {path}");
             return true;
@@ -108,6 +109,8 @@ public partial class ShipQuickSave : Node
             if (station != null && port == null) throw new InvalidOperationException($"Saved station '{save.DockedAt}' has no docking port");
             var minerShips = save.Miners.Select(m => ShipSave.Deserialize(m.ShipJson, Ship.State.Definition, Ship.Catalog)).ToList();
             Sectors.Map.Validate(save.RocksCut); // check the rock records against the fields first
+            var warships = (save.Factions?.Forces.SelectMany(f => f.Ships) ?? Enumerable.Empty<Simulation.Agents.WarshipSave>())
+                .ToDictionary(w => w.Id, w => ShipSave.Deserialize(w.ShipJson, Ship.State.Definition, Ship.Catalog));
             Ship.DockedAt?.Toggle(Ship);
             swap?.Board(hull); // retargets this node's Ship too
             Ship.ReplaceState(state);
@@ -119,6 +122,7 @@ public partial class ShipQuickSave : Node
             Sectors.Map.Restore(save.RocksCut, save.RocksScanned);
             foreach (var field in Sectors.Loaded.Values) field.RefreshAll();
             Agents?.Restore(save.Miners, minerShips); // after the rocks: miners pick up their cut where it is
+            if (save.Factions != null) Agents?.RestoreFactions(save.Factions, warships);
             System.SetTime(save.TimeS);
             Respawn.LastDockedAt = save.LastDockedAt;
             Respawn.ClearWrecks();

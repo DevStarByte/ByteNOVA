@@ -1498,12 +1498,12 @@ Section("Pirate raids");
     Dictionary<string, Market> Fresh() => eco.Markets.ToDictionary(m => m.Id, m => new Market(m, eco));
     var raidedMarkets = Fresh();
     var victim = new Trader("Victim", "veyra_highport", 8, 4000, 600);
-    victim.Tick(600, raidedMarkets, eco, (_, _) => 150, (_, _) => 1.0); // certain raid
+    victim.Tick(600, raidedMarkets, eco, (_, _) => 150, (_, _) => 0.0, (_, _) => true); // a raid it didn't see coming
     string to = victim.Destination!;
     double before = raidedMarkets[to].Stock(victim.Carrying!);
     string good = victim.Carrying!;
     long spent = 4000 - victim.Account.Credits;
-    victim.Tick(150, raidedMarkets, eco, (_, _) => 150, (_, _) => 1.0);
+    victim.Tick(150, raidedMarkets, eco, (_, _) => 150, (_, _) => 0.0, (_, _) => true);
     Check(victim.TimesRaided == 1 && victim.Hold.UsedM3 == 0 && victim.Account.Credits == 4000 - spent && raidedMarkets[to].Stock(good) <= before,
           $"raided on the way: {spent} cr of {good} lost, nothing delivered");
     var safe = new Trader("Victim", "veyra_highport", 8, 4000, 600);
@@ -1635,10 +1635,10 @@ Section("AI wrecks, pirate loot, floating crates (TD-081)");
 
     var markets = eco.Markets.ToDictionary(m => m.Id, m => new Market(m, eco));
     var victim = new Trader("Victim", "veyra_highport", 8, 4000, 600);
-    victim.Tick(600, markets, eco, (_, _) => 150, (_, _) => 1.0); // a certain raid
+    victim.Tick(600, markets, eco, (_, _) => 150, (_, _) => 0.0, (_, _) => true); // a certain raid
     string good = victim.Carrying!;
     double carried = victim.Hold.Tonnes(good);
-    victim.Tick(150, markets, eco, (_, _) => 150, (_, _) => 1.0);
+    victim.Tick(150, markets, eco, (_, _) => 150, (_, _) => 0.0, (_, _) => true);
     Check(victim.TimesRaided == 1 && Math.Abs(victim.Stolen[good] - carried) < 1e-9, $"a raid records what it took ({carried:F1} t {good})");
     foreach (var (id, t) in victim.Stolen) stash.Add(eco.Commodity(id), t);
     var small = new CargoHold(eco.Commodity(good).VolumePerTonneM3 * 2);
@@ -2777,6 +2777,97 @@ Section("Multi-crew co-op and AI gunner (TD-086)");
     Check(t.Yaw == 0.5f && t.Pitch == 0.1f && t.AimError < 1e-6f, "a client's turret copy takes the host's angles");
 }
 
+Section("Factions at war, a simulated month (TD-091)");
+{
+    var eco = EconomyData.FromJson(File.ReadAllText(Path.Combine(root, "Data/Economy/halden_economy.json")), "halden_economy.json");
+    var factions = FactionData.FromJson(File.ReadAllText(Path.Combine(root, "Data/Factions/halden_factions.json")), "halden_factions.json");
+    var belt = BeltDefinition.FromJson(File.ReadAllText(Path.Combine(root, "Data/Asteroids/kessin_belt.json")), "kessin_belt.json");
+    var drive = (LongRangeDriveDefinition)catalog.Get("hw_lr1_drive");
+    Check(factions.Factions.Count(f => f.Forces != null) == 2 && Throws(() => FactionData.FromJson("""{"factions":[{"id":"x","forces":{"doctrine":"navy"}}]}""", "bad.json")),
+          "authority and pirates have forces in the data; bad forces are rejected");
+
+    // Warship legs: flown locally, jumped (drive time) when far.
+    var host0 = new TestFactionHost(() => new ShipState(definition, catalog), drive);
+    var w0 = new WarshipAgent("t-1", "pirates", host0.NewShip(), new UniversePosition(0, 0, 0)) { Drive = host0.TripSeconds };
+    w0.Assign(WarshipTask.Home, new UniversePosition(5000, 0, 0));
+    w0.Tick(30);
+    bool flown = !w0.Jumping && w0.Position.X > 0 && w0.Position.X < 5000;
+    w0.Tick(3600);
+    bool arrived = w0.Position.DistanceTo(new UniversePosition(5000, 0, 0)) < 1e-6 && w0.OnStation;
+    w0.Assign(WarshipTask.Home, new UniversePosition(2.3e11, 0, 0));
+    Check(flown && arrived && w0.Jumping && w0.Velocity == System.Numerics.Vector3.Zero, $"a warship flies 5 km, holds at home, and jumps 1.5 AU on its drive ({w0.LegJumpS:F0} s, out of combat)");
+
+    (string Summary, bool Ok, string Detail) Month(bool record)
+    {
+        var host = new TestFactionHost(() => new ShipState(definition, catalog), drive);
+        var fw = new FactionWorld(factions.Factions, eco, host);
+        var w = new TestMinerWorld(eco, belt, new UniversePosition(3.9e11, 0, 0), () => new ShipState(definition, catalog));
+        w.RaidHook = (a, b, v) => fw.Raid(a, b, v);
+        w.StolenHook = (g, t) => { host.PirateStash.Add(eco.Commodity(g), t); fw.Stolen(t); };
+        foreach (var md in eco.Miners) w.AddMiner(md.Name);
+        var traders = eco.Traders.Select(t => new Trader(t.Name, t.Start, 8, eco.TraderCredits, eco.DockSeconds) { Goods = t.Goods.Count > 0 ? t.Goods.ToHashSet() : null }).ToList();
+        var at = new Dictionary<string, UniversePosition> { ["veyra_highport"] = new(1.62e11, 0, 2.2e7), ["ores_outpost"] = new(8.4e10, 1e7, 0), ["kessin_claim"] = w.DockPoint("kessin_claim") };
+        double Trip(string x, string y) => LongRangeDrive.EstimateTripSeconds(drive, at[x].DistanceTo(at[y]));
+        bool books = true, bounded = true;
+        int pirateHoursAlive = 0, hours = 0, lieLowHours = 0, minPir = 99, maxPir = 0, minAuth = 99, maxAuth = 0;
+        double maxTreasury = 0;
+        for (int step = 0; step < 30 * 24 * 60; step++)
+        {
+            foreach (var m in w.Markets.Values) m.Tick(60);
+            foreach (var t in traders)
+            {
+                int raided = t.TimesRaided;
+                t.Tick(60, w.Markets, eco, Trip, (x, y) => fw.RaidRisk(at[x], at[y]), (x, y) => fw.Raid(at[x], at[y], t.Name));
+                if (t.TimesRaided != raided) foreach (var (id, tonnes) in t.Stolen) { host.PirateStash.Add(eco.Commodity(id), tonnes); fw.Stolen(tonnes); }
+            }
+            foreach (var m in w.Miners) m.Tick(60, w, w.Miners);
+            fw.Tick(60);
+            if (step % 60 == 0)
+            {
+                hours++;
+                int pir = fw.Pirates!.Ships.Count, auth = fw.Authority!.Ships.Count;
+                (minPir, maxPir, minAuth, maxAuth) = (Math.Min(minPir, pir), Math.Max(maxPir, pir), Math.Min(minAuth, auth), Math.Max(maxAuth, auth));
+                if (pir > 0) pirateHoursAlive++;
+                if (fw.Pirates.Posture == Posture.LieLow) lieLowHours++;
+                books &= fw.Forces.Values.All(f => f.BooksBalance && f.Ships.Count <= f.Definition.MaxShips && double.IsFinite(f.Treasury));
+                bounded &= fw.Ships.All(s => double.IsFinite(s.Position.X) && s.Position.DistanceTo(new UniversePosition(3.9e11, 0, 0)) < 2e12);
+                maxTreasury = Math.Max(maxTreasury, fw.Forces.Values.Max(f => f.Treasury));
+            }
+        }
+        double stash = host.PirateStash.Goods.Sum(host.PirateStash.Tonnes);
+        bool cargo = Math.Abs(fw.StolenTonnes - (fw.FencedTonnes + stash + fw.LoadedTonnes)) < 1e-6 * Math.Max(1, fw.StolenTonnes);
+        var a = fw.Authority!; var p = fw.Pirates!;
+        string summary = $"authority {a.Ships.Count} ships (built {a.Built}, lost {a.Lost}, kills {a.Kills}, {a.Treasury:F0} cr), " +
+                         $"pirates {p.Ships.Count} (built {p.Built}, lost {p.Lost}, kills {p.Kills}, {p.Treasury:F0} cr); raids {fw.Raids}, beaten off {fw.RaidsBeaten}, strikes {fw.Strikes}";
+        string detail = $"pirates {minPir}–{maxPir}, authority {minAuth}–{maxAuth} ships; pirates flying {pirateHoursAlive}/{hours} h, lying low {lieLowHours} h; stolen {fw.StolenTonnes:F1} t = fenced {fw.FencedTonnes:F1} + stash {stash:F1} + loaded {fw.LoadedTonnes:F1}; richest treasury {maxTreasury:F0} cr; miners {string.Join("/", w.Miners.Select(m => m.Trips))} trips";
+        if (record) foreach (var n in fw.News.TakeLast(4)) Console.WriteLine($"    news t={n.At / 3600:F0} h: {n.Text}");
+        bool trading = traders.All(t => t.Account.Credits >= 500 || t.State == Trader.TraderState.Travelling);
+        detail += $"; traders' credits {string.Join("/", traders.Select(t => t.Account.Credits))}";
+        bool ok = trading && books && bounded && cargo && pirateHoursAlive > hours * 0.8 && minAuth >= 1 && maxTreasury < 2_000_000 && fw.Raids > 0 && fw.RaidsBeaten + fw.Strikes > 0 && lieLowHours > 0
+                  && w.Miners.All(m => m.Trips > 30);
+        return (summary, ok, detail);
+    }
+    var first = Month(record: true);
+    var second = Month(record: false);
+    Check(first.Ok, $"a month: books balance every hour (start + built − lost = flying), no faction collapses or runs away; {first.Detail}");
+    Check(first.Summary == second.Summary, $"deterministic: the same month twice ends the same: {first.Summary}");
+
+    // Save round trip mid-month.
+    var h1 = new TestFactionHost(() => new ShipState(definition, catalog), drive);
+    var f1 = new FactionWorld(factions.Factions, eco, h1);
+    for (int i = 0; i < 50; i++) { f1.Tick(3600); f1.Raid(new UniversePosition(3.9e11 + 6000, 0, 4300), new UniversePosition(1.62e11, 0, 2.2e7), "T"); }
+    var json = WorldSave.Serialize(new WorldSaveData { ShipJson = AnyShip.Json, Factions = f1.Capture() });
+    var back = WorldSave.Deserialize(json).Factions!;
+    var f2 = new FactionWorld(factions.Factions, eco, new TestFactionHost(() => new ShipState(definition, catalog), drive));
+    f2.Restore(back, ws => ShipSave.Deserialize(ws.ShipJson, definition, catalog));
+    for (int i = 0; i < 50; i++)
+        foreach (var fw in new[] { f1, f2 }) { fw.Tick(3600); fw.Raid(new UniversePosition(3.9e11 + 6000, 0, 4300), new UniversePosition(1.62e11, 0, 2.2e7), "T"); }
+    string S(FactionWorld fw) => string.Join(";", fw.Forces.Values.Select(f => $"{f.Ships.Count},{f.Treasury:F3},{f.Lost},{string.Join(",", f.Ships.Select(s => s.Position.ToString()))}")) + fw.Raids;
+    Check(S(f1) == S(f2), "the faction world saved mid-month and loaded carries on exactly");
+    var badSave = f1.Capture(); badSave.Forces[0].Treasury = double.NaN;
+    Check(Throws(() => WorldSave.Deserialize(WorldSave.Serialize(new WorldSaveData { ShipJson = AnyShip.Json, Factions = badSave }))), "a faction save with invalid numbers is rejected");
+}
+
 Console.WriteLine(failures == 0 ? "\nAll tests passed." : $"\n{failures} test(s) failed.");
 return failures == 0 ? 0 : 1;
 
@@ -2801,6 +2892,17 @@ static bool Throws(Action action)
 }
 
 sealed class Body { public Vector3 V, W; }
+
+/// <summary>The faction world's host for tests: fresh Kestrels, the den's stash, the real drive's trip times.</summary>
+sealed class TestFactionHost : IFactionHost
+{
+    readonly Func<ShipState> _newShip;
+    readonly LongRangeDriveDefinition _drive;
+    public TestFactionHost(Func<ShipState> newShip, LongRangeDriveDefinition drive) { _newShip = newShip; _drive = drive; }
+    public ShipState NewShip() => _newShip();
+    public CargoHold PirateStash { get; } = new(1e6);
+    public double TripSeconds(double distanceM) => LongRangeDrive.EstimateTripSeconds(_drive, distanceM);
+}
 
 /// <summary>Sectors for the agent tests: one belt field around the start point, everything within 100 km loaded.</summary>
 sealed class TestSectors : ByteNOVA.Simulation.Agents.ISectorQuery
@@ -2855,8 +2957,13 @@ sealed class TestMinerWorld : ByteNOVA.Simulation.Agents.IMinerWorld
 
     public Market? Market(string id) => Markets.GetValueOrDefault(id);
     public UniversePosition DockPoint(string marketId) => new(_start.X + 6000, _start.Y + 6, _start.Z + 4300);
-    public void Stolen(string good, double tonnes) => StolenTonnes += tonnes;
+    public void Stolen(string good, double tonnes) { StolenTonnes += tonnes; StolenHook?.Invoke(good, tonnes); }
     public ShipState NewShip() => _newShip();
+    readonly Random _raids = new(7);
+    /// <summary>Raids decided by a faction world instead of the plain zone roll (TD-091), and where stolen goods go.</summary>
+    public Func<UniversePosition, UniversePosition, string, bool>? RaidHook;
+    public Action<string, double>? StolenHook;
+    public bool Raided(UniversePosition from, UniversePosition to, string victim) => RaidHook?.Invoke(from, to, victim) ?? _raids.NextDouble() < Data.RaidChance(from, to);
     public double RockMass() => Field.Rocks.Sum(r => r.MassKg);
 
     public ByteNOVA.Simulation.Agents.MinerAgent AddMiner(string name)

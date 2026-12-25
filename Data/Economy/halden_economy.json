@@ -182,8 +182,8 @@
           "stock": 1500,
           "target": 800,
           "capacity": 3000,
-          "productionPerHour": 22,
-          "consumptionPerHour": 0
+          "productionPerHour": 0,
+          "consumptionPerHour": 10
         },
         {
           "commodity": "food",
@@ -278,6 +278,16 @@
       ],
       "radiusM": 30000,
       "chancePerPass": 0.3
+    },
+    {
+      "name": "Claim outbound lanes",
+      "center": [
+        389999980000.0,
+        0,
+        3500
+      ],
+      "radiusM": 10000,
+      "chancePerPass": 0.1
     }
   ],
   "pirateLoot": {

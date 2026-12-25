@@ -21,6 +21,8 @@ public interface IMinerWorld
     void Stolen(string good, double tonnes);
     /// <summary>A factory-fresh ship of the type miners fly (a Kestrel with its ML-1 laser, TD-032).</summary>
     ShipState NewShip();
+    /// <summary>Is this trip out of the player's sight raided? (an encounter with the pirates hunting there, TD-091)</summary>
+    bool Raided(UniversePosition from, UniversePosition to, string victim);
 }
 
 /// <summary>
@@ -82,7 +84,6 @@ public sealed class MinerAgent
     public double LegCruise { get; private set; }
     public double LegAccel { get; private set; }
     public double LegElapsed { get; private set; }
-    ulong _rng;
 
     public MinerAgent(string name, string home, string fieldId, ShipState ship, long credits, UniversePosition dock, double dockSeconds)
     {
@@ -93,7 +94,6 @@ public sealed class MinerAgent
         Account = new Account(credits);
         Position = dock;
         SecondsLeft = dockSeconds;
-        unchecked { ulong h = 1469598103934665603UL; foreach (char c in name) h = (h ^ c) * 1099511628211UL; _rng = h; } // same fate every run
     }
 
     public Leg CurrentLeg => new(LegFrom.DistanceTo(LegTo), LegV0, LegCruise, LegAccel);
@@ -159,7 +159,19 @@ public sealed class MinerAgent
     {
         var from = world.DockPoint(Home);
         Position = from;
-        if (Ship.Destroyed || !GoToRock(from, 0, world, fleet)) SecondsLeft = IdleRetryS;
+        SellAll(world); // the station may have room again
+        // A hold the station couldn't take stays aboard: wait for room instead of flying out full.
+        if (Ship.Destroyed || Hold.FreeM3 < 0.05 * Hold.CapacityM3 || !GoToRock(from, 0, world, fleet)) SecondsLeft = IdleRetryS;
+    }
+
+    void SellAll(IMinerWorld world)
+    {
+        if (world.Market(Home) is not { } market) return;
+        foreach (var id in Hold.Goods.ToList())
+        {
+            double tonnes = Math.Min(Hold.Tonnes(id), market.Trades(id) ? market.Room(id) : 0);
+            if (tonnes > 1e-9) Trade.Sell(market, Hold, Account, world.Data.Commodity(id), tonnes);
+        }
     }
 
     /// <summary>At the rock (or the physical ship reports it holds station there).</summary>
@@ -184,7 +196,7 @@ public sealed class MinerAgent
         PlanLeg(Position, world.DockPoint(Home), v0);
         Phase = MinerPhase.Inbound;
         // Where nobody watches, pirates are a roll on the way (TD-061); near the player they are physical.
-        RaidPending = Level != AgentLevel.Full && Hold.UsedM3 > 1e-9 && NextUnit() < world.Data.RaidChance(LegFrom, LegTo);
+        RaidPending = Level != AgentLevel.Full && Hold.UsedM3 > 1e-9 && world.Raided(LegFrom, LegTo, Name);
     }
 
     /// <summary>Docked at home (or the physical ship flew into the hangar): sell, buy service, turn around.</summary>
@@ -205,15 +217,8 @@ public sealed class MinerAgent
             RaidPending = false;
             TimesRaided++;
         }
-        if (world.Market(Home) is { } market)
-        {
-            foreach (var id in Hold.Goods.ToList())
-            {
-                double tonnes = Math.Min(Hold.Tonnes(id), market.Trades(id) ? market.Room(id) : 0);
-                if (tonnes > 1e-9) Trade.Sell(market, Hold, Account, data.Commodity(id), tonnes);
-            }
-            ShipService.Buy(Ship, market, Account, data); // repair first, then propellant, at the station's prices
-        }
+        SellAll(world);
+        if (world.Market(Home) is { } market) ShipService.Buy(Ship, market, Account, data); // repair first, then propellant, at the station's prices
         Trips++;
         SecondsLeft = data.DockSeconds;
     }
@@ -316,13 +321,6 @@ public sealed class MinerAgent
         LegAccel = accel;
     }
 
-    double NextUnit()
-    {
-        ulong z = _rng += 0x9E3779B97F4A7C15UL;
-        z = (z ^ (z >> 30)) * 0xBF58476D1CE4E5B9UL;
-        z = (z ^ (z >> 27)) * 0x94D049BB133111EBUL;
-        return ((z ^ (z >> 31)) >> 11) * (1.0 / (1UL << 53));
-    }
 
     static NVector3 Direction(UniversePosition from, UniversePosition to)
     {
@@ -342,7 +340,7 @@ public sealed class MinerAgent
     {
         Name = Name, Phase = Phase, Position = P(Position), TargetRock = TargetRock, SecondsLeft = SecondsLeft, Credits = Account.Credits,
         Cargo = Hold.Goods.ToDictionary(id => id, Hold.Tonnes), ShipJson = ShipSave.Serialize(Ship), RaidPending = RaidPending,
-        TimesRaided = TimesRaided, Trips = Trips, MinedKg = MinedKg, Towed = Towed, Rng = _rng,
+        TimesRaided = TimesRaided, Trips = Trips, MinedKg = MinedKg, Towed = Towed,
         LegFrom = P(LegFrom), LegTo = P(LegTo), LegV0 = LegV0, LegCruise = LegCruise, LegAccel = LegAccel, LegElapsed = LegElapsed,
         TargetRockPosition = TargetRockPosition is { } r ? P(r) : null,
     };
@@ -353,7 +351,7 @@ public sealed class MinerAgent
         Ship = ship;
         Persistence.WorldSave.Fill(Hold, s.Cargo, data);
         Phase = s.Phase; Position = U(s.Position); TargetRock = s.TargetRock; SecondsLeft = s.SecondsLeft; Account.Credits = s.Credits;
-        RaidPending = s.RaidPending; TimesRaided = s.TimesRaided; Trips = s.Trips; MinedKg = s.MinedKg; Towed = s.Towed; _rng = s.Rng;
+        RaidPending = s.RaidPending; TimesRaided = s.TimesRaided; Trips = s.Trips; MinedKg = s.MinedKg; Towed = s.Towed;
         LegFrom = U(s.LegFrom); LegTo = U(s.LegTo); LegV0 = s.LegV0; LegCruise = s.LegCruise; LegAccel = s.LegAccel; LegElapsed = s.LegElapsed;
         TargetRockPosition = s.TargetRockPosition is { } r ? U(r) : null;
         Level = AgentLevel.Abstract; // the director re-classifies on its next tick
@@ -422,7 +420,6 @@ public sealed class MinerSave
     public int Trips { get; set; }
     public double MinedKg { get; set; }
     public bool Towed { get; set; }
-    public ulong Rng { get; set; }
     public double[] LegFrom { get; set; } = { 0, 0, 0 };
     public double[] LegTo { get; set; } = { 0, 0, 0 };
     public double LegV0 { get; set; }

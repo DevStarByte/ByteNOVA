@@ -137,6 +137,17 @@ public partial class AutoplayReport : Node
             GD.Print($"    agents      promotions {agents.Promotions}  demotions {agents.Demotions}  lost {agents.Losses}  books {(sound ? "OK" : "BROKEN")}  " +
                      $"dearest good {worst:F2}× base  pirate stash {eco.PirateStash.MassKg / 1000:F1} t");
             foreach (var m in agents.Miners) GD.Print($"    {agents.Describe(m)}");
+            if (agents.Factions is { } war) // TD-091: the factions' books and every warship's level
+            {
+                var bound = agents.WarPool.Where(p => p.Bound).ToList();
+                bool warSound = war.Forces.Values.All(f => f.BooksBalance) && bound.Count == war.Ships.Count(s => agents.IsBound(s))
+                                && war.Ships.All(s => (s.Level == Simulation.Agents.AgentLevel.Full) == agents.IsBound(s) && double.IsFinite(s.Position.X))
+                                && System.Math.Abs(war.StolenTonnes - (war.FencedTonnes + eco.PirateStash.Goods.Sum(eco.PirateStash.Tonnes) + war.LoadedTonnes)) < 1e-6 * System.Math.Max(1, war.StolenTonnes);
+                GD.Print($"    factions    books {(warSound ? "OK" : "BROKEN")}  promotions {agents.WarPromotions}  demotions {agents.WarDemotions}  raids {war.Raids}  beaten off {war.RaidsBeaten}  strikes {war.Strikes}  " +
+                         $"stolen {war.StolenTonnes:F1} t = fenced {war.FencedTonnes:F1} + stash + loaded {war.LoadedTonnes:F1}");
+                foreach (var f in war.Forces.Values)
+                    GD.Print($"    {f.Id,-17} {f.Ships.Count} ships ({string.Join(" ", f.Ships.Select(s => $"{s.Level.ToString()[0]}:{s.Task}"))})  built {f.Built} lost {f.Lost} kills {f.Kills}  {f.Treasury:F0} cr  {f.Posture}");
+            }
         }
         if (_time >= DurationS) GetTree().Quit(0);
     }

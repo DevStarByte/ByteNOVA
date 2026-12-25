@@ -64,6 +64,7 @@ public partial class PatrolRotation : Node
 
     public override void _PhysicsProcess(double delta)
     {
+        if (Pilot.Managed && !Pilot.Bound) { _jump?.Abort(); _jump = null; return; } // an agent out of sight: the faction model has it (TD-091)
         var ship = Pilot.Ship;
         if (System.TimeS >= _changeAtS) // the shift is over
         {
