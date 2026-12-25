@@ -1,22 +1,25 @@
-using System.Linq;
 using ByteNOVA.Gameplay.Player;
 using ByteNOVA.Gameplay.Ships;
 using Godot;
 
 namespace ByteNOVA.Gameplay.Interaction;
 
-/// <summary>Gantry beside a docking pad: interact to go aboard the ship docked there (through its hatch).</summary>
+/// <summary>
+/// Gantry beside a docking pad: a sign for the pad. Boarding is a walk (TD-083): up the ramp the docked ship lets down
+/// from its airlock, nothing is skipped.
+/// </summary>
 public partial class BoardingGantry : Interactable
 {
     [Export] public DockingPort Port { get; set; } = null!;
 
     public override void _Process(double delta) =>
-        Prompt = Port.Docked is { } ship ? $"Board the {ship.State.Definition.Model}" : "Pad empty";
+        Prompt = Port.Docked is { } ship ? $"{ship.State.Definition.Model} on the pad: walk up its ramp to board" : "Pad empty";
 
-    public override void Interact(PlayerCharacter player)
+    /// <summary>Diagnostics only: put the player aboard the docked ship at its hatch, as the gantry once did.</summary>
+    public static void BoardNow(DockingPort port, PlayerCharacter player)
     {
-        if (Port.Docked is not { } ship) return;
-        var hatch = ship.GetChildren().OfType<Airlock>().First(); // the Kestrel's dorsal hatch, the Petrel's airlock
-        player.MoveToGrid(ship.GetNode<ShipInterior>("Hull"), hatch.InnerStandPoint, Vector3.Forward);
+        if (port.Docked is not { } ship) return;
+        foreach (var hatch in ship.GetChildren())
+            if (hatch is Airlock a) { player.MoveToGrid(ship.GetNode<ShipInterior>("Hull"), a.InnerStandPoint, Vector3.Forward); return; }
     }
 }

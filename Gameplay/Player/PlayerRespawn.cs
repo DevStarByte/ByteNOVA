@@ -57,8 +57,8 @@ public partial class PlayerRespawn : Node
     public const float BeaconRangeM = 100_000f;
     /// <summary>Inside this range the rescuer stops patrol flying and makes its pickup approach, m.</summary>
     public const float ApproachRangeM = 2_000f;
-    /// <summary>Where the rescuer holds its hatch: this far below a drifting person in its own frame (clear of the hull), m.</summary>
-    public const float PickupBelowM = 1.0f;
+    /// <summary>How far out of its hatch opening the rescuer holds a drifting person: inside the doorway, so they float in (TD-083), m.</summary>
+    public const float PickupDepthM = 0.45f;
     /// <summary>Where it holds off a vessel the player is inside (they come out to it), m.</summary>
     public const float StandOffVesselM = 40f;
 
@@ -167,17 +167,21 @@ public partial class PlayerRespawn : Node
             pilot.SteerTo = me;
             return;
         }
-        // Pickup approach: its own pilot stands down and the ship is flown hatch first to the player.
+        // Pickup approach: its own pilot stands down and the ship is flown doorway first to the player. Its airlock cycles
+        // out and the outer hatch opens; held inside the open doorway, the person floats in (no reel, no teleport).
         pilot.ProcessMode = ProcessModeEnum.Disabled;
         Combat.SetFiring(ship, false);
         hatch.Unlocked = true;
+        if (hatch.Cycle is { State: Simulation.Ships.AirlockCycle.Phase.Pressurised } cycle) cycle.CycleOut();
+        if (!hatch.OuterOpen) hatch.SetOuter(true);
         ship.FlightAssist = false; // decoupled: assist can't match someone in orbit far from its reference frame
         var basis = ship.GlobalBasis.Orthonormalized();
         bool eva = Player.State == PlayerCharacter.Mode.Eva;
-        var goal = eva ? me - basis.Y * PickupBelowM : me + (hatch.OuterWorldPoint - me).Normalized() * StandOffVesselM;
+        var doorway = ship.GlobalTransform * (hatch.OpeningCenter + hatch.OpeningNormal.Normalized() * PickupDepthM);
+        var goal = eva ? me : me + (hatch.OuterWorldPoint - me).Normalized() * StandOffVesselM;
         var velocity = eva ? Player.Eva.Velocity : ((RigidBody3D)Player.Interior.Host).LinearVelocity;
         var toLocal = basis.Transposed();
-        ship.Command = Evacuation.ApproachCommand(ToN(toLocal * (goal - hatch.OuterWorldPoint)), ToN(toLocal * (ship.LinearVelocity - velocity)), ship.State);
+        ship.Command = Evacuation.ApproachCommand(ToN(toLocal * (goal - doorway)), ToN(toLocal * (ship.LinearVelocity - velocity)), ship.State);
     }
 
     /// <summary>The nearest patrol in beacon range that is on duty and not hostile to the player.</summary>
@@ -195,7 +199,12 @@ public partial class PlayerRespawn : Node
         pilot.SteerTo = null;
         pilot.ProcessMode = ProcessModeEnum.Inherit;
         pilot.Ship.FlightAssist = true; // its own pilot flies coupled
-        foreach (var hatch in pilot.Ship.GetChildren().OfType<Interaction.Airlock>()) hatch.Unlocked = false;
+        foreach (var hatch in pilot.Ship.GetChildren().OfType<Interaction.Airlock>())
+        {
+            hatch.Unlocked = false;
+            hatch.SetOuter(false);
+            hatch.Cycle?.CycleIn(); // shut and back to pressure
+        }
         if (!keep) Rescuer = null;
     }
 

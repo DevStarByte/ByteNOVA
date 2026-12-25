@@ -192,7 +192,7 @@ public partial class FlightSmokeTest : Node
         {
             if (_time < 33f) return;
             if (_salvageStep == 0) { FinishRespawnPhase(); return; }
-            if (_salvageStep <= 6) { if (_time >= _salvageStepAt + 0.1f) SalvageStep(); return; } // a physics tick to find the hatch
+            if (_salvageStep <= 8) { if (_time >= _salvageStepAt + 0.15f) SalvageStep(); return; } // a physics tick to find the hatch
             if (_time < _backFromRespawnAt + 0.1f) return; // CombatWorld rebuilds its rock list for the field we're back in
             StartRockPhase();
             return;
@@ -330,7 +330,7 @@ public partial class FlightSmokeTest : Node
         _ship.AngularVelocity = Vector3.Zero;
         _ship.ResetPhysicsInterpolation();
         _traderStanding = _combat.Reputation.Standing("traders");
-        _ship.GetNode<Gameplay.Interaction.Airlock>("DorsalHatch").Interact(player); // out on EVA
+        player.PlaceOutside(_ship.GetNode<Gameplay.Interaction.Airlock>("DorsalHatch")); // test placement: out on EVA
         player.Eva.InputEnabled = false;
         player.Eva.GlobalPosition = _wreck.HatchWorldPoints.First();
         _salvageStep = 1;
@@ -347,30 +347,29 @@ public partial class FlightSmokeTest : Node
         var eva = player.Eva;
         var ownHatch = _ship.GetNode<Gameplay.Interaction.Airlock>("DorsalHatch");
         var wreckHatch = _wreck.GetChildren().OfType<Gameplay.Interaction.Airlock>().First();
-        bool first = _salvageStep <= 3;
-        switch ((_salvageStep - 1) % 3)
+        bool first = _salvageStep <= 4;
+        switch ((_salvageStep - 1) % 4)
         {
-            case 0: // at the wreck's hatch: in
-                bool opens = eva.NearHatch == wreckHatch;
-                eva.Interact();
-                if (first)
-                    Check(opens && player.State == PlayerCharacter.Mode.OnFoot && player.Interior.Host == _wreck,
-                          $"at the wreck's hatch the player goes in, onto the wreck's own grid ({eva.NearHatch?.Label(_ship) ?? "hatch in reach"})");
+            case 0: // at the wreck's open hatch: float in through the doorway
+                if (first) Check(eva.NearHatch == wreckHatch && wreckHatch.OuterOpen, $"at the wreck's hatch: it stands open ({eva.NearHatch?.Label(_ship) ?? "none in reach"})");
+                FloatIn(eva, wreckHatch);
                 break;
-            case 1: // inside: a crate from the bay, then out
+            case 1: // inside: a crate from the bay, then out through the doorway
                 var bay = _wreck.GetChildren().OfType<Gameplay.Interaction.CargoAccess>().First();
                 var suit = GetNode<PilotSuit>("../PilotSuit");
                 if (first)
-                    Check(player.Interior.BaseGravity == 0f && suit.Oxygen.OnSuitSupply,
-                          $"inside the wreck it is weightless and vacuum: the suit is on its own oxygen (g {player.Interior.BaseGravity})");
+                    Check(player.State == PlayerCharacter.Mode.OnFoot && player.Interior.Host == _wreck && player.Interior.BaseGravity == 0f && suit.Oxygen.OnSuitSupply,
+                          $"floated in through the doorway onto the wreck's own grid: weightless, vacuum, the suit on its own oxygen ({player.State})");
                 bay.Interact(player);
                 if (first)
                     Check(eva.Carried is { Good: "food", Tonnes: 0.5 } && Math.Abs(_wreck.Hold.Tonnes("food") - 0.5) < 1e-9 && eva.Pack.LoadKg == 500f,
                           "at the wreck's cargo bay the player takes a 0.5 t crate of food (weightless, so a whole crate)");
-                wreckHatch.Interact(player);
+                StepOut(player, wreckHatch);
+                break;
+            case 2: // out on EVA with the crate
                 if (first)
                 {
-                    Check(player.State == PlayerCharacter.Mode.Eva && eva.Ship == _wreck && eva.Carried != null, "and goes out through the wreck's hatch with it");
+                    Check(player.State == PlayerCharacter.Mode.Eva && eva.Ship == _wreck && eva.Carried != null, "and goes out through the wreck's doorway with it");
                     var box = eva.ReleaseCrate();
                     Check(box != null && eva.Carried == null && eva.Pack.LoadKg == 0f && box.Mass == 500f && (box.LinearVelocity - eva.Velocity).Length() < 1e-3f,
                           "let go, the crate floats on at the suit's velocity with its 500 kg");
@@ -387,14 +386,13 @@ public partial class FlightSmokeTest : Node
         eva.ResetPhysicsInterpolation();
         _salvageStep++;
         _salvageStepAt = _time;
-        if (_salvageStep <= 6) return;
+        if (_salvageStep <= 8) return;
 
         Check(Math.Abs(_ship.State.Cargo.Tonnes("food") - 1.0) < 1e-9 && _wreck.Hold.UsedM3 == 0 && _combat.Reputation.Standing("traders") == _traderStanding,
               "two trips recover the whole tonne; taking back your own cargo is no theft");
         _ship.State.Cargo.Remove(GetNode<World.Economy.EconomyWorld>("../EconomyWorld").Data.Commodity("food"), 1.0); // later phases start with an empty hold
-        eva.GlobalPosition = ownHatch.OuterWorldPoint;
-        eva.Interact(); // in through the hatch
-        Check(player.State == PlayerCharacter.Mode.OnFoot && player.Interior.Host == _ship, "back in through the own hatch");
+        player.ReturnAboard(); // test placement: the walk through the own airlock is the EVA phase's
+        Check(player.State == PlayerCharacter.Mode.OnFoot && player.Interior.Host == _ship, "back aboard");
         eva.InputEnabled = true;
 
         // Back to the test's own start point for the phases that follow (aboard, so the recentre takes the ship along).
@@ -403,6 +401,22 @@ public partial class FlightSmokeTest : Node
         _ship.LinearVelocity = Vector3.Zero;
         _ship.ResetPhysicsInterpolation();
         _backFromRespawnAt = _time;
+    }
+
+    // TD-083 test placements: into a hatch's doorway from outside, or a step past it from inside. The walks themselves
+    // (no placement anywhere) are the EVA phase's and the station phase's.
+    static void FloatIn(EvaController eva, Gameplay.Interaction.Airlock hatch)
+    {
+        eva.GlobalPosition = hatch.Ship.GlobalTransform * (hatch.OpeningCenter + hatch.OpeningNormal.Normalized() * 0.45f);
+        eva.Velocity = hatch.Ship.LinearVelocity;
+        eva.ResetPhysicsInterpolation();
+    }
+
+    static void StepOut(PlayerCharacter player, Gameplay.Interaction.Airlock hatch)
+    {
+        player.GlobalPosition = player.Interior.ToProxy(hatch.OpeningCenter + hatch.OpeningNormal.Normalized() * 1.1f);
+        player.Velocity = hatch.OpeningNormal.Normalized() * 0.3f;
+        player.ResetPhysicsInterpolation();
     }
 
     /// <summary>Coast the ship into a real asteroid at 30 m/s, nobody at the controls.</summary>
@@ -1000,21 +1014,34 @@ public partial class FlightSmokeTest : Node
         StartAgentPhase();
     }
 
-    /// <summary>Out through the dorsal hatch, fly the suit, match the ship, come back in.</summary>
+    /// <summary>
+    /// The airlock in space, walked (TD-083): open the inner hatch, climb the ladder into the dorsal pod, cycle it, open the
+    /// outer hatch and walk out into EVA; fly the suit and match the ship; float back in, cycle in, climb down. Across both
+    /// handovers no tick moves the body more than a step.
+    /// </summary>
     void StartEvaPhase()
     {
         _evaPhase = true;
-        _evaStart = _time;
+        _evaStep = 0;
+        _evaAt = _time;
         var player = GetNode<PlayerCharacter>("../Player");
-        var hatch = _ship.GetNode<Gameplay.Interaction.Airlock>("DorsalHatch");
-        hatch.Interact(player);
-        var eva = player.Eva;
-        Check(player.State == PlayerCharacter.Mode.Eva && eva.GlobalPosition.DistanceTo(hatch.OuterWorldPoint) < 0.05f,
-              "out through the hatch: the body floats outside, on the roof");
-        Check((eva.Velocity - eva.ShipPointVelocity()).Length() < 0.01f, "EVA starts at rest relative to the ship");
-        eva.InputEnabled = false;
-        eva.Command = new Vector3(0f, 0f, -1f);
-        _evaStartVelocity = eva.Velocity;
+        var hull = _ship.GetNode<ShipInterior>("Hull");
+        player.MoveToGrid(hull, new Vector3(0f, -0.99f, 3.4f), Vector3.Left); // test placement: in the cabin, under the hatch
+        _ship.GetNode<Gameplay.Interaction.Door>("AirlockInnerDoor").Interact(player);
+        _evaAt = _time + 1.5f;
+    }
+
+    float _evaAt, _maxJump;
+    Vector3? _lastLocal;
+
+    /// <summary>Largest move of the body in one tick, in the ship's frame (across frame changes too).</summary>
+    void TrackJump(PlayerCharacter player)
+    {
+        var local = player.State == PlayerCharacter.Mode.Eva
+            ? _ship.GlobalTransform.AffineInverse() * player.Eva.GlobalPosition
+            : player.Interior.Host == _ship ? player.Interior.ToShipLocal(player.GlobalPosition) : (Vector3?)null;
+        if (local is { } l && _lastLocal is { } last) _maxJump = Mathf.Max(_maxJump, l.DistanceTo(last));
+        _lastLocal = local;
     }
 
     void EvaPhase()
@@ -1022,37 +1049,107 @@ public partial class FlightSmokeTest : Node
         var player = GetNode<PlayerCharacter>("../Player");
         var eva = player.Eva;
         var hatch = _ship.GetNode<Gameplay.Interaction.Airlock>("DorsalHatch");
-        float rel = (eva.Velocity - eva.ShipPointVelocity()).Length();
-        if (_evaStep == 0 && _time >= _evaStart + 2f)
+        var inner = _ship.GetNode<Gameplay.Interaction.Door>("AirlockInnerDoor");
+        var panel = _ship.GetNode<Gameplay.Interaction.AirlockPanel>("AirlockPanel");
+        var cycle = hatch.Cycle!;
+        var suit = GetNode<PilotSuit>("../PilotSuit");
+        var local = player.Interior.ToShipLocal(player.GlobalPosition);
+        TrackJump(player);
+        if (_time < _evaAt) return;
+        float since = _time - _evaAt;
+        switch (_evaStep)
         {
-            _evaStep = 1;
-            float gained = (eva.Velocity - _evaStartVelocity).Length();
-            float spent = eva.Pack.DeltaVCapacityMps - eva.Pack.RemainingDeltaV;
-            float expect = 2f * eva.Pack.AccelerationMps2; // the worn suit's pack for this wearer (TD-088)
-            float tick = eva.Pack.AccelerationMps2 * (float)GetPhysicsProcessDeltaTime(); // the EVA body may miss the first tick
-            Check(Mathf.Abs(gained - expect) < 0.1f + tick && Mathf.Abs(spent - expect) < 0.1f + tick,
-                  $"suit thrusters ({player.Suit.Name}): 2 s at {eva.Pack.AccelerationMps2:F2} m/s² → +{gained:F2} m/s (Δv spent {spent:F2}; {rel:F2} m/s relative to the spinning ship, ω {_ship.AngularVelocity.Length():F3} rad/s)");
-            Check(GetNode<PilotSuit>("../PilotSuit").Oxygen.OnSuitSupply, "in vacuum the pilot breathes suit oxygen");
-            eva.Command = Vector3.Zero;
-            eva.MatchShip = true;
-        }
-        else if (_evaStep == 1 && _time >= _evaStart + 4.5f)
-        {
-            _evaStep = 2;
-            Check(rel < 0.05f, $"match-velocity brings the pilot to rest relative to the ship ({rel:F3} m/s)");
-            eva.MatchShip = false;
-            eva.GlobalPosition = hatch.OuterWorldPoint; // drift back to the hatch
-            eva.Velocity = eva.ShipPointVelocity();
-        }
-        else if (_evaStep == 2 && _time >= _evaStart + 4.8f)
-        {
-            Check(eva.NearHatch == hatch, "the hatch is offered when within reach outside");
-            hatch.Enter(player);
-            var local = player.Interior.ToShipLocal(player.GlobalPosition);
-            Check(player.State == PlayerCharacter.Mode.OnFoot && local.DistanceTo(hatch.InnerStandPoint + Vector3.Up * 0.95f) < 0.05f && !eva.Active,
-                  "back in through the hatch: standing on the deck inside");
-            _evaPhase = false;
-            StartDrivePhase();
+            case 0: // inner hatch open: climb
+                Check(inner.OpenFraction == 1f && cycle.State == Simulation.Ships.AirlockCycle.Phase.Pressurised, "F on the inner hatch overhead opens it (the chamber is at pressure)");
+                player.SetLook(Mathf.Pi, 0f); // facing aft, the outer hatch's side
+                player.DebugMove = new Vector2(0f, -1f);
+                (_evaStep, _evaAt) = (1, _time);
+                break;
+            case 1: // up the ladder through the shaft onto the pod floor
+                if (!(local.Y > 2.3f && local.Y < 3f && local.Z > 3.8f && player.IsOnFloor()) && since < 12f) return;
+                player.DebugMove = null;
+                Check(local.Y > 2.3f && local.Z > 3.8f && player.Interior.BaseGravity > 9f,
+                      $"up the ladder in {since:F1} s, through the inner hatch onto the airlock pod's floor (ship-local {local.X:F2}, {local.Y:F2}, {local.Z:F2})");
+                Check(panel.Operate() && cycle.State == Simulation.Ships.AirlockCycle.Phase.PumpingDown, "the pod's panel cycles the airlock out: the inner hatch shuts and locks");
+                (_evaStep, _evaAt) = (2, _time);
+                break;
+            case 2: // pumping down
+                if (cycle.State != Simulation.Ships.AirlockCycle.Phase.Vacuum && since < 40f) return;
+                Check(cycle.State == Simulation.Ships.AirlockCycle.Phase.Vacuum && inner.OpenFraction == 0f && suit.Oxygen.OnSuitSupply,
+                      $"at vacuum after {since:F0} s, inner hatch shut; the suit is on its own oxygen");
+                hatch.Interact(player);
+                Check(hatch.OuterOpen, "F at the outer hatch opens it");
+                (_evaStep, _evaAt) = (3, _time + 1.4f);
+                break;
+            case 3: // walk out through the doorway: handover to EVA
+                if (player.DebugMove == null) { player.DebugMove = new Vector2(0f, -1f); (_maxJump, _lastLocal) = (0f, null); }
+                if (player.State != PlayerCharacter.Mode.Eva && since < 6f) return;
+                player.DebugMove = null;
+                Check(player.State == PlayerCharacter.Mode.Eva && eva.Ship == _ship,
+                      $"walking out of the pod, past the doorstep the body is on EVA ({_ship.GlobalTransform.AffineInverse() * eva.GlobalPosition})");
+                (_evaStep, _evaAt) = (4, _time + 0.5f);
+                break;
+            case 4: // drift on a moment, then thrust
+                Check(_maxJump < 0.35f, $"no jump crossing out: at most {_maxJump:F2} m in one tick (a step is ~0.7 m)");
+                Check(suit.Oxygen.OnSuitSupply, "in vacuum the pilot breathes suit oxygen");
+                eva.InputEnabled = false;
+                eva.Command = new Vector3(0f, 1f, 0f); // up and away from the hull
+                _evaStartVelocity = eva.Velocity;
+                (_evaStep, _evaAt) = (5, _time + 2f);
+                break;
+            case 5:
+            {
+                float gained = (eva.Velocity - _evaStartVelocity).Length();
+                float spent = eva.Pack.DeltaVCapacityMps - eva.Pack.RemainingDeltaV;
+                float expect = 2f * eva.Pack.AccelerationMps2; // the worn suit's pack for this wearer (TD-088)
+                float tick = eva.Pack.AccelerationMps2 * (float)GetPhysicsProcessDeltaTime();
+                Check(Mathf.Abs(gained - expect) < 0.1f + tick, $"suit thrusters ({player.Suit.Name}): 2 s at {eva.Pack.AccelerationMps2:F2} m/s² → +{gained:F2} m/s (Δv spent {spent:F2})");
+                eva.Command = Vector3.Zero;
+                eva.MatchShip = true;
+                (_evaStep, _evaAt) = (6, _time + 2.5f);
+                break;
+            }
+            case 6: // matched; back to the doorstep and float in
+            {
+                float rel = (eva.Velocity - eva.ShipPointVelocity()).Length();
+                Check(rel < 0.05f, $"match-velocity brings the pilot to rest relative to the ship ({rel:F3} m/s)");
+                eva.MatchShip = false;
+                eva.GlobalPosition = hatch.OuterWorldPoint; // test placement: back at the doorstep
+                eva.Velocity = eva.ShipPointVelocity() - _ship.GlobalBasis * hatch.OpeningNormal * 0.8f; // drifting in at 0.8 m/s
+                eva.ResetPhysicsInterpolation();
+                (_maxJump, _lastLocal) = (0f, null);
+                (_evaStep, _evaAt) = (7, _time + 0.1f);
+                break;
+            }
+            case 7: // floated in: on the pod's grid
+                if (player.State == PlayerCharacter.Mode.Eva && since < 4f) return;
+                Check(player.State == PlayerCharacter.Mode.OnFoot && player.Interior.Host == _ship && local.Z < 4.4f && local.Y > 1.7f,
+                      $"floated in through the open doorway onto the ship's grid, in the pod ({local.X:F2}, {local.Y:F2}, {local.Z:F2}) after {since:F1} s");
+                (_evaStep, _evaAt) = (8, _time + 1f);
+                break;
+            case 8: // shut, cycle in
+                Check(_maxJump < 0.35f, $"no jump crossing in: at most {_maxJump:F2} m in one tick");
+                hatch.Interact(player);
+                Check(!hatch.OuterOpen && panel.Operate() && cycle.State == Simulation.Ships.AirlockCycle.Phase.Repressurising, "outer hatch shut, the panel cycles the airlock in");
+                (_evaStep, _evaAt) = (9, _time);
+                break;
+            case 9:
+                if (cycle.State != Simulation.Ships.AirlockCycle.Phase.Pressurised && since < 30f) return;
+                Check(cycle.State == Simulation.Ships.AirlockCycle.Phase.Pressurised && !cycle.InnerDoor.Locked, $"back at pressure after {since:F0} s: the inner hatch unlocks");
+                inner.Interact(player);
+                player.SetLook(0f, 0f); // facing forward, over the hatch
+                player.DebugMove = new Vector2(0f, -1f);
+                (_evaStep, _evaAt) = (10, _time + 1.3f);
+                break;
+            case 10: // over the open hatch, onto the ladder, down
+                if (player.DebugMove is { Y: < 0f } && local.Z < 3.75f) player.DebugMove = new Vector2(0f, 1f);
+                if (local.Y > 0.3f && since < 10f) return;
+                player.DebugMove = null;
+                Check(local.Y < 0.3f && player.Interior.Host == _ship, $"down the ladder into the cabin ({local.Y:F2} m) in {since:F1} s");
+                eva.InputEnabled = true;
+                _evaPhase = false;
+                StartDrivePhase();
+                break;
         }
     }
 
@@ -1234,11 +1331,34 @@ public partial class FlightSmokeTest : Node
                 _evacAt = _time + 0.3f; // a few ticks for the station's body to follow the recentre
                 break;
             }
-            case 1:
-                Check(eva.NearHatch?.Ship == _adrift, $"an adrift pirate's hatch opens from outside ({eva.NearHatch?.Label(_ship) ?? "none in reach"})");
-                eva.Interact();
-                Next(0.2f);
+            case 1: // F at the pirate's doorstep: its airlock pumps down, then its hatch opens; float in
+            {
+                var ph = HatchOf(_adrift);
+                switch (_evacSub)
+                {
+                    case 0:
+                        Check(eva.NearHatch?.Ship == _adrift, $"an adrift pirate's hatch is in reach from outside ({eva.NearHatch?.Label(_ship) ?? "none in reach"})");
+                        eva.Interact();
+                        Check(ph.Cycle?.State == Simulation.Ships.AirlockCycle.Phase.PumpingDown, "F at its doorstep starts its airlock pumping down (it still has power)");
+                        (_evacSub, _pickupFrom) = (1, _time);
+                        return;
+                    case 1:
+                        if (ph.Cycle is { OuterOpenable: false } && _time - _pickupFrom < 40f) return;
+                        eva.Interact();
+                        Check(ph.OuterOpen, $"at vacuum after {_time - _pickupFrom:F0} s, F opens its outer hatch");
+                        (_evacSub, _evacAt) = (2, _time + 1.4f);
+                        return;
+                    case 2:
+                        FloatIn(eva, ph);
+                        (_evacSub, _evacAt) = (3, _time + 0.2f);
+                        return;
+                }
+                Check(player.State == PlayerCharacter.Mode.OnFoot && player.Interior.Host == _adrift, "floated in through its open doorway onto the pirate's own grid");
+                player.MoveToGrid(_adrift.GetNode<ShipInterior>("Hull"), new Vector3(0f, -0.99f, 1.7f), Vector3.Back); // test placement: down at its cargo bay (the climb is the EVA phase's)
+                _evacSub = 0;
+                Next(0.3f);
                 break;
+            }
             case 2: // aboard a powered adrift ship
             {
                 Check(player.Interior.Host == _adrift && player.State == PlayerCharacter.Mode.OnFoot && Mathf.IsEqualApprox(player.Interior.BaseGravity, 9.81f, 0.01f) && !suit.Oxygen.OnSuitSupply,
@@ -1252,11 +1372,18 @@ public partial class FlightSmokeTest : Node
                 break;
             }
             case 3: // reactor dead: weightless
-                Check(player.Interior.BaseGravity == 0f, "its reactor destroyed, the deck plating goes dead: weightless");
-                BayOf(_adrift).Interact(player);
-                Check(eva.Carried is { Tonnes: 0.5 }, "weightless, a whole 0.5 t crate comes out");
-                HatchOf(_adrift).Interact(player);
-                Check(player.State == PlayerCharacter.Mode.Eva && eva.Ship == _adrift && eva.Carried is { Tonnes: 0.5 }, "out through the pirate's hatch with the crate");
+                if (_evacSub == 0)
+                {
+                    Check(player.Interior.BaseGravity == 0f, "its reactor destroyed, the deck plating goes dead: weightless");
+                    BayOf(_adrift).Interact(player);
+                    Check(eva.Carried is { Tonnes: 0.5 }, "weightless, a whole 0.5 t crate comes out");
+                    player.MoveToGrid(_adrift.GetNode<ShipInterior>("Hull"), new Vector3(0f, 1.73f, 3.95f), Vector3.Back); // test placement: back up in its pod
+                    StepOut(player, HatchOf(_adrift));
+                    (_evacSub, _evacAt) = (1, _time + 0.15f);
+                    return;
+                }
+                _evacSub = 0;
+                Check(player.State == PlayerCharacter.Mode.Eva && eva.Ship == _adrift && eva.Carried is { Tonnes: 0.5 }, "out through the pirate's doorway with the crate");
                 eva.GlobalPosition = ownHatch.OuterWorldPoint;
                 _evacWreck = respawn.AddWreck(World.Universe.WorldOrigin.ToUniverse(_ship.GlobalPosition + new Vector3(0f, 0f, -60f)), Quaternion.Identity, _ship.LinearVelocity);
                 _evacWreck.Hold.Add(food, 1.0);
@@ -1270,19 +1397,19 @@ public partial class FlightSmokeTest : Node
                 break;
             }
             case 5:
-                Check(eva.NearHatch?.Ship == _evacWreck, $"a wreck's hatch opens from outside, at orbital speed ({eva.Velocity.Length():F0} m/s)");
-                eva.Interact();
+                Check(eva.NearHatch?.Ship == _evacWreck && HatchOf(_evacWreck).OuterOpen, $"a wreck's hatch stands open, in reach at orbital speed ({eva.Velocity.Length():F0} m/s)");
+                FloatIn(eva, HatchOf(_evacWreck));
                 Next(0.2f);
                 break;
             case 6: // inside the wreck, then back aboard
                 Check(player.Interior.Host == _evacWreck && player.Interior.BaseGravity == 0f && suit.Oxygen.OnSuitSupply,
                       "inside a wreck: weightless and in vacuum (suit on its own oxygen)");
-                HatchOf(_evacWreck).Interact(player);
-                eva.GlobalPosition = ownHatch.OuterWorldPoint;
-                Next(0.1f);
+                StepOut(player, HatchOf(_evacWreck));
+                Next(0.15f);
                 break;
             case 7:
-                eva.Interact();
+                Check(player.State == PlayerCharacter.Mode.Eva && eva.Ship == _evacWreck, "out through the wreck's doorway");
+                player.ReturnAboard(); // test placement: back aboard (the own airlock's walk is the EVA phase's)
                 Check(player.State == PlayerCharacter.Mode.OnFoot && player.Interior.Host == _ship, "back aboard the own ship");
                 // The bail-out off Kessin Claim, held in the belt (an orbiting station drifts against ships near a floating-origin shift).
                 var kessin = eco.Station("kessin_claim")!;
@@ -1296,7 +1423,7 @@ public partial class FlightSmokeTest : Node
             case 8: // doomed: bail out; a patrol 600 m off; the ship blows
             {
                 Check(Simulation.Crew.Evacuation.Doomed(_ship.State) == "HULL CRITICAL", $"at {_ship.State.HullHealth:P0} hull the ship says abandon ship");
-                ownHatch.Interact(player);
+                player.PlaceOutside(ownHatch); // test placement: bailed out (the walk out is the EVA phase's)
                 eva.GlobalPosition = ownHatch.OuterWorldPoint + _ship.GlobalBasis.Y * 6f;
                 eva.Velocity = _ship.LinearVelocity;
                 _rescuer = GetNode<ShipController>("../PatrolShip1");
@@ -1328,24 +1455,24 @@ public partial class FlightSmokeTest : Node
                 _pickupFrom = _time;
                 break;
             }
-            case 10:
-                if (eva.NearHatch?.Ship != _rescuer)
+            case 10: // the patrol brings its open doorway to the drifting player, who floats in
+                if (player.Interior.Host != _rescuer)
                 {
-                    if (_time - _pickupFrom < 120f) return;
-                    Check(false, $"the patrol brings its hatch to the player within 120 s (still {_rescuer.GlobalPosition.DistanceTo(eva.GlobalPosition):F0} m off)");
+                    if (_time - _pickupFrom < 150f) return;
+                    Check(false, $"the patrol brings its open doorway to the player within 150 s (still {_rescuer.GlobalPosition.DistanceTo(eva.GlobalPosition):F0} m off, hatch open {HatchOf(_rescuer).OuterOpen})");
                     Finish();
                     return;
                 }
-                float rel = (_rescuer.LinearVelocity - eva.Velocity).Length();
-                Check(rel < 1f, $"{_time - _pickupFrom:F0} s later the patrol holds its open hatch at the player ({rel:F2} m/s relative)");
-                eva.Interact();
+                Check(player.State == PlayerCharacter.Mode.OnFoot, $"{_time - _pickupFrom:F0} s later the patrol holds its open doorway at the player: they float in through it");
                 Next(0.3f);
                 break;
             case 11:
             {
                 var pilot = _rescuer.GetNode<Gameplay.Combat.AiPilot>("AiPilot");
-                Check(player.Interior.Host == _rescuer && player.Interior.BaseGravity > 9f && !suit.Oxygen.OnSuitSupply,
-                      "aboard the patrol: its gravity, its air");
+                var rescueLock = HatchOf(_rescuer).Cycle;
+                if (rescueLock is { State: not Simulation.Ships.AirlockCycle.Phase.Pressurised } && _time - _pickupFrom < 200f) return; // its airlock shuts and refills
+                Check(player.Interior.Host == _rescuer && player.Interior.BaseGravity > 9f && !suit.Oxygen.OnSuitSupply && !HatchOf(_rescuer).OuterOpen,
+                      "aboard the patrol: its hatch shuts behind you, its airlock refills; its gravity, its air");
                 Check(pilot.SupplyState == Gameplay.Combat.AiPilot.Supply.Returning && pilot.Base != null, $"it heads home to {pilot.Base?.DisplayName ?? "no base"}");
                 if (pilot.Base is { } b) { _rescuer.GlobalPosition = b.GlobalTransform * new Vector3(0f, 6f, 1500f); _rescuer.LinearVelocity = b.RelativeVelocity; _rescuer.ResetPhysicsInterpolation(); }
                 Next(0.2f); // (the flight home skipped: put it at its approach point, then the hangar mouth)
@@ -1389,13 +1516,14 @@ public partial class FlightSmokeTest : Node
                 _adrift.LinearVelocity = _ship.LinearVelocity;
                 Slot(_adrift, "main_engine").Damage(1e9f); // engine gone, reactor still running: adrift with power
                 _adrift.State.Cargo.Add(food, 2.0);
-                ownHatch.Interact(player);
+                player.PlaceOutside(ownHatch); // test placement: out on EVA
                 eva.InputEnabled = false;
                 eva.GlobalPosition = HatchOf(_adrift).OuterWorldPoint;
                 eva.Velocity = _ship.LinearVelocity; // in orbit with the station, like the ships (the body's velocity reads back a tick late)
     }
 
     float _pickupFrom;
+    int _evacSub;
 
     void Finish()
     {
@@ -1480,15 +1608,20 @@ public partial class FlightSmokeTest : Node
         var stationBody = GetNode<Node3D>("../VeyraHighport/Highport");
         if (_stationStep == 0 && _time >= _stationStart + 0.5f)
         {
+            if (_walkStep == 0)
+            {
+                Check(_ship.ReferenceName == "Veyra Highport" && port.RelativeSpeed(_ship) < 0.5f,
+                      $"flight assist holds the ship relative to the orbiting station ({port.RelativeSpeed(_ship):F2} m/s relative, at 4.1 km/s)");
+                _ship.FlightAssist = false;
+                Check(port.InRange(_ship) && port.Toggle(_ship) && _ship.DockedAt == port && _ship.Freeze, "inside Veyra Highport's hangar: K docks, the clamps hold the ship");
+                Check(_ship.GlobalPosition.DistanceTo(port.GlobalPosition) < 0.01f, "the ship sits on the pad");
+                (_walkStep, _walkAt) = (1, _time);
+            }
+            if (!WalkOff(port, player, stationBody)) return;
+            _walkStep = 0;
+            _stationStart = _time - 0.5f; // the steps below keep their own timing from here
             _stationStep = 1;
-            Check(_ship.ReferenceName == "Veyra Highport" && port.RelativeSpeed(_ship) < 0.5f,
-                  $"flight assist holds the ship relative to the orbiting station ({port.RelativeSpeed(_ship):F2} m/s relative, at 4.1 km/s)");
-            _ship.FlightAssist = false;
-            Check(port.InRange(_ship) && port.Toggle(_ship) && _ship.DockedAt == port && _ship.Freeze, "inside Veyra Highport's hangar: K docks, the clamps hold the ship");
-            Check(_ship.GlobalPosition.DistanceTo(port.GlobalPosition) < 0.01f, "the ship sits on the pad");
-            _ship.GetNode<Gameplay.Interaction.Airlock>("DorsalHatch").Interact(player);
-            Check(player.Interior.Host == stationBody, "docked, the hatch leads down onto the station deck (the player is on the station's grid)");
-            player.MoveToGrid(player.Interior, port.DeckStand + Vector3.Up, Vector3.Forward); // let go 1 m above the deck
+            player.MoveToGrid(player.Interior, port.DeckStand + Vector3.Up, Vector3.Forward); // test placement: let go 1 m above the deck
             var stationAnchor = GetNode<World.Stations.OrbitalAnchor>("../VeyraHighport");
             Check(GetNode<World.Economy.TrafficController>("../TrafficController").Launch(stationAnchor, true, "Test Trader"), "a trader arriving at Highport becomes a real ship");
             _trafficShip = GetNode<ShipController>("../TrafficShip1");
@@ -1609,12 +1742,118 @@ public partial class FlightSmokeTest : Node
                       $"handed in at Highport: {job.Amount:0} t of food into its stores, {job.Reward:N0} cr paid, contract done");
             }
             else Check(false, "the accepted contract comes back with the save (v6)");
-            GetNode<Gameplay.Interaction.BoardingGantry>("../VeyraHighport/Highport/Gantry").Interact(player);
-            Check(player.Interior.Host == _ship, "the gantry takes the player back aboard");
+            (_walkStep, _walkAt) = (1, _time);
+        }
+        else if (_stationStep == 6)
+        {
+            if (!WalkAboard(port, player, stationBody)) return;
+            _walkStep = 0;
             Check(port.Toggle(_ship) && _ship.DockedAt == null && !_ship.Freeze, "K again releases the clamps");
             _stationPhase = false;
             StartRaidPhase();
         }
+    }
+
+    int _walkStep;
+    float _walkAt;
+
+    /// <summary>The body's position in the station grid's frame, aboard the docked ship too (through its ramp's pad frame).</summary>
+    Vector3? StationFrame(PlayerCharacter player, Node3D stationBody, Gameplay.Interaction.Airlock hatch)
+    {
+        var local = player.Interior.ToShipLocal(player.GlobalPosition);
+        if (player.Interior.Host == stationBody) return local;
+        return player.Interior.Host == _ship && hatch.Ramp is { } ramp ? ramp.ShipToStation * local : null;
+    }
+
+    void TrackStationJump(PlayerCharacter player, Node3D stationBody, Gameplay.Interaction.Airlock hatch)
+    {
+        var p = StationFrame(player, stationBody, hatch);
+        if (p is { } l && _lastLocal is { } last) _maxJump = Mathf.Max(_maxJump, l.DistanceTo(last));
+        _lastLocal = p;
+    }
+
+    /// <summary>
+    /// Docked at Highport (TD-083): from the cabin up the ladder into the pod, open the outer hatch onto the pressurised
+    /// hangar, walk out along the hull top and down the ramp onto the deck. True once on the deck.
+    /// </summary>
+    bool WalkOff(DockingPort port, PlayerCharacter player, Node3D stationBody)
+    {
+        var hatch = _ship.GetNode<Gameplay.Interaction.Airlock>("DorsalHatch");
+        var inner = _ship.GetNode<Gameplay.Interaction.Door>("AirlockInnerDoor");
+        var local = player.Interior.ToShipLocal(player.GlobalPosition);
+        TrackStationJump(player, stationBody, hatch);
+        if (_time < _walkAt) return false;
+        float since = _time - _walkAt;
+        switch (_walkStep)
+        {
+            case 1:
+                player.MoveToGrid(_ship.GetNode<ShipInterior>("Hull"), new Vector3(0f, -0.99f, 3.4f), Vector3.Back); // test placement: in the cabin, under the hatch
+                inner.Interact(player);
+                (_walkStep, _walkAt) = (2, _time + 1.5f);
+                return false;
+            case 2:
+                player.SetLook(Mathf.Pi, 0f);
+                player.DebugMove = new Vector2(0f, -1f);
+                (_walkStep, _walkAt) = (3, _time);
+                return false;
+            case 3: // up into the pod
+                if (!(local.Y > 2.3f && local.Z > 3.8f && player.IsOnFloor()) && since < 12f) return false;
+                player.DebugMove = null;
+                Check(local.Y > 2.3f && local.Z > 3.8f, $"docked: up the ladder into the pod ({local.Y:F2} m)");
+                hatch.Interact(player);
+                Check(hatch.OuterOpen, "docked in the pressurised hangar, the outer hatch opens without cycling");
+                (_walkStep, _walkAt) = (4, _time + 1.4f);
+                return false;
+            case 4:
+                Check(hatch.Ramp != null, $"the hatch has let a ramp down to the deck ({(hatch.Ramp is { } r ? $"{r.Run:F1} m long" : "none")})");
+                player.DebugMove = new Vector2(0f, -1f);
+                (_maxJump, _lastLocal) = (0f, null);
+                (_walkStep, _walkAt) = (5, _time);
+                return false;
+            case 5: // out, along the hull top, down the ramp
+                if (player.Interior.Host != stationBody && since < 15f) return false;
+                player.DebugMove = null;
+                var deck = player.Interior.ToShipLocal(player.GlobalPosition);
+                Check(player.Interior.Host == stationBody && hatch.Ramp is { } ramp && deck.Y - ramp.DeckY < 1.2f,
+                      $"walked out of the airlock, along the hull and down the ramp onto Highport's deck in {since:F1} s (station-local {deck.X:F1}, {deck.Y:F2}, {deck.Z:F1})");
+                Check(_maxJump < 0.35f, $"no jump on the way: at most {_maxJump:F2} m in one tick, the ship-to-deck handover included");
+                return true;
+        }
+        return false;
+    }
+
+    /// <summary>Back aboard on foot (TD-083): from the deck at the ramp's foot, up the ramp, along the hull and in through the hatch.</summary>
+    bool WalkAboard(DockingPort port, PlayerCharacter player, Node3D stationBody)
+    {
+        var hatch = _ship.GetNode<Gameplay.Interaction.Airlock>("DorsalHatch");
+        TrackStationJump(player, stationBody, hatch);
+        if (_time < _walkAt || hatch.Ramp is not { } ramp) return false;
+        float since = _time - _walkAt;
+        var local = player.Interior.ToShipLocal(player.GlobalPosition);
+        switch (_walkStep)
+        {
+            case 1:
+            {
+                var foot = new Vector3(ramp.Top.X, ramp.DeckY, ramp.Top.Z) + ramp.Out * (ramp.Run + 1.5f);
+                player.MoveToGrid(ramp.Station, foot, -ramp.Out); // test placement: on the deck, at the ramp's foot, facing the ship
+                player.DebugMove = new Vector2(0f, -1f);
+                (_maxJump, _lastLocal) = (0f, null);
+                (_walkStep, _walkAt) = (2, _time + 0.1f);
+                return false;
+            }
+            case 2: // up the ramp, along the hull, in through the doorway
+                if (player.Interior.Host == _ship && !hatch.OuterOpen && local.Z < 5.5f) hatch.Interact(player); // F at the shut hatch (a load shut it)
+                if (!(player.Interior.Host == _ship && local.Z < 4.2f && local.Y > 1.7f) && since < 20f) return false;
+                player.DebugMove = null;
+                Check(player.Interior.Host == _ship && local.Z < 4.2f && local.Y > 1.7f,
+                      $"up the ramp, along the hull and in through the hatch: back in the pod after {since:F1} s ({local.X:F2}, {local.Y:F2}, {local.Z:F2})");
+                Check(_maxJump < 0.35f, $"no jump on the way back: at most {_maxJump:F2} m in one tick");
+                hatch.Interact(player);
+                var hull = _ship.GetNode<ShipInterior>("Hull");
+                player.MoveToGrid(hull, hull.SpawnPoint?.Position ?? Vector3.Zero, Vector3.Forward); // test placement: back in the cabin for what follows
+                return true;
+        }
+        return false;
     }
 
     /// <summary>Ray through the hangar's inner doorway in the station's walkable grid.</summary>

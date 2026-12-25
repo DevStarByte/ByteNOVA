@@ -81,7 +81,7 @@ public partial class BriefingProbe : Node
             Check(briefing!.StepIndex == 4 && exchange.User == player, "dealing at the counter's own screen moves the briefing on to boarding");
             Check(life.Crew!.People.All(n => n.Node != life.Crew.Graph["i_brief"] || n.Walking || n.Activity != Simulation.Stations.Activity.Duty || n.Role != "medic"), "the medic goes back to work");
             exchange.Press(Key.Escape);
-            highport.GetNode<BoardingGantry>("Gantry").Interact(player);
+            BoardingGantry.BoardNow(highport.GetNode<BoardingGantry>("Gantry").Port, player); // the walk up the ramp is the smoke test's (TD-083)
         }
         else if (_stage == 5 && _t > 26.5)
         {
