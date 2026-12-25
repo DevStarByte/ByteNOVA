@@ -30,6 +30,10 @@ public partial class CrewAvatar : CharacterBody3D
     public SuitBody Body => _body;
     /// <summary>Who this crew member is (sent by their client on boarding, sanitized).</summary>
     public Simulation.Crew.CharacterProfile Profile { get; init; } = new();
+    /// <summary>The crew seat this body sits in (TD-086), or null when walking. Seated, the body stays at the seat.</summary>
+    public PilotSeat? Seat { get; set; }
+    /// <summary>A seated gunner's trigger (applied by the host each tick).</summary>
+    public bool TurretTrigger { get; set; }
 
     Vector2 _move;
     bool _jump;
@@ -78,6 +82,12 @@ public partial class CrewAvatar : CharacterBody3D
 
     public override void _PhysicsProcess(double delta)
     {
+        if (Seat != null)
+        {
+            GlobalPosition = Grid.ToProxy(Seat.EyeShipLocal.Origin - new Vector3(0f, 0.75f, 0f)); // held in the seat
+            Velocity = Vector3.Zero;
+            return;
+        }
         float dt = (float)delta;
         var felt = Grid.FeltAcceleration;
         var v = Velocity;
@@ -108,7 +118,33 @@ public partial class CrewAvatar : CharacterBody3D
         _body.Animate(dt, new Basis(Vector3.Up, Yaw).Inverse() * Velocity, IsOnFloor() && !weightless);
     }
 
-    /// <summary>Opens or shuts the nearest door within reach (the one interaction crew have in this slice).</summary>
+    /// <summary>
+    /// Interact (TD-086): seated, stand up beside the seat; otherwise take the nearest free crew seat within reach (not the
+    /// pilot's: the host flies), else work the nearest door.
+    /// </summary>
+    public void Interact()
+    {
+        if (Seat is { } seat)
+        {
+            seat.Vacate();
+            Seat = null;
+            TurretTrigger = false;
+            GlobalPosition = Grid.ToProxy(seat.ExitShipLocal + Vector3.Up * 0.95f);
+            Velocity = Vector3.Zero;
+            return;
+        }
+        var here = ShipLocal;
+        var shipInverse = Grid.Host.GlobalTransform.AffineInverse();
+        var free = Grid.Host.GetChildren().OfType<PilotSeat>()
+            .Where(s => s.Role != Simulation.Ships.StationRole.Pilot && s.Occupant == null && (shipInverse * s.GlobalPosition).DistanceTo(here) <= DoorReachM)
+            .OrderBy(s => (shipInverse * s.GlobalPosition).DistanceTo(here)).FirstOrDefault();
+        if (free != null && free.TryOccupy(this)) { Seat = free; return; }
+        ToggleNearestDoor();
+    }
+
+    public override void _ExitTree() { Seat?.Vacate(); Seat = null; }
+
+    /// <summary>Opens or shuts the nearest door within reach.</summary>
     public bool ToggleNearestDoor()
     {
         var here = ShipLocal;

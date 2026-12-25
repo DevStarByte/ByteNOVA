@@ -21,6 +21,10 @@ public sealed class ShipState
     public IReadOnlyList<WeaponState> Weapons { get; }
     public IReadOnlyList<MissileRackState> MissileRacks { get; }
     public IReadOnlyList<CountermeasureState> Countermeasures { get; }
+    /// <summary>Turrets and their gunners' aim (TD-086).</summary>
+    public IReadOnlyList<TurretState> Turrets { get; }
+    /// <summary>Airlock chambers that cycle (TD-086).</summary>
+    public IReadOnlyList<AirlockCycle> Airlocks { get; } = Array.Empty<AirlockCycle>();
     /// <summary>The ship's long-range drive, if fitted.</summary>
     public LongRangeDrive? Drive { get; }
     public float HullIntegrity { get; private set; }
@@ -124,6 +128,8 @@ public sealed class ShipState
 
         _mountPositions = definition.Components.ToDictionary(m => m.Slot, m => m.LocalPosition);
         Weapons = BuildWeapons(definition, components);
+        Turrets = components.Where(c => c.Definition is TurretDefinition).Select(c => new TurretState(c, _mountPositions[c.Slot])).ToList();
+        foreach (var w in Weapons) w.Turret = Turrets.FirstOrDefault(t => t.Component == w.Hardpoint);
         MissileRacks = components.Where(c => c.Definition is MissileRackDefinition).Select(c => new MissileRackState(c, _mountPositions[c.Slot])).ToList();
         Countermeasures = components.Where(c => c.Definition is CountermeasureDefinition).Select(c => new CountermeasureState(c, _mountPositions[c.Slot])).ToList();
         if (components.FirstOrDefault(c => c.Definition is LongRangeDriveDefinition) is { } drive) Drive = new LongRangeDrive(drive);
@@ -149,6 +155,8 @@ public sealed class ShipState
                 return new ShipFires.Fuel(c, zone, mount, Vector3.Clamp(mount, zone.Min, zone.Max));
             }).ToList());
         ExtinguisherAgentKg = definition.ExtinguisherAgentKg;
+        if (Atmosphere != null && definition.Cabin is { Airlocks.Count: > 0 } withLocks)
+            Airlocks = withLocks.Airlocks.Select(a => new AirlockCycle(a, Atmosphere)).ToList();
     }
 
     bool LaserFiring => MiningLaserOn && Mode == ShipMode.Mining && !Destroyed;
@@ -253,7 +261,7 @@ public sealed class ShipState
                 case MiningLaserDefinition:
                     _tierDemand[(int)PowerTier.Systems] += LaserFiring ? c.Definition.PowerDrawW : 0f;
                     break;
-                case SensorDefinition or WeaponDefinition:
+                case SensorDefinition or WeaponDefinition or TurretDefinition:
                     _tierDemand[(int)PowerTier.Systems] += c.Definition.PowerDrawW;
                     break;
                 default:
@@ -275,6 +283,7 @@ public sealed class ShipState
         foreach (var w in Weapons) w.Cooldown = MathF.Max(0f, w.Cooldown - dt);
         foreach (var r in MissileRacks) r.Cooldown = MathF.Max(0f, r.Cooldown - dt);
         foreach (var c in Countermeasures) c.Cooldown = MathF.Max(0f, c.Cooldown - dt);
+        foreach (var turret in Turrets) turret.Step(dt, Power.TierSatisfaction(PowerTier.Systems));
 
         // 4b. Mining laser: what its tier delivered, times its health, leaves as the beam.
         LaserBeamW = 0f; LaserCutKgPerS = 0f;
@@ -300,6 +309,7 @@ public sealed class ShipState
         });
         Thermal.Step(heatIn, heatOut, dt);
         Atmosphere?.Step(dt, Sum<LifeSupportDefinition>((l, c) => l.FlowKgPerS * c.Efficiency) * Power.TierSatisfaction(PowerTier.Essential));
+        foreach (var airlock in Airlocks) airlock.Step(dt, Power.TierSatisfaction(PowerTier.Essential));
 
         // 6. Overheating damages everything aboard.
         float excess = Thermal.Temperature - Definition.Hull.MaxTemperatureK;
@@ -318,7 +328,7 @@ public sealed class ShipState
     {
         var def = weapon.Definition;
         float efficiency = weapon.Efficiency;
-        if (Destroyed || Mode != ShipMode.Flight || !IsSelected(weapon) || efficiency <= 0f || (def.UsesAmmo && weapon.Ammo <= 0) || weapon.Cooldown > 0f
+        if (Destroyed || Mode != ShipMode.Flight || (weapon.Turret == null && !IsSelected(weapon)) || efficiency <= 0f || (def.UsesAmmo && weapon.Ammo <= 0) || weapon.Cooldown > 0f
             || CapacitorCharge < def.EnergyPerShotJ) return false;
         if (def.UsesAmmo) weapon.Ammo--;
         weapon.Cooldown = def.FireIntervalS / efficiency;
@@ -369,7 +379,8 @@ public sealed class ShipState
     /// <summary>Fire group the trigger fires: 0 = all weapons, otherwise only weapons whose <see cref="WeaponState.Group"/> matches.</summary>
     public int WeaponGroup { get; set; }
 
-    public bool IsSelected(WeaponState weapon) => WeaponGroup == 0 || weapon.Group == WeaponGroup;
+    /// <summary>The pilot's trigger fires this weapon: a fixed gun in the selected group (turret guns belong to their gunner).</summary>
+    public bool IsSelected(WeaponState weapon) => weapon.Turret == null && (WeaponGroup == 0 || weapon.Group == WeaponGroup);
 
     /// <summary>Cycles all → group 1 → group 2 → all.</summary>
     public void CycleWeaponGroup() => WeaponGroup = (WeaponGroup + 1) % 3;
@@ -394,12 +405,13 @@ public sealed class ShipState
     public const float MinConvergenceM = 50f;
 
     /// <summary>
-    /// Ship-local unit fire direction of a weapon. Fixed guns converge on a point ahead of the nose: at
+    /// Ship-local unit fire direction of a weapon. A turret's guns point where the turret does. Fixed guns converge on a point ahead of the nose: at
     /// <paramref name="convergenceM"/> when given (e.g. the locked target's range), otherwise at the ship's default
     /// <see cref="ShipDefinition.WeaponConvergenceM"/>.
     /// </summary>
     public Vector3 FireDirection(WeaponState weapon, float? convergenceM = null)
     {
+        if (weapon.Turret is { } turret) return turret.Direction;
         float range = convergenceM is { } c && float.IsFinite(c) ? MathF.Max(MinConvergenceM, c) : Definition.WeaponConvergenceM;
         return Vector3.Normalize(new Vector3(0f, 0f, -range) - weapon.Muzzle);
     }

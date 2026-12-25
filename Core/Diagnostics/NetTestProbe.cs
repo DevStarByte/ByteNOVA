@@ -74,6 +74,18 @@ public partial class NetTestProbe : Node
             RpcId(1, MethodName.Report, "effects", _sync.MostRoundsSeen > 0 && _sync.EffectsReceived > 0,
                   $"I saw the host's gunfire ({_sync.MostRoundsSeen} rounds in flight at once) and {_sync.EffectsReceived} impact effect(s)");
         else if (what == "pose") _poseUntil = _time + 5f; // watch for the host's crouch to arrive (TD-082)
+        else if (what == "sit" || what == "stand") _sync.SendInteract();
+        else if (what == "aim") _sync.TestTurret = (1.2f, 0.3f, true);
+        else if (what == "seat")
+        {
+            var seat = _sync.OwnSeat;
+            var turret = _sync.Latest?.Turrets.FirstOrDefault();
+            bool petrel = _sync.Ship.State.Definition.Id == "petrel_gs1" && _sync.Ship.NetPuppet && _sync.Ship.Visible;
+            RpcId(1, MethodName.Report, "seat", petrel && seat is Gameplay.Interaction.TurretSeat && turret is { } t && MathF.Abs(t.Yaw - 1.2f) < 0.05f,
+                  $"the shared ship is now my Petrel puppet; the host seats me at the turret ({seat?.Name}) and its yaw reads {turret?.Yaw:F2} rad");
+        }
+        else if (what == "unaim") _sync.TestTurret = null;
+        else if (what == "power") _sync.SendCommand(Simulation.Ships.StationCommand.FirstShields);
         else if (what == "walk") { _ownBefore = _sync.OwnCrewLocal ?? Vector3.Zero; _sync.TestMove = new Vector2(0f, -1f); _walkUntil = _time + 1.5f; }
         else if (what == "leave")
         {
@@ -171,30 +183,92 @@ public partial class NetTestProbe : Node
                 RpcId(_sync.Crew.Keys.First(), MethodName.Command, "pose");
                 Next();
                 return;
-            case 4:
+            case 4: // the host switches to the Petrel (TD-086): crew come aboard it
                 if (!_reports.Contains("effects") || !_reports.Contains("pose")) return;
                 GetNode<PlayerCharacter>("../Player").Crouching = false;
-                RpcId(_sync.Crew.Keys.First(), MethodName.Command, "leave");
+                var swap = GetNode<PlayerShipSwap>("../ShipSwap");
+                _petrel = swap.Hull("petrel_gs1")!;
+                _petrel.GlobalTransform = _ship.GlobalTransform;
+                _petrel.LinearVelocity = Vector3.Zero;
+                swap.Board(_petrel);
+                _ship = _petrel;
                 Next();
                 return;
-            case 5:
+            case 5: // walk the crew body to the turret seat and sit down through the client's interact
+                if (inStep < 1f) return;
+                Crew.GlobalPosition = _petrel.GetNode<ShipInterior>("Hull").ToProxy(new Vector3(0f, 2.95f, -3.9f));
+                RpcId(Crew.PeerId, MethodName.Command, "sit");
+                Next();
+                return;
+            case 6:
+                if (Crew.Seat is not Gameplay.Interaction.TurretSeat) return;
+                _combat.ShipEventRaised += CountTurret;
+                RpcId(Crew.PeerId, MethodName.Command, "aim");
+                Next();
+                return;
+            case 7:
+                if (inStep < 3f) return;
+                var turret = _petrel.State.Turrets.Single();
+                Check(MathF.Abs(turret.Yaw - 1.2f) < 0.01f && MathF.Abs(turret.Pitch - 0.3f) < 0.01f && _turretShots > 5,
+                      $"the client's gunner trains the host's turret (yaw {turret.Yaw:F2}, pitch {turret.Pitch:F2}) and fires it ({_turretShots} rounds)");
+                RpcId(Crew.PeerId, MethodName.Command, "seat");
+                Next();
+                return;
+            case 8:
+                if (!_reports.Contains("seat")) return;
+                RpcId(Crew.PeerId, MethodName.Command, "unaim");
+                RpcId(Crew.PeerId, MethodName.Command, "stand");
+                Next();
+                return;
+            case 9:
+                if (Crew.Seat != null) return;
+                int shots = _turretShots;
+                Check(_petrel.GetNode<Gameplay.Interaction.TurretSeat>("TurretSeat").Occupant == null, "standing up frees the turret seat");
+                Crew.GlobalPosition = _petrel.GetNode<ShipInterior>("Hull").ToProxy(new Vector3(0.85f, 0.45f, -11.6f));
+                RpcId(Crew.PeerId, MethodName.Command, "sit");
+                _shotsAtStand = shots;
+                Next();
+                return;
+            case 10:
+                if (Crew.Seat?.Role != Simulation.Ships.StationRole.CoPilot) return;
+                RpcId(Crew.PeerId, MethodName.Command, "power");
+                Next();
+                return;
+            case 11:
+                if (inStep < 1f) return;
+                Check(_petrel.State.PowerOrder[1] == Simulation.Ships.PowerTier.Shields && _turretShots <= _shotsAtStand + 2,
+                      "the client takes the co-pilot seat and sets the power order; the turret stopped firing when the gunner left");
+                _combat.ShipEventRaised -= CountTurret;
+                RpcId(Crew.PeerId, MethodName.Command, "leave");
+                _step = 12;
+                _stepStart = _time;
+                return;
+            case 12:
                 if (_sync.Crew.Count > 0 || OS.IsProcessRunning(_clientPid)) return;
                 Check(OS.GetProcessExitCode(_clientPid) == 0, "the client left: its crew body is gone on the host and the client process exited cleanly with its own checks passed");
                 SpawnClient("hostquit");
                 Next();
                 return;
-            case 6:
+            case 13:
                 if (_sync.Crew.Count == 0) return;
                 if (inStep < 2f) return; // let it settle aboard
                 NetSession.Current?.End(null, toMenu: false); // the host quits
                 Next();
                 return;
-            case 7:
+            case 14:
                 if (OS.IsProcessRunning(_clientPid)) return;
                 Check(OS.GetProcessExitCode(_clientPid) == 0, "the host quit: the client went back to the main menu with a message");
                 Finish();
                 return;
         }
+    }
+
+    ShipController _petrel = null!;
+    int _turretShots, _shotsAtStand;
+    CrewAvatar Crew => _sync.Crew.Values.First();
+    void CountTurret(ShipController ship, Simulation.Ships.ShipEvent e)
+    {
+        if (ship == _petrel && e.Kind == Simulation.Ships.ShipEventKind.WeaponFired && e.Slot == "weapon_turret") _turretShots++;
     }
 
     void Finish()

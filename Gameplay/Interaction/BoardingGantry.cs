@@ -1,3 +1,4 @@
+using System.Linq;
 using ByteNOVA.Gameplay.Player;
 using ByteNOVA.Gameplay.Ships;
 using Godot;
@@ -15,7 +16,7 @@ public partial class BoardingGantry : Interactable
     public override void Interact(PlayerCharacter player)
     {
         if (Port.Docked is not { } ship) return;
-        var hatch = ship.GetNode<Airlock>("DorsalHatch");
+        var hatch = ship.GetChildren().OfType<Airlock>().First(); // the Kestrel's dorsal hatch, the Petrel's airlock
         player.MoveToGrid(ship.GetNode<ShipInterior>("Hull"), hatch.InnerStandPoint, Vector3.Forward);
     }
 }

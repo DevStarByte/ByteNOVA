@@ -187,11 +187,11 @@ public partial class VisorDisplay : Node
             (eva.Carried is { } crate ? $"CARRYING {crate.Tonnes:0.00} t {crate.Good.ToUpperInvariant()}" : "", WorldScreen.Warn),
             (eva.Notice, WorldScreen.Dim),
         }, font - 2);
-        string? label = eva.NearHatch is { } own && eva.Carried is { } held
-            ? (own.Ship.State.Cargo.FreeM3 > 0 ? $"STOW THE {held.Good.ToUpperInvariant()} IN THE HOLD" : $"HOLD FULL: LET GO OF THE {held.Good.ToUpperInvariant()}")
-            : eva.NearSalvage is { } salvage
-                ? eva.Carried == null ? $"TAKE A CRATE FROM THE {salvage.Label.ToUpperInvariant()}" + (salvage.Faction != Simulation.Factions.Reputation.Player ? "  (THEFT)" : "") : "HANDS FULL"
-                : eva.NearHatch is { } hatch ? $"ENTER THE {hatch.Ship.State.Definition.Model.ToUpperInvariant()}" : null;
+        string? label = eva.NearHatch is not { } hatch ? null
+            : eva.Carried is { } held
+                ? !eva.NearOwnHatch ? "HANDS FULL"
+                : Player.OwnShip.State.Cargo.FreeM3 > 0 ? $"STOW THE {held.Good.ToUpperInvariant()} IN THE HOLD" : $"HOLD FULL: LET GO OF THE {held.Good.ToUpperInvariant()}"
+                : $"ENTER THE {hatch.Label(Player.OwnShip).ToUpperInvariant()}";
         if (label != null) WorldScreen.Centered(c, center + new Vector2(0f, 50f * scale), label, WorldScreen.Primary, font);
         if (eva.Ship != null) // the suit marks your own ship's hatch
             foreach (var node in GetTree().GetNodesInGroup(Gameplay.Interaction.Airlock.Group))

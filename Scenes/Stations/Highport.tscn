@@ -11,6 +11,7 @@
 [ext_resource type="Script" path="res://Gameplay/Interaction/TradeTerminal.cs" id="9_trade"]
 [ext_resource type="Script" path="res://World/Stations/ConcourseBuilder.cs" id="10_concourse"]
 [ext_resource type="Script" path="res://World/Stations/StationLife.cs" id="11_life"]
+[ext_resource type="Script" path="res://Gameplay/Interaction/ShipyardKiosk.cs" id="12_yard"]
 
 [sub_resource type="StandardMaterial3D" id="station_mat"]
 albedo_color = Color(0.42, 0.44, 0.46, 1)
@@ -419,6 +420,12 @@ rotation = Vector3(0, 1.5708, 0)
 script = ExtResource("9_trade")
 Port = NodePath("../DockingPort")
 SizeM = Vector2(0.8, 0.5)
+
+[node name="ShipyardKiosk" type="Node3D" parent="." node_paths=PackedStringArray("Port")]
+position = Vector3(-5.95, 1.5, -81.5)
+rotation = Vector3(0, 1.5708, 0)
+script = ExtResource("12_yard")
+Port = NodePath("../DockingPort")
 
 [node name="HangarLight" type="OmniLight3D" parent="."]
 position = Vector3(0, 15, -25)

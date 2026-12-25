@@ -29,6 +29,11 @@ public partial class GameBootstrap : Node3D
             AddChild(new FlightSmokeTest());
             return;
         }
+        if (OS.GetCmdlineUserArgs().Contains("--multicrew-test"))
+        {
+            AddChild(new MultiCrewSmokeTest());
+            return;
+        }
         if (OS.GetCmdlineUserArgs().FirstOrDefault(a => a.StartsWith("--autoplay")) is { } autoplay)
         {
             float seconds = autoplay.Contains('=') && float.TryParse(autoplay[(autoplay.IndexOf('=') + 1)..], System.Globalization.CultureInfo.InvariantCulture, out var s) ? s : 180f;

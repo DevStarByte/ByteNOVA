@@ -38,6 +38,7 @@ public partial class CombatWorld : Node
     public event Action<Vector3>? ObstacleHit;
     readonly List<ShipController> _ships = new();
     readonly HashSet<ShipController> _firing = new();
+    readonly HashSet<TurretState> _turretFiring = new();
     readonly List<ShipEvent> _drained = new();
     HitTarget[] _targets = Array.Empty<HitTarget>();
     SensorTarget[] _sensorTargets = Array.Empty<SensorTarget>();
@@ -120,6 +121,12 @@ public partial class CombatWorld : Node
     public void SetFiring(ShipController ship, bool firing)
     {
         if (firing) _firing.Add(ship); else _firing.Remove(ship);
+    }
+
+    /// <summary>Hold a turret's trigger for this physics tick (its gunner, TD-086).</summary>
+    public void SetTurretFiring(ShipController ship, TurretState turret, bool firing)
+    {
+        if (firing && ship.State.Turrets.Contains(turret)) _turretFiring.Add(turret); else _turretFiring.Remove(turret);
     }
 
     public bool AreHostile(ShipController a, int otherId) => ShipById(otherId) is { } b && Reputation.AreHostile(a.Faction, b.Faction);
@@ -215,7 +222,8 @@ public partial class CombatWorld : Node
                 _sensorTargets[sensorCount++] = new SensorTarget(id, ToN(t.Origin), ToN(ship.LinearVelocity), ship.State.Signature);
                 _tracks[trackCount++] = new MissileTrack(id, ToN(t.Origin), ToN(ship.LinearVelocity));
             }
-            if (_firing.Contains(ship)) Fire(id, ship, t);
+            bool pilot = _firing.Contains(ship);
+            if (pilot || ship.State.Turrets.Any(_turretFiring.Contains)) Fire(id, ship, t, pilot);
         }
 
         _hits.Clear();
@@ -270,11 +278,11 @@ public partial class CombatWorld : Node
         }
     }
 
-    void Fire(int id, ShipController ship, Transform3D t)
+    void Fire(int id, ShipController ship, Transform3D t, bool pilot)
     {
         foreach (var weapon in ship.State.Weapons)
         {
-            if (!ship.State.TryFire(weapon)) continue;
+            if (!(weapon.Turret == null ? pilot : _turretFiring.Contains(weapon.Turret)) || !ship.State.TryFire(weapon)) continue;
             var muzzle = t * new Vector3(weapon.Muzzle.X, weapon.Muzzle.Y, weapon.Muzzle.Z);
             // Converge on the locked target's range (TD-028), otherwise at the ship's default convergence.
             var local = ship.State.FireDirection(weapon, ship.State.Sensors.LockStatus == LockStatus.Locked ? ship.State.Sensors.LockedContact?.Distance : null);

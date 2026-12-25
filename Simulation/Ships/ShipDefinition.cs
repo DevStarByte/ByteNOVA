@@ -38,6 +38,8 @@ public sealed class ShipDefinition
         /// <summary>Pressure compartments (TD-070); none = the whole cabin is one.</summary>
         public List<ZoneDefinition>? Zones { get; set; }
         public List<DoorDefinition> Doors { get; set; } = new();
+        /// <summary>Airlock chambers that cycle (TD-086); none = the hatch costs no air (TD-043).</summary>
+        public List<AirlockDefinition> Airlocks { get; set; } = new();
     }
 
     public sealed class ZoneDefinition
@@ -156,6 +158,14 @@ public sealed class ShipDefinition
                 c.Positive(door.OpenS, $"cabin door '{door.Id}' openS");
                 if (door.Zones is not { Length: 2 } || door.Zones[0] == door.Zones[1] || !door.Zones.All(zoneIds.Contains))
                     throw new InvalidOperationException($"{source}: cabin door '{door.Id}' must join two different listed zones");
+            }
+            foreach (var airlock in Cabin.Airlocks)
+            {
+                c.Positive(airlock.PumpKgPerS, $"airlock '{airlock.Id}' pumpKgPerS");
+                c.Positive(airlock.RepressKgPerS, $"airlock '{airlock.Id}' repressKgPerS");
+                c.Positive(airlock.VentBelowPa, $"airlock '{airlock.Id}' ventBelowPa");
+                if (!zoneIds.Contains(airlock.Zone) || Cabin.Doors.FirstOrDefault(d => d.Id == airlock.InnerDoor) is not { } inner || !inner.Zones.Contains(airlock.Zone))
+                    throw new InvalidOperationException($"{source}: airlock '{airlock.Id}' needs a listed zone and an inner door into it");
             }
         }
         else if (HullSections.Any(s => s.Pressurized))

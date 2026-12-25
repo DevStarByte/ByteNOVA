@@ -15,6 +15,8 @@ public sealed class WorldSaveData
     public long Credits { get; set; }
     /// <summary>The player's ship systems (<see cref="ShipSave"/> format).</summary>
     public string ShipJson { get; set; } = "";
+    /// <summary>Added with TD-086: the definition id of the ship the player flies. Absent = the Kestrel (older saves).</summary>
+    public string? ShipModel { get; set; }
     public Dictionary<string, double> Cargo { get; set; } = new();
     public Dictionary<string, Dictionary<string, double>> Markets { get; set; } = new();
     public List<TraderSave> Traders { get; set; } = new();

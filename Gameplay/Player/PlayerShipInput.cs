@@ -1,13 +1,15 @@
 using System;
 using ByteNOVA.Gameplay.Ships;
 using ByteNOVA.Simulation.Flight;
+using ByteNOVA.Simulation.Ships;
 using Godot;
 
 namespace ByteNOVA.Gameplay.Player;
 
 /// <summary>
-/// Pilot controls: keyboard/mouse → <see cref="FlightCommand"/>. Only <see cref="Active"/> while the
-/// player sits in the pilot seat. Mouse drives a virtual joystick whose offset is the rotation rate demand.
+/// Station controls: keyboard/mouse → the controls of the seat the player sits in (TD-086). Only <see cref="Active"/> while
+/// seated; each control is honoured only if the seat's role has it (<see cref="CrewStations"/>). At the pilot seat the
+/// mouse drives a virtual joystick whose offset is the rotation rate demand; at a turret it trains the turret.
 /// </summary>
 public partial class PlayerShipInput : Node
 {
@@ -20,6 +22,15 @@ public partial class PlayerShipInput : Node
     /// <summary>X = yaw right, Y = pitch up, length ≤ 1.</summary>
     public Vector2 VirtualStick { get; private set; }
 
+    /// <summary>The seat the player works from (its role decides which controls apply); null = the pilot seat's role.</summary>
+    public Interaction.PilotSeat? Seat { get; set; }
+    public Simulation.Ships.StationRole Role => Seat?.Role ?? Simulation.Ships.StationRole.Pilot;
+    /// <summary>Whether the current seat may work this control.</summary>
+    public bool Allows(Simulation.Ships.StationControl control) => Active && Simulation.Ships.CrewStations.Allows(Role, control);
+    Interaction.TurretSeat? Turret => Seat as Interaction.TurretSeat;
+    /// <summary>Gunner's line of sight, ship frame (yaw left +, pitch up +), rad.</summary>
+    Vector2 _turretAim;
+
     bool _active;
     public bool Active
     {
@@ -28,10 +39,12 @@ public partial class PlayerShipInput : Node
         {
             _active = value;
             VirtualStick = Vector2.Zero;
+            if (Turret?.Turret is { } t) _turretAim = new Vector2(t.Yaw, t.Pitch);
             if (!value)
             {
-                Ship.Command = default;
+                if (Role == Simulation.Ships.StationRole.Pilot) Ship.Command = default;
                 Combat.SetFiring(Ship, false);
+                if (Turret?.Turret is { } turret) Combat.SetTurretFiring(Ship, turret, false);
             }
         }
     }
@@ -41,28 +54,36 @@ public partial class PlayerShipInput : Node
         if (!Active || GetTree().Paused) return;
         if (e is InputEventMouseMotion motion)
         {
-            if (Input.MouseMode == Input.MouseModeEnum.Captured && !Input.IsActionPressed("free_look"))
+            if (Input.MouseMode != Input.MouseModeEnum.Captured || Input.IsActionPressed("free_look")) return;
+            float invert = Core.Config.GameSettings.InvertY ? -1f : 1f;
+            var d = new Vector2(motion.Relative.X, motion.Relative.Y * -invert) * Core.Config.GameSettings.LookSensitivity;
+            if (Allows(StationControl.Flight)) VirtualStick = (VirtualStick + d * MouseSensitivity).LimitLength(1f);
+            else if (Allows(StationControl.Turret) && Turret?.Turret is { } t)
             {
-                float invert = Core.Config.GameSettings.InvertY ? -1f : 1f;
-                VirtualStick = (VirtualStick + new Vector2(motion.Relative.X, motion.Relative.Y * -invert) * (MouseSensitivity * Core.Config.GameSettings.LookSensitivity)).LimitLength(1f);
+                // A geared hand crank of a sight: 0.0025 rad per pixel, the same feel as looking around on foot.
+                _turretAim = new Vector2(Mathf.Wrap(_turretAim.X - d.X * 0.0025f, -Mathf.Pi, Mathf.Pi), Mathf.Clamp(_turretAim.Y + d.Y * 0.0025f, -1.5f, 1.5f));
+                t.Aim(_turretAim.X, _turretAim.Y);
+                _turretAim = new Vector2(t.AimYaw, t.AimPitch); // the turret's limits stop the crank
             }
+            return;
         }
-        else if (e.IsActionPressed("recenter_stick")) VirtualStick = Vector2.Zero;
-        else if (e.IsActionPressed("toggle_flight_assist")) Ship.FlightAssist = !Ship.FlightAssist;
-        else if (e.IsActionPressed("power_balanced")) Ship.State.PowerMode = Simulation.Ships.PowerMode.Balanced;
-        else if (e.IsActionPressed("power_shields")) Ship.State.PowerMode = Simulation.Ships.PowerMode.Shields;
-        else if (e.IsActionPressed("power_weapons")) Ship.State.PowerMode = Simulation.Ships.PowerMode.Weapons;
-        else if (e.IsActionPressed("power_first_propulsion")) Ship.State.PrioritisePower(Simulation.Ships.PowerTier.Propulsion);
-        else if (e.IsActionPressed("power_first_shields")) Ship.State.PrioritisePower(Simulation.Ships.PowerTier.Shields);
-        else if (e.IsActionPressed("power_first_systems")) Ship.State.PrioritisePower(Simulation.Ships.PowerTier.Systems);
-        else if (e.IsActionPressed("cycle_weapon_group")) Ship.State.CycleWeaponGroup();
-        else if (e.IsActionPressed("mode_nav")) ToggleMode(Simulation.Ships.ShipMode.Nav);
-        else if (e.IsActionPressed("mode_scan")) ToggleMode(Simulation.Ships.ShipMode.Scan);
-        else if (e.IsActionPressed("mode_mining")) ToggleMode(Simulation.Ships.ShipMode.Mining);
-        else if (e.IsActionPressed("dock_toggle")) NearestPort()?.Toggle(Ship);
-        else if (e.IsActionPressed("launch_missile")) Combat.LaunchMissile(Ship);
-        else if (e.IsActionPressed("deploy_countermeasure")) Combat.DeployCountermeasure(Ship);
-        else if (e.IsActionPressed("lock_target"))
+        bool Pressed(string action, StationControl control) => e.IsActionPressed(action) && Allows(control);
+        if (Pressed("recenter_stick", StationControl.Flight)) VirtualStick = Vector2.Zero;
+        else if (Pressed("toggle_flight_assist", StationControl.Flight)) Ship.FlightAssist = !Ship.FlightAssist;
+        else if (Pressed("power_balanced", StationControl.Power)) Ship.State.PowerMode = PowerMode.Balanced;
+        else if (Pressed("power_shields", StationControl.Power)) Ship.State.PowerMode = PowerMode.Shields;
+        else if (Pressed("power_weapons", StationControl.Power)) Ship.State.PowerMode = PowerMode.Weapons;
+        else if (Pressed("power_first_propulsion", StationControl.Power)) Ship.State.PrioritisePower(PowerTier.Propulsion);
+        else if (Pressed("power_first_shields", StationControl.Power)) Ship.State.PrioritisePower(PowerTier.Shields);
+        else if (Pressed("power_first_systems", StationControl.Power)) Ship.State.PrioritisePower(PowerTier.Systems);
+        else if (Pressed("cycle_weapon_group", StationControl.FixedWeapons)) Ship.State.CycleWeaponGroup();
+        else if (Pressed("mode_nav", StationControl.Mode)) ToggleMode(ShipMode.Nav);
+        else if (Pressed("mode_scan", StationControl.Mode)) ToggleMode(ShipMode.Scan);
+        else if (Pressed("mode_mining", StationControl.Mode)) ToggleMode(ShipMode.Mining);
+        else if (Pressed("dock_toggle", StationControl.Dock)) NearestPort()?.Toggle(Ship);
+        else if (Pressed("launch_missile", StationControl.Missiles)) Combat.LaunchMissile(Ship);
+        else if (Pressed("deploy_countermeasure", StationControl.Countermeasures)) Combat.DeployCountermeasure(Ship);
+        else if (Pressed("lock_target", StationControl.Lock))
         {
             if (Ship.State.Sensors.LockStatus != Simulation.Combat.LockStatus.None) Ship.State.Sensors.ClearLock();
             else Combat.BeginLock(Ship);
@@ -73,6 +94,8 @@ public partial class PlayerShipInput : Node
     {
         if (!Active) return;
         bool trigger = Input.MouseMode == Input.MouseModeEnum.Captured && Input.IsActionPressed("fire_primary");
+        if (Turret?.Turret is { } turret) Combat.SetTurretFiring(Ship, turret, trigger && Allows(StationControl.Turret));
+        if (!Allows(StationControl.Flight)) return; // other stations leave the helm alone
         Combat.SetFiring(Ship, trigger);
         Ship.State.MiningLaserOn = trigger; // cuts only in Mining mode
         var stick = VirtualStick.Length() < StickDeadzone ? Vector2.Zero : VirtualStick;
@@ -96,9 +119,9 @@ public partial class PlayerShipInput : Node
         return best;
     }
 
-    void ToggleMode(Simulation.Ships.ShipMode mode)
+    void ToggleMode(ShipMode mode)
     {
-        if (Ship.State.Mode == mode) mode = Simulation.Ships.ShipMode.Flight;
+        if (Ship.State.Mode == mode) mode = ShipMode.Flight;
         Ship.State.SetMode(mode);
     }
 }

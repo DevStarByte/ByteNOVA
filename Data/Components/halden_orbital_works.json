@@ -188,5 +188,143 @@
     "spoolS": 5,
     "rampPerS": 1.0,
     "minJumpM": 50000
+  },
+  {
+    "type": "reactor",
+    "id": "hw_fr5_reactor",
+    "name": "FR-5 Fusion Plant",
+    "massKg": 5600,
+    "integrity": 420,
+    "powerDrawW": 0,
+    "outputW": 5200000,
+    "conversionEfficiency": 0.6,
+    "idleHeatW": 480000
+  },
+  {
+    "type": "engine",
+    "id": "hw_md900_drive",
+    "name": "MD-900 Magnetic Fusion Drive",
+    "massKg": 2300,
+    "integrity": 220,
+    "powerDrawW": 1440000,
+    "thrustN": 900000,
+    "ispS": 20000,
+    "driveHeatW": 960000
+  },
+  {
+    "type": "rcs",
+    "id": "hw_rcs_pack_h",
+    "name": "Heavy Plasma RCS Cluster",
+    "massKg": 1900,
+    "integrity": 200,
+    "powerDrawW": 900000,
+    "reverseN": 900000,
+    "lateralN": 900000,
+    "verticalN": 1000000,
+    "pitchNm": 4000000,
+    "yawNm": 4200000,
+    "rollNm": 3000000,
+    "ispS": 8000,
+    "driveHeatW": 600000
+  },
+  {
+    "type": "radiator",
+    "id": "hw_rad_panel_l",
+    "name": "Deployable Radiator Panel (L)",
+    "massKg": 520,
+    "integrity": 120,
+    "powerDrawW": 9000,
+    "rejectionW": 2400000,
+    "referenceTemperatureK": 400
+  },
+  {
+    "type": "shield",
+    "id": "hw_sg3_shield",
+    "name": "SG-3 Deflector Emitter",
+    "massKg": 1100,
+    "integrity": 180,
+    "powerDrawW": 1000000,
+    "capacity": 1200,
+    "regenPerSecond": 20
+  },
+  {
+    "type": "sensor",
+    "id": "hw_sa2_sensor",
+    "name": "SA-2 Sensor Array",
+    "massKg": 380,
+    "integrity": 90,
+    "powerDrawW": 120000,
+    "rangeM": 22000,
+    "lockTimeS": 1.6,
+    "lockConeDeg": 25
+  },
+  {
+    "type": "cargo",
+    "id": "hw_cg48_cargo_grid",
+    "name": "CG-48 Cargo Grid",
+    "massKg": 1400,
+    "integrity": 200,
+    "powerDrawW": 0,
+    "capacityM3": 48
+  },
+  {
+    "type": "capacitor",
+    "id": "hw_wc800_capacitor",
+    "name": "WC-800 Weapon Capacitor",
+    "massKg": 380,
+    "integrity": 90,
+    "powerDrawW": 400000,
+    "capacityJ": 800000
+  },
+  {
+    "type": "turret",
+    "id": "hw_tu3_turret",
+    "name": "TU-3 Manned Dorsal Turret",
+    "massKg": 1600,
+    "integrity": 160,
+    "powerDrawW": 60000,
+    "size": 3,
+    "slewRateDegPerS": 60,
+    "minPitchDeg": -8,
+    "maxPitchDeg": 85,
+    "yawLimitDeg": 180
+  },
+  {
+    "type": "weapon",
+    "id": "hw_ac35_twin_autocannon",
+    "name": "AC-35 Twin Electrothermal Autocannon",
+    "massKg": 680,
+    "integrity": 110,
+    "powerDrawW": 0,
+    "size": 3,
+    "muzzleVelocityMps": 1500,
+    "fireIntervalS": 0.08,
+    "damage": 14,
+    "energyPerShotJ": 18000,
+    "heatPerShotJ": 35000,
+    "ammoCapacity": 1600,
+    "projectileLifetimeS": 3.5
+  },
+  {
+    "type": "life_support",
+    "id": "hw_ls6_life_support",
+    "name": "LS-6 Life Support",
+    "massKg": 450,
+    "integrity": 80,
+    "powerDrawW": 25000,
+    "airReserveKg": 720,
+    "flowKgPerS": 1.2
+  },
+  {
+    "type": "long_range_drive",
+    "id": "hw_lr3_drive",
+    "name": "LR-3 Long-Range Drive",
+    "massKg": 1150,
+    "integrity": 110,
+    "powerDrawW": 0,
+    "maxSpeedMps": 2000000000.0,
+    "spoolS": 8,
+    "rampPerS": 1.0,
+    "minJumpM": 50000
   }
 ]

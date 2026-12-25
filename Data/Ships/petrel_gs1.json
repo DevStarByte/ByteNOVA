@@ -1,0 +1,683 @@
+{
+  "id": "petrel_gs1",
+  "manufacturer": "Halden Orbital Works",
+  "model": "Petrel GS-1",
+  "classification": "Corvette",
+  "hull": {
+    "structureMassKg": 52000,
+    "integrity": 2400,
+    "width": 14.8,
+    "height": 7.0,
+    "length": 35,
+    "heatCapacityJPerK": 7000000,
+    "maxTemperatureK": 450,
+    "overheatDamagePerKelvinSecond": 0.05,
+    "signature": 2.6
+  },
+  "propellantCapacityKg": 14000,
+  "interiorGravity": 9.81,
+  "extinguisherAgentKg": 6,
+  "weaponConvergenceM": 600,
+  "cabin": {
+    "volumeM3": 300,
+    "min": [
+      -3.8,
+      -0.5,
+      -15.4
+    ],
+    "max": [
+      3.0,
+      4.0,
+      11.4
+    ],
+    "zones": [
+      {
+        "id": "bridge",
+        "name": "Bridge",
+        "volumeM3": 46,
+        "min": [
+          -2.2,
+          -0.5,
+          -15.4
+        ],
+        "max": [
+          2.2,
+          1.9,
+          -10.0
+        ]
+      },
+      {
+        "id": "crew",
+        "name": "Crew deck",
+        "volumeM3": 80,
+        "min": [
+          -2.2,
+          -0.5,
+          -10.0
+        ],
+        "max": [
+          2.2,
+          1.9,
+          -2.0
+        ]
+      },
+      {
+        "id": "turret",
+        "name": "Turret",
+        "volumeM3": 6,
+        "min": [
+          -1.0,
+          1.9,
+          -5.2
+        ],
+        "max": [
+          1.0,
+          4.0,
+          -2.8
+        ]
+      },
+      {
+        "id": "airlock",
+        "name": "Airlock",
+        "volumeM3": 6.7,
+        "min": [
+          -3.8,
+          -0.5,
+          -6.2
+        ],
+        "max": [
+          -2.4,
+          1.9,
+          -4.2
+        ]
+      },
+      {
+        "id": "cargo",
+        "name": "Cargo bay",
+        "volumeM3": 120,
+        "min": [
+          -3.0,
+          -0.5,
+          -2.0
+        ],
+        "max": [
+          3.0,
+          2.4,
+          7.0
+        ]
+      },
+      {
+        "id": "engineering",
+        "name": "Engineering",
+        "volumeM3": 42,
+        "min": [
+          -2.4,
+          -0.5,
+          7.0
+        ],
+        "max": [
+          2.4,
+          1.9,
+          11.4
+        ]
+      }
+    ],
+    "doors": [
+      {
+        "id": "bridge_door",
+        "zones": [
+          "bridge",
+          "crew"
+        ],
+        "areaM2": 1.8,
+        "openS": 1.2,
+        "autoClose": true,
+        "open": true
+      },
+      {
+        "id": "turret_ring",
+        "zones": [
+          "crew",
+          "turret"
+        ],
+        "areaM2": 0.72,
+        "openS": 1.0,
+        "autoClose": false,
+        "open": true
+      },
+      {
+        "id": "airlock_inner",
+        "zones": [
+          "crew",
+          "airlock"
+        ],
+        "areaM2": 1.8,
+        "openS": 1.2,
+        "autoClose": true,
+        "open": true
+      },
+      {
+        "id": "cargo_door",
+        "zones": [
+          "crew",
+          "cargo"
+        ],
+        "areaM2": 2.94,
+        "openS": 1.6,
+        "autoClose": true,
+        "open": true
+      },
+      {
+        "id": "engineering_door",
+        "zones": [
+          "cargo",
+          "engineering"
+        ],
+        "areaM2": 1.8,
+        "openS": 1.2,
+        "autoClose": true,
+        "open": true
+      }
+    ],
+    "airlocks": [
+      {
+        "id": "port_airlock",
+        "zone": "airlock",
+        "innerDoor": "airlock_inner",
+        "pumpKgPerS": 0.45,
+        "ventBelowPa": 5000,
+        "repressKgPerS": 1.0
+      }
+    ]
+  },
+  "assist": {
+    "maxForwardSpeed": 200,
+    "maxReverseSpeed": 50,
+    "maxLateralSpeed": 50,
+    "maxVerticalSpeed": 50,
+    "maxPitchRateDeg": 30,
+    "maxYawRateDeg": 25,
+    "maxRollRateDeg": 55,
+    "linearGain": 2.0,
+    "angularGain": 5
+  },
+  "components": [
+    {
+      "slot": "reactor",
+      "component": "hw_fr5_reactor",
+      "position": [
+        0,
+        0.4,
+        13.2
+      ]
+    },
+    {
+      "slot": "main_engine_port",
+      "component": "hw_md900_drive",
+      "position": [
+        -4.2,
+        0.1,
+        13.5
+      ]
+    },
+    {
+      "slot": "main_engine_starboard",
+      "component": "hw_md900_drive",
+      "position": [
+        4.2,
+        0.1,
+        13.5
+      ]
+    },
+    {
+      "slot": "rcs",
+      "component": "hw_rcs_pack_h",
+      "position": [
+        0,
+        -1.2,
+        3.0
+      ]
+    },
+    {
+      "slot": "radiator_port_fwd",
+      "component": "hw_rad_panel_l",
+      "position": [
+        -5.6,
+        0,
+        2.6
+      ]
+    },
+    {
+      "slot": "radiator_port_aft",
+      "component": "hw_rad_panel_l",
+      "position": [
+        -5.6,
+        0,
+        7.0
+      ]
+    },
+    {
+      "slot": "radiator_starboard_fwd",
+      "component": "hw_rad_panel_l",
+      "position": [
+        5.6,
+        0,
+        2.6
+      ]
+    },
+    {
+      "slot": "radiator_starboard_aft",
+      "component": "hw_rad_panel_l",
+      "position": [
+        5.6,
+        0,
+        7.0
+      ]
+    },
+    {
+      "slot": "shield",
+      "component": "hw_sg3_shield",
+      "position": [
+        1.85,
+        0.4,
+        -3.0
+      ]
+    },
+    {
+      "slot": "sensors",
+      "component": "hw_sa2_sensor",
+      "position": [
+        0,
+        0.2,
+        -16.8
+      ]
+    },
+    {
+      "slot": "cargo",
+      "component": "hw_cg48_cargo_grid",
+      "position": [
+        0,
+        0.6,
+        2.5
+      ]
+    },
+    {
+      "slot": "capacitor",
+      "component": "hw_wc800_capacitor",
+      "position": [
+        1.5,
+        -0.1,
+        -14.4
+      ]
+    },
+    {
+      "slot": "hardpoint_port",
+      "component": "hw_hp_s2",
+      "position": [
+        -1.5,
+        -1.25,
+        -13.4
+      ]
+    },
+    {
+      "slot": "hardpoint_starboard",
+      "component": "hw_hp_s2",
+      "position": [
+        1.5,
+        -1.25,
+        -13.4
+      ]
+    },
+    {
+      "slot": "weapon_port",
+      "component": "hw_ac20_autocannon",
+      "hardpoint": "hardpoint_port",
+      "group": 1,
+      "position": [
+        -1.5,
+        -1.25,
+        -15.9
+      ]
+    },
+    {
+      "slot": "weapon_starboard",
+      "component": "hw_ac20_autocannon",
+      "hardpoint": "hardpoint_starboard",
+      "group": 1,
+      "position": [
+        1.5,
+        -1.25,
+        -15.9
+      ]
+    },
+    {
+      "slot": "turret",
+      "component": "hw_tu3_turret",
+      "position": [
+        0,
+        4.35,
+        -4.0
+      ]
+    },
+    {
+      "slot": "weapon_turret",
+      "component": "hw_ac35_twin_autocannon",
+      "hardpoint": "turret",
+      "group": 1,
+      "position": [
+        0,
+        4.55,
+        -6.3
+      ]
+    },
+    {
+      "slot": "missile_bay_port",
+      "component": "hw_mr4_missile_rack",
+      "position": [
+        -2.4,
+        -1.25,
+        -1.0
+      ]
+    },
+    {
+      "slot": "missile_bay_starboard",
+      "component": "hw_mr4_missile_rack",
+      "position": [
+        2.4,
+        -1.25,
+        -1.0
+      ]
+    },
+    {
+      "slot": "decoy_port",
+      "component": "hw_cd16_decoy_dispenser",
+      "position": [
+        -1.9,
+        -1.0,
+        16.0
+      ]
+    },
+    {
+      "slot": "decoy_starboard",
+      "component": "hw_cd16_decoy_dispenser",
+      "position": [
+        1.9,
+        -1.0,
+        16.0
+      ]
+    },
+    {
+      "slot": "life_support",
+      "component": "hw_ls6_life_support",
+      "position": [
+        1.9,
+        0.2,
+        10.6
+      ]
+    },
+    {
+      "slot": "long_range_drive",
+      "component": "hw_lr3_drive",
+      "position": [
+        0,
+        0.4,
+        15.2
+      ]
+    }
+  ],
+  "hullSections": [
+    {
+      "name": "nose",
+      "min": [
+        -1.8,
+        -1.4,
+        -17.6
+      ],
+      "max": [
+        1.8,
+        1.6,
+        -15.6
+      ],
+      "slots": [
+        "sensors"
+      ]
+    },
+    {
+      "name": "bridge",
+      "min": [
+        -2.6,
+        -0.9,
+        -15.6
+      ],
+      "max": [
+        2.6,
+        2.4,
+        -10.0
+      ],
+      "slots": [
+        "capacitor"
+      ],
+      "pressurized": true
+    },
+    {
+      "name": "crew",
+      "min": [
+        -2.6,
+        -0.9,
+        -10.0
+      ],
+      "max": [
+        2.6,
+        2.4,
+        -2.0
+      ],
+      "slots": [
+        "shield"
+      ],
+      "pressurized": true
+    },
+    {
+      "name": "airlock",
+      "min": [
+        -4.0,
+        -0.9,
+        -6.4
+      ],
+      "max": [
+        -2.6,
+        2.2,
+        -4.0
+      ],
+      "slots": [],
+      "pressurized": true
+    },
+    {
+      "name": "turret_well",
+      "min": [
+        -1.1,
+        2.4,
+        -5.3
+      ],
+      "max": [
+        1.1,
+        4.0,
+        -2.7
+      ],
+      "slots": [],
+      "pressurized": true
+    },
+    {
+      "name": "cargo",
+      "min": [
+        -3.4,
+        -0.9,
+        -2.0
+      ],
+      "max": [
+        3.4,
+        2.9,
+        7.0
+      ],
+      "slots": [
+        "cargo"
+      ],
+      "pressurized": true
+    },
+    {
+      "name": "engineering",
+      "min": [
+        -2.8,
+        -0.9,
+        7.0
+      ],
+      "max": [
+        2.8,
+        2.3,
+        11.5
+      ],
+      "slots": [
+        "life_support"
+      ],
+      "pressurized": true
+    },
+    {
+      "name": "keel_fwd",
+      "min": [
+        -2.6,
+        -1.6,
+        -15.6
+      ],
+      "max": [
+        2.6,
+        -0.9,
+        -2.0
+      ],
+      "slots": [
+        "hardpoint_port",
+        "hardpoint_starboard",
+        "weapon_port",
+        "weapon_starboard"
+      ]
+    },
+    {
+      "name": "keel_aft",
+      "min": [
+        -3.4,
+        -1.6,
+        -2.0
+      ],
+      "max": [
+        3.4,
+        -0.9,
+        11.5
+      ],
+      "slots": [
+        "rcs",
+        "missile_bay_port",
+        "missile_bay_starboard"
+      ]
+    },
+    {
+      "name": "turret",
+      "min": [
+        -1.6,
+        4.0,
+        -7.0
+      ],
+      "max": [
+        1.6,
+        5.1,
+        -2.4
+      ],
+      "slots": [
+        "turret",
+        "weapon_turret"
+      ]
+    },
+    {
+      "name": "engine",
+      "min": [
+        -2.8,
+        -1.6,
+        11.5
+      ],
+      "max": [
+        2.8,
+        2.3,
+        17.0
+      ],
+      "slots": [
+        "reactor",
+        "long_range_drive",
+        "decoy_port",
+        "decoy_starboard"
+      ]
+    },
+    {
+      "name": "nacelle_port",
+      "min": [
+        -5.2,
+        -1.2,
+        9.0
+      ],
+      "max": [
+        -3.2,
+        1.4,
+        17.2
+      ],
+      "slots": [
+        "main_engine_port"
+      ]
+    },
+    {
+      "name": "nacelle_starboard",
+      "min": [
+        3.2,
+        -1.2,
+        9.0
+      ],
+      "max": [
+        5.2,
+        1.4,
+        17.2
+      ],
+      "slots": [
+        "main_engine_starboard"
+      ]
+    },
+    {
+      "name": "wing_port",
+      "min": [
+        -7.4,
+        -0.5,
+        0.5
+      ],
+      "max": [
+        -3.4,
+        0.5,
+        9.0
+      ],
+      "slots": [
+        "radiator_port_fwd",
+        "radiator_port_aft"
+      ]
+    },
+    {
+      "name": "wing_starboard",
+      "min": [
+        3.4,
+        -0.5,
+        0.5
+      ],
+      "max": [
+        7.4,
+        0.5,
+        9.0
+      ],
+      "slots": [
+        "radiator_starboard_fwd",
+        "radiator_starboard_aft"
+      ]
+    }
+  ]
+}

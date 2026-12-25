@@ -167,7 +167,7 @@ public partial class MainMenu : Control
     static bool ShouldBootDirectly()
     {
         var args = OS.GetCmdlineUserArgs();
-        return args.Contains("--smoke-test")
+        return args.Contains("--smoke-test") || args.Contains("--multicrew-test")
             || args.Any(a => a.StartsWith("--autoplay", StringComparison.Ordinal))
             || args.Contains("--seated")
             || args.Contains("--eva")

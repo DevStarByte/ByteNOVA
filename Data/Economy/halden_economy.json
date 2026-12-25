@@ -292,6 +292,9 @@
   "wreckLifetimeS": 21600,
   "wreckCap": 12,
   "fleetShipPrice": 24000,
+  "shipyard": [
+    { "ship": "petrel_gs1", "name": "Petrel GS-1 gunship", "price": 110000, "stations": ["veyra_highport"] }
+  ],
   "captainWagePerHour": 60,
   "medicalFee": 1200,
   "insuranceDeductible": 2400,
