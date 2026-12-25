@@ -237,7 +237,7 @@ material = ExtResource("m_panel")
 size = Vector3(12.8, 0.6, 0.4)
 
 [sub_resource type="BoxMesh" id="s47"]
-material = s11
+material = SubResource("s11")
 size = Vector3(12, 3, 0.1)
 
 [sub_resource type="BoxMesh" id="s48"]
@@ -253,31 +253,31 @@ material = ExtResource("m_hull")
 size = Vector3(0, 22, 13.6)
 
 [sub_resource type="BoxMesh" id="s51"]
-material = s1
+material = SubResource("s1")
 size = Vector3(0, 22, 0.8)
 
 [sub_resource type="BoxMesh" id="s52"]
-material = s1
+material = SubResource("s1")
 size = Vector3(0, 2, 64)
 
 [sub_resource type="BoxMesh" id="s53"]
-material = s3
+material = SubResource("s3")
 size = Vector3(0, 0.25, 64)
 
 [sub_resource type="BoxMesh" id="s54"]
-material = s2
+material = SubResource("s2")
 size = Vector3(0, 6, 12)
 
 [sub_resource type="BoxMesh" id="s55"]
-material = s6
+material = SubResource("s6")
 size = Vector3(0, 5.4, 0.28)
 
 [sub_resource type="BoxMesh" id="s56"]
-material = s13
+material = SubResource("s13")
 size = Vector3(0, 0.3, 0.9)
 
 [sub_resource type="BoxMesh" id="s57"]
-material = s15
+material = SubResource("s15")
 size = Vector3(0, 0.35, 0.6)
 
 [sub_resource type="BoxMesh" id="s58"]
@@ -289,31 +289,31 @@ material = ExtResource("m_hull")
 size = Vector3(0.35, 22, 13.6)
 
 [sub_resource type="BoxMesh" id="s60"]
-material = s1
+material = SubResource("s1")
 size = Vector3(0.55, 22, 0.8)
 
 [sub_resource type="BoxMesh" id="s61"]
-material = s1
+material = SubResource("s1")
 size = Vector3(0.55, 2, 64)
 
 [sub_resource type="BoxMesh" id="s62"]
-material = s3
+material = SubResource("s3")
 size = Vector3(0.1, 0.25, 64)
 
 [sub_resource type="BoxMesh" id="s63"]
-material = s2
+material = SubResource("s2")
 size = Vector3(0.35, 6, 12)
 
 [sub_resource type="BoxMesh" id="s64"]
-material = s6
+material = SubResource("s6")
 size = Vector3(0.25, 5.4, 0.28)
 
 [sub_resource type="BoxMesh" id="s65"]
-material = s13
+material = SubResource("s13")
 size = Vector3(0.08, 0.3, 0.9)
 
 [sub_resource type="BoxMesh" id="s66"]
-material = s16
+material = SubResource("s16")
 size = Vector3(0.12, 0.35, 0.6)
 
 [sub_resource type="BoxMesh" id="s67"]
@@ -321,194 +321,194 @@ material = ExtResource("m_hull")
 size = Vector3(54, 0.35, 64)
 
 [sub_resource type="BoxMesh" id="s68"]
-material = s1
+material = SubResource("s1")
 size = Vector3(54, 0.6, 0.8)
 
 [sub_resource type="BoxMesh" id="s69"]
-material = s0
+material = SubResource("s0")
 size = Vector3(0.8, 0.25, 64)
 
 [sub_resource type="BoxMesh" id="s70"]
-material = s7
+material = SubResource("s7")
 size = Vector3(0, 0.2, 12.5)
 
 [sub_resource type="BoxMesh" id="s71"]
-material = s0
+material = SubResource("s0")
 size = Vector3(0, 0.25, 0.24)
 
 [sub_resource type="BoxMesh" id="s72"]
-material = s0
+material = SubResource("s0")
 size = Vector3(0, 0.05, 12.5)
 
 [sub_resource type="BoxMesh" id="s73"]
-material = s7
+material = SubResource("s7")
 size = Vector3(0, 0.2, 12)
 
 [sub_resource type="BoxMesh" id="s74"]
-material = s0
+material = SubResource("s0")
 size = Vector3(0, 0.05, 12)
 
 [sub_resource type="BoxMesh" id="s75"]
-material = s0
+material = SubResource("s0")
 size = Vector3(0, 0.25, 64)
 
 [sub_resource type="BoxMesh" id="s76"]
-material = s7
+material = SubResource("s7")
 size = Vector3(13, 0.2, 12.5)
 
 [sub_resource type="BoxMesh" id="s77"]
-material = s0
+material = SubResource("s0")
 size = Vector3(13, 0.25, 0.24)
 
 [sub_resource type="BoxMesh" id="s78"]
-material = s0
+material = SubResource("s0")
 size = Vector3(0.24, 0.05, 12.5)
 
 [sub_resource type="BoxMesh" id="s79"]
-material = s7
+material = SubResource("s7")
 size = Vector3(13, 0.2, 12)
 
 [sub_resource type="BoxMesh" id="s80"]
-material = s0
+material = SubResource("s0")
 size = Vector3(0.24, 0.05, 12)
 
 [sub_resource type="BoxMesh" id="s81"]
-material = s1
+material = SubResource("s1")
 size = Vector3(7, 1.85, 42)
 
 [sub_resource type="BoxMesh" id="s82"]
-material = s0
+material = SubResource("s0")
 size = Vector3(5.6, 0.2, 40)
 
 [sub_resource type="BoxMesh" id="s83"]
-material = s1
+material = SubResource("s1")
 size = Vector3(4.4, 1.05, 3)
 
 [sub_resource type="BoxMesh" id="s84"]
-material = s0
+material = SubResource("s0")
 size = Vector3(0.5, 6.1, 0.5)
 
 [sub_resource type="BoxMesh" id="s85"]
-material = s0
+material = SubResource("s0")
 size = Vector3(3.4, 0.24, 0.24)
 
 [sub_resource type="BoxMesh" id="s86"]
-material = s0
+material = SubResource("s0")
 size = Vector3(2.2, 0.24, 0.24)
 
 [sub_resource type="BoxMesh" id="s87"]
-material = s15
+material = SubResource("s15")
 size = Vector3(0.44, 0.42, 0.44)
 
 [sub_resource type="BoxMesh" id="s88"]
-material = s14
+material = SubResource("s14")
 size = Vector3(0.6, 0.2, 0.6)
 
 [sub_resource type="CylinderMesh" id="s89"]
-material = s0
+material = SubResource("s0")
 top_radius = 0.35
 bottom_radius = 0.35
 height = 1
 radial_segments = 12
 
 [sub_resource type="CylinderMesh" id="s90"]
-material = s3
+material = SubResource("s3")
 top_radius = 0.9
 bottom_radius = 1.5
 height = 0.28
 radial_segments = 20
 
 [sub_resource type="CylinderMesh" id="s91"]
-material = s2
+material = SubResource("s2")
 top_radius = 0.1
 bottom_radius = 0.1
 height = 0.9
 radial_segments = 8
 
 [sub_resource type="CylinderMesh" id="s92"]
-material = s2
+material = SubResource("s2")
 top_radius = 0.55
 bottom_radius = 0.55
 height = 2.1
 radial_segments = 14
 
 [sub_resource type="CylinderMesh" id="s93"]
-material = s0
+material = SubResource("s0")
 top_radius = 0.72
 bottom_radius = 0.72
 height = 0.25
 radial_segments = 14
 
 [sub_resource type="BoxMesh" id="s94"]
-material = s15
+material = SubResource("s15")
 size = Vector3(0, 0.3, 0.6)
 
 [sub_resource type="BoxMesh" id="s95"]
-material = s16
+material = SubResource("s16")
 size = Vector3(0.4, 0.3, 0.6)
 
 [sub_resource type="BoxMesh" id="s96"]
-material = s0
+material = SubResource("s0")
 size = Vector3(54, 0.27, 0.6)
 
 [sub_resource type="BoxMesh" id="s97"]
-material = s1
+material = SubResource("s1")
 size = Vector3(6, 1.05, 54)
 
 [sub_resource type="BoxMesh" id="s98"]
-material = s4
+material = SubResource("s4")
 size = Vector3(6.12, 0.12, 1)
 
 [sub_resource type="BoxMesh" id="s99"]
-material = s1
+material = SubResource("s1")
 size = Vector3(0, 22, 2.6)
 
 [sub_resource type="BoxMesh" id="s100"]
-material = s0
+material = SubResource("s0")
 size = Vector3(0, 1, 0.18)
 
 [sub_resource type="BoxMesh" id="s101"]
-material = s3
+material = SubResource("s3")
 size = Vector3(0, 0.6, 0.16)
 
 [sub_resource type="BoxMesh" id="s102"]
-material = s4
+material = SubResource("s4")
 size = Vector3(0, 18, 0.12)
 
 [sub_resource type="BoxMesh" id="s103"]
-material = s14
+material = SubResource("s14")
 size = Vector3(0, 0.4, 0.14)
 
 [sub_resource type="BoxMesh" id="s104"]
-material = s1
+material = SubResource("s1")
 size = Vector3(2.6, 22, 2.6)
 
 [sub_resource type="BoxMesh" id="s105"]
-material = s0
+material = SubResource("s0")
 size = Vector3(2.6, 1, 0.18)
 
 [sub_resource type="BoxMesh" id="s106"]
-material = s3
+material = SubResource("s3")
 size = Vector3(2.6, 0.6, 0.16)
 
 [sub_resource type="BoxMesh" id="s107"]
-material = s4
+material = SubResource("s4")
 size = Vector3(0.4, 18, 0.12)
 
 [sub_resource type="BoxMesh" id="s108"]
-material = s14
+material = SubResource("s14")
 size = Vector3(0.4, 0.4, 0.14)
 
 [sub_resource type="BoxMesh" id="s109"]
-material = s1
+material = SubResource("s1")
 size = Vector3(55.2, 2, 2.6)
 
 [sub_resource type="BoxMesh" id="s110"]
-material = s4
+material = SubResource("s4")
 size = Vector3(50, 0.4, 0.12)
 
 [sub_resource type="BoxMesh" id="s111"]
-material = s0
+material = SubResource("s0")
 size = Vector3(55.2, 0.4, 0.14)
 
 [sub_resource type="BoxMesh" id="s112"]
@@ -516,11 +516,11 @@ material = ExtResource("m_hull")
 size = Vector3(55.2, 2, 2.6)
 
 [sub_resource type="BoxMesh" id="s113"]
-material = s4
+material = SubResource("s4")
 size = Vector3(50, 0.35, 0.12)
 
 [sub_resource type="BoxMesh" id="s114"]
-material = s14
+material = SubResource("s14")
 size = Vector3(0.9, 0.4, 0.14)
 
 [sub_resource type="BoxMesh" id="s115"]
@@ -552,11 +552,11 @@ material = ExtResource("m_hull")
 size = Vector3(0.4, 4.3, 5.2)
 
 [sub_resource type="BoxMesh" id="s122"]
-material = s1
+material = SubResource("s1")
 size = Vector3(6.2, 0.25, 0.7)
 
 [sub_resource type="BoxMesh" id="s123"]
-material = s1
+material = SubResource("s1")
 size = Vector3(0.3, 4.7, 0.7)
 
 [sub_resource type="BoxMesh" id="s124"]
@@ -616,69 +616,69 @@ material = ExtResource("m_hull")
 size = Vector3(0.8, 3.1, 0.5)
 
 [sub_resource type="BoxMesh" id="s138"]
-material = s1
+material = SubResource("s1")
 size = Vector3(13.6, 1.2, 0.5)
 
 [sub_resource type="BoxMesh" id="s139"]
-material = s1
+material = SubResource("s1")
 size = Vector3(13.6, 1, 0.5)
 
 [sub_resource type="BoxMesh" id="s140"]
-material = s1
+material = SubResource("s1")
 size = Vector3(0.8, 3, 0.5)
 
 [sub_resource type="BoxMesh" id="s141"]
-material = s0
+material = SubResource("s0")
 size = Vector3(13.8, 0.25, 0.6)
 
 [sub_resource type="BoxMesh" id="s142"]
-material = s1
+material = SubResource("s1")
 size = Vector3(13.8, 0.5, 13.8)
 
 [sub_resource type="BoxMesh" id="s143"]
-material = s0
+material = SubResource("s0")
 size = Vector3(12.8, 0.2, 12.6)
 
 [sub_resource type="BoxMesh" id="s144"]
-material = s0
+material = SubResource("s0")
 size = Vector3(0.44, 4.1, 0.44)
 
 [sub_resource type="BoxMesh" id="s145"]
-material = s0
+material = SubResource("s0")
 size = Vector3(2.6, 0.22, 0.2)
 
 [sub_resource type="BoxMesh" id="s146"]
-material = s15
+material = SubResource("s15")
 size = Vector3(0.4, 0.4, 0.4)
 
 [sub_resource type="CylinderMesh" id="s147"]
-material = s3
+material = SubResource("s3")
 top_radius = 0.9
 bottom_radius = 0.9
 height = 0.7
 radial_segments = 18
 
 [sub_resource type="CylinderMesh" id="s148"]
-material = s0
+material = SubResource("s0")
 top_radius = 0.55
 bottom_radius = 0.55
 height = 0.14
 radial_segments = 18
 
 [sub_resource type="BoxMesh" id="s149"]
-material = s13
+material = SubResource("s13")
 size = Vector3(0, 1.7, 0.7)
 
 [sub_resource type="BoxMesh" id="s150"]
-material = s1
+material = SubResource("s1")
 size = Vector3(0, 0.6, 13.5)
 
 [sub_resource type="BoxMesh" id="s151"]
-material = s13
+material = SubResource("s13")
 size = Vector3(0.06, 1.7, 0.7)
 
 [sub_resource type="BoxMesh" id="s152"]
-material = s1
+material = SubResource("s1")
 size = Vector3(0.35, 0.6, 13.5)
 
 [sub_resource type="BoxMesh" id="s153"]
@@ -718,23 +718,23 @@ material = ExtResource("m_hull")
 size = Vector3(35.4, 0.4, 43.2)
 
 [sub_resource type="BoxMesh" id="s162"]
-material = s1
+material = SubResource("s1")
 size = Vector3(24.6, 7.7, 1.2)
 
 [sub_resource type="BoxMesh" id="s163"]
-material = s1
+material = SubResource("s1")
 size = Vector3(35, 0.45, 0.7)
 
 [sub_resource type="BoxMesh" id="s164"]
-material = s1
+material = SubResource("s1")
 size = Vector3(33.6, 0.45, 0.7)
 
 [sub_resource type="BoxMesh" id="s165"]
-material = s1
+material = SubResource("s1")
 size = Vector3(7, 2.3, 8)
 
 [sub_resource type="BoxMesh" id="s166"]
-material = s0
+material = SubResource("s0")
 size = Vector3(5.8, 0.2, 6.8)
 
 [sub_resource type="BoxMesh" id="s167"]
@@ -742,87 +742,87 @@ material = ExtResource("m_hull")
 size = Vector3(6, 1.9, 6)
 
 [sub_resource type="BoxMesh" id="s168"]
-material = s1
+material = SubResource("s1")
 size = Vector3(3, 1.3, 6)
 
 [sub_resource type="BoxMesh" id="s169"]
-material = s1
+material = SubResource("s1")
 size = Vector3(8, 1.5, 8)
 
 [sub_resource type="BoxMesh" id="s170"]
-material = s2
+material = SubResource("s2")
 size = Vector3(0.7, 1.25, 0.7)
 
 [sub_resource type="BoxMesh" id="s171"]
-material = s7
+material = SubResource("s7")
 size = Vector3(12, 0.2, 7.2)
 
 [sub_resource type="BoxMesh" id="s172"]
-material = s0
+material = SubResource("s0")
 size = Vector3(12.4, 0.25, 7.6)
 
 [sub_resource type="BoxMesh" id="s173"]
-material = s13
+material = SubResource("s13")
 size = Vector3(0.06, 0.8, 1)
 
 [sub_resource type="BoxMesh" id="s174"]
-material = s13
+material = SubResource("s13")
 size = Vector3(1, 0.8, 0.06)
 
 [sub_resource type="BoxMesh" id="s175"]
-material = s2
+material = SubResource("s2")
 size = Vector3(0.28, 0.55, 62)
 
 [sub_resource type="BoxMesh" id="s176"]
-material = s3
+material = SubResource("s3")
 size = Vector3(0.14, 0.4, 62)
 
 [sub_resource type="BoxMesh" id="s177"]
-material = s1
+material = SubResource("s1")
 size = Vector3(0.38, 17.25, 0.6)
 
 [sub_resource type="BoxMesh" id="s178"]
-material = s14
+material = SubResource("s14")
 size = Vector3(0.07, 5, 0.16)
 
 [sub_resource type="BoxMesh" id="s179"]
-material = s2
+material = SubResource("s2")
 size = Vector3(0, 0.55, 62)
 
 [sub_resource type="BoxMesh" id="s180"]
-material = s3
+material = SubResource("s3")
 size = Vector3(0, 0.4, 62)
 
 [sub_resource type="BoxMesh" id="s181"]
-material = s1
+material = SubResource("s1")
 size = Vector3(0, 17.25, 0.6)
 
 [sub_resource type="BoxMesh" id="s182"]
-material = s14
+material = SubResource("s14")
 size = Vector3(0, 5, 0.16)
 
 [sub_resource type="BoxMesh" id="s183"]
-material = s2
+material = SubResource("s2")
 size = Vector3(23.1, 0.55, 0.28)
 
 [sub_resource type="BoxMesh" id="s184"]
-material = s3
+material = SubResource("s3")
 size = Vector3(23.1, 0.4, 0.14)
 
 [sub_resource type="BoxMesh" id="s185"]
-material = s1
+material = SubResource("s1")
 size = Vector3(50, 0.75, 0.6)
 
 [sub_resource type="BoxMesh" id="s186"]
-material = s13
+material = SubResource("s13")
 size = Vector3(1, 0.12, 60)
 
 [sub_resource type="BoxMesh" id="s187"]
-material = s4
+material = SubResource("s4")
 size = Vector3(0.25, 0.02, 18.8)
 
 [sub_resource type="BoxMesh" id="s188"]
-material = s4
+material = SubResource("s4")
 size = Vector3(16.7, 0.02, 0.25)
 
 [sub_resource type="BoxMesh" id="s189"]
@@ -830,175 +830,175 @@ material = SubResource("s5")
 size = Vector3(0.4, 0.02, 21)
 
 [sub_resource type="BoxMesh" id="s190"]
-material = s0
+material = SubResource("s0")
 size = Vector3(0.4, 3.4, 0.3)
 
 [sub_resource type="BoxMesh" id="s191"]
-material = s0
+material = SubResource("s0")
 size = Vector3(3.8, 0.4, 0.3)
 
 [sub_resource type="BoxMesh" id="s192"]
-material = s4
+material = SubResource("s4")
 size = Vector3(8, 0.6, 0.14)
 
 [sub_resource type="BoxMesh" id="s193"]
-material = s9
+material = SubResource("s9")
 size = Vector3(3.5, 2.6, 4)
 
 [sub_resource type="BoxMesh" id="s194"]
-material = s0
+material = SubResource("s0")
 size = Vector3(3.5, 0.15, 4)
 
 [sub_resource type="BoxMesh" id="s195"]
-material = s8
+material = SubResource("s8")
 size = Vector3(2.5, 1.65, 2.8)
 
 [sub_resource type="BoxMesh" id="s196"]
-material = s8
+material = SubResource("s8")
 size = Vector3(3.5, 2.6, 4)
 
 [sub_resource type="BoxMesh" id="s197"]
-material = s2
+material = SubResource("s2")
 size = Vector3(0.14, 0.35, 16)
 
 [sub_resource type="BoxMesh" id="s198"]
-material = s3
+material = SubResource("s3")
 size = Vector3(0.06, 0.2, 16)
 
 [sub_resource type="BoxMesh" id="s199"]
-material = s2
+material = SubResource("s2")
 size = Vector3(0, 0.35, 16)
 
 [sub_resource type="BoxMesh" id="s200"]
-material = s3
+material = SubResource("s3")
 size = Vector3(0, 0.2, 16)
 
 [sub_resource type="BoxMesh" id="s201"]
-material = s13
+material = SubResource("s13")
 size = Vector3(0.6, 0.08, 14)
 
 [sub_resource type="BoxMesh" id="s202"]
-material = s1
+material = SubResource("s1")
 size = Vector3(4, 0.2, 0.28)
 
 [sub_resource type="BoxMesh" id="s203"]
-material = s1
+material = SubResource("s1")
 size = Vector3(0.14, 3.5, 0.32)
 
 [sub_resource type="BoxMesh" id="s204"]
-material = s1
+material = SubResource("s1")
 size = Vector3(0, 3.5, 0.32)
 
 [sub_resource type="BoxMesh" id="s205"]
-material = s4
+material = SubResource("s4")
 size = Vector3(4, 0.18, 0.04)
 
 [sub_resource type="BoxMesh" id="s206"]
-material = s2
+material = SubResource("s2")
 size = Vector3(4.6, 0.35, 0.14)
 
 [sub_resource type="BoxMesh" id="s207"]
-material = s13
+material = SubResource("s13")
 size = Vector3(3.8, 0.08, 0.2)
 
 [sub_resource type="BoxMesh" id="s208"]
-material = s2
+material = SubResource("s2")
 size = Vector3(0.15, 0.4, 12.2)
 
 [sub_resource type="BoxMesh" id="s209"]
-material = s3
+material = SubResource("s3")
 size = Vector3(0.1, 0.2, 12.2)
 
 [sub_resource type="BoxMesh" id="s210"]
-material = s2
+material = SubResource("s2")
 size = Vector3(4, 0.4, 0.14)
 
 [sub_resource type="BoxMesh" id="s211"]
-material = s3
+material = SubResource("s3")
 size = Vector3(4, 0.2, 0.1)
 
 [sub_resource type="BoxMesh" id="s212"]
-material = s2
+material = SubResource("s2")
 size = Vector3(0, 0.4, 12.2)
 
 [sub_resource type="BoxMesh" id="s213"]
-material = s3
+material = SubResource("s3")
 size = Vector3(0, 0.2, 12.2)
 
 [sub_resource type="BoxMesh" id="s214"]
-material = s2
+material = SubResource("s2")
 size = Vector3(0, 0.4, 0.14)
 
 [sub_resource type="BoxMesh" id="s215"]
-material = s3
+material = SubResource("s3")
 size = Vector3(0, 0.2, 0.1)
 
 [sub_resource type="BoxMesh" id="s216"]
-material = s2
+material = SubResource("s2")
 size = Vector3(12, 0.4, 0.14)
 
 [sub_resource type="BoxMesh" id="s217"]
-material = s13
+material = SubResource("s13")
 size = Vector3(3.2, 0.08, 10.8)
 
 [sub_resource type="BoxMesh" id="s218"]
-material = s13
+material = SubResource("s13")
 size = Vector3(2.4, 0.08, 10.8)
 
 [sub_resource type="BoxMesh" id="s219"]
-material = s2
+material = SubResource("s2")
 size = Vector3(3.6, 0.9, 0.51)
 
 [sub_resource type="BoxMesh" id="s220"]
-material = s0
+material = SubResource("s0")
 size = Vector3(3.8, 0.1, 0.56)
 
 [sub_resource type="BoxMesh" id="s221"]
-material = s14
+material = SubResource("s14")
 size = Vector3(3.1, 0.65, 0.08)
 
 [sub_resource type="BoxMesh" id="s222"]
-material = s2
+material = SubResource("s2")
 size = Vector3(0.5, 0.95, 6.2)
 
 [sub_resource type="BoxMesh" id="s223"]
-material = s0
+material = SubResource("s0")
 size = Vector3(0.55, 0.07, 6.4)
 
 [sub_resource type="BoxMesh" id="s224"]
-material = s14
+material = SubResource("s14")
 size = Vector3(0.08, 0.8, 1.4)
 
 [sub_resource type="BoxMesh" id="s225"]
-material = s2
+material = SubResource("s2")
 size = Vector3(0.15, 0.4, 12)
 
 [sub_resource type="BoxMesh" id="s226"]
-material = s14
+material = SubResource("s14")
 size = Vector3(0.06, 1, 2)
 
 [sub_resource type="BoxMesh" id="s227"]
-material = s2
+material = SubResource("s2")
 size = Vector3(0, 0.4, 12)
 
 [sub_resource type="BoxMesh" id="s228"]
-material = s14
+material = SubResource("s14")
 size = Vector3(0, 1, 2)
 
 [sub_resource type="BoxMesh" id="s229"]
-material = s13
+material = SubResource("s13")
 size = Vector3(5, 0.1, 10)
 
 [sub_resource type="BoxMesh" id="s230"]
-material = s0
+material = SubResource("s0")
 size = Vector3(12, 0.12, 0.12)
 
 [sub_resource type="BoxMesh" id="s231"]
-material = s0
+material = SubResource("s0")
 size = Vector3(0.12, 3, 0.12)
 
 [sub_resource type="BoxMesh" id="s232"]
-material = s0
+material = SubResource("s0")
 size = Vector3(0.08, 2.76, 0.1)
 
 [sub_resource type="StandardMaterial3D" id="s233"]

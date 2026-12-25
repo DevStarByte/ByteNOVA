@@ -110,7 +110,10 @@ Read this first when resuming work in a new session.
 | In-engine: a coarse miner promoted where the model had it (0.000 m), demoted and promoted again with nothing lost, fills its hold with its own laser, flies into Kessin Claim's hangar and sells | smoke test |
 | Agent LOD under roaming: miners cross full/coarse/abstract both ways every 300 s; books audited (one ship per agent, rock mass lost = mass loaded) | `--autoplay=7200 --autoplay-roam` |
 
-Totals: 556 unit checks across 56 sections, 164 smoke checks, 16 briefing checks (2026-12-25).
+| Fleet command (TD-097): `FleetOrders` parses all five order forms (names/ids, arrows); trade route buys/sells on the player's account and reports; mine-and-sell cuts rocks and sells; come-to arrives exactly in 1 s and 60 s steps; escort follows a moving player; dock-and-wait docks; promote/demote keeps the same ship state; fleet save round trip and invalid save rejected | unit tests |
+| In-engine: a fleet Kestrel is promoted in loaded space, a typed "come to my position" from Highport's comms console makes it fly in and report on comms; then "escort me" makes it follow the player's moving ship | smoke test |
+
+Totals: 567 unit checks across 57 sections, 171 smoke checks, 16 briefing checks (2026-12-25).
 
 ## Playtest readiness review (done before Step 3)
 

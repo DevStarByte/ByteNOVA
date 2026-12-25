@@ -2962,6 +2962,39 @@ Section("Character and suits (TD-088)");
     Check(SnapRejects(tall.Encode()) && SnapRejects(weird.Encode()), "a crew entry with an impossible height or an unknown hair style is rejected");
 }
 
+Section("Planet surface landing sites");
+{
+    var eco = EconomyData.FromJson(File.ReadAllText(Path.Combine(root, "Data/Economy/halden_economy.json")), "halden_economy.json");
+    var halden = StarSystem.FromJson(File.ReadAllText(Path.Combine(root, "Data/Systems/halden.json")), "halden.json");
+    var mine = new Market(eco.Markets.First(m => m.Id == "ores_surface"), eco);
+    var downs = new Market(eco.Markets.First(m => m.Id == "veyra_down"), eco);
+    var ice = new Market(eco.Markets.First(m => m.Id == "tull_ice"), eco);
+    var highport = new Market(eco.Markets.First(m => m.Id == "veyra_highport"), eco);
+    var outpost = new Market(eco.Markets.First(m => m.Id == "ores_outpost"), eco);
+    Check(mine.AskPrice("ore") < highport.BidPrice("ore") && downs.AskPrice("food") < outpost.BidPrice("food") && ice.AskPrice("water") < highport.BidPrice("water"),
+          "each planet surface sells what it makes cheaply: Ores ore, Veyra food, Tull water");
+    double ore0 = mine.Stock("ore"), metal0 = mine.Stock("metal"); mine.Tick(3600);
+    Check(Math.Abs(mine.Stock("ore") - (ore0 + 50 - 16)) < 1e-6 && Math.Abs(mine.Stock("metal") - (metal0 + 8)) < 1e-6,
+          "the Ores surface smelter turns ore into metal");
+    double water0 = downs.Stock("water"), food0 = downs.Stock("food"); downs.Tick(3600);
+    Check(Math.Abs(downs.Stock("food") - (food0 + 50 + 10)) < 1e-6 && Math.Abs(downs.Stock("water") - (water0 + 45 - 18 - 20)) < 1e-6,
+          "the Veyra greenhouse turns water into food");
+    double prop0 = ice.Stock("propellant"), iceWater0 = ice.Stock("water"); ice.Tick(3600);
+    Check(Math.Abs(ice.Stock("propellant") - (prop0 + 16 + 8)) < 1e-6 && Math.Abs(ice.Stock("water") - (iceWater0 + 70 - 12 - 16)) < 1e-6,
+          "the Tull cryo still turns water into propellant");
+    foreach (var (id, g) in new[] { ("ores", 2.01), ("veyra", 9.42), ("tull", 2.08) })
+    {
+        var b = halden.Body(id);
+        var at = halden.PositionOf(id, 0) + new ByteNOVA.Simulation.Universe.UniversePosition(b.RadiusM, 0, 0);
+        var gg = halden.GravityOf(b, at, 0);
+        double mag = Math.Sqrt(gg.X * gg.X + gg.Y * gg.Y + gg.Z * gg.Z);
+        Check(Math.Abs(mag - g) < 0.05, $"{b.Name} surface gravity {mag:F2} m/s² matches the site's deck gravity {g:F2}");
+    }
+    string main = File.ReadAllText(Path.Combine(root, "Scenes/Main.tscn"));
+    Check(main.Contains("OresMinehead") && main.Contains("VeyraDowns") && main.Contains("TullCryoworks"),
+          "Ores, Veyra and Tull each have a landing site in the main scene");
+}
+
 Section("Fleet command (TD-097)");
 {
     var eco = EconomyData.FromJson(File.ReadAllText(Path.Combine(root, "Data/Economy/halden_economy.json")), "halden_economy.json");
@@ -3062,39 +3095,6 @@ Section("Fleet command (TD-097)");
           "a fleet ship and its order saved mid-route load back where they were");
     saveData.FleetAgents[0].LegElapsed = -1;
     Check(Throws(() => WorldSave.Deserialize(WorldSave.Serialize(saveData))), "a fleet save with invalid numbers is rejected");
-}
-
-Section("Planet surface landing sites");
-{
-    var eco = EconomyData.FromJson(File.ReadAllText(Path.Combine(root, "Data/Economy/halden_economy.json")), "halden_economy.json");
-    var halden = StarSystem.FromJson(File.ReadAllText(Path.Combine(root, "Data/Systems/halden.json")), "halden.json");
-    var mine = new Market(eco.Markets.First(m => m.Id == "ores_surface"), eco);
-    var downs = new Market(eco.Markets.First(m => m.Id == "veyra_down"), eco);
-    var ice = new Market(eco.Markets.First(m => m.Id == "tull_ice"), eco);
-    var highport = new Market(eco.Markets.First(m => m.Id == "veyra_highport"), eco);
-    var outpost = new Market(eco.Markets.First(m => m.Id == "ores_outpost"), eco);
-    Check(mine.AskPrice("ore") < highport.BidPrice("ore") && downs.AskPrice("food") < outpost.BidPrice("food") && ice.AskPrice("water") < highport.BidPrice("water"),
-          "each planet surface sells what it makes cheaply: Ores ore, Veyra food, Tull water");
-    double ore0 = mine.Stock("ore"), metal0 = mine.Stock("metal"); mine.Tick(3600);
-    Check(Math.Abs(mine.Stock("ore") - (ore0 + 50 - 16)) < 1e-6 && Math.Abs(mine.Stock("metal") - (metal0 + 8)) < 1e-6,
-          "the Ores surface smelter turns ore into metal");
-    double water0 = downs.Stock("water"), food0 = downs.Stock("food"); downs.Tick(3600);
-    Check(Math.Abs(downs.Stock("food") - (food0 + 50 + 10)) < 1e-6 && Math.Abs(downs.Stock("water") - (water0 + 45 - 18 - 20)) < 1e-6,
-          "the Veyra greenhouse turns water into food");
-    double prop0 = ice.Stock("propellant"), iceWater0 = ice.Stock("water"); ice.Tick(3600);
-    Check(Math.Abs(ice.Stock("propellant") - (prop0 + 16 + 8)) < 1e-6 && Math.Abs(ice.Stock("water") - (iceWater0 + 70 - 12 - 16)) < 1e-6,
-          "the Tull cryo still turns water into propellant");
-    foreach (var (id, g) in new[] { ("ores", 2.01), ("veyra", 9.42), ("tull", 2.08) })
-    {
-        var b = halden.Body(id);
-        var at = halden.PositionOf(id, 0) + new ByteNOVA.Simulation.Universe.UniversePosition(b.RadiusM, 0, 0);
-        var gg = halden.GravityOf(b, at, 0);
-        double mag = Math.Sqrt(gg.X * gg.X + gg.Y * gg.Y + gg.Z * gg.Z);
-        Check(Math.Abs(mag - g) < 0.05, $"{b.Name} surface gravity {mag:F2} m/s² matches the site's deck gravity {g:F2}");
-    }
-    string main = File.ReadAllText(Path.Combine(root, "Scenes/Main.tscn"));
-    Check(main.Contains("OresMinehead") && main.Contains("VeyraDowns") && main.Contains("TullCryoworks"),
-          "Ores, Veyra and Tull each have a landing site in the main scene");
 }
 
 Console.WriteLine(failures == 0 ? "\nAll tests passed." : $"\n{failures} test(s) failed.");

@@ -1379,3 +1379,38 @@ character with its hello, so peers see the same person in the same suit.
 - The 1.8 m capsule doesn't follow height.
 - Suiting up takes 3 s, not minutes.
 
+
+### TD-097: Fleet command through comms consoles (2026-12-25)
+**Console, not a menu.** `FleetConsole` (`Gameplay/Interaction/FleetConsole.cs`) is a physical `WorldScreen` in the Kestrel
+cockpit, the Petrel bridge and Highport's operations deck. Use it with the interact key: Tab/Up/Down picks one of the
+player's fleet ships, letters/digits type an order, Enter sends it, Esc steps away. The screen shows the fleet, each
+ship's current order, the typed line and the latest reply. Orders are parsed engine-free by `FleetOrders.Parse`:
+`trade route A -> B` (also `→` or `to`), `mine at field X and sell at Y`, `escort me`, `come to my position`,
+`dock and wait [at S]`; market names or ids and field names or ids are accepted.
+**Ships, agents and LOD.** Every player-owned `Trader` from TD-063 gets a `FleetAgent` model (`Simulation/Agents/FleetAgent.cs`)
+with its own `ShipState`, hold and the player's `Account`. Commanded fleet ships no longer run the old abstract trader
+tick; their docked location is synced back to the Trader for identity, saves and screens. Orders run through all three
+agent detail levels: in loaded space a pooled Kestrel (`FleetShip1/2` + `FleetPilot`) is promoted and flies the same
+`ShipState` with ship controls only, its own mining laser in Mining mode and live escort station-keeping; out of loaded
+space the coarse (1 s) and abstract (60 s) `FleetAgent` steps fly analytic legs, cut rocks through `RockField.Cut`, buy
+and sell through `Trade` on the player account, and report. Promote/demote hands over the same `ShipState`; mid-leg cargo,
+propellant and damage carry over. A field unloading demotes a fleet ship mining there first.
+**Orders.** Trade route buys at A, flies to B, sells, and repeats. Mine-and-sell fills the hold from the field's rocks
+and sells at Y. Escort follows the player's ship at a station point behind it and keeps up as it moves. Come-to holds at
+the player's position when the order was given. Dock-and-wait docks at the named station (or the nearest one).
+**Reports and money.** Every cost and sale goes through `EconomyWorld.Account`; profits are reported with the ship's
+name. Reports go to `EconomyWorld.ReportFleet`, printed and shown on the wrist device's COMMS page, the cockpit MFD
+caution strip and the console itself. All fleet comms use the existing radio/comms displays (no screen HUD).
+**Save:** optional `WorldSaveData.FleetAgents` (ship save, order, stage, leg, timers, profit); absent = no ordered ships.
+World save stays v7. Invalid fleet records are rejected.
+**Also fixed:** `Scenes/Stations/Highport.tscn` had bare sub-resource ids (e.g. `material = s5`, 147 lines) committed
+by an earlier merge, so the station scene and the main scene failed to parse before any smoke check could run. They are
+now `SubResource("…")`/`ExtResource("…")` references.
+**Shortcut / not done:**
+- Only Kestrel hulls are pooled for fleet ships (2 slots); a fleet ship beyond those stays coarse while near the player.
+- Fleet ships do not run pirate raid rolls in the coarse/abstract model yet; they trade, mine and fly legs, and can be
+  attacked physically at full detail.
+- Orders are one line each; no queue, conditional orders or automatic resupply/repair (a damaged ship keeps flying).
+- Escort holds station behind the player's ship; it does not fight back or avoid rocks beyond the pilot's own flight.
+- Highport's fleet console sits on the operations deck near the shipyard kiosk; the cockpit consoles are small side
+  panels near the pilot seat.

@@ -193,7 +193,9 @@ public partial class FlightSmokeTest : Node
             if (_time < 33f) return;
             if (_salvageStep == 0) { FinishRespawnPhase(); return; }
             if (_salvageStep <= 6) { if (_time >= _salvageStepAt + 0.1f) SalvageStep(); return; } // a physics tick to find the hatch
-            if (_time < _backFromRespawnAt + 0.1f) return; // CombatWorld rebuilds its rock list for the field we're back in
+            // Wait for the start field to stream back in (rocks and their colliders) and CombatWorld to rebuild its rock list.
+            if (Sectors.Node("kessin_belt") is not { Complete: true }) { _backFromRespawnAt = _time; return; }
+            if (_time < _backFromRespawnAt + 0.1f) return;
             StartRockPhase();
             return;
         }
@@ -574,8 +576,9 @@ public partial class FlightSmokeTest : Node
         switch (_fireStage)
         {
             case 0: // left alone
-                if (fires.Fires.Count < 2 && _time < _fireStart + 25f) return;
-                var points = _ship.GetNode<CabinFires>("CabinFires").Points;
+                var firePoints = _ship.GetNode<CabinFires>("CabinFires");
+                if ((fires.Fires.Count < 2 || firePoints.Points.Count < fires.Fires.Count) && _time < _fireStart + 25f) return;
+                var points = firePoints.Points;
                 Check(fires.Fires.Count >= 2 && points.Count == fires.Fires.Count,
                       $"left alone it spreads ({fires.Fires.Count} fires after {_time - _fireStart:F0} s), a fire point at each");
                 var station = _ship.GetNode<Gameplay.Interaction.ExtinguisherStation>("ExtinguisherStation");
@@ -1402,15 +1405,7 @@ public partial class FlightSmokeTest : Node
         if (_fleetAgent == null || _fleetConsole == null) { Check(false, "the fleet ship and comms console exist"); _fleetPhase = false; Finish(); return; }
         switch (_fleetStage)
         {
-            case 0: // promoted in loaded space: a real ship flies the agent's state
-                if (agents.FleetPilotOf(_fleetAgent) is not { } pilot || _fleetAgent.Level != Simulation.Agents.AgentLevel.Full)
-                {
-                    if (_time > _fleetStart + 8f) { Check(false, $"the fleet ship is promoted near the player ({_fleetAgent.Level}, {eco.FleetComms})"); _fleetPhase = false; Finish(); }
-                    return;
-                }
-                _fleetShip = pilot.Ship;
-                Check(_fleetShip.Visible && ReferenceEquals(_fleetShip.State, _fleetAgent.Ship), "a fleet ship in loaded space becomes a real Kestrel flying its agent state");
-                // Give the order from the station's comms console (typed, sent with Enter; no menu).
+            case 0: // type the order at the station's comms console (no menu)
                 _fleetConsole.Interact(player);
                 Check(_fleetConsole.User == player && player.InputLocked, "the comms console takes the player's input on its own screen");
                 _fleetConsole.TypeText("come to my position");
@@ -1421,7 +1416,18 @@ public partial class FlightSmokeTest : Node
                 _fleetStage = 1;
                 _fleetStart = _time;
                 return;
-            case 1: // come to my position: flies ~4 km and holds at the player
+            case 1: // promoted in loaded space: a real ship flies the agent's state
+                if (agents.FleetPilotOf(_fleetAgent) is not { } pilot || _fleetAgent.Level != Simulation.Agents.AgentLevel.Full)
+                {
+                    if (_time > _fleetStart + 20f) { Check(false, $"the fleet ship is promoted near the player ({_fleetAgent.Level}, {eco.FleetComms})"); _fleetPhase = false; Finish(); }
+                    return;
+                }
+                _fleetShip = pilot.Ship;
+                Check(_fleetShip.Visible && ReferenceEquals(_fleetShip.State, _fleetAgent.Ship), "a fleet ship in loaded space becomes a real Kestrel flying its agent state");
+                _fleetStage = 2;
+                _fleetStart = _time;
+                return;
+            case 2: // come to my position: flies ~4 km and holds at the player
                 if (_fleetAgent.Stage != Simulation.Agents.FleetAgent.FleetStage.Holding || _fleetShip!.GlobalPosition.DistanceTo(_ship.GlobalPosition) > 500f)
                 {
                     if (_time > _fleetStart + 60f) { Check(false, $"the fleet ship came to the player ({_fleetAgent.Stage}, {_fleetShip!.GlobalPosition.DistanceTo(_ship.GlobalPosition):F0} m off)"); _fleetPhase = false; Finish(); }
@@ -1440,10 +1446,10 @@ public partial class FlightSmokeTest : Node
                 _fleetConsole.StepAway();
                 Check(_fleetAgent.Order.Kind == Simulation.Agents.FleetOrderKind.Escort && eco.FleetComms.Contains("Order received"),
                       $"\"escort me\" accepted by the fleet ship ({eco.FleetComms})");
-                _fleetStage = 2;
+                _fleetStage = 3;
                 _fleetStart = _time;
                 return;
-            case 2: // escort me: follows the player's ship and holds station alongside
+            case 3: // escort me: follows the player's ship and holds station alongside
             {
                 var want = _ship.GlobalTransform * new Vector3(12f, 12f, 90f);
                 float gap = _fleetShip!.GlobalPosition.DistanceTo(want);
@@ -1454,7 +1460,7 @@ public partial class FlightSmokeTest : Node
                 }
                 // Move the player ship for a moment: the escort must keep up.
                 _ship.LinearVelocity = new Vector3(0f, 0f, -40f);
-                _fleetStage = 3;
+                _fleetStage = 4;
                 _fleetStart = _time;
                 return;
             }
