@@ -55,7 +55,8 @@ Simulation/
   Combat/        ProjectileSystem (deterministic swept hits), SensorPicture (contacts + lock), Gunnery (lead point),
                  MissileSystem (guided missiles, decoys), CombatPilot (AI pilot: decides the same controls a human has)
   Crew/          SuitOxygen (suit supply, hypoxia, incapacitation)
-  Stations/      StationCrew (TD-085: station layouts as route graphs, rotas, NPCs walking routes, trader crews), NavGraph, Rota
+  Stations/      StationCrew (TD-085: station layouts as route graphs, rotas, NPCs walking routes, trader crews), NavGraph, Rota,
+                 StationModules + StationConstruction (TD-100: player station data, orbit, material/build-time program, optional save)
 Gameplay/
   Ships/         ShipController (RigidBody3D bridge to ShipState), ShipInterior (hull shell + grid proxy), ShipQuickSave (F5/F6),
                  CabinBreaches (one BreachPatch per open breach)
@@ -76,9 +77,11 @@ Presentation/
   Environment/   starfield.gdshader
 World/
   Asteroids/     AsteroidField (seeded belt: MultiMesh visuals, convex colliders, round-stopping obstacles)
-  Stations/      ConcourseBuilder (concourse, infirmary, mess, crew quarters as walkable boxes), StationLife (NPCs near the player)
+  Stations/      ConcourseBuilder (concourse, infirmary, mess, crew quarters as walkable boxes), StationLife (NPCs near the player),
+                 StationConstructionWorld (TD-100: player station orbit anchor, own market, walkable hull/pad/terminal from a built core)
 Gameplay/Tutorial/ Briefing (the optional one-time briefing in Highport's infirmary, TD-089)
 Data/Stations/   halden_stations.json (station layout route points and links, staff rosters per station)
+Data/StationModules/ core, habitat, docking_ring, storage, solar_radiator, smelter (TD-100: kit price, build time, materials, goods, recipe)
 Data/Ships/      kestrel_mk1.json (hull, assist tuning, component mounts by slot)
 Data/Components/ halden_orbital_works.json (reactor, engine, RCS, radiators, shield, sensors, cargo, hardpoints, capacitor, AC-20 autocannon)
 Scenes/          Main.tscn, Ships/Kestrel.tscn (one ship scene; flown by the player or an AiPilot)

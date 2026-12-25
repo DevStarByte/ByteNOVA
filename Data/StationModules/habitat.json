@@ -1,0 +1,13 @@
+{
+  "id": "habitat",
+  "name": "Habitat ring",
+  "kind": "habitat",
+  "buildSeconds": 1200,
+  "kitPrice": 9000,
+  "materials": { "metal": 25, "electronics": 6 },
+  "goods": [
+    { "commodity": "food", "stock": 30, "target": 30, "capacity": 150, "productionPerHour": 4, "consumptionPerHour": 2 },
+    { "commodity": "water", "stock": 40, "target": 40, "capacity": 160, "productionPerHour": 0, "consumptionPerHour": 3 }
+  ],
+  "recipe": null
+}

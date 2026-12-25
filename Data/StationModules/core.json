@@ -1,0 +1,12 @@
+{
+  "id": "core",
+  "name": "Station core",
+  "kind": "core",
+  "buildSeconds": 1800,
+  "kitPrice": 18000,
+  "materials": { "metal": 40, "electronics": 8 },
+  "goods": [
+    { "commodity": "propellant", "stock": 12, "target": 12, "capacity": 60, "productionPerHour": 0.5, "consumptionPerHour": 0.5 }
+  ],
+  "recipe": null
+}

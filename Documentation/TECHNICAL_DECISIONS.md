@@ -1379,3 +1379,42 @@ character with its hello, so peers see the same person in the same suit.
 - The 1.8 m capsule doesn't follow height.
 - Suiting up takes 3 s, not minutes.
 
+
+### TD-100: Player station construction (2026-12-25)
+Phase 10, first slice. The player buys a construction kit at a station terminal, flies it to an orbit they pick
+around a real system body, places the core from the cockpit and builds station modules from `Data/StationModules/*.json`
+(core, habitat, docking_ring, storage, solar_radiator, smelter).
+**Data (`StationModuleCatalog`):** each module has an id, name, kind, `buildSeconds`, `kitPrice`, `materials`
+(tonnes of metal/electronics, the TD-076 goods), market goods it adds and an optional production recipe. Validation
+rejects unknown kinds, zero build time, negative/unknown materials, negative kit price, duplicate ids and a recipe that
+uses goods the module does not trade.
+**Orbit (`StationProgram`):** choosing an orbit validates the body and altitude (at least 150 km, inside 45 % of the
+TD-049 sphere of influence). Placing the core needs the core kit and the ship on that orbit (within 5 km of the radius
+and of the ecliptic plane); the site stores its orbital phase and follows Kepler's third law around the body like
+`OrbitalAnchor` (TD-046/049). The world layer spawns an `OrbitalAnchor` with the same body and offset, so the station
+orbits the moving planet in the local frame.
+**Build time and materials:** a placed module waits with `AwaitingMaterials`; once the site's own market holds all its
+materials they are consumed exactly and the module builds for `buildSeconds` of game time (ticked in steps of at most
+60 s, so one big tick equals many small ones). Delivering from the hold adds metal/electronics to that market; the
+market always buys metal and electronics for construction at a scarcity price, so TD-087 haulers carry them in. The
+market gains the goods and recipes of each module as it finishes (smelter: 2 t ore -> 1 t metal, 6/h; solar/radiator:
+1 t water -> 0.5 t propellant, 2/h).
+**Finished station:** a built core becomes a walkable station in world space: an `AnimatableBody3D` with mesh colliders
+and a `ShipInterior` hull (hangar, inner room, doorway, deck gravity), a `DockingPort`, a `BoardingGantry` and a
+`TradeTerminal` on its own screen. The terminal gets a construction page (J cycles to it): Up/Down picks a module,
+Left/Right picks the orbit presets (each body at 200 and 600 km), B buys a kit, V installs a module at that station.
+In the cockpit P places the core on the chosen orbit, or delivers all metal/electronics from the hold to the station
+within 10 km. Other modules are ordered at the station's terminal and their exterior boxes are added when built.
+**Save:** world save v7 gains an optional `playerStations` field (`StationProgramSave`: sites, orbit, module states,
+kits, chosen orbit). A save without it loads with no station. On load the world layer recreates anchors, markets and
+the station interior before the economy's stock is restored, so a ship saved docked at a player station still resolves
+its pad.
+**Tests:** unit checks cover module data and bad data, orbit validation and Kepler motion, exact material use and
+build time (one big tick = many small), module ordering, market goods and production, hauler delivery to the site,
+and the optional save round trip (and rejection of bad numbers). The smoke test buys a kit and chooses an orbit at
+Highport's terminal, places the core from the cockpit on the orbit, delivers 40 t metal and 8 t electronics, checks the
+core starts and finishes after 1,800 s, orders and builds a smelter at the station terminal, checks its production
+recipe, docks at the new pad and steps onto its walkable deck.
+**Shortcut:** one player station at a time; modules are unique (one of each); no station crew, lift or station life
+on a player station; no gravitational/rotational effects beyond the existing anchor; placement tolerance is 5 km and
+construction is instant refit-free (no builder ship); module exterior boxes are visual only.

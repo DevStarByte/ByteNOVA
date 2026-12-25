@@ -1,0 +1,14 @@
+{
+  "id": "storage",
+  "name": "Storage bay",
+  "kind": "storage",
+  "buildSeconds": 900,
+  "kitPrice": 8000,
+  "materials": { "metal": 20, "electronics": 2 },
+  "goods": [
+    { "commodity": "metal", "stock": 15, "target": 15, "capacity": 250, "productionPerHour": 0, "consumptionPerHour": 0 },
+    { "commodity": "ore", "stock": 20, "target": 20, "capacity": 200, "productionPerHour": 0, "consumptionPerHour": 0 },
+    { "commodity": "electronics", "stock": 5, "target": 5, "capacity": 80, "productionPerHour": 0, "consumptionPerHour": 0 }
+  ],
+  "recipe": null
+}

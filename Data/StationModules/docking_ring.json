@@ -1,0 +1,10 @@
+{
+  "id": "docking_ring",
+  "name": "Docking ring",
+  "kind": "docking_ring",
+  "buildSeconds": 1500,
+  "kitPrice": 12000,
+  "materials": { "metal": 30, "electronics": 5 },
+  "goods": [],
+  "recipe": null
+}

@@ -41,6 +41,20 @@ public partial class EconomyWorld : Node
     public Market? Market(string id) => _markets.GetValueOrDefault(id);
     public IReadOnlyDictionary<string, Market> Markets => _markets;
 
+    /// <summary>
+    /// Adds or replaces a station market (TD-100: a player station's market gains goods and recipes as modules build).
+    /// With <paramref name="previous"/>, stock of goods it still trades carries over.
+    /// </summary>
+    public Market RegisterMarket(MarketDefinition definition, Market? previous = null)
+    {
+        var market = new Market(definition, Data);
+        if (previous != null)
+            foreach (var g in definition.Goods)
+                if (previous.Trades(g.Commodity)) market.SetStock(g.Commodity, previous.Stock(g.Commodity));
+        _markets[definition.Id] = market;
+        return market;
+    }
+
     public override void _Ready() => Callable.From(SpawnTraders).CallDeferred(); // after the ships are ready
 
     void SpawnTraders()

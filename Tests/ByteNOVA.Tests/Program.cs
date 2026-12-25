@@ -2995,6 +2995,199 @@ Section("Planet surface landing sites");
           "Ores, Veyra and Tull each have a landing site in the main scene");
 }
 
+Section("Player station construction (TD-100)");
+{
+    var moduleCatalog = StationModuleCatalog.LoadDirectory(Path.Combine(root, "Data/StationModules"));
+    Check(moduleCatalog.Count == 6 && moduleCatalog.Modules.Select(m => m.KindType).Distinct().Count() == 6
+          && moduleCatalog.Modules.Any(m => m.KindType == StationModuleKind.Core) && moduleCatalog.Modules.Any(m => m.KindType == StationModuleKind.Habitat)
+          && moduleCatalog.Modules.Any(m => m.KindType == StationModuleKind.DockingRing) && moduleCatalog.Modules.Any(m => m.KindType == StationModuleKind.Storage)
+          && moduleCatalog.Modules.Any(m => m.KindType == StationModuleKind.SolarRadiator) && moduleCatalog.Modules.Any(m => m.KindType == StationModuleKind.Smelter),
+          $"Data/StationModules loads all six module kinds ({string.Join(", ", moduleCatalog.Modules.Select(m => m.Id))})");
+    var coreDef = moduleCatalog.Get("core");
+    var habitatDef = moduleCatalog.Get("habitat");
+    var smelterDef = moduleCatalog.Get("smelter");
+    Check(coreDef.BuildSeconds == 1800 && coreDef.KitPrice == 18000 && coreDef.Materials["metal"] == 40 && coreDef.Materials["electronics"] == 8
+          && habitatDef.BuildSeconds == 1200 && habitatDef.Materials["metal"] == 25 && habitatDef.Materials["electronics"] == 6
+          && smelterDef.Recipe is { } sRecipe && sRecipe.Inputs["ore"] == 2 && sRecipe.Outputs["metal"] == 1 && sRecipe.CyclesPerHour == 6
+          && moduleCatalog.Get("solar_radiator").Recipe is { } eRecipe && eRecipe.Inputs["water"] == 1 && eRecipe.Outputs["propellant"] == 0.5,
+          "module data: core 18,000 cr / 40 t metal + 8 t electronics / 30 min; habitat 25 t + 6 t / 20 min; smelter 2 t ore -> 1 t metal 6/h; electrolysis water -> propellant");
+    string coreJson = File.ReadAllText(Path.Combine(root, "Data/StationModules/core.json"));
+    string smelterJson = File.ReadAllText(Path.Combine(root, "Data/StationModules/smelter.json"));
+    bool RejectModule(string json) { try { new StationModuleCatalog().AddJson(json, "bad.json"); return false; } catch (InvalidOperationException) { return true; } catch (System.Text.Json.JsonException) { return true; } }
+    Check(RejectModule(coreJson.Replace("\"buildSeconds\": 1800", "\"buildSeconds\": 0"))
+          && RejectModule(coreJson.Replace("\"kind\": \"core\"", "\"kind\": \"tower\""))
+          && RejectModule(coreJson.Replace("\"metal\": 40", "\"metal\": -1"))
+          && RejectModule(coreJson.Replace("\"metal\": 40", "\"gold\": 40"))
+          && RejectModule(coreJson.Replace("\"kitPrice\": 18000", "\"kitPrice\": -5"))
+          && RejectModule(smelterJson.Replace("\"ore\": 2", "\"gold\": 2")),
+          "bad module data rejected: zero build time, unknown kind, negative/unknown material, negative kit price, recipe over a good the module doesn't trade");
+    var dupCatalog = new StationModuleCatalog();
+    dupCatalog.AddJson(coreJson, "a.json");
+    Check(Throws(() => dupCatalog.AddJson(coreJson, "b.json")), "a module id defined twice is rejected");
+
+    var starSystem = StarSystem.FromJson(File.ReadAllText(Path.Combine(root, "Data/Systems/halden.json")), "halden.json");
+    var program = new StationProgram();
+    var account = new Account(50000);
+    Check(program.PlaceCore(starSystem, 0, new UniversePosition(0, 0, 0), out _) == null && !program.BuyKit("core", moduleCatalog, new Account(100)),
+          "no kit or no credits: buying and placing are refused");
+    Check(program.ChooseOrbit(starSystem, "veyra", 200_000, out _) && program.PlannedBodyId == "veyra" && program.PlannedAltitudeM == 200_000,
+          "orbit chosen: 200 km above Veyra");
+    Check(!program.ChooseOrbit(starSystem, "veyra", 10_000, out _) && !program.ChooseOrbit(starSystem, "nowhere", 200_000, out _),
+          "an orbit inside the planet or around an unknown body is refused");
+    Check(program.BuyKit("core", moduleCatalog, account) && account.Credits == 50000 - 18000 && program.KitsOf("core") == 1,
+          "a construction kit is bought at the terminal for 18,000 cr");
+    var veyra = starSystem.Body("veyra");
+    double orbitRadius = veyra.RadiusM + 200_000;
+    var bodyAt0 = starSystem.PositionOf("veyra", 0);
+    var orbitAt0 = bodyAt0 + new UniversePosition(orbitRadius, 0, 0);
+    Check(program.PlaceCore(starSystem, 0, bodyAt0 + new UniversePosition(orbitRadius + 50_000, 0, 0), out _) == null && program.Sites.Count == 0,
+          "placing the core off the chosen orbit is refused");
+    var placedSite = program.PlaceCore(starSystem, 0, orbitAt0, out var placeError);
+    Check(placedSite != null && placedSite.CoreBuilt == false && placedSite.FindModule("core") is { Phase: StationBuildPhase.AwaitingMaterials }
+          && placedSite.BodyId == "veyra" && Math.Abs(placedSite.OrbitRadiusM - orbitRadius) < 1 && program.KitsOf("core") == 0,
+          $"the core is placed on the chosen orbit and the kit is used ({(placedSite == null ? placeError : placedSite.Id)})");
+    var site = placedSite!;
+    var startOnOrbit = site.OrbitPosition(starSystem, 0);
+    double period = site.OrbitPeriodS(starSystem);
+    var afterQuarter = site.OrbitPosition(starSystem, period / 4);
+    var centerAfter = starSystem.PositionOf("veyra", period / 4);
+    Check((startOnOrbit - orbitAt0).Length() < 1e-3f && Math.Abs(afterQuarter.DistanceTo(centerAfter) - orbitRadius) < 1
+          && Math.Abs(period - 2 * Math.PI * Math.Sqrt(Math.Pow(orbitRadius, 3) / (StarSystem.GravitationalConstant * veyra.MassKg))) < 1e-6,
+          $"the site follows a real Kepler orbit around Veyra (period {period / 3600:F1} h, at {orbitRadius / 1000:0} km)");
+
+    var data = EconomyData.FromJson(File.ReadAllText(Path.Combine(root, "Data/Economy/halden_economy.json")), "halden_economy.json");
+    var markets = new Dictionary<string, Market>();
+    markets[site.MarketId] = new Market(program.BuildMarketDefinition(site, moduleCatalog), data);
+    void RefreshSiteMarket()
+    {
+        var previous = markets[site.MarketId];
+        var definition = program.BuildMarketDefinition(site, moduleCatalog);
+        var next = new Market(definition, data);
+        foreach (var g in definition.Goods)
+            if (previous.Trades(g.Commodity)) next.SetStock(g.Commodity, previous.Stock(g.Commodity));
+        markets[site.MarketId] = next;
+    }
+    var siteMarket = markets[site.MarketId];
+    Check(siteMarket.Trades("metal") && siteMarket.Trades("electronics") && siteMarket.Stock("metal") == 0 && siteMarket.Stock("electronics") == 0,
+          "the site has its own market, buying metal and electronics for construction");
+    Check(program.PlaceModule(site, "habitat", moduleCatalog) == null && program.PlaceModule(site, "core", moduleCatalog) == null,
+          "a core cannot be placed twice and other modules wait until the core is built");
+
+    var hold = new CargoHold(200);
+    hold.Add(data.Commodity("metal"), 50);
+    hold.Add(data.Commodity("electronics"), 12);
+    var delivered = program.DeliverAllFromHold(site, siteMarket, hold, data);
+    Check(Math.Abs(delivered.Metal - 50) < 1e-9 && Math.Abs(delivered.Electronics - 12) < 1e-9
+          && hold.Tonnes("metal") == 0 && hold.Tonnes("electronics") == 0
+          && siteMarket.Stock("metal") == 50 && siteMarket.Stock("electronics") == 12,
+          "delivering from the hold hands 50 t metal and 12 t electronics to the site's construction stock");
+    var finished = new List<(StationSite Site, string ModuleId)>();
+    program.Tick(data, moduleCatalog, markets, 1, finished);
+    Check(site.FindModule("core") is { Phase: StationBuildPhase.Building, RemainingS: 1799 } && finished.Count == 0
+          && Math.Abs(siteMarket.Stock("metal") - 10) < 1e-9 && Math.Abs(siteMarket.Stock("electronics") - 4) < 1e-9,
+          "with the materials delivered the core starts building: it used exactly 40 t metal and 8 t electronics, 1,799 s left");
+    program.Tick(data, moduleCatalog, markets, 1797, finished);
+    Check(site.FindModule("core") is { Phase: StationBuildPhase.Building, RemainingS: 2 } && finished.Count == 0,
+          "two seconds before its build time the core is still building");
+    program.Tick(data, moduleCatalog, markets, 2.5, finished);
+    Check(site.FindModule("core") is { Phase: StationBuildPhase.Built, RemainingS: 0 } && finished.Count == 1 && finished[0].ModuleId == "core",
+          "after 1,800 s of game time the core is built");
+    RefreshSiteMarket();
+    Check(markets[site.MarketId].Trades("propellant") && markets[site.MarketId].Stock("metal") == 10,
+          "the built core's market keeps its construction stock and adds the core's own good");
+
+    // One big tick gives the same result as many small ones.
+    var bigProgram = new StationProgram();
+    var bigAccount = new Account(50000);
+    bigProgram.ChooseOrbit(starSystem, "veyra", 200_000, out _);
+    bigProgram.BuyKit("core", moduleCatalog, bigAccount);
+    var bigSite = bigProgram.PlaceCore(starSystem, 0, orbitAt0, out _)!;
+    var bigMarkets = new Dictionary<string, Market> { [bigSite.MarketId] = new Market(bigProgram.BuildMarketDefinition(bigSite, moduleCatalog), data) };
+    bigMarkets[bigSite.MarketId].SetStock("metal", 40);
+    bigMarkets[bigSite.MarketId].SetStock("electronics", 8);
+    var bigFinished = new List<(StationSite Site, string ModuleId)>();
+    bigProgram.Tick(data, moduleCatalog, bigMarkets, 1800, bigFinished);
+    Check(bigSite.FindModule("core") is { Phase: StationBuildPhase.Built, RemainingS: 0 } && bigFinished.Count == 1,
+          "one 1,800 s tick builds the core just like many small ticks");
+
+    // Ordering further modules at the station terminal, building them and the production they bring.
+    account.Credits = 200000;
+    Check(program.BuyAndPlace(site, "habitat", account, moduleCatalog, out var orderMessage) && account.Credits == 200000 - habitatDef.KitPrice,
+          $"habitat ordered at the station: {orderMessage}");
+    hold.Add(data.Commodity("metal"), 25); hold.Add(data.Commodity("electronics"), 6);
+    program.DeliverAllFromHold(site, markets[site.MarketId], hold, data);
+    program.Tick(data, moduleCatalog, markets, 1, finished);
+    Check(site.FindModule("habitat") is { Phase: StationBuildPhase.Building } && Math.Abs(markets[site.MarketId].Stock("metal") - 10) < 1e-9,
+          "habitat uses 25 t metal and 6 t electronics and starts building");
+    program.Tick(data, moduleCatalog, markets, 1200, finished);
+    Check(site.IsBuilt("habitat"), "habitat built after 1,200 s of game time");
+    RefreshSiteMarket();
+    Check(markets[site.MarketId].Trades("food") && markets[site.MarketId].Trades("water"), "the built habitat adds food and water to the station market");
+
+    Check(program.BuyAndPlace(site, "smelter", account, moduleCatalog, out _), "smelter ordered at the station");
+    hold.Add(data.Commodity("metal"), 35); hold.Add(data.Commodity("electronics"), 10);
+    program.DeliverAllFromHold(site, markets[site.MarketId], hold, data);
+    program.Tick(data, moduleCatalog, markets, 2400, finished);
+    Check(site.IsBuilt("smelter"), "smelter built after 2,400 s of game time");
+    RefreshSiteMarket();
+    var builtMarket = markets[site.MarketId];
+    Check(builtMarket.Recipes.Any(r => r.Id == "smelter") && builtMarket.Trades("ore"), "the built smelter adds its recipe and ore trade to the station market");
+    double oreBefore = builtMarket.Stock("ore"), metalBefore = builtMarket.Stock("metal");
+    builtMarket.Tick(3600);
+    Check(Math.Abs(builtMarket.Stock("ore") - (oreBefore - 12)) < 1e-6 && Math.Abs(builtMarket.Stock("metal") - (metalBefore + 6)) < 1e-6
+          && builtMarket.Status("smelter") == RecipeStatus.Running,
+          $"an hour of production at the station: 12 t ore -> 6 t metal ({oreBefore:0} -> {builtMarket.Stock("ore"):0} ore, {metalBefore:0} -> {builtMarket.Stock("metal"):0} metal)");
+
+    foreach (var id in new[] { "docking_ring", "storage", "solar_radiator" })
+    {
+        Check(program.BuyAndPlace(site, id, account, moduleCatalog, out _), $"{id} ordered at the station terminal");
+        var def = moduleCatalog.Get(id);
+        foreach (var (good, tonnes) in def.Materials) hold.Add(data.Commodity(good), tonnes);
+        program.DeliverAllFromHold(site, markets[site.MarketId], hold, data);
+        program.Tick(data, moduleCatalog, markets, def.BuildSeconds + 1, finished);
+        RefreshSiteMarket();
+        Check(site.IsBuilt(id), $"{id} built over {def.BuildSeconds:0} s of game time from {StationProgram.DescribeMaterials(def)}");
+    }
+    Check(markets[site.MarketId].Trades("propellant") && program.BuildMarketDefinition(site, moduleCatalog).Recipes.Any(r => r.Id == "electrolysis")
+          && program.BuildMarketDefinition(site, moduleCatalog).Recipes.Any(r => r.Id == "smelter"),
+          "with every module built the station market trades all goods and runs both production recipes");
+
+    // Haulers bring construction materials to the site market (TD-087 economy).
+    var haulerMarkets = new Dictionary<string, Market>
+    {
+        ["ores_outpost"] = new Market(data.Markets.First(m => m.Id == "ores_outpost"), data),
+        [site.MarketId] = new Market(program.BuildMarketDefinition(site, moduleCatalog), data),
+    };
+    double siteMetalBefore = haulerMarkets[site.MarketId].Stock("metal");
+    var hauler = new Trader("Test Metal Hauler", "ores_outpost", 8, 4000, 600) { Goods = new HashSet<string> { "metal" } };
+    hauler.Tick(600, haulerMarkets, data, (_, _) => 100);
+    string? haulerDestination = hauler.Destination;
+    hauler.Tick(100, haulerMarkets, data, (_, _) => 100);
+    Check(haulerDestination == site.MarketId && hauler.Location == site.MarketId && hauler.State == Trader.TraderState.Docked
+          && haulerMarkets[site.MarketId].Stock("metal") > siteMetalBefore,
+          $"a metal hauler buys at the outpost and delivers to the station's high bid ({siteMetalBefore:0.#} -> {haulerMarkets[site.MarketId].Stock("metal"):0.#} t metal)");
+
+    // Save round trip (optional v7 field).
+    var stationSave = new WorldSaveData { TimeS = 10, ShipJson = AnyShip.Json, PlayerStations = program.Capture() };
+    var back = WorldSave.Deserialize(WorldSave.Serialize(stationSave));
+    Check(back.PlayerStations is { Sites.Count: 1 } bs && bs.Sites[0].Modules.Count == 6
+          && bs.Sites[0].Modules.Any(m => m.ModuleId == "smelter" && m.Phase == StationBuildPhase.Built),
+          "the station (orbit, six modules and their built state) round trips in the optional v7 world save field");
+    Check(WorldSave.Deserialize(WorldSave.Serialize(new WorldSaveData { TimeS = 1, ShipJson = AnyShip.Json })).PlayerStations == null,
+          "a world save without the optional station field still loads (older saves and no station)");
+    var restored = new StationProgram();
+    restored.Restore(back.PlayerStations, moduleCatalog);
+    Check(restored.Sites.Count == 1 && restored.Sites[0].BodyId == "veyra" && restored.Sites[0].OrbitRadiusM == site.OrbitRadiusM
+          && Math.Abs(restored.Sites[0].PhaseRad - site.PhaseRad) < 1e-12 && restored.Sites[0].IsBuilt("core") && restored.Sites[0].IsBuilt("smelter")
+          && restored.Sites[0].OrbitPosition(starSystem, 100).DistanceTo(site.OrbitPosition(starSystem, 100)) < 1e-6,
+          "a restored station keeps its orbit, modules and built state and sits at the same place on the orbit");
+    var badStation = program.Capture()!;
+    badStation.Sites[0].OrbitRadiusM = -1;
+    Check(Throws(() => WorldSave.Deserialize(WorldSave.Serialize(new WorldSaveData { TimeS = 1, ShipJson = AnyShip.Json, PlayerStations = badStation }))),
+          "a station record with invalid numbers is rejected cleanly");
+}
+
+
 Console.WriteLine(failures == 0 ? "\nAll tests passed." : $"\n{failures} test(s) failed.");
 return failures == 0 ? 0 : 1;
 
@@ -3100,5 +3293,6 @@ sealed class TestMinerWorld : ByteNOVA.Simulation.Agents.IMinerWorld
         return m;
     }
 }
+
 // A world save needs a ship record; tests that are not about the ship only need valid JSON there.
 static class AnyShip { public const string Json = "{}"; }

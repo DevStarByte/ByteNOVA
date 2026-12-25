@@ -110,7 +110,10 @@ Read this first when resuming work in a new session.
 | In-engine: a coarse miner promoted where the model had it (0.000 m), demoted and promoted again with nothing lost, fills its hold with its own laser, flies into Kessin Claim's hangar and sells | smoke test |
 | Agent LOD under roaming: miners cross full/coarse/abstract both ways every 300 s; books audited (one ship per agent, rock mass lost = mass loaded) | `--autoplay=7200 --autoplay-roam` |
 
-Totals: 556 unit checks across 56 sections, 164 smoke checks, 16 briefing checks (2026-12-25).
+| Player station construction (TD-100): Data/StationModules loads all six module kinds and rejects bad data; orbit choice validates a real Kepler orbit; core placed only on the chosen orbit with a kit; exact material use (40 t metal + 8 t electronics for the core) and 1,800 s build time (one big tick = many small); modules ordered at the station terminal; built modules add market goods and production (smelter 12 t ore -> 6 t metal/h); a metal hauler delivers to the site's high bid; station program round trips in the optional v7 field and bad records are rejected | unit tests |
+| In-engine: buy a core kit and choose an orbit at Highport's terminal, place the core from the cockpit on that orbit, deliver materials, the core builds in 1,800 s, a smelter is ordered and built at the station terminal, and the finished station has a walkable ship-grid hull, pad and terminal; the ship docks and the player steps onto its deck | smoke test |
+
+Totals: 595 unit checks across 57 sections, 180 smoke checks, 16 briefing checks (2026-12-25).
 
 ## Playtest readiness review (done before Step 3)
 
