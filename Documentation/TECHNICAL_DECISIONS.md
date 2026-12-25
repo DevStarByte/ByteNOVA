@@ -1046,3 +1046,28 @@ secret ignored and a request declined when solo.
 - Only the host hands out the join secret; crew show the party without one.
 - A Discord join while hosting ends your own session first (it's an explicit choice in Discord).
 - Discord's invite/ask-to-join buttons may need the app's Rich Presence invites enabled in the Developer Portal.
+
+### TD-082: First-person body, one articulated suit body for everyone (2026-12-25)
+`SuitBody` (Gameplay/Player) is a whole human in a spacesuit built from plain primitives on a hand-built set of joint nodes,
+spawnable on its own (`new SuitBody(style)`: feet on the floor, facing -Z; set `Pose`, `Pitch`, `Reach`, `Carry`, call
+`Animate(dt, localVelocity)`). The player (`FirstPersonBody`, the eye point is the camera), co-op crew on the host
+(`CrewAvatar`) and on clients (`NetSync`, from snapshot crew entries) all use it; station NPCs will too (TD-085 adapter).
+Kinematics are engine-free in `BodyMath` (unit-tested): two-bone IK for arms and legs, and a gait whose phase advances by
+distance over stride, so a planted foot moves back exactly as far as the body moves on (no sliding). Stride grows with
+speed; the stance fraction is capped so the planted foot stays in leg reach, which turns a fast walk into a run with a
+flight phase. The head pitches on the neck (the eye is fixed, the neck follows) and the waist bends, so looking down puts
+the eyes ahead of the chest. Seated grips and pedals are offsets from the seated eye (Kestrel: side throttle, side stick,
+new `PilotSeat` pedals); holding F reaches for the focused interactable (a tap: 0.45 s). First person: the body is on
+visual layer 20, which only the player's camera renders; it casts shadows (lights get the layer); the helmet is
+shadow-only and a dark visor rim (an ellipse fitted to FOV and aspect) covers just the view's corners, so the camera never
+shows the inside of a mesh. Crouch (C) lowers the eye 0.53 m at the same 4/s ease as the body. Sitting down and standing up
+ease the view and body over 0.7 s instead of snapping. Mounts for TD-089: `SuitBody.WristMount` (back of the left
+forearm, raised with `RaiseWrist`), `FirstPersonBody.VisorMount` (camera-fixed) and `SuitBody.VisorMount` (head).
+`HeightScale` scales the rig; the eye, grips and reach targets stay world-fixed, so other heights still reach the stick.
+Co-op: `ShipSnapshot.CrewEntry` adds stance, pitch, carry, seat (255 = none; TD-086 fills it) and an optional ship-local
+reach target, snapshot format 3; client input carries pitch and crouch; the host's own entry now sends its real yaw.
+Station NPCs (TD-085) now spawn it through `HumanBodies.Factory` (`SuitBody.ForNpc`: clothes colour, height, helmet off for a bare
+head; sit/work/stand mapped onto its poses).
+**Shortcut:** the 1.8 m capsule stays while crouching; the EVA camera turns with the suit, so you don't see your body on
+EVA; the seat transition moves the view, not the capsule along a path (d6's airlock/handover path replaces it); no
+per-finger grip IK; one cockpit layout (Kestrel) for the default seated targets; the seated eye doesn't move with height; NPCs sleep sitting up and wear the suit's pack (body and suit layers split in TD-088).

@@ -12,7 +12,7 @@ namespace ByteNOVA.Networking.Replication;
 /// </summary>
 public sealed class ShipSnapshot
 {
-    public const byte FormatVersion = 2;
+    public const byte FormatVersion = 3;
     public const int MaxEntries = 256;
 
     public double HostTimeS { get; set; }
@@ -49,8 +49,14 @@ public sealed class ShipSnapshot
     public const int MaxTracers = 96;
     public const int MaxText = 96;
 
-    /// <summary>Someone aboard: ship-local position of the body's centre, look yaw, and whether to draw them.</summary>
-    public readonly record struct CrewEntry(long PeerId, float X, float Y, float Z, float Yaw, bool Visible);
+    /// <summary>
+    /// Someone aboard: ship-local position of the body's centre, look yaw, and whether to draw them; plus how the body is posed
+    /// (TD-082): <see cref="Pose"/> 0 stand, 1 crouch, 2 seated, 3 floating; head pitch; what is in the hands (0 none, 1 crate,
+    /// 2 extinguisher); which crew seat (0 pilot … , <see cref="NoSeat"/> none); and where a hand reaches (ship-local) if it does.
+    /// </summary>
+    public readonly record struct CrewEntry(long PeerId, float X, float Y, float Z, float Yaw, bool Visible,
+        byte Pose = 0, float Pitch = 0f, byte Carry = 0, byte Seat = NoSeat, bool HasReach = false, float ReachX = 0f, float ReachY = 0f, float ReachZ = 0f);
+    public const byte NoSeat = 255, MaxPose = 3, MaxCarry = 2;
     /// <summary>Another ship near the shared one, by a host-assigned id.</summary>
     public readonly record struct ShipEntry(int NetId, double X, double Y, double Z, float Qx, float Qy, float Qz, float Qw, string Scene = "", string Definition = "");
 
@@ -71,7 +77,12 @@ public sealed class ShipSnapshot
         w.Write((byte)ZoneAirKg.Length); foreach (var v in ZoneAirKg) w.Write(v);
         w.Write((byte)DoorOpenFraction.Length); foreach (var v in DoorOpenFraction) w.Write(v);
         w.Write((ushort)Crew.Count);
-        foreach (var c in Crew) { w.Write(c.PeerId); w.Write(c.X); w.Write(c.Y); w.Write(c.Z); w.Write(c.Yaw); w.Write(c.Visible); }
+        foreach (var c in Crew)
+        {
+            w.Write(c.PeerId); w.Write(c.X); w.Write(c.Y); w.Write(c.Z); w.Write(c.Yaw); w.Write(c.Visible);
+            w.Write(c.Pose); w.Write(c.Pitch); w.Write(c.Carry); w.Write(c.Seat); w.Write(c.HasReach);
+            if (c.HasReach) { w.Write(c.ReachX); w.Write(c.ReachY); w.Write(c.ReachZ); }
+        }
         w.Write((ushort)Ships.Count);
         foreach (var s in Ships) { w.Write(s.NetId); w.Write(s.X); w.Write(s.Y); w.Write(s.Z); w.Write(s.Qx); w.Write(s.Qy); w.Write(s.Qz); w.Write(s.Qw); w.Write(s.Scene); w.Write(s.Definition); }
         foreach (var list in new[] { Rounds, Missiles })
@@ -109,7 +120,13 @@ public sealed class ShipSnapshot
             int crew = r.ReadUInt16();
             if (crew > MaxEntries) throw new InvalidDataException("Too many crew in snapshot");
             for (int i = 0; i < crew; i++)
-                s.Crew.Add(new CrewEntry(r.ReadInt64(), Finite(r.ReadSingle()), Finite(r.ReadSingle()), Finite(r.ReadSingle()), Finite(r.ReadSingle()), r.ReadBoolean()));
+            {
+                var c = new CrewEntry(r.ReadInt64(), Finite(r.ReadSingle()), Finite(r.ReadSingle()), Finite(r.ReadSingle()), Finite(r.ReadSingle()), r.ReadBoolean(),
+                                      r.ReadByte(), Finite(r.ReadSingle()), r.ReadByte(), r.ReadByte(), r.ReadBoolean());
+                if (c.Pose > MaxPose || c.Carry > MaxCarry) throw new InvalidDataException("Unknown crew pose in snapshot");
+                if (c.HasReach) c = c with { ReachX = Finite(r.ReadSingle()), ReachY = Finite(r.ReadSingle()), ReachZ = Finite(r.ReadSingle()) };
+                s.Crew.Add(c);
+            }
             int ships = r.ReadUInt16();
             if (ships > MaxEntries) throw new InvalidDataException("Too many ships in snapshot");
             for (int i = 0; i < ships; i++)

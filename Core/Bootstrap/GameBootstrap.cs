@@ -46,6 +46,23 @@ public partial class GameBootstrap : Node3D
         if (OS.GetCmdlineUserArgs().Contains("--docked")) Callable.From(StartDocked).CallDeferred();
         if (OS.GetCmdlineUserArgs().FirstOrDefault(x => x.StartsWith("--stand=")) is { } stand)
             Callable.From(() => Stand(stand["--stand=".Length..])).CallDeferred();
+        // First-person body views (TD-082): --look=yaw,pitch (deg), --walk[=fraction of walk speed], --crouch, --reach (hold interact),
+        // --extinguisher (take it off the wall), --body-cam=bearing[,distance,height] (a camera out at that bearing looking back at the body), --no-help (dismiss the controls card), --wrist (raise the wrist display),
+        // --suit-dummy=x,y,z[,stance[,height m]] (a stand-alone SuitBody on the player's grid, facing +Z; stance 0 stand, 1 crouch,
+        // 2 seated, 3 float; repeatable).
+        var args = OS.GetCmdlineUserArgs();
+        if (args.FirstOrDefault(x => x.StartsWith("--look=")) is { } look) GetTree().CreateTimer(0.6).Timeout += () => Look(look["--look=".Length..]); // after any start-up placement
+        if (args.FirstOrDefault(x => x == "--walk" || x.StartsWith("--walk=")) is { } walk)
+            GetNode<Gameplay.Player.PlayerCharacter>("Player").DebugMove = new Vector2(0f, -(walk.Contains('=') ? float.Parse(walk[7..], System.Globalization.CultureInfo.InvariantCulture) : 0.5f));
+        if (args.Contains("--no-help")) GetTree().CreateTimer(0.3).Timeout += () => Input.ParseInputEvent(new InputEventAction { Action = "toggle_help", Pressed = true });
+        foreach (var dummy in args.Where(x => x.StartsWith("--suit-dummy="))) Callable.From(() => SuitDummy(dummy["--suit-dummy=".Length..])).CallDeferred();
+        if (args.Contains("--wrist")) GetTree().CreateTimer(0.5).Timeout += () => GetNode<Gameplay.Player.PlayerCharacter>("Player").Body?.RaiseWrist(true);
+        if (args.Contains("--crouch")) GetNode<Gameplay.Player.PlayerCharacter>("Player").Crouching = true;
+        if (args.Contains("--reach")) GetTree().CreateTimer(1.0).Timeout += () => Input.ActionPress("interact");
+        if (args.Contains("--extinguisher")) Callable.From(() => GetNode<Gameplay.Player.PlayerCharacter>("Player").OwnShip
+            .GetNode<Gameplay.Interaction.ExtinguisherStation>("ExtinguisherStation").Interact(GetNode<Gameplay.Player.PlayerCharacter>("Player"))).CallDeferred();
+        if (args.FirstOrDefault(x => x.StartsWith("--body-cam=")) is { } bodyCam)
+            GetTree().CreateTimer(0.5).Timeout += () => BodyCam(bodyCam["--body-cam=".Length..]);
         if (OS.GetCmdlineUserArgs().FirstOrDefault(x => x.StartsWith("--view-body=")) is { } view)
             Callable.From(() => ViewBody(view["--view-body=".Length..])).CallDeferred();
     }
@@ -79,6 +96,55 @@ public partial class GameBootstrap : Node3D
         AddChild(camera);
         camera.LookAtFromPosition(Vector3.Up * 30f, Vector3.Up * 30f + to.Normalized(), Mathf.Abs(to.Normalized().Y) > 0.99f ? Vector3.Right : Vector3.Up);
         camera.MakeCurrent();
+    }
+
+    void Look(string yawPitch)
+    {
+        var v = yawPitch.Split(',').Select(p => Mathf.DegToRad(float.Parse(p, System.Globalization.CultureInfo.InvariantCulture))).ToArray();
+        GetNode<Gameplay.Player.PlayerCharacter>("Player").SetLook(v[0], v.Length > 1 ? v[1] : 0f);
+    }
+
+    /// <summary>Diagnostics: a SuitBody with no player behind it (how station NPCs spawn one), looking around on the spot.</summary>
+    void SuitDummy(string spec)
+    {
+        var v = spec.Split(',').Select(p => float.Parse(p, System.Globalization.CultureInfo.InvariantCulture)).ToArray();
+        var grid = GetNode<Gameplay.Player.PlayerCharacter>("Player").Interior;
+        var body = new Gameplay.Player.SuitBody(Networking.Replication.PlayerModel.Styles[2])
+        {
+            Name = "SuitDummy", Position = new Vector3(v[0], v[1], v[2]), Rotation = new Vector3(0f, Mathf.Pi, 0f),
+            Pose = v.Length > 3 ? (Gameplay.Player.SuitBody.Stance)(int)v[3] : Gameplay.Player.SuitBody.Stance.Stand,
+        };
+        if (v.Length > 4) body.HeightScale = v[4] / 1.80f;
+        grid.Host.AddChild(body);
+        float t = 0f;
+        GetTree().ProcessFrame += () =>
+        {
+            if (!IsInstanceValid(body)) return;
+            float dt = (float)GetProcessDeltaTime();
+            t += dt;
+            body.Pitch = -0.3f + 0.15f * MathF.Sin(t);
+            body.Animate(dt, Vector3.Zero);
+        };
+    }
+
+    /// <summary>Diagnostics: a third-person camera on the player's own body (it sees the first-person layer too), following it.</summary>
+    void BodyCam(string spec)
+    {
+        // bearing (deg from the body's front), distance (m), camera height (m above the feet)
+        var v = spec.Split(',').Select(p => float.Parse(p, System.Globalization.CultureInfo.InvariantCulture)).ToArray();
+        float bearingDeg = v[0], distance = v.Length > 1 ? v[1] : 2.2f, height = v.Length > 2 ? v[2] : 1.3f;
+        var player = GetNode<Gameplay.Player.PlayerCharacter>("Player");
+        var camera = new Camera3D { Fov = 60f, Near = 0.05f, CullMask = uint.MaxValue };
+        AddChild(camera);
+        camera.MakeCurrent();
+        GetTree().ProcessFrame += () =>
+        {
+            if (!IsInstanceValid(camera) || player.Body?.Body is not { } body) return;
+            var feet = body.GlobalTransform;
+            var at = feet * new Vector3(0f, 1.0f, 0f);
+            var from = feet * (new Basis(Vector3.Up, Mathf.DegToRad(bearingDeg)) * new Vector3(0f, height, -distance));
+            camera.LookAtFromPosition(from, at, feet.Basis.Y);
+        };
     }
 
     /// <summary>Start docked at Veyra Highport, standing on the hangar deck.</summary>

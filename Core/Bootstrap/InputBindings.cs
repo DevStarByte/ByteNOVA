@@ -12,11 +12,13 @@ public static class InputBindings
     {
         ("W A S D", "Walk"),
         ("Shift (hold)", "Run"),
+        ("C", "Crouch / stand"),
         ("Space", "Jump"),
         ("Mouse", "Look"),
         ("F", "Interact"),
         ("F (hold)", "Repair at an access panel (lamp: red = damaged); seal a breach; spray a fire (extinguisher in hand)"),
         ("M", "Mute / unmute audio"),
+        ("F2", "Show / hide your body"),
         ("F1", "Show / hide this help"),
     };
 
@@ -28,6 +30,7 @@ public static class InputBindings
         ("Mouse", "Look (suit gyros turn you)"),
         ("Shift (hold)", "Match the ship's velocity"),
         ("F", "Enter through the hatch (circle marks it)"),
+        ("F2", "Show / hide your suit"),
         ("F1", "Show / hide this help"),
     };
 
@@ -55,6 +58,7 @@ public static class InputBindings
         ("F5 / F6", "Save / load the world"),
         ("M", "Mute / unmute audio"),
         ("F8 / F9", "Debug: damage / repair ship"),
+        ("F2", "Show / hide your body"),
         ("F1", "Show / hide this help"),
     };
 
@@ -75,6 +79,7 @@ public static class InputBindings
         Add("recenter_stick", Label(Key.C));
         Add("toggle_flight_assist", Label(Key.Z));
         Add("toggle_help", Label(Key.F1));
+        Add("toggle_body", Label(Key.F2));
         Add("free_look", new InputEventMouseButton { ButtonIndex = MouseButton.Right });
         // On foot (same keys as flight; only one mode reads input at a time)
         Add("move_forward", Phys(Key.W));
@@ -83,6 +88,7 @@ public static class InputBindings
         Add("move_right", Phys(Key.D));
         Add("jump", Phys(Key.Space));
         Add("sprint", Phys(Key.Shift));
+        Add("crouch", Phys(Key.C));
         Add("interact", Label(Key.F));
         Add("fire_primary", new InputEventMouseButton { ButtonIndex = MouseButton.Left });
         Add("lock_target", Label(Key.T));
