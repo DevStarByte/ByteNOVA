@@ -114,7 +114,7 @@ public partial class GameBootstrap : Node3D
         var eye = World.Universe.WorldOrigin.Offset;
         var to = new Vector3((float)(at.X - eye.X), (float)(at.Y - eye.Y), (float)(at.Z - eye.Z));
         double distance = at.DistanceTo(eye);
-        float fovDeg = (float)(4.0 * Math.Max(system.System.Body(id).RadiusM / distance, Math.Tan(system.MinApparentDeg * Math.PI / 180)) * 180 / Math.PI);
+        float fovDeg = (float)(4.0 * Math.Max(system.System.Body(id)!.RadiusM / distance, Math.Tan(system.MinApparentDeg * Math.PI / 180)) * 180 / Math.PI);
         var camera = new Camera3D { Fov = fovDeg, Far = 250_000f };
         AddChild(camera);
         camera.LookAtFromPosition(Vector3.Up * 30f, Vector3.Up * 30f + to.Normalized(), Mathf.Abs(to.Normalized().Y) > 0.99f ? Vector3.Right : Vector3.Up);

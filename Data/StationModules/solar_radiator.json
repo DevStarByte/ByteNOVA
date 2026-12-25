@@ -1,0 +1,19 @@
+{
+  "id": "solar_radiator",
+  "name": "Solar and radiator array",
+  "kind": "solar_radiator",
+  "buildSeconds": 900,
+  "kitPrice": 7000,
+  "materials": { "metal": 15, "electronics": 4 },
+  "goods": [
+    { "commodity": "water", "stock": 20, "target": 20, "capacity": 100, "productionPerHour": 0, "consumptionPerHour": 0 },
+    { "commodity": "propellant", "stock": 10, "target": 12, "capacity": 80, "productionPerHour": 0, "consumptionPerHour": 0 }
+  ],
+  "recipe": {
+    "id": "electrolysis",
+    "name": "Water electrolysis",
+    "inputs": { "water": 1 },
+    "outputs": { "propellant": 0.5 },
+    "cyclesPerHour": 2
+  }
+}

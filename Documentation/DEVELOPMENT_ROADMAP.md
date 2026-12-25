@@ -120,8 +120,12 @@ Multi-crew ships with functional stations (pilot, co-pilot, turret, engineering)
 Done (2026-12-25): fleet command through in-world comms consoles in the Kestrel, Petrel and Highport; typed orders trade, mine-and-sell, escort, come-to and dock-and-wait; fleet agents run on all three detail levels and report on comms (TD-097).
 **Deliverable:** command a crewed ship and a small fleet.
 
-## ⬜ Phase 10: Industrial empire
+## 🟡 Phase 10: Industrial empire
 Station construction, modules, production networks, shipyards, corporate and territory management, all operated through physical interfaces.
+Done (2026-12-25): buy a construction kit at a station terminal, fly it to an orbit you pick around a system body, place a core
+from the cockpit and build station modules from data (core, habitat, docking ring, storage, solar/radiator, smelter) from metal
+and electronics you deliver or haulers bring; a finished station has a walkable ship-grid interior, its own market and production;
+saved in the optional v7 station field (TD-100).
 **Deliverable:** player-owned industry.
 
 ## ⬜ Phase 11: Multiplayer

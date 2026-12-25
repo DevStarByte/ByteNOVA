@@ -86,6 +86,7 @@ public partial class ShipQuickSave : Node
             save.Factions = Agents?.CaptureFactions();
             save.CoopPlayers = Networking.Replication.CoopShips.Current?.Capture() ?? _awayPlayers;
             save.FleetAgents = Agents?.CaptureFleet() ?? new();
+            save.PlayerStations = (GetTree().GetFirstNodeInGroup(World.Stations.StationConstructionWorld.Group) as World.Stations.StationConstructionWorld)?.Capture();
             ShipSave.WriteAtomic(path, WorldSave.Serialize(save));
             GD.Print($"[save] world saved to {path}");
             return true;
@@ -109,6 +110,8 @@ public partial class ShipQuickSave : Node
             var hull = swap == null ? Ship : (save.ShipModel is { } model ? swap.Hull(model) : swap.Hulls.FirstOrDefault())
                        ?? throw new InvalidOperationException($"Saved ship model '{save.ShipModel}' isn't flyable here");
             var state = ShipSave.Deserialize(save.ShipJson, hull.State.Definition, hull.Catalog);
+            var stationBuild = GetTree().GetFirstNodeInGroup(World.Stations.StationConstructionWorld.Group) as World.Stations.StationConstructionWorld;
+            stationBuild?.PrepareLoad(save.PlayerStations); // anchors and station markets exist before stock and docking are restored
             var station = save.DockedAt is { } id ? Economy.Station(id) : null;
             var port = station?.FindChildren("*", "", true, false).OfType<DockingPort>().FirstOrDefault();
             if (station != null && port == null) throw new InvalidOperationException($"Saved station '{save.DockedAt}' has no docking port");

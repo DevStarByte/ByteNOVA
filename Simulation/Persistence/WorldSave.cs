@@ -4,6 +4,7 @@ using System.Linq;
 using System.Text.Json;
 using ByteNOVA.Simulation.Economy;
 using ByteNOVA.Simulation.Ships;
+using ByteNOVA.Simulation.Stations;
 
 namespace ByteNOVA.Simulation.Persistence;
 
@@ -100,6 +101,10 @@ public sealed class WorldSaveData
             }
         }
     }
+
+    /// <summary>The player's station, its orbit, modules, kits and chosen orbit (TD-100; optional v7 field: absent means no station).</summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public StationProgramSave? PlayerStations { get; set; }
 
     /// <summary>Crates let go on EVA, drifting (v6, TD-081).</summary>
     public List<CrateSave> Crates { get; set; } = new();
@@ -221,6 +226,17 @@ public static class WorldSave
             throw new InvalidOperationException("World save has invalid numbers");
         // A friend's damaged record costs that friend's ship, never the host's world.
         if (save.CoopPlayers is { } players) save.CoopPlayers = players.Where(p => p.Value is { Valid: true }).ToDictionary(p => p.Key, p => p.Value);
+        if (save.PlayerStations is { } stations
+            && (stations.Sites is null || stations.Kits is null
+                || stations.Sites.Any(s => s is null || string.IsNullOrWhiteSpace(s.Id) || string.IsNullOrWhiteSpace(s.Name)
+                    || string.IsNullOrWhiteSpace(s.MarketId) || string.IsNullOrWhiteSpace(s.BodyId)
+                    || !(s.OrbitRadiusM > 0) || !double.IsFinite(s.OrbitRadiusM) || !double.IsFinite(s.PhaseRad)
+                    || s.Modules is null || s.Modules.Any(m => m is null || string.IsNullOrWhiteSpace(m.ModuleId)
+                        || !Enum.IsDefined(m.Phase) || !(m.RemainingS >= 0) || !double.IsFinite(m.RemainingS)))
+                || stations.Sites.Select(s => s.Id).Distinct().Count() != stations.Sites.Count
+                || stations.Kits.Any(kv => string.IsNullOrWhiteSpace(kv.Key) || kv.Value <= 0)
+                || stations.PlannedBodyId != null && (string.IsNullOrWhiteSpace(stations.PlannedBodyId) || !(stations.PlannedAltitudeM >= 0) || !double.IsFinite(stations.PlannedAltitudeM))))
+            throw new InvalidOperationException("World save has an invalid station record");
         return save;
     }
 

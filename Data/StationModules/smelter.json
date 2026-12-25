@@ -1,0 +1,19 @@
+{
+  "id": "smelter",
+  "name": "Ore smelter",
+  "kind": "smelter",
+  "buildSeconds": 2400,
+  "kitPrice": 22000,
+  "materials": { "metal": 35, "electronics": 10 },
+  "goods": [
+    { "commodity": "ore", "stock": 20, "target": 20, "capacity": 200, "productionPerHour": 0, "consumptionPerHour": 0 },
+    { "commodity": "metal", "stock": 10, "target": 10, "capacity": 100, "productionPerHour": 0, "consumptionPerHour": 0 }
+  ],
+  "recipe": {
+    "id": "smelter",
+    "name": "Ore smelter",
+    "inputs": { "ore": 2 },
+    "outputs": { "metal": 1 },
+    "cyclesPerHour": 6
+  }
+}

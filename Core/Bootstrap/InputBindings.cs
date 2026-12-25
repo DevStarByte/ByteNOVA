@@ -54,6 +54,7 @@ public static class InputBindings
         ("H, then fire", "Mining mode: hold fire to cut the rock on the nose (laser reach 250 m); Scan mode: hold a rock on the nose to read its make-up"),
         ("N / J", "Nav mode: point the nose at a marker or N for next; J engages / drops out of the drive"),
         ("K", "Dock (inside a hangar, slower than 3 m/s) / release clamps"),
+        ("P", "Station: place the core kit on the chosen orbit / deliver metal and electronics to your station within 10 km"),
         ("Right mouse (hold)", "Free look"),
         ("F", "Leave seat"),
         ("F5 / F6", "Save / load the world"),
@@ -103,6 +104,7 @@ public static class InputBindings
         Add("mode_scan", Label(Key.V));
         Add("mode_mining", Label(Key.H));
         Add("dock_toggle", Label(Key.K));
+        Add("station_place", Label(Key.P));
         Add("quick_save", Label(Key.F5));
         Add("toggle_mute", Label(Key.M));
         Add("power_balanced", Phys(Key.Key1));

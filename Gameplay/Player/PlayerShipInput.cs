@@ -106,6 +106,8 @@ public partial class PlayerShipInput : Node
         else if (Pressed("mode_scan", StationControl.Mode)) ToggleMode(ShipMode.Scan);
         else if (Pressed("mode_mining", StationControl.Mode)) ToggleMode(ShipMode.Mining);
         else if (Pressed("dock_toggle", StationControl.Dock)) NearestPort()?.Toggle(Ship);
+        else if (Pressed("station_place", StationControl.Dock))
+            (GetTree().GetFirstNodeInGroup(World.Stations.StationConstructionWorld.Group) as World.Stations.StationConstructionWorld)?.CockpitAction(Ship);
         else if (Pressed("launch_missile", StationControl.Missiles)) Combat.LaunchMissile(Ship);
         else if (Pressed("deploy_countermeasure", StationControl.Countermeasures)) Combat.DeployCountermeasure(Ship);
         else if (Pressed("lock_target", StationControl.Lock))

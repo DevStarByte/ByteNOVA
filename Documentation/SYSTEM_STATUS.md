@@ -114,6 +114,7 @@ Read this first when resuming work in a new session.
 | In-engine: a coarse miner promoted where the model had it (0.000 m), demoted and promoted again with nothing lost, fills its hold with its own laser, flies into Kessin Claim's hangar and sells | smoke test |
 | Agent LOD under roaming: miners cross full/coarse/abstract both ways every 300 s; books audited (one ship per agent, rock mass lost = mass loaded) | `--autoplay=7200 --autoplay-roam` |
 
+
 | Multi-crew ship (TD-086): Petrel GS-1 mass/thrust/power sized from its parts (74.4 t dry, 2.1 g, 5.2 MW reactor short of 5.42 MW full load); six pressure zones, five doors, cycling airlock (pump to reserve, interlock, vent < 5 kPa, refill); turret slew, limits, short way round, fires along itself; station roles; shipyard purchase; AI closed loop; AI gunner rule; snapshot seats/turrets | unit tests |
 | In-engine: buy the Petrel at Highport's kiosk (Kestrel joins the fleet, cargo moves, systems retargeted); board; stand in all six compartments; doors seal doorways; pilot flies, co-pilot sets power but can't fly, engineer sets power but can't lock; lift to the turret; gunner's turret trains and hits a target, view and head turn with it, reflector sight lit; access panels reach all 24 components; save/load keeps the Petrel; an AI pilot and gunner fly and fight it | `--multicrew-test` |
 | Factions at war (TD-091): a simulated month: books balance hourly, stolen cargo fully accounted, pirates 0–4 and authority 1–6 ships, raids, escorts, strikes, solvent traders; deterministic; mid-month save round trip | unit tests |
@@ -121,9 +122,12 @@ Read this first when resuming work in a new session.
 
 | Release builds (TD-101): `export_presets.cfg` presets Linux x86_64 and Windows x86_64; `Tools/build_release.sh` builds both into `build/linux` and `build/windows` with Steamworks.NET and its native library, DiscordRPC.dll, `steam_appid.txt` and the icon next to the executable and the Data folder in the pack | script run; Linux export started, menu frame captured, `--steam-selftest` reached SteamAPI init (Steam client not running); Windows export checked on disk only |
 
-Totals: 620 unit checks across 60 sections, 187 smoke checks, 38 multi-crew checks, 16 briefing checks (2026-12-25).
+Totals: 659 unit checks across 61 sections, 203 smoke checks, 38 multi-crew checks, 16 briefing checks (2026-12-25).
 | Fleet command (TD-097): `FleetOrders` parses all five order forms (names/ids, arrows); trade route buys/sells on the player's account and reports; mine-and-sell cuts rocks and sells; come-to arrives exactly in 1 s and 60 s steps; escort follows a moving player; dock-and-wait docks; promote/demote keeps the same ship state; fleet save round trip and invalid save rejected | unit tests |
 | In-engine: a fleet Kestrel is promoted in loaded space, a typed "come to my position" from Highport's comms console makes it fly in and report on comms; then "escort me" makes it follow the player's moving ship | smoke test |
+
+| Player station construction (TD-100): Data/StationModules loads all six module kinds and rejects bad data; orbit choice validates a real Kepler orbit; core placed only on the chosen orbit with a kit; exact material use (40 t metal + 8 t electronics for the core) and 1,800 s build time (one big tick = many small); modules ordered at the station terminal; built modules add market goods and production (smelter 12 t ore -> 6 t metal/h); a metal hauler delivers to the site's high bid; station program round trips in the optional v7 field and bad records are rejected | unit tests |
+| In-engine: buy a core kit and choose an orbit at Highport's terminal, place the core from the cockpit on that orbit, deliver materials, the core builds in 1,800 s, a smelter is ordered and built at the station terminal, and the finished station has a walkable ship-grid hull, pad and terminal; the ship docks and the player steps onto its deck | smoke test |
 
 
 ## Playtest readiness review (done before Step 3)

@@ -1,4 +1,4 @@
-[gd_scene load_steps=46 format=3]
+[gd_scene load_steps=47 format=3]
 
 [ext_resource type="Script" path="res://Core/Bootstrap/GameBootstrap.cs" id="1_boot"]
 [ext_resource type="PackedScene" path="res://Scenes/Ships/Kestrel.tscn" id="2_ship"]
@@ -42,6 +42,7 @@
 [ext_resource type="Script" path="res://Gameplay/Combat/AiGunner.cs" id="38_gunner"]
 [ext_resource type="PackedScene" path="res://Scenes/Planets/PlanetSite.tscn" id="44_planet"]
 [ext_resource type="Script" path="res://Gameplay/Ships/FleetPilot.cs" id="45_fleetpilot"]
+[ext_resource type="Script" path="res://World/Stations/StationConstructionWorld.cs" id="46_station_build"]
 
 [sub_resource type="ShaderMaterial" id="sky_mat"]
 shader = ExtResource("7_sky")
@@ -153,6 +154,12 @@ SiteGravity = 2.08
 
 [node name="EconomyWorld" type="Node" parent="."]
 script = ExtResource("28_economy")
+
+[node name="StationConstructionWorld" type="Node" parent="." node_paths=PackedStringArray("Economy", "System", "Origin")]
+script = ExtResource("46_station_build")
+Economy = NodePath("../EconomyWorld")
+System = NodePath("../StarSystem")
+Origin = NodePath("../WorldOrigin")
 
 [node name="TrafficShip1" parent="." instance=ExtResource("2_ship")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 40, -200, 0)

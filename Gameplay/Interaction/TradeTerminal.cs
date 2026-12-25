@@ -21,7 +21,7 @@ namespace ByteNOVA.Gameplay.Interaction;
 public partial class TradeTerminal : Interactable
 {
     public enum DeskKind { All, Exchange, Contracts, Services }
-    public enum PageKind { Market, Jobs, Service }
+    public enum PageKind { Market, Jobs, Service, Build }
 
     [Export] public DockingPort Port { get; set; } = null!;
     [Export] public DeskKind Desk { get; set; }
@@ -53,6 +53,7 @@ public partial class TradeTerminal : Interactable
 
     World.Economy.EconomyWorld? Eco => GetTree().GetFirstNodeInGroup(World.Economy.EconomyWorld.Group) as World.Economy.EconomyWorld;
     public Market? Market => Station is { } s && Eco is { } eco ? eco.Market(s.MarketId) : null;
+    World.Stations.StationConstructionWorld? Build => GetTree().GetFirstNodeInGroup(World.Stations.StationConstructionWorld.Group) as World.Stations.StationConstructionWorld;
 
     public override void _Ready()
     {
@@ -66,7 +67,7 @@ public partial class TradeTerminal : Interactable
         DeskKind.Exchange => "COMMODITY EXCHANGE",
         DeskKind.Contracts => "CONTRACTS OFFICE",
         DeskKind.Services => "SHIP SERVICES",
-        _ => Page switch { PageKind.Jobs => "JOB BOARD", PageKind.Service => "SHIP SERVICE", _ => "TRADE" },
+        _ => Page switch { PageKind.Jobs => "JOB BOARD", PageKind.Service => "SHIP SERVICE", PageKind.Build => "STATION CONSTRUCTION", _ => "TRADE" },
     };
 
     public override void _Process(double delta)
@@ -110,7 +111,8 @@ public partial class TradeTerminal : Interactable
     public bool Press(Key key, bool shift = false)
     {
         if (User is not { } player || Market is not { } market || Station is not { } station || Eco is not { } eco) return false;
-        int rows = Page == PageKind.Market ? market.Goods.Count() : Page == PageKind.Jobs ? eco.Contracts.Offers.Count : 0;
+        int rows = Page == PageKind.Market ? market.Goods.Count() : Page == PageKind.Jobs ? eco.Contracts.Offers.Count
+                   : Page == PageKind.Build && Build is { Catalog: not null } b0 ? b0.Catalog.Count : 0;
         bool docked = Port.Docked == player.OwnShip;
         var hold = player.OwnShip.State.Cargo;
         switch (key)
@@ -118,7 +120,7 @@ public partial class TradeTerminal : Interactable
             case Key.F or Key.Escape: StepAway(); return true;
             case Key.Up when rows > 0: _row = (_row + rows - 1) % rows; return true;
             case Key.Down when rows > 0: _row = (_row + 1) % rows; return true;
-            case Key.J when Desk == DeskKind.All: Page = (PageKind)(((int)Page + 1) % 3); _row = 0; return true;
+            case Key.J when Desk == DeskKind.All: Page = (PageKind)(((int)Page + 1) % 4); _row = 0; return true;
             case Key.R when Desk == DeskKind.All: return Service();
         }
         switch (Page)
@@ -159,6 +161,23 @@ public partial class TradeTerminal : Interactable
             case PageKind.Service when key is Key.B or Key.R:
                 return Service();
         }
+        if (Page == PageKind.Build && Build is { Catalog: not null } builder && builder.Catalog.Count > 0)
+        {
+            int count = builder.Catalog.Count;
+            switch (key)
+            {
+                case Key.Left: builder.CycleOrbit(-1); Message = $"Orbit: {builder.OrbitDescription}."; return true;
+                case Key.Right: builder.CycleOrbit(1); Message = $"Orbit: {builder.OrbitDescription}."; return true;
+                case Key.B:
+                    builder.BuyKit(builder.Catalog.Modules[_row % count].Id, out string bought);
+                    Message = bought;
+                    return true;
+                case Key.V:
+                    builder.InstallModule(station.MarketId, builder.Catalog.Modules[_row % count].Id, out string installed);
+                    Message = installed;
+                    return true;
+            }
+        }
         return false;
 
         bool Service()
@@ -183,6 +202,7 @@ public partial class TradeTerminal : Interactable
         Line($"{Station?.DisplayName.ToUpperInvariant()}  {Title}", WorldScreen.Primary);
         if (!Staffed) { y += 20f; Line("CLOSED", WorldScreen.Warn); Line("Nobody on duty. Opening hours follow the station rota.", WorldScreen.Dim); return; }
         if (Market is not { } market || Eco is not { } eco) return;
+        var builder = Build;
         var ship = (User ?? GetTree().CurrentScene?.GetNodeOrNull<PlayerCharacter>("Player"))?.OwnShip;
         Line($"CREDITS {eco.Account.Credits:N0}" + (ship != null ? $"   HOLD {ship.State.Cargo.UsedM3:F1} / {ship.State.Cargo.CapacityM3:F0} m³" : ""), WorldScreen.Dim);
         y += 6f;
@@ -219,6 +239,36 @@ public partial class TradeTerminal : Interactable
                 Line("ACCEPTED", WorldScreen.Primary);
                 foreach (var a in eco.Contracts.Active) Line($" {a.Describe(eco.Data),-48}{System.Math.Max(0, a.UntilS - eco.Now) / 3600,5:0.0} h left", WorldScreen.Dim);
                 Help("UP/DOWN pick  B take the job  V hand in here  F leave" + keys);
+                break;
+            case PageKind.Build:
+                if (builder is not { Catalog: not null, Program: not null })
+                {
+                    Line("Construction data is not loaded.", WorldScreen.Dim);
+                    break;
+                }
+                Line($"ORBIT  {builder.OrbitDescription.ToUpperInvariant()}   (LEFT/RIGHT change)", WorldScreen.Primary);
+                Line($"{"MODULE",-24}{"KIT",8}{"BUILD",10}  MATERIALS", WorldScreen.Dim);
+                var site = builder.SiteByMarket(Station?.MarketId ?? "") ?? builder.Program.Sites.FirstOrDefault();
+                int b = 0;
+                foreach (var mod in builder.Catalog.Modules)
+                {
+                    bool sel = User != null && b++ == _row;
+                    var state = site?.FindModule(mod.Id);
+                    string status = state switch
+                    {
+                        { Phase: Simulation.Stations.StationBuildPhase.Built } => "BUILT",
+                        { Phase: Simulation.Stations.StationBuildPhase.Building } => $"BUILDING {state.RemainingS / 60:0.#} min",
+                        { Phase: Simulation.Stations.StationBuildPhase.AwaitingMaterials } => "NEEDS MATERIALS",
+                        _ when builder.Program.KitsOf(mod.Id) > 0 => "KIT HELD",
+                        _ => "",
+                    };
+                    string mats = Simulation.Stations.StationProgram.DescribeMaterials(mod);
+                    Line($"{(sel ? ">" : " ")}{mod.Name,-23}{mod.KitPrice,8:N0}{mod.BuildSeconds / 60,7:0} min  {mats,-22}{status}", sel ? WorldScreen.Primary : WorldScreen.Dim);
+                }
+                if (site != null && builder.Economy.Market(site.MarketId) is { } siteMarket)
+                    Line($"{site.Name.ToUpperInvariant()}  {site.BodyId} {site.OrbitRadiusM / 1000:0} km  METAL {siteMarket.Stock("metal"):0.#} t  ELECTRONICS {siteMarket.Stock("electronics"):0.#} t", WorldScreen.Primary);
+                else Line("No station yet: buy a core kit, fly to the chosen orbit and press P in the cockpit.", WorldScreen.Dim);
+                Help("UP/DOWN pick  LEFT/RIGHT orbit  B buy kit  V install here  F leave" + keys);
                 break;
             default:
                 if (ship != null && Port.Docked == ship)

@@ -182,6 +182,11 @@ public partial class FlightSmokeTest : Node
             FirePhase();
             return;
         }
+        if (_buildPhase)
+        {
+            BuildPhase();
+            return;
+        }
         if (_breachPhase)
         {
             BreachPhase();
@@ -1250,7 +1255,7 @@ public partial class FlightSmokeTest : Node
         _ship.AngularVelocity = Vector3.Zero;
         _ship.FlightAssist = false;
         _ship.Command = default;
-        World.Universe.WorldOrigin.Reset(center + new Simulation.Universe.UniversePosition(3 * veyra.RadiusM - _ship.GlobalPosition.X, -_ship.GlobalPosition.Y, -_ship.GlobalPosition.Z));
+        World.Universe.WorldOrigin.Reset(center + new Simulation.Universe.UniversePosition(3 * veyra!.RadiusM - _ship.GlobalPosition.X, -_ship.GlobalPosition.Y, -_ship.GlobalPosition.Z));
         _gravityStartDistance = ShipToVeyra(system);
     }
 
@@ -1273,7 +1278,7 @@ public partial class FlightSmokeTest : Node
             // Below the surface: the ship is lost.
             var veyra = system.System.Body("veyra");
             World.Universe.WorldOrigin.Reset(system.System.PositionOf("veyra", system.TimeS)
-                                             + new Simulation.Universe.UniversePosition(0.5 * veyra.RadiusM - _ship.GlobalPosition.X, -_ship.GlobalPosition.Y, -_ship.GlobalPosition.Z));
+                                             + new Simulation.Universe.UniversePosition(0.5 * veyra!.RadiusM - _ship.GlobalPosition.X, -_ship.GlobalPosition.Y, -_ship.GlobalPosition.Z));
             return;
         }
         if (_gravityStep == 1 && _time >= _gravityStart + 4.5f)
@@ -1500,14 +1505,17 @@ public partial class FlightSmokeTest : Node
                       && _ship.DockedAt != null && !_ship.State.Destroyed,
                       $"docked, the player steps off at the station and the insurer's replacement waits on the pad ({respawn.LastRevival})");
                 Check(eco.Account.Credits == _evacCredits - fee, $"picked up alive: the insurer bills {_evacCredits - eco.Account.Credits} cr, no infirmary (expected {fee})");
-                _evacPhase = false;
-                StartFleetPhase();
+                StartBuildPhase();
                 break;
             }
         }
     }
 
     bool _evacPlaced;
+    bool _buildPhase;
+    int _buildStep;
+    float _buildStart;
+    string _buildSiteId = "";
 
     /// <summary>The adrift pirate alongside, and out through the own hatch to its hatch.</summary>
     void ContinueEvacSetup(PlayerCharacter player, EvaController eva, Gameplay.Interaction.Airlock ownHatch, Simulation.Economy.CommodityDefinition food)
@@ -1672,9 +1680,171 @@ public partial class FlightSmokeTest : Node
     void Finish()
     {
         _evacPhase = false;
+        _buildPhase = false;
         GD.Print(_pass ? "SMOKE TEST PASSED" : "SMOKE TEST FAILED");
         GetTree().Quit(_pass ? 0 : 1);
         SetPhysicsProcess(false);
+    }
+
+    /// <summary>TD-100: buy a construction kit at a terminal, place the core on a real orbit from the cockpit, deliver materials, build it.</summary>
+    void StartBuildPhase()
+    {
+        _buildPhase = true;
+        _buildStep = 0;
+        _buildStart = _time;
+        _evacPhase = false;
+        _gravityPhase = false; // the gravity phase is done; it used to leave this to Finish()
+    }
+
+    void BuildPhase()
+    {
+        var player = GetNode<PlayerCharacter>("../Player");
+        var builder = GetNode<World.Stations.StationConstructionWorld>("../StationConstructionWorld");
+        var eco = GetNode<World.Economy.EconomyWorld>("../EconomyWorld");
+        var systemView = GetNode<World.Universe.StarSystemView>("../StarSystem");
+        var origin = GetNode<World.Universe.WorldOrigin>("../WorldOrigin");
+        if (_buildStep == 0)
+        {
+            _buildStep = 1;
+            if (!player.Profile.OwnedSuits.Contains("flight_suit")) player.Profile.OwnedSuits.Add("flight_suit");
+            eco.Account.Credits = Math.Max(eco.Account.Credits, 60000);
+            long before = eco.Account.Credits;
+            var terminal = GetNode<Gameplay.Interaction.TradeTerminal>("../VeyraHighport/Highport/TradeTerminal");
+            terminal.Interact(player);
+            for (int i = 0; i < 4 && terminal.Page != Gameplay.Interaction.TradeTerminal.PageKind.Build; i++) terminal.Press(Key.J);
+            Check(terminal.User == player && terminal.Page == Gameplay.Interaction.TradeTerminal.PageKind.Build,
+                  "the station terminal opens its construction page on its own screen (movement held while dealing)");
+            Check(terminal.Press(Key.Right) && builder.Program.HasPlan && builder.Program.PlannedBodyId != null,
+                  $"an orbit is chosen at the terminal: {builder.OrbitDescription}");
+            Check(terminal.Press(Key.B) && builder.Program.KitsOf("core") == 1 && eco.Account.Credits == before - 18000,
+                  $"B buys a construction kit at the terminal for 18,000 cr (message: {terminal.Message})");
+            terminal.Press(Key.Escape);
+            Check(!player.InputLocked, "Esc steps away from the terminal");
+            _buildStart = _time;
+            return;
+        }
+        if (_buildStep == 1 && _time >= _buildStart + 0.15f)
+        {
+            _buildStep = 2;
+            var bodyId = builder.Program.PlannedBodyId!;
+            double altitude = builder.Program.PlannedAltitudeM;
+            var starSystem = systemView.System;
+            var body = starSystem.Body(bodyId)!;
+            double radius = body.RadiusM + altitude;
+            var at = starSystem.PositionOf(bodyId, systemView.TimeS) + new Simulation.Universe.UniversePosition(radius, 0, 0);
+            if (_ship.DockedAt is { } docked) docked.Toggle(_ship);
+            _ship.Freeze = false;
+            origin.Recenter(at);
+            origin.Release(_ship); // the player is on foot, so the recentre parked the ship: put it back in play here
+            _ship.Visible = true;
+            _ship.ProcessMode = ProcessModeEnum.Inherit;
+            _ship.GlobalTransform = Transform3D.Identity;
+            _ship.LinearVelocity = Vector3.Zero;
+            _ship.AngularVelocity = Vector3.Zero;
+            _ship.ResetPhysicsInterpolation();
+            builder.CockpitAction(_ship);
+            var site = builder.Program.Sites.FirstOrDefault();
+            Check(site != null && site.FindModule("core") is { Phase: Simulation.Stations.StationBuildPhase.AwaitingMaterials }
+                  && builder.Program.KitsOf("core") == 0,
+                  $"P in the cockpit places the core on the chosen orbit around {body.Name} ({radius / 1000:0} km); the kit is used");
+            if (site == null) { Finish(); return; }
+            _buildSiteId = site.Id;
+            var anchor = builder.AnchorOf(site.Id);
+            Check(anchor != null && anchor.Body == bodyId && Math.Abs(anchor.PeriodS - site.OrbitPeriodS(starSystem)) < 1e-6
+                  && anchor.UniversePos.DistanceTo(site.OrbitPosition(starSystem, systemView.TimeS)) < 20_000,
+                  $"the site rides a real orbit around {body.Name} (period {site.OrbitPeriodS(starSystem) / 3600:F1} h) and the site's market is registered");
+            Check(eco.Market(site.MarketId) is { } market0 && market0.Trades("metal") && market0.Trades("electronics"),
+                  "the new site has its own market buying construction materials");
+            return;
+        }
+        if (_buildStep == 2 && _time >= _buildStart + 0.4f)
+        {
+            _buildStep = 3;
+            var site = builder.Program.SiteByMarket(builder.Program.Sites[0].MarketId)!;
+            var market = eco.Market(site.MarketId)!;
+            var at = site.OrbitPosition(systemView.System, systemView.TimeS);
+            origin.Recenter(at);
+            origin.Release(_ship);
+            _ship.Visible = true;
+            _ship.ProcessMode = ProcessModeEnum.Inherit;
+            _ship.GlobalTransform = Transform3D.Identity;
+            _ship.LinearVelocity = Vector3.Zero;
+            _ship.ResetPhysicsInterpolation();
+            _ship.State.Cargo.Add(eco.Data.Commodity("metal"), 40);
+            _ship.State.Cargo.Add(eco.Data.Commodity("electronics"), 8);
+            builder.CockpitAction(_ship);
+            Check(Math.Abs(market.Stock("metal") - 40) < 1e-9 && Math.Abs(market.Stock("electronics") - 8) < 1e-9,
+                  $"P beside the site delivers 40 t metal and 8 t electronics from the hold ({market.Stock("metal"):0} t / {market.Stock("electronics"):0} t in the site's construction stock)");
+            builder.Advance(0.1);
+            var def = builder.Catalog.Get("core");
+            Check(site.FindModule("core") is { Phase: Simulation.Stations.StationBuildPhase.Building } && market.Stock("metal") == 0 && market.Stock("electronics") == 0,
+                  "the core starts building on game time and consumes exactly its 40 t metal and 8 t electronics");
+            builder.Advance(def.BuildSeconds - 1);
+            Check(site.FindModule("core") is { Phase: Simulation.Stations.StationBuildPhase.Building },
+                  $"one second before its {def.BuildSeconds:0} s build time the core is not finished yet");
+            builder.Advance(1.5);
+            Check(site.CoreBuilt, $"after {def.BuildSeconds:0} s of game time the core is built");
+            return;
+        }
+        if (_buildStep == 3 && _time >= _buildStart + 0.7f)
+        {
+            _buildStep = 4;
+            var site = builder.Program.Sites[0];
+            var anchor = builder.AnchorOf(site.Id);
+            var body = builder.BodyOf(site.Id);
+            var hull = body?.GetNodeOrNull<ShipInterior>("Hull");
+            var port = body?.GetNodeOrNull<DockingPort>("DockingPort");
+            var terminal = builder.TerminalOf(site.Id);
+            Check(hull != null && hull.GetNodeOrNull<StaticBody3D>("GridProxy") != null && hull.FindChildren("*", nameof(MeshInstance3D), true, false).Count > 10
+                  && port != null && terminal != null,
+                  $"the finished station has a walkable ship-grid interior, a docking pad and a terminal on its own screen ({hull?.FindChildren("*", nameof(MeshInstance3D), true, false).Count ?? 0} hull meshes)");
+            if (anchor == null || body == null || hull == null || port == null || terminal == null) { Finish(); return; }
+            var market = eco.Market(site.MarketId)!;
+            Check(market.Trades("propellant"), "the built core gives the station market its own good (propellant)");
+            // Order and build a smelter at the station's terminal: the finished station gets production.
+            terminal.Interact(player);
+            for (int i = 0; i < 4 && terminal.Page != Gameplay.Interaction.TradeTerminal.PageKind.Build; i++) terminal.Press(Key.J);
+            int smelterRow = builder.Catalog.Modules.ToList().FindIndex(m => m.Id == "smelter");
+            for (int i = 0; i < smelterRow; i++) terminal.Press(Key.Down);
+            bool ordered = terminal.Press(Key.V);
+            terminal.Press(Key.Escape);
+            Check(ordered && site.FindModule("smelter") is { Phase: Simulation.Stations.StationBuildPhase.AwaitingMaterials },
+                  "V at the station terminal orders a smelter kit and places the module");
+            var smelterDef = builder.Catalog.Get("smelter");
+            var at = site.OrbitPosition(systemView.System, systemView.TimeS);
+            origin.Recenter(at);
+            origin.Release(_ship);
+            _ship.Visible = true;
+            _ship.ProcessMode = ProcessModeEnum.Inherit;
+            _ship.GlobalTransform = Transform3D.Identity;
+            _ship.LinearVelocity = Vector3.Zero;
+            _ship.ResetPhysicsInterpolation();
+            _ship.State.Cargo.Add(eco.Data.Commodity("metal"), smelterDef.Materials["metal"]);
+            _ship.State.Cargo.Add(eco.Data.Commodity("electronics"), smelterDef.Materials["electronics"]);
+            builder.CockpitAction(_ship);
+            builder.Advance(0.1);
+            builder.Advance(smelterDef.BuildSeconds + 1);
+            var smelterMarket = eco.Market(site.MarketId)!;
+            Check(site.IsBuilt("smelter") && smelterMarket.Recipes.Any(r => r.Id == "smelter") && smelterMarket.Trades("ore"),
+                  "the smelter is built from delivered materials and adds its ore -> metal production to the station market");
+            // Dock at the finished station and step onto its deck (ship-grid).
+            origin.Recenter(anchor.UniversePos);
+            origin.Release(_ship);
+            _ship.Visible = true;
+            _ship.ProcessMode = ProcessModeEnum.Inherit;
+            anchor.Call("_PhysicsProcess", 0.0);
+            _ship.GlobalTransform = port.GlobalTransform;
+            _ship.LinearVelocity = port.StationVelocity;
+            _ship.AngularVelocity = Vector3.Zero;
+            _ship.Freeze = false;
+            _ship.ResetPhysicsInterpolation();
+            bool docked = port.Toggle(_ship);
+            if (docked) port.Disembark(player);
+            Check(docked && player.State == PlayerCharacter.Mode.OnFoot && player.Interior.Host == body && player.Interior == hull,
+                  "a ship docks at the station pad and its hatch leads onto the station's walkable deck grid");
+            Finish();
+            return;
+        }
     }
 
     int _gravityStep;

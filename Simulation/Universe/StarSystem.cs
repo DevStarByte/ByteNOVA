@@ -69,10 +69,10 @@ public sealed class StarSystem
 
     /// <summary>Orbital period around the parent, seconds (Kepler: T = 2π √(a³ / GM)).</summary>
     public double PeriodS(BodyDefinition body) =>
-        2 * Math.PI * Math.Sqrt(Math.Pow(body.OrbitRadiusM, 3) / (GravitationalConstant * Body(body.Parent).MassKg));
+        2 * Math.PI * Math.Sqrt(Math.Pow(body.OrbitRadiusM, 3) / (GravitationalConstant * Body(body.Parent)!.MassKg));
 
     /// <summary>Laplace sphere of influence: inside it the body, not its parent, dominates the motion. r = a·(m/M)^(2/5).</summary>
-    public double SphereOfInfluenceM(BodyDefinition body) => body.OrbitRadiusM * Math.Pow(body.MassKg / Body(body.Parent).MassKg, 0.4);
+    public double SphereOfInfluenceM(BodyDefinition body) => body.OrbitRadiusM * Math.Pow(body.MassKg / Body(body.Parent)!.MassKg, 0.4);
 
     /// <summary>Universe velocity of a body, m/s (central difference of the analytic orbit).</summary>
     public UniversePosition VelocityOf(string id, double timeS)
@@ -97,7 +97,7 @@ public sealed class StarSystem
 
     bool IsInside(BodyDefinition child, BodyDefinition ancestor)
     {
-        for (var b = child; b.Parent != StarId; b = Body(b.Parent))
+        for (var b = child; b.Parent != StarId; b = Body(b.Parent)!)
             if (b.Parent == ancestor.Id) return true;
         return false;
     }
