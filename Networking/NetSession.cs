@@ -1,5 +1,6 @@
 using System;
 using ByteNOVA.Networking.Abstractions;
+using ByteNOVA.Presentation.Menus;
 using Godot;
 
 namespace ByteNOVA.Networking;
@@ -36,6 +37,7 @@ public partial class NetSession : Node
         var session = new NetSession { Name = "NetSession", Role = role, Transport = transport, _target = target };
         Current = session;
         tree.Root.CallDeferred(Node.MethodName.AddChild, session);
+        LoadingScreen.Open(tree, role == NetRole.Host ? "Opening the session" : "Connecting to the host");
         return session;
     }
 
@@ -55,8 +57,8 @@ public partial class NetSession : Node
     {
         Multiplayer.MultiplayerPeer = peer;
         if (Multiplayer is SceneMultiplayer scene) scene.ServerRelay = false; // crew talk to the host only
-        if (Role == NetRole.Host) { GD.Print($"[net] hosting: {Transport.Status}"); GetTree().ChangeSceneToFile(GameScene); }
-        else Multiplayer.ConnectedToServer += () => { GD.Print($"[net] connected as peer {Multiplayer.GetUniqueId()}"); GetTree().ChangeSceneToFile(GameScene); };
+        if (Role == NetRole.Host) { GD.Print($"[net] hosting: {Transport.Status}"); LoadingScreen.Enter(); }
+        else Multiplayer.ConnectedToServer += () => { GD.Print($"[net] connected as peer {Multiplayer.GetUniqueId()}"); LoadingScreen.Enter(); };
     }
 
     public override void _Process(double delta) => Steam.SteamService.RunCallbacks();
@@ -71,6 +73,7 @@ public partial class NetSession : Node
         Multiplayer.MultiplayerPeer = null;
         Transport.Shutdown();
         if (Current == this) Current = null;
+        LoadingScreen.Close();
         PendingMessage = message;
         QueueFree();
         if (!toMenu || !IsInsideTree()) return;

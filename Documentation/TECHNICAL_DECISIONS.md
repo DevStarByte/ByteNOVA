@@ -1047,6 +1047,19 @@ secret ignored and a request declined when solo.
 - A Discord join while hosting ends your own session first (it's an explicit choice in Discord).
 - Discord's invite/ask-to-join buttons may need the app's Rich Presence invites enabled in the Developer Portal.
 
+### TD-099: Boot splash and loading screen (2026-12-25)
+**Splash:** `Assets/Branding/splash.svg` (original art; wordmark drawn as paths, no font) rendered to `splash.png`. Set as
+`application/boot_splash` with stretch disabled; the art fades to `bg_color`, so any aspect ratio shows no edge.
+**Loading screen:** `LoadingScreen` (Presentation/Menus) covers menu starts only: Play, hosting, joining. Travel in the
+world never shows it, and test modes that boot straight into the world skip it.
+- The scene is read (`LoadThreadedRequest`) and instantiated on worker threads. Reading is only about 0.3 s of the load,
+  so the bar counts finished stages: read 30%, assembled 60%, entering 70%, waiting for the host 90%, running 100%.
+- Co-op prepares the world while Steam connects; it enters once hosting or connected. A client keeps the screen until the
+  first snapshot is applied. The host may load longer than the client, so the client repeats its hello every 2 s until then.
+- A failed load or session returns to the menu with a message and frees the prepared world.
+**Limit:** entering the tree runs every node's `_Ready` on the main thread, one long frame with the screen up (2.3 s on a
+heavily loaded machine). The cost is spread over about 45 nodes that look each other up, so it can't be sliced simply.
+
 ### TD-082: First-person body, one articulated suit body for everyone (2026-12-25)
 `SuitBody` (Gameplay/Player) is a whole human in a spacesuit built from plain primitives on a hand-built set of joint nodes,
 spawnable on its own (`new SuitBody(style)`: feet on the floor, facing -Z; set `Pose`, `Pitch`, `Reach`, `Carry`, call
