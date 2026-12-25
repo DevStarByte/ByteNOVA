@@ -1,0 +1,14 @@
+{
+  "id": "sit",
+  "name": "Sit down",
+  "motion": "sit",
+  "slot": 9,
+  "loop": true,
+  "upperBody": false,
+  "hands": 0,
+  "needsFloor": true,
+  "blendS": 0.8,
+  "blockedFor": [
+    "heavy"
+  ]
+}

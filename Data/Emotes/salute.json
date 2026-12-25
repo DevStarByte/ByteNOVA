@@ -1,0 +1,11 @@
+{
+  "id": "salute",
+  "name": "Salute",
+  "motion": "salute",
+  "slot": 2,
+  "durationS": 2.2,
+  "hands": 1,
+  "blockedFor": [
+    "none"
+  ]
+}

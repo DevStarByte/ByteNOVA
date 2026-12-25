@@ -122,6 +122,12 @@ public partial class VisorDisplay : Node
                 break;
         }
 
+        if (Player.Body?.Emotes is { } emotes) // TD-094: the emote wheel, and why a pick didn't play
+        {
+            if (emotes.Open && emotes.Surface == EmoteController.WheelSurface.Visor) EmoteWheelArt.Draw(c, center, 340f * scale, emotes, font + 6);
+            if (emotes.Notice.Length > 0) WorldScreen.Centered(c, center + new Vector2(0f, 90f * scale), emotes.Notice.ToUpperInvariant(), WorldScreen.Warn, font);
+        }
+
         if (Respawn.RespawnIn > 0f)
             WorldScreen.Centered(c, center, $"{Respawn.LastCause}  —  WAKING IN {Mathf.CeilToInt(Respawn.RespawnIn)}", WorldScreen.Danger, font + 4);
     }

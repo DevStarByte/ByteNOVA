@@ -51,6 +51,8 @@ Done (2026-12-25): your own articulated body in first person: walk/run/crouch wi
 reaching for what you use, carried things in hand, floating on EVA; the same body for co-op crew (TD-082).
 Done (2026-12-25): character creator on a new game; suits as data with real oxygen, pack and mass figures, changed at
 lockers and bought at the Highport outfitter; peers see your character and suit (TD-088).
+Done (2026-12-25): emote wheel on the visor (hold B): wave, point, salute, sit, lean and more, on your own body in first
+person, seen in sync by co-op crew; NPCs wave and nod (TD-094).
 Done (2026-12-25): walk inside boarded ships and wrecks (own grid, gravity only with power, real air, cargo from the
 real hold); bail out of a doomed ship on EVA, the suit beacon calls a patrol pickup (TD-083). Interior gravity decided:
 artificial plating on the Essential bus.

@@ -37,6 +37,7 @@ public partial class Briefing : Node
     Node3D _beacon = null!;
     WorldScreen _screen = null!;
     float _inStep, _time;
+    bool _waved;
 
     public override void _Ready()
     {
@@ -90,6 +91,7 @@ public partial class Briefing : Node
     public override void _Process(double delta)
     {
         if (Finished) return;
+        if (!_waved && _briefer is { Arrived: true } medic && _life != null) { _life.Emote(medic, "wave"); _waved = true; } // TD-094: a wave as they reach you
         float dt = (float)delta;
         _time += dt;
         _inStep += dt;

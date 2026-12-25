@@ -1,0 +1,8 @@
+{
+  "id": "shrug",
+  "name": "Shrug",
+  "motion": "shrug",
+  "slot": 4,
+  "durationS": 1.6,
+  "hands": 2
+}
