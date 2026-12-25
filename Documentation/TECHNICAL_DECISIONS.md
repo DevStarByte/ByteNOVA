@@ -1367,6 +1367,19 @@ and fires it, then takes the co-pilot seat and sets power).
 - Captains only fly Kestrels.
 - AI ships don't man their seats with bodies.
 - The scene's interior inertia still uses the uniform-box approximation.
+**Follow-up (2026-12-25):**
+- After the merges, a load while flying the Petrel restores the AI miners' Kestrel saves by their own model, as
+  warships already were.
+- The airlock flow belongs to TD-083 (resume1, feat/boarding-2): outer-hatch state, unpowered operation and the
+  walk-through handover. Its airlock checks leave `--multicrew-test` until that lands.
+- `ShipController.ForgetMotion` marks a scripted placement as not a crash.
+**Open, found by the AI-crew check (not Petrel-specific):**
+1. AI homes are star-frame points. Near Veyra the local frame rides with the planet (TD-049), so a fixed home recedes
+   at about 30 km/s and leashes the pilot. The test pins it.
+2. An AI-flown ship within about 30 km of Highport took collisions reported against the station body ("Highport")
+   while 30 km from it, right after a scripted placement. A ship sitting still there doesn't. Suspect the station's
+   kinematic body or the origin shift. The test flies 300 km out.
+
 
 ### TD-088: Character creator and suits as data (2026-12-25)
 **Body and suit are two layers** of the one `SuitBody`: the body (`CharacterProfile`: height 1.55-2.00 m, build, head shape,

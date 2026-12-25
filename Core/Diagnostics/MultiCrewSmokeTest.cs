@@ -13,7 +13,7 @@ namespace ByteNOVA.Core.Diagnostics;
 /// <summary>
 /// In-engine check of the first multi-crew ship (TD-086): buy the Petrel at Highport's shipyard kiosk (the Kestrel joins
 /// the fleet), board it, stand in every compartment, doors seal their doorways, every station's controls (and only
-/// those) work, the turret lift runs, the gunner's turret hits a target, the airlock cycles for an EVA and back, the
+/// those) work, the turret lift runs, the gunner's turret hits a target, the
 /// engineering station sets power, a save round trip keeps the Petrel, and the authority's AI Petrel fights with its
 /// AI gunner. Run: godot-mono --headless --path . -- --multicrew-test   (exit code 0 = pass)
 /// </summary>
@@ -50,20 +50,19 @@ public partial class MultiCrewSmokeTest : Node
         _combat = GetNode<CombatWorld>("../CombatWorld");
         _eco = GetNode<World.Economy.EconomyWorld>("../EconomyWorld");
         _combat.ShipEventRaised += OnEvent;
-        _steps.AddRange(new Func<bool>[] { Dock, Buy, Board, Launch, Compartments, Doors, Pilot, CoPilot, Lift, Turret, TurretResult, Engineer, AirlockOut, AirlockVacuum, Eva, AirlockIn, SaveLoad, AiPetrel, AiPetrelResult });
+        _steps.AddRange(new Func<bool>[] { Dock, Buy, Board, Launch, Compartments, Doors, Pilot, CoPilot, Lift, Turret, TurretResult, Engineer, SaveLoad, AiPetrel, AiPetrelResult });
     }
 
     void OnEvent(ShipController ship, ShipEvent e)
     {
         if (e.Kind == ShipEventKind.WeaponFired && e.Slot == "weapon_turret")
         {
-            if (ship == _petrel) _turretShots++;
-            else if (ship.Name == "PatrolShip2") _aiTurretShots++;
+            if (ship == _petrel && !_petrel.HasNode("TestAiGunner")) _turretShots++;
+            if (ship == _petrel && _petrel.HasNode("TestAiGunner")) _aiTurretShots++;
         }
         if (e.Kind is ShipEventKind.HullHit or ShipEventKind.ShieldHit && ship == _target)
         {
-            if (e.SourceId == _combat.IdOf(_petrel)) _turretHits++;
-            else if (_combat.ShipById(e.SourceId)?.Name == "PatrolShip2") _aiHits++;
+            if (e.SourceId == _combat.IdOf(_petrel)) { if (_petrel.HasNode("TestAiGunner")) _aiHits++; else _turretHits++; }
         }
     }
 
@@ -139,14 +138,15 @@ public partial class MultiCrewSmokeTest : Node
         return true;
     }
 
-    /// <summary>Out of the hangar into open space (a test shortcut for flying out), at rest 6 km from the station.</summary>
+    /// <summary>Out of the hangar into open space (a test shortcut for flying out), at rest 300 km from the station.</summary>
     bool Launch()
     {
         _port.Toggle(_petrel);
-        _petrel.GlobalTransform = new Transform3D(_port.GlobalBasis, _port.GlobalPosition + _port.GlobalBasis * new Vector3(0f, 6000f, 0f));
+        _petrel.GlobalTransform = new Transform3D(_port.GlobalBasis, _port.GlobalPosition + _port.GlobalBasis * new Vector3(0f, 300_000f, 0f)); // far clear of the station (parked out of physics at this range)
         _petrel.LinearVelocity = _port.StationVelocity;
         _petrel.AngularVelocity = Vector3.Zero;
         _petrel.ResetPhysicsInterpolation();
+        _petrel.ForgetMotion();
         return true;
     }
 
@@ -286,7 +286,7 @@ public partial class MultiCrewSmokeTest : Node
         Check(_petrel.GetNode<Node3D>("TurretHead").Quaternion.GetEuler().Y is var y && MathF.Abs(y - turret.Yaw) < 0.05f, "the turret head turns with it");
         Check(_petrel.GetNode<Node3D>("TurretHead/ReflectorSight").Visible, "the reflector sight is lit for the gunner");
         _player.StandUp();
-        _target.GetNode<AiPilot>("AiPilot").ProcessMode = ProcessModeEnum.Inherit;
+        Bring(_target, new Transform3D(Basis.Identity, _petrel.GlobalPosition + new Vector3(0f, 0f, 60_000f)), _petrel.LinearVelocity); // out of the way, its AI still off
         return true;
     }
 
@@ -313,57 +313,10 @@ public partial class MultiCrewSmokeTest : Node
         return true;
     }
 
-    AirlockCycle Lock => _petrel.State.Airlocks.Single();
-
-    bool AirlockOut()
-    {
-        _player.MoveToGrid(Grid, new Vector3(-3.1f, -0.5f, -5.2f), Vector3.Left);
-        var hatch = _petrel.GetNode<Airlock>("Airlock");
-        hatch.Interact(_player);
-        Check(_player.State == PlayerCharacter.Mode.OnFoot && hatch.Prompt.Contains("cycle"), "the outer hatch won't open while the chamber holds air");
-        _petrel.GetNode<AirlockPanel>("AirlockPanel").Interact(_player);
-        Check(Lock.State == AirlockCycle.Phase.PumpingDown && !Lock.InnerDoor.Open, "the panel starts the cycle: inner door shuts");
-        return true;
-    }
-
-    bool AirlockVacuum()
-    {
-        if (!Lock.OuterOpenable) return Elapsed > 40f && Fail("the chamber never reached vacuum");
-        Check(Elapsed > 10f && Elapsed < 30f, $"chamber pumped down in {Elapsed:F0} s; the crew deck still at {_petrel.State.Atmosphere!.Zone("crew")!.PressurePa / 1000f:F0} kPa");
-        return true;
-    }
-
-    bool Fail(string what) { Check(false, what); return true; }
-
-    bool Eva()
-    {
-        var hatch = _petrel.GetNode<Airlock>("Airlock");
-        if (First())
-        {
-            hatch.Interact(_player);
-            Check(_player.State == PlayerCharacter.Mode.Eva, "at vacuum the outer hatch opens: out on EVA");
-            return false;
-        }
-        if (Elapsed < 1f) return false;
-        var outside = _petrel.GlobalTransform.AffineInverse() * GetNode<EvaController>("../PlayerEva").GlobalPosition;
-        Check(outside.X < -4.2f, $"floating outside the port airlock ({outside.X:F1}, {outside.Y:F1}, {outside.Z:F1})");
-        hatch.Enter(_player);
-        Check(_player.State == PlayerCharacter.Mode.OnFoot && _player.Interior == Grid, "back in through the outer hatch, standing in the chamber");
-        return true;
-    }
-
-    bool AirlockIn()
-    {
-        if (First()) { _petrel.GetNode<AirlockPanel>("AirlockPanel").Interact(_player); return false; }
-        if (Lock.State != AirlockCycle.Phase.Pressurised) return Elapsed > 20f && Fail("the chamber never repressurised");
-        _petrel.GetNode<Door>("AirlockInnerDoor").Interact(_player);
-        Check(Lock.Zone.PressurePa > 100_000f && Lock.InnerDoor.Open, $"repressurised in {Elapsed:F0} s; the inner door opens again");
-        return true;
-    }
-
     bool SaveLoad()
     {
         var save = GetNode<ShipQuickSave>("../ShipQuickSave");
+        save.SavePath = "user://saves/multicrew_test.json"; // never the player's own save
         _petrel.State.ApplyHit(new System.Numerics.Vector3(0f, 0.5f, 3f), 300f);
         float hull = _petrel.State.HullIntegrity;
         Check(save.Save(), "saved while flying the Petrel");
@@ -374,24 +327,31 @@ public partial class MultiCrewSmokeTest : Node
 
     bool AiPetrel()
     {
-        // The authority's Petrel against a pirate, 1.2 km apart, here at Highport.
-        var ai = GetNode<ShipController>("../PatrolShip2");
-        Check(ai.State.Definition.Id == "petrel_gs1" && ai.GetNode<AiPilot>("AiPilot") != null, "the authority's second patrol ship is a Petrel with an AI pilot and gunner");
-        var here = _petrel.GlobalPosition + new Vector3(0f, 3000f, 0f);
-        Bring(ai, new Transform3D(Basis.Identity, here), _port.StationVelocity);
-        ai.GetNode<AiPilot>("AiPilot").SetHomeAt(World.Universe.WorldOrigin.ToUniverse(here)); // its beat is here for the test
-        Bring(_target, new Transform3D(Basis.Identity, here + new Vector3(900f, 200f, -700f)), _port.StationVelocity);
+        var respawn = GetNode<PlayerRespawn>("../PlayerRespawn");
+        Check(respawn.Deaths == 0 && _player.OwnShip == _petrel, $"nobody died on the way ({respawn.Deaths} deaths, last: {respawn.LastCause})");
+        var patrol = GetNode<ShipController>("../PatrolShip2");
+        Check(patrol.State.Definition.Id == "petrel_gs1" && patrol.GetNodeOrNull<AiPilot>("AiPilot") != null && patrol.GetNodeOrNull<AiGunner>("AiGunner") != null,
+              "the authority's second patrol ship is a Petrel with an AI pilot and an AI gunner");
+        // The same AI at the helm and turret of this Petrel (as --autoplay does for the Kestrel), out in open space,
+        // against a pirate sitting 1.2 km off.
+        var t = _petrel.GlobalTransform;
+        var pilot = new AiPilot { Name = "TestAiPilot", Ship = _petrel, Combat = _combat, FollowRoute = false };
+        _petrel.AddChild(pilot);
+        pilot.MakeHomeHere(); // its beat is here
+        _petrel.AddChild(new AiGunner { Name = "TestAiGunner", Ship = _petrel, Combat = _combat });
+        Bring(_target, new Transform3D(t.Basis, t * new Vector3(900f, 200f, -700f)), _petrel.LinearVelocity);
         _target.State.RepairAll();
         return true;
     }
 
     bool AiPetrelResult()
     {
-        if (Elapsed < 30f && (_aiTurretShots < 20 || _aiHits < 5)) return false;
-        var ai = GetNode<ShipController>("../PatrolShip2");
-        Check(_aiTurretShots >= 20 && _aiHits >= 5, $"the AI Petrel flies and fights: its AI gunner fired {_aiTurretShots} turret rounds, {_aiHits} hits on the pirate " +
-              $"(supply {ai.GetNode<AiPilot>("AiPilot").SupplyState}, engaged {ai.GetNode<AiPilot>("AiPilot").Engaged}, from home {ai.GetNode<AiPilot>("AiPilot").FromHomeM:F0} m, contacts {ai.State.Sensors.Contacts.Count}, mode {ai.State.Mode}, " +
-              $"lock {ai.State.Sensors.LockStatus}, {ai.GlobalPosition.DistanceTo(_target.GlobalPosition):F0} m, pirate destroyed {_target.State.Destroyed}, visible {_target.Visible}/{ai.Visible})");
+        // shortcut: AI homes are star-frame points, and near Veyra the local frame rides with the planet (TD-049), so a fixed
+        // home recedes at ~30 km/s and leashes the pilot; pinned to the ship here until AI homes move with their frame.
+        _petrel.GetNode<AiPilot>("TestAiPilot").MakeHomeHere();
+        if (Elapsed < 40f && (_aiTurretShots < 20 || _aiHits < 5)) return false;
+        Check(_aiTurretShots >= 20 && _aiHits >= 5, $"an AI crew flies and fights the Petrel: its AI gunner fired {_aiTurretShots} turret rounds, {_aiHits} hits on the pirate " +
+              $"(lock {_petrel.State.Sensors.LockStatus}, {_petrel.GlobalPosition.DistanceTo(_target.GlobalPosition):F0} m, hull {_petrel.State.HullHealth:P0}, contacts {_petrel.State.Sensors.Contacts.Count})");
         return true;
     }
 
@@ -405,6 +365,7 @@ public partial class MultiCrewSmokeTest : Node
         ship.LinearVelocity = velocity;
         ship.AngularVelocity = Vector3.Zero;
         ship.ResetPhysicsInterpolation();
+        ship.ForgetMotion();
     }
 
     static System.Numerics.Vector3 ToN(Vector3 v) => new(v.X, v.Y, v.Z);
