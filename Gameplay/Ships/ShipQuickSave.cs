@@ -84,11 +84,8 @@ public partial class ShipQuickSave : Node
             save.RocksScanned = Sectors.Map.CaptureScanned();
             save.Miners = Agents?.Capture() ?? new();
             save.Factions = Agents?.CaptureFactions();
-<<<<<<< HEAD
             save.CoopPlayers = Networking.Replication.CoopShips.Current?.Capture() ?? _awayPlayers;
-=======
             save.FleetAgents = Agents?.CaptureFleet() ?? new();
->>>>>>> feat/fb-3
             ShipSave.WriteAtomic(path, WorldSave.Serialize(save));
             GD.Print($"[save] world saved to {path}");
             return true;

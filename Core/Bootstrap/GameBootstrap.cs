@@ -192,10 +192,10 @@ public partial class GameBootstrap : Node3D
         var ship = player.OwnShip;
         var station = GetNode<World.Stations.OrbitalAnchor>("VeyraHighport");
         var port = station.GetNode<Gameplay.Ships.DockingPort>("Highport/DockingPort");
-        GetNode<World.Universe.WorldOrigin>("WorldOrigin").Recenter(station.UniversePos); // the belt and its pirates get parked
-        station.Call("_PhysicsProcess", 0.0); // place the station now
+        GetNode<World.Universe.WorldOrigin>("WorldOrigin").Recenter(station.UniversePos);
+        station.Call("_PhysicsProcess", 0.0);
         ship.GlobalTransform = port.GlobalTransform;
-        ship.LinearVelocity = port.StationVelocity; // already moving with the station
+        ship.LinearVelocity = port.StationVelocity;
         port.Toggle(ship);
         port.Disembark(player);
         if (OS.GetCmdlineUserArgs().Contains("--trade")) station.GetNode<Gameplay.Interaction.TradeTerminal>("Highport/TradeTerminal").Interact(player);

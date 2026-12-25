@@ -114,14 +114,14 @@ public partial class NavigationComputer : Node
                 : ShortOf(station.UniversePos, 3000);
         }
         if (t.BodyId == null) return ShortOf(t.Fixed, t.StandoffM);
-        var body = System.System.Body(t.BodyId);
         var center = System.System.PositionOf(t.BodyId, System.TimeS);
         var here = Here;
         double dx = here.X - center.X, dy = here.Y - center.Y, dz = here.Z - center.Z;
         double d = Math.Sqrt(dx * dx + dy * dy + dz * dz);
-        double standoff = body.RadiusM * 3 + 20_000;
-        return d < 1 ? center + new UniversePosition(standoff, 0, 0)
-                     : center + UniversePosition.Scale(new UniversePosition(dx, dy, dz), standoff / d);
+        if (d < 1) return center + new UniversePosition(20_000, 0, 0);
+        var def = System.System.Body(t.BodyId);
+        double standoff = def == null ? 20_000 : def.RadiusM * 3 + 20_000;
+        return center + UniversePosition.Scale(new UniversePosition(dx, dy, dz), standoff / d);
     }
 
     UniversePosition ShortOf(UniversePosition at, double standoffM)

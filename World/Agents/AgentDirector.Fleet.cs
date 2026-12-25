@@ -84,11 +84,11 @@ public partial class AgentDirector
                 var at = Origin.UniverseOf(pilot.Ship);
                 _fleetOutside[a] = Sectors.IsLoaded(at) ? 0 : _fleetOutside.GetValueOrDefault(a) + 1;
                 if (_fleetOutside[a] >= DemoteAfterS)
-                    DemoteFleet(a, at.DistanceTo(Player) <= AgentLod.CoarseRangeM ? AgentLevel.Coarse : AgentLevel.Abstract);
+                    DemoteFleet(a, at.DistanceTo(PlayerPosition) <= AgentLod.CoarseRangeM ? AgentLevel.Coarse : AgentLevel.Abstract);
                 continue;
             }
             PayFleet(a);
-            var want = AgentLod.Classify(a.Position, Player, Sectors, canFly: a.Stage is not (FleetAgent.FleetStage.Docked or FleetAgent.FleetStage.Idle));
+            var want = AgentLod.Classify(a.Position, PlayerPosition, Sectors, canFly: a.Stage is not (FleetAgent.FleetStage.Docked or FleetAgent.FleetStage.Idle));
             if (want == AgentLevel.Full && !PromoteFleet(a)) want = AgentLevel.Coarse;
             if (want != AgentLevel.Full) a.Level = want;
         }
@@ -199,9 +199,8 @@ public partial class AgentDirector
         _fleet.Clear();
         _fleetOwed.Clear();
         _fleetOutside.Clear();
-        foreach (var s in saved)
+        foreach (var (s, i) in saved.Select((s, i) => (s, i)))
         {
-            int i = saved.ToList().IndexOf(s);
             var a = new FleetAgent(s.Name, ships[i], Economy.Account, new UniversePosition(0, 0, 0));
             a.Restore(s, ships[i], Data);
             _fleet.Add(a);

@@ -20,6 +20,7 @@ public partial class PlanetSurfaceBuilder : Node3D
     RandomNumberGenerator _rng = new();
     Node3D _root = null!;
     Node _owner = null!;
+    bool _built;
 
     public override void _Ready()
     {
@@ -29,12 +30,22 @@ public partial class PlanetSurfaceBuilder : Node3D
             if (n is PlanetSite site) { _theme = site.Theme; _title = site.SiteTitle; _detail = site.SiteDetail; break; }
         _rng.Seed = (ulong)(_title.GetHashCode() & 0x7fffffff) + 7;
         SetPalette();
-        BuildCommon();
-        switch (_theme)
+        // Defer the geometry so the anchor can finish its first place pass first.
+        _built = false;
+    }
+
+    public override void _PhysicsProcess(double delta)
+    {
+        if (!_built)
         {
-            case "colony": BuildColony(); break;
-            case "ice": BuildIce(); break;
-            default: BuildMining(); break;
+            _built = true;
+            BuildCommon();
+            switch (_theme)
+            {
+                case "colony": BuildColony(); break;
+                case "ice": BuildIce(); break;
+                default: BuildMining(); break;
+            }
         }
     }
 

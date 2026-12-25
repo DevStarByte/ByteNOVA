@@ -60,7 +60,12 @@ public sealed class StarSystem
         }
     }
 
-    public BodyDefinition Body(string id) => id == StarId ? Star : Bodies.First(b => b.Id == id);
+    public BodyDefinition? Body(string id)
+    {
+        if (id == StarId) return Star;
+        return Bodies.FirstOrDefault(b => b.Id == id);
+    }
+
 
     /// <summary>Orbital period around the parent, seconds (Kepler: T = 2π √(a³ / GM)).</summary>
     public double PeriodS(BodyDefinition body) =>
@@ -113,6 +118,7 @@ public sealed class StarSystem
     {
         if (id == StarId) return default;
         var body = Body(id);
+        if (body == null) return default; // unknown body in this system: return the origin so callers that guard on data don't crash here
         double angle = body.PhaseDeg * Math.PI / 180 + 2 * Math.PI * timeS / PeriodS(body);
         return PositionOf(body.Parent, timeS) + new UniversePosition(body.OrbitRadiusM * Math.Cos(angle), 0, body.OrbitRadiusM * Math.Sin(angle));
     }

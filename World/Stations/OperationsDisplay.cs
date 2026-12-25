@@ -22,7 +22,9 @@ public partial class OperationsDisplay : Label3D
         else
         {
             var body = anchor.System.System.Body(anchor.Body);
-            where = $"{(anchor.OffsetM.Length() - body.RadiusM) / 1000:N0} km above {body.Name.ToUpperInvariant()}";
+            where = body == null
+                ? $"above {anchor.Body.ToUpperInvariant()}"
+                : $"{(anchor.OffsetM.Length() - body.RadiusM) / 1000:N0} km above {body.Name.ToUpperInvariant()}";
         }
         string pad = Port.Docked is { } ship ? $"{ship.State.Definition.Model.ToUpperInvariant()}  CLAMPED" : "EMPTY";
         int minutes = (int)(anchor.System.TimeS / 60);

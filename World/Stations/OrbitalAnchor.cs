@@ -62,7 +62,11 @@ public partial class OrbitalAnchor : Node3D
     {
         var body = System.System.PositionOf(Body, timeS);
         if (OnSurface)
-            return body + UniversePosition.Scale(new UniversePosition(SurfaceUp.X, SurfaceUp.Y, SurfaceUp.Z), System.System.Body(Body).RadiusM + SurfaceAltitudeM);
+        {
+            var def = System.System.Body(Body);
+            if (def == null) return body; // no such body in this system: place at the requested point and skip altitude
+            return body + UniversePosition.Scale(new UniversePosition(SurfaceUp.X, SurfaceUp.Y, SurfaceUp.Z), def.RadiusM + SurfaceAltitudeM);
+        }
         if (InBelt) return System.System.StartPosition + ToNumerics(OffsetM); // shortcut: belt stations hold still, like the belt's rocks
         // All in doubles: at an orbit's radius a float moves in steps of up to a metre.
         double r = OffsetM.Length(), a = Angle(timeS);
@@ -70,8 +74,17 @@ public partial class OrbitalAnchor : Node3D
     }
 
     /// <summary>Orbital period around the body, s.</summary>
-    public double PeriodS => 2 * global::System.Math.PI * global::System.Math.Sqrt(global::System.Math.Pow(OffsetM.Length(), 3)
-                             / (StarSystem.GravitationalConstant * System.System.Body(Body).MassKg));
+    public double PeriodS
+    {
+        get
+        {
+            var def = System.System.Body(Body);
+            if (def == null) return 0;
+            double a3 = global::System.Math.Pow(OffsetM.Length(), 3);
+            double mu = StarSystem.GravitationalConstant * def.MassKg;
+            return 2 * global::System.Math.PI * global::System.Math.Sqrt(a3 / mu);
+        }
+    }
 
     double Angle(double t) => global::System.Math.Atan2(OffsetM.Z, OffsetM.X) + 2 * global::System.Math.PI * t / PeriodS;
 
@@ -130,4 +143,13 @@ public partial class OrbitalAnchor : Node3D
         var down = -RelativePosition(System.TimeS).Normalized(); // toward the body
         GlobalTransform = new Transform3D(Basis.LookingAt(down, Vector3.Up), local);
     }
+
+    public void Reanchor(UniversePosition at, WorldOrigin origin)
+    {
+        TopLevel = true;
+        foreach (var child in GetChildren()) if (child is AnimatableBody3D hull) hull.SyncToPhysics = false;
+        origin.Recenter(at);
+        Place();
+    }
+
 }
