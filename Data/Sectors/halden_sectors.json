@@ -1,0 +1,21 @@
+{
+  "id": "halden",
+  "seed": 20261225,
+  "cellM": 50000,
+  "loadM": 100000,
+  "unloadM": 120000,
+  "fields": [
+    {
+      "id": "kessin_belt", "belt": "res://Data/Asteroids/kessin_belt.json", "position": [3.9e11, 0, 0],
+      "count": 600, "radiusM": 4000, "clearRadiusM": 200, "minSizeM": 3, "maxSizeM": 90, "seed": 1337
+    }
+  ],
+  "zones": [
+    {
+      "id": "kessin", "belt": "res://Data/Asteroids/kessin_belt.json",
+      "orbitRadiusM": 3.9e11, "halfWidthM": 6e9, "halfThicknessM": 1.5e9,
+      "fieldChance": 0.06, "minCount": 150, "maxCount": 700,
+      "minRadiusM": 1500, "maxRadiusM": 6000, "minSizeM": 2, "maxSizeM": 80, "keepClearM": 60000
+    }
+  ]
+}

@@ -2034,6 +2034,85 @@ Section("Contracts");
     Check(WorldSave.Deserialize(v5) is { Version: 6, Contracts.Count: 0 }, "a v5 save loads as v6 with no contracts");
 }
 
+Section("Sector streaming (TD-084)");
+{
+    string sectorsJson = File.ReadAllText(Path.Combine(root, "Data/Sectors/halden_sectors.json"));
+    BeltDefinition Belt(string path) => BeltDefinition.FromJson(File.ReadAllText(Path.Combine(root, path.Replace("res://", ""))), path);
+    SectorMap NewMap(string json) => new(SectorData.FromJson(json, "halden_sectors.json"), Belt);
+    var map = NewMap(sectorsJson);
+    var data = map.Data;
+    var start = new UniversePosition(3.9e11, 0, 0);
+
+    Check(Throws(() => SectorData.FromJson(sectorsJson.Replace("\"unloadM\": 120000", "\"unloadM\": 90000"), "x"))
+          && Throws(() => SectorData.FromJson(sectorsJson.Replace("\"maxRadiusM\": 6000", "\"maxRadiusM\": 26000"), "x"))
+          && Throws(() => SectorData.FromJson(sectorsJson.Replace("\"id\": \"kessin\"", "\"id\": \"kessin_belt\""), "x")),
+          "sector data rejects unload inside load, fields bigger than a cell and duplicate ids");
+
+    // Determinism: the same seed gives the same fields on any machine; another seed gives others.
+    var near = map.FieldsNear(start, 400_000).ToList();
+    var again = NewMap(sectorsJson).FieldsNear(start, 400_000).ToList();
+    var reseeded = NewMap(sectorsJson.Replace("\"seed\": 20261225", "\"seed\": 7")).FieldsNear(start, 400_000).Select(f => f.Id).ToList();
+    var generated = near.Where(f => f.Id.Contains('.')).ToList();
+    Check(generated.Count >= 2 && near.SequenceEqual(again) && !generated.Select(f => f.Id).SequenceEqual(reseeded.Where(id => id.Contains('.'))),
+          $"generated fields are the same for the same seed and differ for another ({generated.Count} within 400 km of the start)");
+    Check(generated.All(f => map.Spec(f.Id) == f) && map.Spec("kessin.+7800000.0.0") == null && map.Spec("nowhere.1.2.3") == null && map.Spec("kessin_belt")!.Count == 600,
+          "a field id names exactly one field (generated ones are rebuilt from their id)");
+    Check(generated.All(f =>
+          {
+              double rho = Math.Sqrt(f.Center.X * f.Center.X + f.Center.Z * f.Center.Z);
+              var cell = f.Id.Split('.').Skip(1).Select(long.Parse).ToArray();
+              bool inCell = new[] { f.Center.X, f.Center.Y, f.Center.Z }.Select((v, a) => (v - f.BoundM >= cell[a] * data.CellM) && (v + f.BoundM <= (cell[a] + 1) * data.CellM)).All(x => x);
+              return Math.Abs(rho - 3.9e11) <= 6e9 + data.CellM && inCell && f.Center.DistanceTo(start) >= 60_000 && f.Count is >= 150 and <= 700;
+          }), "generated fields lie on the belt's orbit, wholly inside their cell, clear of the start field's neighbourhood");
+    var g = generated[0];
+    var layout = map.Layout(g);
+    var layoutAgain = RockLayout.Generate(g);
+    Check(layout.Positions.SequenceEqual(layoutAgain.Positions) && layout.Scales.SequenceEqual(layoutAgain.Scales) && layout.Rotations.SequenceEqual(layoutAgain.Rotations)
+          && layout.Positions.All(p => p.Length() <= g.RadiusM + 1e-3f && p.Length() >= g.ClearRadiusM - 1e-3f && Math.Abs(p.Y) <= 0.25f * g.RadiusM + 1e-3f)
+          && map.RockPosition(g.Id, 5) == g.Center + layout.Positions[5],
+          "a field's rocks are drawn the same every time, inside the field, at exact universe positions");
+
+    // Hysteresis: load when the field's edge is within loadM, unload only beyond unloadM.
+    var belt = map.Spec("kessin_belt")!;
+    UniversePosition At(double edgeM) => belt.Center + new Vector3(0, (float)(belt.BoundM + edgeM), 0);
+    var none = Array.Empty<string>();
+    var loaded = new[] { "kessin_belt" };
+    Check(map.Update(At(99_000), none).Load.Any(f => f.Id == "kessin_belt") && !map.Update(At(101_000), none).Load.Any(f => f.Id == "kessin_belt")
+          && map.Update(At(110_000), loaded).Unload.Count == 0 && map.Update(At(121_000), loaded).Unload.SequenceEqual(loaded)
+          && map.Update(At(0), new[] { "kessin.1.2.3" }).Unload.SequenceEqual(new[] { "kessin.1.2.3" }),
+          "a field loads inside 100 km and unloads only beyond 120 km (no flicker at the edge); unknown fields unload");
+    Check(map.Update(start, none).Load.First().Id == "kessin_belt" && map.IsLoaded(start + new Vector3(0, 99_000, 0), start) && !map.IsLoaded(start + new Vector3(0, 101_000, 0), start),
+          "the nearest field loads first; the bubble says what's in play");
+
+    // Deltas: cut and scanned rocks outlive the field's nodes; untouched fields are forgotten and rebuilt identically.
+    var rocks = map.Field("kessin_belt")!;
+    var other = map.Field(g.Id)!;
+    var fractions = other.Rocks[3].Fractions.ToDictionary(kv => kv.Key, kv => kv.Value);
+    rocks.SetCut(12, 5000);
+    rocks.MarkScanned(40);
+    int held = map.Cached;
+    map.Release("kessin_belt");
+    map.Release(g.Id);
+    Check(map.Cached == held - 1 && map.Field("kessin_belt") == rocks && rocks.Rocks[12].InitialMassKg - rocks.Rocks[12].MassKg == 5000
+          && map.Field(g.Id) != other && map.Field(g.Id)!.Rocks[3].Fractions.SequenceEqual(fractions),
+          "unloading keeps a field's cut rocks; an untouched field is dropped and comes back the same");
+    var world = new WorldSaveData { RocksCut = map.CaptureCut(), RocksScanned = map.CaptureScanned() };
+    var back = WorldSave.Deserialize(WorldSave.Serialize(world));
+    Check(back.RocksCut.Keys.SequenceEqual(new[] { "kessin_belt" }) && back.RocksCut["kessin_belt"].Single().Key == 12 && back.RocksScanned["kessin_belt"].SequenceEqual(new[] { 40 }),
+          "the world save stores only deltas: the touched field's cut and scanned rocks");
+    var fresh = NewMap(sectorsJson);
+    var inUse = fresh.Field("kessin_belt")!;
+    var elsewhere = fresh.Field(g.Id)!;
+    elsewhere.SetCut(0, 100);
+    fresh.Restore(back.RocksCut, back.RocksScanned);
+    Check(fresh.Field("kessin_belt") == inUse && inUse.Rocks[12].MassKg == rocks.Rocks[12].MassKg && inUse.Scanned.Contains(40)
+          && elsewhere.CaptureCut().Count == 0,
+          "loading a save restores the deltas into fields in use and resets the rest");
+    var bad = new Dictionary<string, Dictionary<int, double>> { ["kessin_belt"] = new() { [600] = 1 } };
+    var unknown = new Dictionary<string, Dictionary<int, double>> { ["gone_field"] = new() { [0] = 1 } };
+    Check(Throws(() => fresh.Validate(bad)) && !Throws(() => fresh.Validate(unknown)), "a save naming a rock the field doesn't have is rejected; an unknown field is ignored");
+}
+
 Console.WriteLine(failures == 0 ? "\nAll tests passed." : $"\n{failures} test(s) failed.");
 return failures == 0 ? 0 : 1;
 
