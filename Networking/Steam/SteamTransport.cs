@@ -87,6 +87,11 @@ public sealed class SteamTransport : INetTransport
         return true;
     }
 
+    /// <summary>The Steam id Steam authenticated for this connection (never what the client says about itself).</summary>
+    public string? IdentityOf(long peer) =>
+        _peer != null && _peer.Connections.TryGetValue((int)peer, out var connection) && SteamNetworkingSockets.GetConnectionInfo(connection, out var info)
+        && info.m_identityRemote.GetSteamID() is var id && id.IsValid() ? $"steam:{id.m_SteamID}" : null;
+
     void Leave()
     {
         if (Lobby != CSteamID.Nil) SteamMatchmaking.LeaveLobby(Lobby);

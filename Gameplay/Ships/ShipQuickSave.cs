@@ -35,6 +35,9 @@ public partial class ShipQuickSave : Node
         else if (e.IsActionPressed("quick_load")) Load();
     }
 
+    /// <summary>Friends' ships as last loaded: played alone, the world keeps them for the next co-op session (TD-092).</summary>
+    global::System.Collections.Generic.Dictionary<string, WorldSaveData.CoopPlayerSave>? _awayPlayers;
+
     public bool Save()
     {
         string path = ProjectSettings.GlobalizePath(SavePath);
@@ -81,6 +84,7 @@ public partial class ShipQuickSave : Node
             save.RocksScanned = Sectors.Map.CaptureScanned();
             save.Miners = Agents?.Capture() ?? new();
             save.Factions = Agents?.CaptureFactions();
+            save.CoopPlayers = Networking.Replication.CoopShips.Current?.Capture() ?? _awayPlayers;
             ShipSave.WriteAtomic(path, WorldSave.Serialize(save));
             GD.Print($"[save] world saved to {path}");
             return true;
@@ -170,6 +174,8 @@ public partial class ShipQuickSave : Node
             if (Player.State == PlayerCharacter.Mode.Eva) Player.ReturnAboard();
             else if (Player.State == PlayerCharacter.Mode.OnFoot && Player.Interior.Host != Ship) // was on a station's deck: back aboard
                 Player.MoveToGrid(Ship.GetNode<ShipInterior>("Hull"), Ship.GetNode<ShipInterior>("Hull").SpawnPoint?.Position ?? Vector3.Zero, Vector3.Forward);
+            _awayPlayers = save.CoopPlayers;
+            Networking.Replication.CoopShips.Current?.Restore(save.CoopPlayers);
             GD.Print($"[save] world loaded from {path}");
             return true;
         }

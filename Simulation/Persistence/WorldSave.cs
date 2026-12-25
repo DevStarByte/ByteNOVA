@@ -66,6 +66,39 @@ public sealed class WorldSaveData
     /// <summary>The factions' forces, money, heat and warships (TD-091; optional, no version change: absent, the data's forces start fresh).</summary>
     public ByteNOVA.Simulation.Agents.FactionWorldSave? Factions { get; set; }
 
+    /// <summary>Co-op players' own ships, by who they are ("steam:&lt;id&gt;"; TD-092; optional, no version change: absent, nobody has one yet).</summary>
+    public Dictionary<string, CoopPlayerSave>? CoopPlayers { get; set; }
+
+    /// <summary>What a co-op player owns in the host's world. It stays there while they are away.</summary>
+    public sealed class CoopPlayerSave
+    {
+        public long Credits { get; set; }
+        public string ShipModel { get; set; } = "";
+        public string ShipJson { get; set; } = "";
+        public Dictionary<string, double> Cargo { get; set; } = new();
+        public double[] Position { get; set; } = { 0, 0, 0 };
+        public float[] Rotation { get; set; } = { 0, 0, 0, 1 };
+        public float[] Velocity { get; set; } = { 0, 0, 0 };
+        /// <summary>Market id of the station it is docked at, if any.</summary>
+        public string? DockedAt { get; set; }
+        /// <summary>Where they wake after dying.</summary>
+        public string? LastDockedAt { get; set; }
+
+        /// <summary>Every number usable and the ship record readable JSON.</summary>
+        [System.Text.Json.Serialization.JsonIgnore]
+        public bool Valid
+        {
+            get
+            {
+                if (string.IsNullOrEmpty(ShipModel) || string.IsNullOrWhiteSpace(ShipJson) || Cargo is null || Cargo.Values.Any(v => !double.IsFinite(v) || v < 0)
+                    || Position is not { Length: 3 } || Position.Any(v => !double.IsFinite(v)) || Rotation is not { Length: 4 } || Velocity is not { Length: 3 }
+                    || Rotation.Concat(Velocity).Any(v => !float.IsFinite(v)) || !(Rotation.Sum(v => v * v) > 0.5f)) return false;
+                try { using var _ = JsonDocument.Parse(ShipJson); return true; }
+                catch (JsonException) { return false; }
+            }
+        }
+    }
+
     /// <summary>Crates let go on EVA, drifting (v6, TD-081).</summary>
     public List<CrateSave> Crates { get; set; } = new();
 
@@ -183,6 +216,8 @@ public static class WorldSave
             || save.Miners is null || save.Miners.Any(m => m is null || !m.Valid) || save.Factions is { Valid: false }
             || save.Standings is null || save.Standings.Values.Any(v => !double.IsFinite(v)))
             throw new InvalidOperationException("World save has invalid numbers");
+        // A friend's damaged record costs that friend's ship, never the host's world.
+        if (save.CoopPlayers is { } players) save.CoopPlayers = players.Where(p => p.Value is { Valid: true }).ToDictionary(p => p.Key, p => p.Value);
         return save;
     }
 

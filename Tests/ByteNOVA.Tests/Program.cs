@@ -2889,6 +2889,21 @@ Section("Co-op input packets (TD-092)");
     Check(ByteNOVA.Networking.Replication.InputPacket.Presses.Distinct().Count() == ByteNOVA.Networking.Replication.InputPacket.Presses.Length, "every key press has its own index");
 }
 
+Section("Co-op players' ships in the world save (TD-092)");
+{
+    WorldSaveData.CoopPlayerSave P() => new() { Credits = 1234, ShipModel = "kestrel_mk1", ShipJson = AnyShip.Json, Cargo = new() { ["ice"] = 2.5 }, Position = new[] { 2.3e11, 1, -4 }, DockedAt = "veyra_highport" };
+    var bad = P(); bad.Position[1] = double.NaN;
+    string Save(Dictionary<string, WorldSaveData.CoopPlayerSave>? p) => WorldSave.Serialize(new WorldSaveData { ShipJson = AnyShip.Json, CoopPlayers = p });
+    var good = WorldSave.Deserialize(Save(new() { ["steam:76561190000000001"] = P() }));
+    var one = good.CoopPlayers!["steam:76561190000000001"];
+    Check(good.Version == 7 && one is { Credits: 1234, DockedAt: "veyra_highport" } && one.Cargo["ice"] == 2.5 && one.Position[0] == 2.3e11, "a friend's ship, cargo and credits survive the save, still version 7");
+    Check(WorldSave.Deserialize(Save(null)).CoopPlayers == null, "a save without co-op players loads as before");
+    var broken = P(); broken.ShipJson = "{nope";
+    var mixed = Save(new() { ["steam:1"] = P(), ["steam:2"] = broken });
+    Check(WorldSave.Deserialize(mixed).CoopPlayers!.Keys.SequenceEqual(new[] { "steam:1" }), "a friend's damaged record is dropped; the world and the others load");
+    Check(!bad.Valid && P().Valid, "a record with a position that isn't a number is not valid");
+}
+
 Console.WriteLine(failures == 0 ? "\nAll tests passed." : $"\n{failures} test(s) failed.");
 return failures == 0 ? 0 : 1;
 

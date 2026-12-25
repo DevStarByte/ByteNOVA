@@ -320,7 +320,7 @@ public partial class MainMenu : Control
 
     /// <summary>
     /// Command-line starts: --steam-host, --steam-join=&lt;lobby&gt; (or Steam's "+connect_lobby &lt;id&gt;"), and for tests and
-    /// LAN debugging --host-enet[=port], --join-enet=address[:port], --net-test[=port]. True if a session started.
+    /// LAN debugging --host-enet[=port], --join-enet=address[:port], --net-test[=port], --coop-ships-test[=port]. True if a session started.
     /// </summary>
     bool StartFromCommandLine()
     {
@@ -332,7 +332,7 @@ public partial class MainMenu : Control
         string? lobby = Value("--steam-join=");
         if (lobby == null && SteamInvites.TryParseConnect(string.Join(' ', OS.GetCmdlineArgs()), out ulong fromSteam)) lobby = fromSteam.ToString();
         if (lobby != null) { NetSession.Start(GetTree(), NetRole.Client, new SteamTransport(), lobby); return true; }
-        if (args.FirstOrDefault(a => a.StartsWith("--host-enet") || a.StartsWith("--net-test") && !a.StartsWith("--net-test-client")) is { } host)
+        if (args.FirstOrDefault(a => a.StartsWith("--host-enet") || a.StartsWith("--net-test") && !a.StartsWith("--net-test-client") || a.StartsWith("--coop-ships-test")) is { } host)
         {
             NetSession.Start(GetTree(), NetRole.Host, new EnetTransport(Port(host.Contains('=') ? host[(host.IndexOf('=') + 1)..] : null)));
             return true;

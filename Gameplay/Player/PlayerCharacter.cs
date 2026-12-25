@@ -351,6 +351,22 @@ public partial class PlayerCharacter : CharacterBody3D
         }
     }
 
+    /// <summary>This ship is theirs from now on; they stay where they are and walk to it (TD-092).</summary>
+    public void Adopt(ShipController ship)
+    {
+        if (State == Mode.Seated && Seat!.Role == Simulation.Ships.StationRole.Pilot) StandUp();
+        (OwnShip, HasShip) = (ship, true);
+        if (State != Mode.Seated) FlightInput.Ship = ship;
+    }
+
+    /// <summary>No ship of their own any more: a guest of this one.</summary>
+    public void Disown(ShipController host)
+    {
+        if (State == Mode.Seated) StandUp();
+        (OwnShip, HasShip) = (host, false);
+        FlightInput.Ship = host;
+    }
+
     /// <summary>Unattended ship coasts (assist off, so it doesn't brake) while still holding attitude.</summary>
     void LeaveControls()
     {

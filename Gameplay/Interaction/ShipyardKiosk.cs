@@ -66,11 +66,13 @@ public partial class ShipyardKiosk : Interactable
     public override void Hold(PlayerCharacter player, float dt)
     {
         _sinceHold = 0;
-        if (Offer is not { } offer) return;
+        var guest = Networking.Replication.CoopShips.Current is not null ? Networking.Replication.RemotePlayer.Of(player) : null;
+        if (Offer == null && guest == null) return;
         _held += dt;
         if (_held < HoldSeconds) return;
         _held = float.NegativeInfinity; // one purchase per hold
-        _note = Buy(player, offer);
+        _note = guest == null ? Buy(player, Offer!)
+              : Station is { } station ? Networking.Replication.CoopShips.Current!.Trade(guest, station, Offer) : "Yard closed.";
     }
 
     /// <summary>Buys the offer for the player. Returns what happened (shown on the screen).</summary>

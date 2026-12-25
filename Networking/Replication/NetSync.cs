@@ -115,8 +115,11 @@ public partial class NetSync : Node
         _system = GetNode<StarSystemView>("../StarSystem");
         _eyes = GetNode<Camera3D>("../PlayerEyes");
         _combat = GetNode<Gameplay.Combat.CombatWorld>("../CombatWorld");
+        GuestBerths.Build(GetTree());
         if (IsHost)
         {
+            AddChild(new Bubbles { Name = "Bubbles", Origin = GetNode<WorldOrigin>("../WorldOrigin") });
+            AddChild(new CoopShips { Name = "CoopShips", Combat = _combat });
             Multiplayer.PeerDisconnected += RemoveCrew;
             BuildHostBanner();
             _combat.ShipEventRaised += OnShipEvent;
@@ -149,7 +152,7 @@ public partial class NetSync : Node
     void SpawnCrew(long peer, Simulation.Crew.CharacterProfile profile)
     {
         float side = (_crew.Count % 2 == 0 ? 0.8f : -0.8f);
-        var avatar = new RemotePlayer { Name = $"Remote{peer}", PeerId = peer, Aboard = _hull, Combat = _combat, SpawnSide = side, Profile = profile };
+        var avatar = new RemotePlayer { Name = $"Remote{peer}", PeerId = peer, Key = _session.Transport.IdentityOf(peer) ?? $"name:{profile.Name}", Aboard = _hull, Combat = _combat, SpawnSide = side, Profile = profile };
         AddChild(avatar);
         _crew[peer] = avatar;
     }
@@ -582,6 +585,10 @@ public partial class NetSync : Node
     }
 
     readonly List<InputPacket.Frame> _sent = new();
+    /// <summary>Test hook: keys held and the stick, on top of the real ones.</summary>
+    public (uint Held, Vector2 Stick)? TestInput { get; set; }
+    /// <summary>Test hook: look this way (rad).</summary>
+    public void SetLook(float yaw, float pitch) => (_yaw, _pitch) = (yaw, pitch);
 
     void SendInput()
     {
@@ -592,6 +599,7 @@ public partial class NetSync : Node
             void Hold(string action, bool on) { if (on) held |= 1u << Array.IndexOf(PlayerControls.HeldActions, action); }
             Hold("move_left", move.X < 0f); Hold("move_right", move.X > 0f); Hold("move_forward", move.Y < 0f); Hold("move_back", move.Y > 0f);
         }
+        if (TestInput is { } test) held |= test.Held;
         // At a turret the mouse trains it: the view's yaw and pitch are the gunner's line of sight, in the ship frame.
         var aim = new System.Numerics.Vector2(_yaw, _pitch);
         if (TestTurret is { } t)
@@ -599,7 +607,7 @@ public partial class NetSync : Node
             aim = new(t.Yaw, t.Pitch);
             if (t.Fire) held |= 1u << Array.IndexOf(PlayerControls.HeldActions, "fire_primary");
         }
-        _sent.Add(new InputPacket.Frame(++_inputSeq, held, ClientCrouching, new(_yaw, _pitch), default, aim, System.Numerics.Quaternion.Identity));
+        _sent.Add(new InputPacket.Frame(++_inputSeq, held, ClientCrouching, new(_yaw, _pitch), TestInput is { } stick ? new(stick.Stick.X, stick.Stick.Y) : default, aim, System.Numerics.Quaternion.Identity));
         if (_sent.Count > InputPacket.MaxFrames) _sent.RemoveAt(0);
         RpcId(1, MethodName.ClientInput, InputPacket.Encode(_sent));
     }

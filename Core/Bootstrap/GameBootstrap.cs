@@ -20,6 +20,8 @@ public partial class GameBootstrap : Node3D
         {
             AddChild(new Networking.Replication.NetSync { Name = "NetSync" });
             if (OS.GetCmdlineUserArgs().Any(a => a.StartsWith("--net-test"))) AddChild(new NetTestProbe { Name = "NetTestProbe" });
+            if (OS.GetCmdlineUserArgs().Contains("--docked") && Networking.NetSession.IsHost) Callable.From(StartDocked).CallDeferred();
+            if (OS.GetCmdlineUserArgs().Any(a => a.StartsWith("--coop-ships"))) AddChild(new CoopShipsProbe { Name = "CoopShipsProbe" });
             Input.MouseMode = Input.MouseModeEnum.Captured;
             if (OS.GetCmdlineUserArgs().Contains("--dump-mfd")) GetTree().CreateTimer(8.0).Timeout += DumpMfds;
             return;

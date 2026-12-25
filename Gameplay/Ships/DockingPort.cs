@@ -18,6 +18,11 @@ public partial class DockingPort : Node3D
     [Export] public float RangeM { get; set; } = 40f;
     [Export] public float MaxSpeedMps { get; set; } = 3f;
 
+    /// <summary>The largest ship the pad takes (hull width and length, m); the main pads take anything.</summary>
+    [Export] public float MaxWidthM { get; set; } = float.PositiveInfinity;
+    [Export] public float MaxLengthM { get; set; } = float.PositiveInfinity;
+    public bool Fits(Simulation.Ships.ShipDefinition ship) => ship.Hull.Width <= MaxWidthM && ship.Hull.Length <= MaxLengthM;
+
     public ShipController? Docked { get; private set; }
 
     /// <summary>The station this port belongs to, if it orbits as one.</summary>
@@ -39,7 +44,7 @@ public partial class DockingPort : Node3D
 
     public override void _EnterTree() => AddToGroup(Group);
 
-    public bool InRange(ShipController ship) => IsVisibleInTree() && World.Universe.WorldOrigin.Together(this, ship) && ship.GlobalPosition.DistanceTo(GlobalPosition) < RangeM;
+    public bool InRange(ShipController ship) => IsVisibleInTree() && Fits(ship.State.Definition) && World.Universe.WorldOrigin.Together(this, ship) && ship.GlobalPosition.DistanceTo(GlobalPosition) < RangeM;
 
     /// <summary>Clamp the ship onto the pad, or release it. False if it can't dock (too far, too fast, pad taken).</summary>
     public bool Toggle(ShipController ship)
@@ -54,11 +59,17 @@ public partial class DockingPort : Node3D
             return true;
         }
         if (Docked != null || !InRange(ship) || RelativeSpeed(ship) > MaxSpeedMps) return false;
+        Clamp(ship);
+        Hold();
+        return true;
+    }
+
+    /// <summary>Clamped here as a save has it, wherever the station is now; it is put on the pad once the station is in play.</summary>
+    public void Clamp(ShipController ship)
+    {
         Docked = ship;
         ship.DockedAt = this;
         ship.Freeze = true;
-        Hold();
-        return true;
     }
 
     public override void _PhysicsProcess(double delta)

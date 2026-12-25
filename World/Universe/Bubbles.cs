@@ -51,6 +51,12 @@ public partial class Bubbles : Node
     {
         if (_arranging || _remote.Count == 0 && WorldOrigin.All.Count == 1) return;
         _arranging = true;
+        try { Rearrange(); }
+        finally { _arranging = false; }
+    }
+
+    void Rearrange()
+    {
         foreach (var who in _remote) Enlist(who);
         foreach (var who in _remote)
         {
@@ -78,7 +84,6 @@ public partial class Bubbles : Node
         foreach (var node in GetTree().GetNodesInGroup(OrbitalAnchor.Group)) Settle((OrbitalAnchor)node);
         foreach (var who in _remote.Append(Local)) Enter(who, WorldOrigin.Of(who.Interior.Host)); // a body walks where its grid is
         foreach (var who in _remote) Enlist(who);
-        _arranging = false;
     }
 
     /// <summary>

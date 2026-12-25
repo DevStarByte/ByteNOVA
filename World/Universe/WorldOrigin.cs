@@ -120,7 +120,7 @@ public partial class WorldOrigin : Node
     {
         _all.RemoveAll(b => b != Main);
         _byViewport.Clear();
-        Main = _all[0] = new Bubble { Offset = at };
+        Main = _all[0] = new Bubble { Offset = at, Root = Main.Root };
     }
 
     internal static void Add(Bubble bubble, SubViewport viewport) { _all.Add(bubble); _byViewport[viewport.GetInstanceId()] = bubble; }
@@ -140,7 +140,15 @@ public partial class WorldOrigin : Node
         var d = at - bubble.Offset; // float only for the node shift; parking keeps far nodes exact
         ShiftBy(new Vector3(d.X, d.Y, d.Z), bubble);
         bubble.Offset = at;
-        Bubbles.Current?.Arrange(); // other players may be where we just went
+        if (Bubbles.Current is not { } spaces) return;
+        // The shift carried the traveller's own ship off with everything else. Whoever re-centres places it next, but which
+        // players share a space is decided now, by where it is going.
+        if (FocusOf(bubble) is Gameplay.Ships.ShipController ship && PlayerCharacter.OwnerOf(ship) != null)
+        {
+            ship.GlobalPosition = Vector3.Zero;
+            ship.ResetPhysicsInterpolation();
+        }
+        spaces.Arrange();
     }
 
     public override void _PhysicsProcess(double delta)

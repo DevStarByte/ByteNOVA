@@ -84,6 +84,7 @@ public partial class TradeTerminal : Interactable
     public override void Interact(PlayerCharacter player)
     {
         if (!Staffed || User != null) return;
+        if (!player.Controls.IsLocal) return; // shortcut: its keys are the host's keyboard; route a co-op player's keys and account here when clients are to trade
         User = player;
         _engagedFrame = Engine.GetProcessFrames(); // the F that stepped up mustn't also step away
         player.InputLocked = true;

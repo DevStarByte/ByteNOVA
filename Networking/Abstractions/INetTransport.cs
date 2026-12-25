@@ -21,5 +21,7 @@ public interface INetTransport
     void Join(string target);
     /// <summary>Lets friends join (Steam: the overlay's invite dialog). False if the transport can't.</summary>
     bool Invite();
+    /// <summary>Who a connected peer is, as the transport itself vouches for it ("steam:&lt;id&gt;"); null if it can't tell (ENet).</summary>
+    string? IdentityOf(long peer) => null;
     void Shutdown();
 }

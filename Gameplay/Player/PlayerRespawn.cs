@@ -211,7 +211,9 @@ public partial class PlayerRespawn : Node
         if (rescued != null && !ShipLost) Abandon(); // the adrift ship left behind stays out there as a derelict
         var plan = Revival.Decide(at ?? LastDockedAt, Economy.Markets, _account == null ? Economy.Fleet : Enumerable.Empty<Simulation.Economy.Trader>(), Economy.Data);
         var station = Economy.Station(plan.Station);
-        var port = station?.FindChildren("*", "", true, false).OfType<DockingPort>().FirstOrDefault();
+        // The main pad if it is free (or this ship's own); in co-op a friend may stand on it, then a berth.
+        var pads = station?.FindChildren("*", "", true, false).OfType<DockingPort>().ToList();
+        var port = pads?.FirstOrDefault(p => (p.Docked == null || p.Docked == Ship) && p.Fits(Ship.State.Definition)) ?? pads?.FirstOrDefault();
         if (station == null || port == null) { GD.PushError($"[respawn] station '{plan.Station}' has no docking port"); return; }
 
         // The body left behind: the hulk drifts on as it was going, with the cargo still in its hold (a lost ship left it already).
@@ -233,7 +235,11 @@ public partial class PlayerRespawn : Node
             swap.Board(kestrel); // retargets this node's Ship
 
         // The station may be an AU away: put it at the engine origin exactly.
-        if (World.Universe.Bubbles.Current is { } spaces) spaces.Relocate(Player, station.UniversePos);
+        if (World.Universe.Bubbles.Current is { } spaces)
+        {
+            if (Player.Interior.Host != Ship) Player.MoveToGrid(Ship.GetNode<ShipInterior>("Hull"), Vector3.Zero, Vector3.Forward); // off the wreck or rescuer: that one stays
+            spaces.Relocate(Player, station.UniversePos);
+        }
         else Origin.Recenter(station.UniversePos);
         station.Call("_PhysicsProcess", 0.0); // place the station now
         World.Universe.Bubbles.Enter(Ship, World.Universe.WorldOrigin.Of(station));
