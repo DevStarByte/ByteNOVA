@@ -625,6 +625,23 @@ public sealed class ShipState
             if (Components.FirstOrDefault(c => c.Slot == slot) is { } c) Fires.Ignite(c, intensity, fuel);
     }
 
+    /// <summary>A co-op client's screens show the host's component health (0..255 each), rounds, missiles, decoys and weapon group (TD-092).</summary>
+    public void Mirror(ReadOnlySpan<byte> health, ReadOnlySpan<ushort> stores)
+    {
+        if (health.Length == Components.Count) for (int i = 0; i < health.Length; i++) Components[i].SetIntegrity(health[i] / 255f * Components[i].Definition.Integrity);
+        if (stores.Length != Weapons.Count + MissileRacks.Count + Countermeasures.Count + 1) return;
+        int at = 0;
+        foreach (var w in Weapons) w.Ammo = Math.Min(stores[at++], w.Definition.AmmoCapacity);
+        foreach (var r in MissileRacks) r.Missiles = Math.Min(stores[at++], r.Definition.Missiles);
+        foreach (var c in Countermeasures) c.Charges = Math.Min(stores[at++], c.Definition.Charges);
+        WeaponGroup = stores[at] % 3;
+    }
+
+    /// <summary>What <see cref="Mirror"/> takes.</summary>
+    public (byte[] Health, ushort[] Stores) Mirrored() =>
+        (Components.Select(c => (byte)MathF.Ceiling(Math.Clamp(c.Health, 0f, 1f) * 255f)).ToArray(),
+         Weapons.Select(w => w.Ammo).Concat(MissileRacks.Select(r => r.Missiles)).Concat(Countermeasures.Select(c => c.Charges)).Append(WeaponGroup).Select(n => (ushort)Math.Clamp(n, 0, ushort.MaxValue)).ToArray());
+
     /// <summary>Restores persisted values (used by <see cref="ShipSave"/>). Values are clamped to the definition's limits.</summary>
     internal void Restore(float hull, float shield, float capacitor, float propellant, float temperatureK)
     {

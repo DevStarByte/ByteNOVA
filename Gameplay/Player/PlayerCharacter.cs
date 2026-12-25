@@ -176,7 +176,7 @@ public partial class PlayerCharacter : CharacterBody3D
     {
         if (State == Mode.Eva || InputLocked) return false;
         if (pressed("crouch") && State == Mode.OnFoot) { Crouching = !Crouching; return true; }
-        if (!pressed("interact")) return false;
+        if (!pressed("interact") || Networking.NetSession.IsClient) return false; // what a client does to the world happens on the host
         if (State == Mode.Seated) StandUp();
         else Focus?.Interact(this);
         return true;
@@ -216,7 +216,7 @@ public partial class PlayerCharacter : CharacterBody3D
         MoveAndSlide();
 
         Focus = FindFocus();
-        if (Focus != null && !InputLocked && Controls.Held("interact")) Focus.Hold(this, dt);
+        if (Focus != null && !InputLocked && Controls.Held("interact") && !Networking.NetSession.IsClient) Focus.Hold(this, dt);
     }
 
     public override void _Process(double delta)
@@ -292,10 +292,33 @@ public partial class PlayerCharacter : CharacterBody3D
         var outside = ship.GlobalTransform * hatch.OuterOffset;
         var facing = ship.GlobalBasis * Basis.FromEuler(new Vector3(_pitch, _yaw, 0f));
         var velocity = ship.LinearVelocity + ship.AngularVelocity.Cross(outside - ship.GlobalPosition);
+        Float(ship, new Transform3D(facing.Orthonormalized(), outside), velocity);
+    }
+
+    /// <summary>In the suit, outside, at this place in the world.</summary>
+    public void Float(RigidBody3D left, Transform3D at, Vector3 velocity)
+    {
+        if (State == Mode.Seated) StandUp();
         State = Mode.Eva;
         Focus = null;
         Velocity = Vector3.Zero;
-        Eva.Begin(ship, new Transform3D(facing.Orthonormalized(), outside), velocity);
+        Eva.Begin(left, at, velocity);
+    }
+
+    /// <summary>Puts a client's body where the host has it (TD-092): standing in a grid, its centre at this point, looking the way it did.</summary>
+    public void StandOn(ShipInterior grid, Vector3 centreLocal)
+    {
+        if (State == Mode.Seated) StandUp();
+        if (State == Mode.Eva)
+        {
+            var look = grid.Host.GlobalBasis.Inverse() * (Eva.GlobalBasis * Vector3.Forward);
+            (_yaw, _pitch) = (MathF.Atan2(-look.X, -look.Z), 0f);
+            Eva.End();
+            State = Mode.OnFoot;
+        }
+        var (yaw, pitch) = (_yaw, _pitch);
+        MoveToGrid(grid, centreLocal - Vector3.Up * 0.95f, Vector3.Forward);
+        (_yaw, _pitch) = (yaw, pitch);
     }
 
     /// <summary>In through a hatch: back on the deck inside, facing the way the head was looking (yaw only).</summary>

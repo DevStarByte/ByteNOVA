@@ -44,6 +44,13 @@ public sealed class SuitOxygen
         if (used < dt) HypoxiaS += dt - used;
     }
 
+    /// <summary>A co-op client shows what the host's suit has (TD-092).</summary>
+    public void Mirror(float remainingS, float hypoxiaS)
+    {
+        OnSuitSupply = remainingS < RemainingS || hypoxiaS > 0f || OnSuitSupply && remainingS <= RemainingS && remainingS < CapacityS;
+        (RemainingS, HypoxiaS) = (Math.Clamp(remainingS, 0f, CapacityS), MathF.Max(0f, hypoxiaS));
+    }
+
     public void Reset()
     {
         RemainingS = CapacityS;

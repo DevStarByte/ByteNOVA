@@ -9,6 +9,7 @@
   <ItemGroup>
     <Compile Include="../../Simulation/**/*.cs" LinkBase="Simulation" />
     <Compile Include="../../Networking/Replication/ShipSnapshot.cs" Link="Networking/ShipSnapshot.cs" />
+    <Compile Include="../../Networking/Replication/Prediction.cs" Link="Networking/Prediction.cs" />
     <Compile Include="../../Networking/Replication/InputPacket.cs" Link="Networking/InputPacket.cs" />
     <Compile Include="../../Networking/Discord/DiscordRules.cs" Link="Networking/DiscordRules.cs" />
     <Compile Include="../../Gameplay/Player/BodyMath.cs" Link="Gameplay/BodyMath.cs" />

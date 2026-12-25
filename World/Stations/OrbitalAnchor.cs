@@ -47,9 +47,17 @@ public partial class OrbitalAnchor : Node3D
         }
     }
 
-    public UniversePosition UniversePos => InBelt
-        ? System.System.StartPosition + ToNumerics(OffsetM) // shortcut: belt stations hold still, like the belt's rocks
-        : System.System.PositionOf(Body, System.TimeS) + ToNumerics(RelativePosition(System.TimeS));
+    /// <summary>It moves round a body (a belt station holds still).</summary>
+    public bool Orbits => !InBelt;
+    public UniversePosition UniversePos => UniversePosAt(System.TimeS);
+    public UniversePosition UniversePosAt(double timeS)
+    {
+        if (InBelt) return System.System.StartPosition + ToNumerics(OffsetM); // shortcut: belt stations hold still, like the belt's rocks
+        // All in doubles: at an orbit's radius a float moves in steps of up to a metre.
+        double r = OffsetM.Length(), a = Angle(timeS);
+        var body = System.System.PositionOf(Body, timeS);
+        return new UniversePosition(body.X + r * global::System.Math.Cos(a), body.Y, body.Z + r * global::System.Math.Sin(a));
+    }
 
     /// <summary>Orbital period around the body, s.</summary>
     public double PeriodS => 2 * global::System.Math.PI * global::System.Math.Sqrt(global::System.Math.Pow(OffsetM.Length(), 3)
@@ -83,6 +91,8 @@ public partial class OrbitalAnchor : Node3D
         // Placed before the structure below builds its colliders: a kinematic station built at the origin and then moved
         // into place would sweep through whatever sits at the origin (the player's ship at the start).
         TopLevel = true;
+        // Synced to physics, a body only follows its own transform, not this anchor's: its hull would stay where it was built.
+        foreach (var child in GetChildren()) if (child is AnimatableBody3D hull) hull.SyncToPhysics = false;
         Place();
     }
 

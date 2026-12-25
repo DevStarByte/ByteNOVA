@@ -5,19 +5,26 @@ using System.IO;
 namespace ByteNOVA.Networking.Replication;
 
 /// <summary>
-/// What the host tells a client about the shared ship each tick (TD-077): where it is in the universe (double
-/// precision, so each peer applies its own floating origin), how it moves, the ShipState values the crew's HUD and
-/// cockpit screens show, the crew aboard and the ships nearby. Engine-free, with a compact binary form. Decoding is a
+/// What the host tells one client each tick (TD-077, TD-092): the vessel that client is in (or else their own ship), the
+/// ShipState values its screens show, the people and ships round the client, and the client's own body and suit.
+/// Places are given from a reference that moves by itself on every peer (the nearest station, else the body whose gravity
+/// rules there), so a peer whose clock runs a little apart still has everything in the right place relative to it. Engine-free, with a compact binary form. Decoding is a
 /// trust boundary: anything malformed throws <see cref="InvalidDataException"/>.
 /// </summary>
 public sealed class ShipSnapshot
 {
-    public const byte FormatVersion = 5;
+    public const byte FormatVersion = 7;
     public const int MaxEntries = 256;
 
     public double HostTimeS { get; set; }
     public double SystemTimeS { get; set; }
+    /// <summary>What <see cref="Position"/> is measured from: a station's market id, a body's id, or "" (the star).</summary>
+    public string Reference { get; set; } = "";
+    /// <summary>Where the client is (their vessel, or their suit outside), from the reference, universe axes, m. The other places in here are offsets from this.</summary>
     public double[] Position { get; set; } = new double[3];
+    /// <summary>The vessel described here, by the host's ship id, and its offset from <see cref="Position"/>.</summary>
+    public int ShipId { get; set; }
+    public float[] ShipOffset { get; set; } = new float[3];
     public float[] Rotation { get; set; } = { 0, 0, 0, 1 };
     public float[] Velocity { get; set; } = new float[3];
     public float[] AngularVelocity { get; set; } = new float[3];
@@ -51,6 +58,29 @@ public sealed class ShipSnapshot
     public readonly record struct TurretEntry(float Yaw, float Pitch);
     public const int MaxSeats = 16;
 
+    /// <summary>Component integrity (0..255), rounds per weapon, then missiles per rack and charges per dispenser, in the ship's own order; last the weapon group.</summary>
+    public byte[] Components { get; set; } = Array.Empty<byte>();
+    public ushort[] Stores { get; set; } = Array.Empty<ushort>();
+    /// <summary>Lock: the target's ship id (0 none), a LockStatus, progress 0..1.</summary>
+    public int LockId { get; set; }
+    public byte LockStatus { get; set; }
+    public float LockProgress { get; set; }
+    /// <summary>The long-range drive (its state, speed m/s) and the destination picked in the navigation computer.</summary>
+    public byte Drive { get; set; }
+    public double DriveSpeedMps { get; set; }
+    public string Destination { get; set; } = "";
+
+    /// <summary>The receiving client themself (TD-092): what their prediction is checked against, and what their suit shows.</summary>
+    /// <param name="AckSeq">The last input frame simulated before this snapshot.</param>
+    /// <param name="Where">0 on foot, 1 seated, 2 on EVA, 3 inside a wreck.</param>
+    /// <param name="Owner">The vessel described is their own.</param>
+    /// <param name="Vx">Their body's velocity: in its grid on foot, in space on EVA.</param>
+    /// <param name="WakesInS">Dead: seconds until they come round (0 alive).</param>
+    /// <param name="Carried">The crate in their hands ("" none) and its tonnes.</param>
+    public readonly record struct Self(uint AckSeq = 0, byte Where = 0, bool HasShip = false, bool Owner = false, float Vx = 0f, float Vy = 0f, float Vz = 0f,
+        long Credits = 0, float OxygenS = 0f, float HypoxiaS = 0f, float WakesInS = 0f, string Cause = "", string Carried = "", float CarriedT = 0f, float DeltaV = 0f, string Notice = "");
+    public Self You { get; set; } = new(AckSeq: 0); // not new(): that skips the defaults and leaves null texts
+
     public readonly record struct Tracer(float X, float Y, float Z, float Vx, float Vy, float Vz);
     public readonly record struct FireEntry(string Slot, float Intensity, float FuelKg);
     public readonly record struct BreachEntry(float X, float Y, float Z, float AreaM2);
@@ -65,7 +95,8 @@ public sealed class ShipSnapshot
     /// </summary>
     public readonly record struct CrewEntry(long PeerId, float X, float Y, float Z, float Yaw, bool Visible,
         byte Pose = 0, float Pitch = 0f, byte Carry = 0, byte Seat = NoSeat, bool HasReach = false, float ReachX = 0f, float ReachY = 0f, float ReachZ = 0f,
-        string SuitId = Simulation.Crew.SuitCatalog.StarterSuit, float HeightM = 1.78f, byte Build = 102, byte Head = 0, byte Skin = 3, byte Hair = 2, byte HairColor = 1)
+        string SuitId = Simulation.Crew.SuitCatalog.StarterSuit, float HeightM = 1.78f, byte Build = 102, byte Head = 0, byte Skin = 3, byte Hair = 2, byte HairColor = 1,
+        int On = Aboard, float Qx = 0f, float Qy = 0f, float Qz = 0f, float Qw = 1f)
     {
         /// <summary>The same entry carrying this character's look and suit.</summary>
         public CrewEntry WithLook(Simulation.Crew.CharacterProfile p) => this with
@@ -81,16 +112,33 @@ public sealed class ShipSnapshot
             HeadShape = Head, SkinTone = Skin, HairStyle = Hair, HairColor = HairColor,
         };
     }
+    /// <summary>
+    /// What a crew entry's position is on (TD-092): the vessel described, the reference station's deck, or nothing (floating: an
+    /// offset from <see cref="Position"/>, and then the attitude counts); any other value is a nearby ship's id.
+    /// </summary>
+    public const int Aboard = 0, OnStation = -1, Floating = -2;
     public const byte NoSeat = 255, MaxPose = 4, MaxCarry = 2;
-    /// <summary>Another ship near the shared one, by a host-assigned id.</summary>
-    public readonly record struct ShipEntry(int NetId, double X, double Y, double Z, float Qx, float Qy, float Qz, float Qw, string Scene = "", string Definition = "");
+    /// <summary>
+    /// Another ship near the client, by a host-assigned id; an offset from <see cref="Position"/>. The names travel only now and
+    /// then (empty = as told before).
+    /// </summary>
+    public readonly record struct ShipEntry(int NetId, float X, float Y, float Z, float Qx, float Qy, float Qz, float Qw, string Scene = "", string Definition = "", string Faction = "");
 
-    public byte[] Encode()
+    /// <summary>What fits one datagram beside the RPC's own header (ENet's MTU is 1392 bytes).</summary>
+    public const int PacketBytes = 1340;
+
+    /// <summary>
+    /// Everything, or as much as fits <paramref name="budget"/> bytes: the ships and rounds that come last are left out, so
+    /// callers list the nearest first.
+    /// </summary>
+    public byte[] Encode(int budget = int.MaxValue)
     {
         using var ms = new MemoryStream(256);
         using var w = new BinaryWriter(ms);
         w.Write(FormatVersion);
         w.Write(HostTimeS); w.Write(SystemTimeS);
+        w.Write(Reference); w.Write(ShipId);
+        foreach (var v in ShipOffset) w.Write(v);
         foreach (var v in Position) w.Write(v);
         foreach (var v in Rotation) w.Write(v);
         foreach (var v in Velocity) w.Write(v);
@@ -108,13 +156,8 @@ public sealed class ShipSnapshot
             w.Write(c.Pose); w.Write(c.Pitch); w.Write(c.Carry); w.Write(c.Seat); w.Write(c.HasReach);
             if (c.HasReach) { w.Write(c.ReachX); w.Write(c.ReachY); w.Write(c.ReachZ); }
             w.Write(c.SuitId); w.Write(c.HeightM); w.Write(c.Build); w.Write(c.Head); w.Write(c.Skin); w.Write(c.Hair); w.Write(c.HairColor);
-        }
-        w.Write((ushort)Ships.Count);
-        foreach (var s in Ships) { w.Write(s.NetId); w.Write(s.X); w.Write(s.Y); w.Write(s.Z); w.Write(s.Qx); w.Write(s.Qy); w.Write(s.Qz); w.Write(s.Qw); w.Write(s.Scene); w.Write(s.Definition); }
-        foreach (var list in new[] { Rounds, Missiles })
-        {
-            w.Write((ushort)list.Count);
-            foreach (var t in list) { w.Write(t.X); w.Write(t.Y); w.Write(t.Z); w.Write(t.Vx); w.Write(t.Vy); w.Write(t.Vz); }
+            w.Write(c.On);
+            if (c.On == Floating) { w.Write(c.Qx); w.Write(c.Qy); w.Write(c.Qz); w.Write(c.Qw); }
         }
         w.Write((byte)Fires.Count);
         foreach (var f in Fires) { w.Write(f.Slot); w.Write(f.Intensity); w.Write(f.FuelKg); }
@@ -123,7 +166,34 @@ public sealed class ShipSnapshot
         w.Write(SharedScene);
         w.Write((byte)SeatOccupants.Length); foreach (var id in SeatOccupants) w.Write(id);
         w.Write((byte)Turrets.Count); foreach (var t in Turrets) { w.Write(t.Yaw); w.Write(t.Pitch); }
+        w.Write((byte)Components.Length); w.Write(Components);
+        w.Write((byte)Stores.Length); foreach (var n in Stores) w.Write(n);
+        w.Write(LockId); w.Write(LockStatus); w.Write(LockProgress);
+        w.Write(Drive); w.Write(DriveSpeedMps); w.Write(Destination);
+        var y = You;
+        w.Write(y.AckSeq); w.Write(y.Where); w.Write(y.HasShip); w.Write(y.Owner); w.Write(y.Vx); w.Write(y.Vy); w.Write(y.Vz);
+        w.Write(y.Credits); w.Write(y.OxygenS); w.Write(y.HypoxiaS); w.Write(y.WakesInS); w.Write(y.Cause); w.Write(y.Carried); w.Write(y.CarriedT);
+        w.Write(y.DeltaV); w.Write(y.Notice);
+        // Last, what may be cut to fit: ships, then missiles, then rounds.
+        long left = budget - ms.Position - 6; // three counts
+        int ships = Fitting(Ships.Count, i => 35 + Bytes(Ships[i].Scene) + Bytes(Ships[i].Definition) + Bytes(Ships[i].Faction), ref left);
+        w.Write((ushort)ships);
+        for (int i = 0; i < ships; i++) { var s = Ships[i]; w.Write(s.NetId); w.Write(s.X); w.Write(s.Y); w.Write(s.Z); w.Write(s.Qx); w.Write(s.Qy); w.Write(s.Qz); w.Write(s.Qw); w.Write(s.Scene); w.Write(s.Definition); w.Write(s.Faction); }
+        foreach (var list in new[] { Missiles, Rounds })
+        {
+            int count = Fitting(list.Count, _ => 24, ref left);
+            w.Write((ushort)count);
+            for (int i = 0; i < count; i++) { var t = list[i]; w.Write(t.X); w.Write(t.Y); w.Write(t.Z); w.Write(t.Vx); w.Write(t.Vy); w.Write(t.Vz); }
+        }
         return ms.ToArray();
+    }
+
+    static int Bytes(string text) => System.Text.Encoding.UTF8.GetByteCount(text); // the length prefix is in the caller's constant (texts are short)
+
+    static int Fitting(int count, Func<int, int> bytes, ref long left)
+    {
+        for (int i = 0; i < count; i++) if ((left -= bytes(i)) < 0) return i;
+        return count;
     }
 
     public static ShipSnapshot Decode(byte[] data)
@@ -136,6 +206,7 @@ public sealed class ShipSnapshot
             var s = new ShipSnapshot
             {
                 HostTimeS = Finite(r.ReadDouble()), SystemTimeS = Finite(r.ReadDouble()),
+                Reference = Text(r), ShipId = r.ReadInt32(), ShipOffset = Floats(r, 3),
                 Position = new[] { Finite(r.ReadDouble()), Finite(r.ReadDouble()), Finite(r.ReadDouble()) },
                 Rotation = Floats(r, 4), Velocity = Floats(r, 3), AngularVelocity = Floats(r, 3),
                 Hull = Finite(r.ReadSingle()), Shield = Finite(r.ReadSingle()), Capacitor = Finite(r.ReadSingle()),
@@ -154,24 +225,18 @@ public sealed class ShipSnapshot
                                       r.ReadByte(), Finite(r.ReadSingle()), r.ReadByte(), r.ReadByte(), r.ReadBoolean());
                 if (c.Pose > MaxPose || c.Carry > MaxCarry) throw new InvalidDataException("Unknown crew pose in snapshot");
                 if (c.HasReach) c = c with { ReachX = Finite(r.ReadSingle()), ReachY = Finite(r.ReadSingle()), ReachZ = Finite(r.ReadSingle()) };
-                c = c with { SuitId = Text(r), HeightM = Finite(r.ReadSingle()), Build = r.ReadByte(), Head = r.ReadByte(), Skin = r.ReadByte(), Hair = r.ReadByte(), HairColor = r.ReadByte() };
+                c = c with { SuitId = Text(r), HeightM = Finite(r.ReadSingle()), Build = r.ReadByte(), Head = r.ReadByte(), Skin = r.ReadByte(), Hair = r.ReadByte(), HairColor = r.ReadByte(), On = r.ReadInt32() };
+                if (c.On == Floating)
+                {
+                    var q = Floats(r, 4);
+                    if (!(MathF.Abs(q[0] * q[0] + q[1] * q[1] + q[2] * q[2] + q[3] * q[3] - 1f) < 0.01f)) throw new InvalidDataException("Bad attitude in snapshot");
+                    c = c with { Qx = q[0], Qy = q[1], Qz = q[2], Qw = q[3] };
+                }
                 if (c.HeightM < Simulation.Crew.CharacterProfile.MinHeightM || c.HeightM > Simulation.Crew.CharacterProfile.MaxHeightM
                     || c.Head >= Simulation.Crew.CharacterProfile.HeadShapes || c.Skin >= Simulation.Crew.CharacterProfile.SkinTones
                     || c.Hair >= Simulation.Crew.CharacterProfile.HairStyles || c.HairColor >= Simulation.Crew.CharacterProfile.HairColors)
                     throw new InvalidDataException("Crew appearance out of range in snapshot");
                 s.Crew.Add(c);
-            }
-            int ships = r.ReadUInt16();
-            if (ships > MaxEntries) throw new InvalidDataException("Too many ships in snapshot");
-            for (int i = 0; i < ships; i++)
-                s.Ships.Add(new ShipEntry(r.ReadInt32(), Finite(r.ReadDouble()), Finite(r.ReadDouble()), Finite(r.ReadDouble()),
-                                          Finite(r.ReadSingle()), Finite(r.ReadSingle()), Finite(r.ReadSingle()), Finite(r.ReadSingle()), Text(r), Text(r)));
-            foreach (var list in new[] { s.Rounds, s.Missiles })
-            {
-                int n = r.ReadUInt16();
-                if (n > MaxTracers) throw new InvalidDataException("Too many rounds in snapshot");
-                for (int i = 0; i < n; i++)
-                    list.Add(new Tracer(Finite(r.ReadSingle()), Finite(r.ReadSingle()), Finite(r.ReadSingle()), Finite(r.ReadSingle()), Finite(r.ReadSingle()), Finite(r.ReadSingle())));
             }
             int fires = r.ReadByte();
             for (int i = 0; i < fires; i++) s.Fires.Add(new FireEntry(Text(r), Finite(r.ReadSingle()), Finite(r.ReadSingle())));
@@ -185,6 +250,26 @@ public sealed class ShipSnapshot
             int turrets = r.ReadByte();
             if (turrets > MaxSeats) throw new InvalidDataException("Too many turrets in snapshot");
             for (int i = 0; i < turrets; i++) s.Turrets.Add(new TurretEntry(Finite(r.ReadSingle()), Finite(r.ReadSingle())));
+            s.Components = r.ReadBytes(r.ReadByte());
+            s.Stores = new ushort[r.ReadByte()];
+            for (int i = 0; i < s.Stores.Length; i++) s.Stores[i] = r.ReadUInt16();
+            s.LockId = r.ReadInt32(); s.LockStatus = r.ReadByte(); s.LockProgress = Finite(r.ReadSingle());
+            s.Drive = r.ReadByte(); s.DriveSpeedMps = Finite(r.ReadDouble()); s.Destination = Text(r);
+            s.You = new Self(r.ReadUInt32(), r.ReadByte(), r.ReadBoolean(), r.ReadBoolean(), Finite(r.ReadSingle()), Finite(r.ReadSingle()), Finite(r.ReadSingle()),
+                r.ReadInt64(), Finite(r.ReadSingle()), Finite(r.ReadSingle()), Finite(r.ReadSingle()), Text(r), Text(r), Finite(r.ReadSingle()), Finite(r.ReadSingle()), Text(r));
+            if (s.LockStatus > 2 || s.Drive > 2 || s.You.Where > 3) throw new InvalidDataException("Unknown state in snapshot");
+            int ships = r.ReadUInt16();
+            if (ships > MaxEntries) throw new InvalidDataException("Too many ships in snapshot");
+            for (int i = 0; i < ships; i++)
+                s.Ships.Add(new ShipEntry(r.ReadInt32(), Finite(r.ReadSingle()), Finite(r.ReadSingle()), Finite(r.ReadSingle()),
+                                          Finite(r.ReadSingle()), Finite(r.ReadSingle()), Finite(r.ReadSingle()), Finite(r.ReadSingle()), Text(r), Text(r), Text(r)));
+            foreach (var list in new[] { s.Missiles, s.Rounds })
+            {
+                int n = r.ReadUInt16();
+                if (n > MaxTracers) throw new InvalidDataException("Too many rounds in snapshot");
+                for (int i = 0; i < n; i++)
+                    list.Add(new Tracer(Finite(r.ReadSingle()), Finite(r.ReadSingle()), Finite(r.ReadSingle()), Finite(r.ReadSingle()), Finite(r.ReadSingle()), Finite(r.ReadSingle())));
+            }
             if (r.BaseStream.Position != data.Length) throw new InvalidDataException("Trailing bytes in snapshot");
             return s;
         }

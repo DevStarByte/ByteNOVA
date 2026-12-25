@@ -1857,7 +1857,7 @@ Section("Co-op snapshots (TD-077)");
     };
     snap.Crew.Add(new(1, 0f, -0.1f, -4.6f, 0f, true));
     snap.Crew.Add(new(987654321, 0.8f, -0.1f, 2f, 1f, false));
-    snap.Ships.Add(new(7, 3.9e11 + 1, 2, 3, 0f, 0f, 0f, 1f, "res://Scenes/Ships/Kestrel.tscn", "res://Data/Ships/kestrel_mk1.json"));
+    snap.Ships.Add(new(7, 1.25f, 2, 3, 0f, 0f, 0f, 1f, "res://Scenes/Ships/Kestrel.tscn", "res://Data/Ships/kestrel_mk1.json"));
     snap.Rounds.Add(new(10f, 0f, -300f, 0f, 0f, -1100f));
     snap.Missiles.Add(new(0f, 5f, -900f, 0f, 0f, -400f));
     snap.Fires.Add(new("shield", 0.6f, 2.5f));
@@ -1865,7 +1865,7 @@ Section("Co-op snapshots (TD-077)");
     var bytes = snap.Encode();
     var back = ByteNOVA.Networking.Replication.ShipSnapshot.Decode(bytes);
     Check(back.Encode().SequenceEqual(bytes) && back.Position[0] == 3.9e11 && back.Crew[1].PeerId == 987654321 && !back.Crew[1].Visible
-          && back.Ships[0].X == 3.9e11 + 1 && back.PowerOrder.SequenceEqual(new byte[] { 0, 2, 1, 3 }) && back.Docked
+          && back.Ships[0].X == 1.25f && back.PowerOrder.SequenceEqual(new byte[] { 0, 2, 1, 3 }) && back.Docked
           && back.Ships[0].Scene.EndsWith("Kestrel.tscn") && back.Rounds[0].Vz == -1100f && back.Missiles.Count == 1 && back.Fires[0].Slot == "shield" && back.Breaches[0].AreaM2 == 0.006f,
           $"a snapshot survives the wire exactly ({bytes.Length} bytes; universe positions keep metre precision at 2.6 AU)");
     bool Rejects(byte[] data) { try { ByteNOVA.Networking.Replication.ShipSnapshot.Decode(data); return false; } catch (System.IO.InvalidDataException) { return true; } }
@@ -2757,8 +2757,8 @@ Section("Multi-crew co-op and AI gunner (TD-086)");
     var back = ByteNOVA.Networking.Replication.ShipSnapshot.Decode(snap.Encode());
     Check(back.SharedScene == snap.SharedScene && back.SeatOccupants.SequenceEqual(snap.SeatOccupants) && back.Turrets.Single() == snap.Turrets[0],
           "snapshot v3 carries the shared ship's scene, who sits in which seat and the turret's aim");
+    for (int i = 0; i < ByteNOVA.Networking.Replication.ShipSnapshot.MaxSeats; i++) snap.Turrets.Add(new(0f, 0f)); // one too many
     var bytes = snap.Encode();
-    bytes[^9] = 200; // the turret count byte: too many
     Check(ThrowsInvalidData(() => ByteNOVA.Networking.Replication.ShipSnapshot.Decode(bytes)), "malformed seat/turret data rejected");
     var nanTurret = new ByteNOVA.Networking.Replication.ShipSnapshot(); nanTurret.Turrets.Add(new(float.NaN, 0f));
     Check(ThrowsInvalidData(() => ByteNOVA.Networking.Replication.ShipSnapshot.Decode(nanTurret.Encode())), "a non-finite turret angle rejected");
@@ -2902,6 +2902,78 @@ Section("Co-op players' ships in the world save (TD-092)");
     var mixed = Save(new() { ["steam:1"] = P(), ["steam:2"] = broken });
     Check(WorldSave.Deserialize(mixed).CoopPlayers!.Keys.SequenceEqual(new[] { "steam:1" }), "a friend's damaged record is dropped; the world and the others load");
     Check(!bad.Valid && P().Valid, "a record with a position that isn't a number is not valid");
+}
+
+Section("Co-op snapshots per client and prediction (TD-092)");
+{
+    var snap = new ByteNOVA.Networking.Replication.ShipSnapshot
+    {
+        Reference = "veyra_highport", Position = new[] { 120.5, -3.25, 48_000.125 }, ShipId = 12, ShipOffset = new[] { 1f, 2f, 3f },
+        Components = new byte[] { 255, 0, 128 }, Stores = new ushort[] { 600, 4, 8, 1 }, LockId = 9, LockStatus = 2, LockProgress = 1f, Drive = 2, DriveSpeedMps = 6.5e7, Destination = "Veyra",
+        You = new(77, 2, true, true, 1f, 2f, 3f, 5000, 580f, 0f, 0f, "", "food", 0.5f, 21f, "Stowed"),
+    };
+    snap.Crew.Add(new(5, 1f, 2f, 3f, 0f, true, On: ByteNOVA.Networking.Replication.ShipSnapshot.Floating, Qx: 0f, Qy: 0.6f, Qz: 0f, Qw: 0.8f));
+    snap.Crew.Add(new(6, 1f, 2f, 3f, 0f, true, On: ByteNOVA.Networking.Replication.ShipSnapshot.OnStation));
+    snap.Crew.Add(new(7, 1f, 2f, 3f, 0f, true, On: 31));
+    var back = ByteNOVA.Networking.Replication.ShipSnapshot.Decode(snap.Encode());
+    Check(back.Encode().SequenceEqual(snap.Encode()) && back.You == snap.You && back.Reference == "veyra_highport" && back.Position[2] == 48_000.125 && back.Crew.SequenceEqual(snap.Crew)
+          && back.Stores.SequenceEqual(snap.Stores) && back.LockId == 9 && back.Destination == "Veyra",
+          "a client's own part survives the wire: its body, suit, account, vessel, lock and drive, and people on decks, outside and aboard other ships");
+    bool Rejects(byte[] d) { try { ByteNOVA.Networking.Replication.ShipSnapshot.Decode(d); return false; } catch (InvalidDataException) { return true; } }
+    var tumbling = new ByteNOVA.Networking.Replication.ShipSnapshot(); tumbling.Crew.Add(new(5, 0f, 0f, 0f, 0f, true, On: ByteNOVA.Networking.Replication.ShipSnapshot.Floating, Qw: 3f));
+    Check(Rejects(tumbling.Encode()) && Rejects(new ByteNOVA.Networking.Replication.ShipSnapshot { Drive = 9 }.Encode()) && Rejects(new ByteNOVA.Networking.Replication.ShipSnapshot { You = new(Where: 7) }.Encode())
+          && Rejects(new ByteNOVA.Networking.Replication.ShipSnapshot { DriveSpeedMps = double.NaN }.Encode()), "a bad attitude, drive state, whereabouts or speed is rejected");
+
+    for (int i = 1; i <= 80; i++) snap.Ships.Add(new(i, i * 100f, 0f, 0f, 0f, 0f, 0f, 1f, i % 9 == 0 ? "res://Scenes/Ships/Kestrel.tscn" : ""));
+    for (int i = 0; i < 96; i++) snap.Rounds.Add(new(i, 0f, 0f, 0f, 0f, 1f));
+    var packed = snap.Encode(ByteNOVA.Networking.Replication.ShipSnapshot.PacketBytes);
+    var crowded = ByteNOVA.Networking.Replication.ShipSnapshot.Decode(packed);
+    Check(packed.Length <= ByteNOVA.Networking.Replication.ShipSnapshot.PacketBytes && crowded.Ships.Count is > 15 and < 80 && crowded.Ships[0].NetId == 1 && crowded.You == snap.You && crowded.Crew.Count == 3,
+          $"a crowded sky is cut to one datagram ({packed.Length} bytes): the nearest {crowded.Ships.Count} ships stay, the client's own part whole");
+
+    // A body predicted at 60 Hz with the host's answers 12 ticks late; the host was pushed by something the client did not see.
+    var p = new ByteNOVA.Networking.Replication.Prediction();
+    var (mine, mineV) = (new UniversePosition(4.8e10, 0, 0), new System.Numerics.Vector3(50f, 0f, 0f));
+    var (real, realV) = (mine, mineV);
+    var host = new List<ByteNOVA.Networking.Replication.Prediction.Pose>();
+    float worstStep = 0f, before = 0f;
+    for (uint n = 0; n < 240; n++)
+    {
+        host.Add(new(real, realV, System.Numerics.Quaternion.Identity, default));
+        if (n >= 12 && n % 3 == 0 && p.Answer(n - 12, host[(int)n - 12]) is { } c)
+        {
+            mine += c.Move; mineV += c.Velocity;
+            worstStep = MathF.Max(worstStep, c.Move.Length());
+        }
+        p.Record(n, new(mine, mineV, System.Numerics.Quaternion.Identity, default));
+        if (n == 60) realV += new System.Numerics.Vector3(0f, 4f, 0f);
+        mine += mineV / 60f; real += realV / 60f;
+        if (n == 70) before = (real - mine).Length();
+    }
+    float after = (real - mine).Length();
+    Check(before > 0.5f && after < 0.02f && (realV - mineV).Length() < 0.02f && worstStep < 0.6f,
+          $"an unseen push is caught up with smoothly (off by {before:F2} m, then {after * 1000:F1} mm; no step over {worstStep:F2} m), at 0.3 AU from the star");
+    // In orbit, 7.6 km/s past the reference; the host now and then applies a frame a tick late. Nothing is wrong, so nothing may move.
+    p.Clear();
+    var orbit = new System.Numerics.Vector3(0f, 0f, 7600f);
+    int slip = 0;
+    float twitch = 0f;
+    for (uint n = 0; n < 200; n++)
+    {
+        p.Record(n, new(new UniversePosition(0, 0, 7600.0 * (n + 12) / 60), orbit, System.Numerics.Quaternion.Identity, default, n / 60.0));
+        if (n % 7 == 0) slip = slip == 0 ? 1 : 0;
+        double hostTime = (n + 12 + slip) / 60.0;
+        if (p.Answer(n, new(new UniversePosition(0, 0, 7600.0 * hostTime), orbit, System.Numerics.Quaternion.Identity, default, hostTime), leadS: 12 / 60.0) is { } c)
+            twitch = MathF.Max(twitch, c.Move.Length());
+        p.Clear();
+    }
+    Check(twitch < 0.01f, $"in orbit, input applied a tick early or late doesn't shake the ship (127 m a tick; {twitch * 1000:F1} mm)");
+    p.Clear();
+    p.Record(5, new(default, default, System.Numerics.Quaternion.Identity, default));
+    var turned = System.Numerics.Quaternion.CreateFromAxisAngle(System.Numerics.Vector3.UnitY, 0.4f);
+    var jump = p.Answer(5, new(new UniversePosition(500, 0, 0), default, turned, default));
+    Check(jump is { Jump: true } j && MathF.Abs(j.Move.X - 500f) < 1e-3f && MathF.Abs(System.Numerics.Quaternion.Dot(j.Turn, turned)) > 0.9999f && p.Answer(4, default) == null,
+          "far off, it goes there at once; an answer about a frame never predicted changes nothing");
 }
 
 Console.WriteLine(failures == 0 ? "\nAll tests passed." : $"\n{failures} test(s) failed.");

@@ -189,6 +189,8 @@ public partial class FlightSmokeTest : Node
             if (_salvageStep == 0) { FinishRespawnPhase(); return; }
             if (_salvageStep <= 6) { if (_time >= _salvageStepAt + 0.1f) SalvageStep(); return; } // a physics tick to find the hatch
             if (_time < _backFromRespawnAt + 0.1f) return; // CombatWorld rebuilds its rock list for the field we're back in
+            // Rocks go in on a wall-clock budget: on a busy machine the ship would reach one that isn't solid yet.
+            if (_time < _backFromRespawnAt + 60f && !GetTree().GetNodesInGroup(World.Asteroids.AsteroidField.Group).Cast<World.Asteroids.AsteroidField>().All(f => f.Complete)) return;
             StartRockPhase();
             return;
         }

@@ -91,6 +91,7 @@ public partial class PlayerShipInput : Node
     public void Press(Func<string, bool> pressed)
     {
         if (!Active) return;
+        if (Networking.NetSession.IsClient && !pressed("recenter_stick")) return; // the host works the switches; the press is on its way (TD-092)
         bool Pressed(string action, StationControl control) => pressed(action) && Allows(control);
         if (Pressed("recenter_stick", StationControl.Flight)) VirtualStick = Vector2.Zero;
         else if (Pressed("toggle_flight_assist", StationControl.Flight)) Ship.FlightAssist = !Ship.FlightAssist;

@@ -148,7 +148,7 @@ public partial class SteamSelfTest : Node
         };
         s.Crew.Add(new ShipSnapshot.CrewEntry(1, 0f, -0.05f, -4.6f, 0f, true));
         s.Crew.Add(new ShipSnapshot.CrewEntry(123456789, 0.4f, -0.05f, 1.2f, 1.57f, true));
-        s.Ships.Add(new ShipSnapshot.ShipEntry(7, 3.9e11 + 2000, -1234.5, 6.7e8 - 24000, 0f, 1f, 0f, 0f));
+        s.Ships.Add(new ShipSnapshot.ShipEntry(7, 2000f, 0f, -24000f, 0f, 1f, 0f, 0f));
         return s;
     }
 

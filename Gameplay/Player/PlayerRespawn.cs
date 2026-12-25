@@ -89,6 +89,9 @@ public partial class PlayerRespawn : Node
     public void PilotLost() => Die("PILOT LOST (HYPOXIA)");
 
     /// <summary>The player is in the own ship (seated or on its deck).</summary>
+    /// <summary>A co-op client shows what the host says of its own life (TD-092).</summary>
+    public void Mirror(float wakesInS, string cause) => (RespawnIn, LastCause) = (wakesInS, cause);
+
     bool Aboard => Player.State == PlayerCharacter.Mode.Seated || Player.State == PlayerCharacter.Mode.OnFoot && Player.Interior.Host == Ship;
 
     /// <summary>

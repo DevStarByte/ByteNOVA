@@ -67,7 +67,7 @@ public partial class MiningLaser : Node3D
         else _dwelling = null;
 
         bool cutting = state.LaserCutKgPerS > 0f;
-        if (cutting && Aimed is { } target && dt > 0f)
+        if (cutting && Aimed is { } target && dt > 0f && !Networking.NetSession.IsClient) // a client's cut is made on the host
         {
             var loaded = target.Field.Rocks!.Cut(target.Index, state.LaserCutKgPerS * dt, state.Cargo, Economy.Data.Commodity);
             double kg = loaded.Values.Sum();

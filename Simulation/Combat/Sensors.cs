@@ -80,6 +80,9 @@ public sealed class SensorPicture
         return true;
     }
 
+    /// <summary>A co-op client's sensors show the host's lock (TD-092).</summary>
+    public void Mirror(int? targetId, LockStatus status, float progress) => (LockTargetId, LockStatus, LockProgress) = (targetId, status, progress);
+
     public void ClearLock()
     {
         if (LockTargetId is { } id) _events?.Add(new ShipEvent(ShipEventKind.LockLost, TargetId: id));

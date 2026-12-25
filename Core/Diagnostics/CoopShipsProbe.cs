@@ -50,7 +50,53 @@ public partial class CoopShipsProbe : Node
     // ---------------------------------------------------------------- client: does as told, through its input
 
     [Rpc(MultiplayerApi.RpcMode.Authority, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
-    void Keys(uint held, Vector2 stick) => _sync.TestInput = (held, stick);
+    void Keys(uint held, Vector2 stick)
+    {
+        _sync.TestInput = (held, stick);
+        if (held != 0) (_pressedAt, _answeredAfter, _before) = (Time.GetTicksMsec(), -1, OwnSpeed);
+    }
+
+    // What the client's player feels: how soon their own ship answers the keys here, and how far off the host finds it.
+    ulong _pressedAt;
+    int _answeredAfter = -1;
+    Vector3 _before;
+    float _worstError;
+    Vector3 OwnSpeed => _sync.Ship.State == null ? default : _sync.Ship.LinearVelocity - _sync.Ship.ReferenceVelocity;
+    public override void _PhysicsProcess(double delta)
+    {
+        if (_host || NetSession.Current == null) return;
+        if (_answeredAfter < 0 && _pressedAt > 0 && (OwnSpeed - _before).Length() > 0.2f) _answeredAfter = (int)(Time.GetTicksMsec() - _pressedAt);
+        if (_sync.Flying) _worstError = MathF.Max(_worstError, _sync.PredictionErrorM);
+    }
+
+    [Rpc(MultiplayerApi.RpcMode.Authority, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
+    void Ask()
+    {
+        var p = GetNode<PlayerCharacter>("../Player");
+        var sensors = _sync.Ship.State.Sensors;
+        RpcId(1, MethodName.Tell, new Godot.Collections.Dictionary
+        {
+            ["flying"] = _sync.Flying, ["answered"] = _answeredAfter, ["error"] = _worstError, ["now"] = _sync.PredictionErrorM, ["state"] = p.State.ToString(), ["has"] = p.HasShip,
+            ["eyes"] = p.Eyes.GlobalPosition.DistanceTo(p.Vessel.GlobalPosition), ["credits"] = GetNode<World.Economy.EconomyWorld>("../EconomyWorld").Account.Credits,
+            ["contacts"] = sensors.Contacts.Count, ["effects"] = _sync.EffectsReceived, ["rounds"] = _sync.MostRoundsSeen, ["people"] = _sync.CrewBodies.Count,
+            ["host_m"] = NearestShipM(), ["on"] = p.Interior.Host.Name.ToString(), ["seat"] = p.Seat?.Name.ToString() ?? "",
+        });
+        _worstError = 0f;
+    }
+    float NearestShipM() => GetTree().Root.GetNode("Main").GetChildren().OfType<ShipController>().Where(x => x.Name.ToString().StartsWith("NetShip")).Select(x => x.GlobalPosition.DistanceTo(_sync.Ship.GlobalPosition)).DefaultIfEmpty(-1f).Min();
+
+    Godot.Collections.Dictionary? _told;
+    [Rpc(MultiplayerApi.RpcMode.AnyPeer, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
+    void Tell(Godot.Collections.Dictionary what) => _told = what;
+
+    /// <summary>What the client's own game shows right now.</summary>
+    async Task<Godot.Collections.Dictionary> View()
+    {
+        _told = null;
+        RpcId(Crew.PeerId, MethodName.Ask);
+        await Until(() => _told != null, 3);
+        return _told ?? new();
+    }
     [Rpc(MultiplayerApi.RpcMode.Authority, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
     void Look(float yaw, float pitch) => _sync.SetLook(yaw, pitch);
     [Rpc(MultiplayerApi.RpcMode.Authority, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
@@ -92,7 +138,7 @@ public partial class CoopShipsProbe : Node
         try
         {
             string port = Arg("--coop-ships-test") is { Length: > 0 } p ? p : Networking.Transports.EnetTransport.DefaultPort.ToString();
-            _client = OS.CreateProcess(OS.GetExecutablePath(), new[] { "--headless", "--path", ProjectSettings.GlobalizePath("res://"), "--", $"--join-enet=127.0.0.1:{port}", "--coop-ships-client" });
+            _client = OS.CreateProcess(OS.GetExecutablePath(), new[] { "--headless", "--path", ProjectSettings.GlobalizePath("res://"), "--", $"--join-enet=127.0.0.1:{port}", "--coop-ships-client" }.Concat(OS.GetCmdlineUserArgs().Where(a => a.StartsWith("--net-lag="))).ToArray());
             Check(await Until(() => _sync.Crew.Count > 0, 30), "the client connected");
             Check(await Until(() => HostPlayer.OwnShip.DockedAt != null, 5), "the host is docked at Highport");
             await Wait(1);
@@ -130,6 +176,10 @@ public partial class CoopShipsProbe : Node
         Check(HostPlayer.OwnShip == hostShip && hostShip.DockedAt != null && GetNode<World.Economy.EconomyWorld>("../EconomyWorld").Account.Credits == credits && Crew.Mine.Account.Credits == 5000,
               "the host's ship, pad and credits are untouched; the newcomer has an account of their own");
         Check(Crew.Player.Interior == grid, "signing moved nobody: they still stand on the deck");
+        await Wait(0.5);
+        var view = await View();
+        Check((string)view["state"] == "OnFoot" && (string)view["on"] == grid.Host.Name && (long)view["credits"] == 5000 && (float)view["now"] < 0.3f,
+              $"in the client's own game they stand on that deck, with their own account ({view})");
     }
 
     async Task Board()
@@ -152,6 +202,9 @@ public partial class CoopShipsProbe : Node
         await Face(hull, seat, seat.ExitShipLocal);
         Press("interact");
         Check(await Until(() => Crew.Seat == seat, 2), $"they sit down at their own helm (focus {Crew.Player.Focus?.Name})");
+        await Wait(0.5);
+        var view = await View();
+        Check((string)view["state"] == "Seated" && (string)view["seat"] == seat.Name && (bool)view["has"] && !(bool)view["flying"], $"the client's own game seats them there, clamped: nothing to predict ({view["seat"]})");
     }
 
     /// <summary>Out of the hangar into open space, both ships side by side (skips the flight there).</summary>
@@ -162,10 +215,22 @@ public partial class CoopShipsProbe : Node
         own.DockedAt?.Toggle(own);
         own.GlobalPosition += Vector3.Up * 20_000f;
         own.LinearVelocity = theirs.LinearVelocity = Vector3.Zero;
+        own.FlightAssist = theirs.FlightAssist = false;
         theirs.GlobalTransform = new Transform3D(Basis.Identity, own.GlobalPosition + new Vector3(200f, 0f, 0f));
         theirs.AngularVelocity = own.AngularVelocity = Vector3.Zero;
         own.ResetPhysicsInterpolation(); theirs.ResetPhysicsInterpolation();
-        await Wait(0.5);
+        await Wait(1);
+        await View(); // the jump there is no error of the prediction's
+        await Wait(1);
+        // Neither ship is braking (assist off) and both pass the station at orbital speed.
+        float apart = theirs.GlobalPosition.DistanceTo(own.GlobalPosition);
+        var view = await View();
+        Check(MathF.Abs((float)view["host_m"] - apart) < 1.5f && (float)view["error"] < 1.5f,
+              $"side by side at {(own.LinearVelocity - own.ReferenceVelocity).Length():F0} m/s past the station, the client sees the host's ship where it is ({(float)view["host_m"]:F1} m, really {apart:F1} m; own ship at most {(float)view["error"]:F2} m off)");
+        own.LinearVelocity = theirs.LinearVelocity = own.ReferenceVelocity; // at rest there from here on
+        theirs.FlightAssist = own.FlightAssist = true;
+        await Wait(1);
+        await View();
     }
 
     async Task FlyAndFight()
@@ -180,6 +245,7 @@ public partial class CoopShipsProbe : Node
         Hold(default, "thrust_forward");
         await Wait(2);
         Hold(default);
+        await Wait(0.3); // on a slow line the keys work here a little later than they were pressed there
         float flown = (ship.GlobalPosition - from).Dot(-ship.GlobalBasis.Z);
         Check(flown > 20f && HostPlayer.OwnShip.Command.Equals(hostCommand), $"the client flies its ship on the host ({flown:F0} m forward in 2 s); the host's helm doesn't move");
         Hold(new Vector2(0.5f, 0f));
@@ -188,6 +254,9 @@ public partial class CoopShipsProbe : Node
         Hold(default);
         Check(yaw < -0.1f, $"the client's mouse stick yaws it ({yaw:F2} rad/s)");
         await Wait(2);
+        var view = await View();
+        Check((bool)view["flying"] && (int)view["answered"] is >= 0 and <= 80 && (float)view["error"] < 3f && (float)view["now"] < 0.5f,
+              $"on the client its own ship answers the keys at once ({view["answered"]} ms) and stays with the host's (worst {(float)view["error"]:F2} m off, {(float)view["now"]:F2} m after)");
 
         var pirate = _combat.Ships.First(s => s.Faction == "pirates" && s != ship);
         if (pirate.GetNodeOrNull("AiPilot") is { } ai) ai.ProcessMode = ProcessModeEnum.Disabled;
@@ -206,6 +275,9 @@ public partial class CoopShipsProbe : Node
         Hold(default);
         _combat.ShipEventRaised -= Count;
         Check(hits >= 3, $"the client's guns hit a pirate in the host's world ({hits} hits)");
+        await Wait(0.3);
+        view = await View();
+        Check((int)view["rounds"] > 0 && (int)view["effects"] > 0 && (int)view["contacts"] > 0, $"and it sees that: {view["rounds"]} rounds in flight, {view["effects"]} impacts, {view["contacts"]} contacts on its own scope");
 
         // Back to a berth: placed in range, the client's K docks it.
         ship.GlobalTransform = pad.GlobalTransform.TranslatedLocal(new Vector3(0f, 1f, 0f));

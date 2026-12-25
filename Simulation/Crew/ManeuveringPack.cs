@@ -57,5 +57,8 @@ public sealed class ManeuveringPack
         return dv;
     }
 
+    /// <summary>What the host says is left (a co-op client's own pack only runs ahead of it, TD-092).</summary>
+    public void Mirror(float remainingDeltaV) => RemainingDeltaV = Math.Clamp(remainingDeltaV, 0f, DeltaVCapacityMps);
+
     public void Refill() => RemainingDeltaV = DeltaVCapacityMps;
 }

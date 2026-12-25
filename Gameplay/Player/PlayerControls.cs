@@ -41,7 +41,7 @@ public class PlayerControls
 }
 
 /// <summary>A client's controls as the host last heard them.</summary>
-public sealed class RemoteControls : PlayerControls
+public class RemoteControls : PlayerControls
 {
     static readonly Dictionary<string, int> Bit = Index();
     uint _held, _before;

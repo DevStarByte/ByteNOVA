@@ -103,14 +103,14 @@ public partial class EvaController : CharacterBody3D
             basis = new Basis(basis.X, pitchSign * delta.Y) * basis;  // pitch about its own right
             GlobalBasis = basis.Orthonormalized();
         }
-        else if (e.IsActionPressed("interact")) Interact();
+        else if (e.IsActionPressed("interact") && !Networking.NetSession.IsClient) Interact(); // a client's press acts on the host
     }
 
     public override void _PhysicsProcess(double delta)
     {
         float dt = (float)delta;
         if (Ship == null) return;
-        if (Player.HasShip && Player.OwnShip.State != _ownState) { Player.ReturnAboard(); return; } // own ship respawned or loaded: the pilot is aboard too
+        if (!Networking.NetSession.IsClient && Player.HasShip && Player.OwnShip.State != _ownState) { Player.ReturnAboard(); return; } // own ship respawned or loaded: the pilot is aboard too
 
         if (InputEnabled)
         {

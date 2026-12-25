@@ -109,7 +109,8 @@ public partial class ShipController : RigidBody3D
     public override void _PhysicsProcess(double delta)
     {
         if (NetPuppet) return;
-        ApplyCollisionDamage();
+        if (Networking.NetSession.IsClient) _touched = false; // only predicted here: the host says what a crash costs
+        else ApplyCollisionDamage();
         var basis = GlobalBasis.Orthonormalized();
         var toLocal = basis.Transposed();
         UpdateReference();

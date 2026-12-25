@@ -79,6 +79,9 @@ public sealed class LongRangeDrive
         return true;
     }
 
+    /// <summary>A co-op client's screens show the host's drive (TD-092).</summary>
+    public void Mirror(DriveState state, double speedMps) => (State, SpeedMps) = (state, speedMps);
+
     public void Disengage()
     {
         State = DriveState.Idle;

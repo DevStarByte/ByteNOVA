@@ -78,6 +78,14 @@ public partial class NavigationComputer : Node
         if (Ship.State.Drive?.State is null or LongRangeDrive.DriveState.Idle) Selected = (Selected + 1) % _destinations.Count;
     }
 
+    /// <summary>A co-op client's screens show the destination the host has (TD-092).</summary>
+    public void Show(string name)
+    {
+        if (name == Target.Name || name == "") return;
+        if (!_destinations.Any(d => d.Name == name)) RefreshNearbyFields();
+        if (_destinations.FindIndex(d => d.Name == name) is >= 0 and var i) Selected = i;
+    }
+
     public bool Toggle()
     {
         if (Ship.State.Drive is not { } drive) return false;

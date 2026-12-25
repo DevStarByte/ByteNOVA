@@ -46,11 +46,6 @@ public partial class FirstPersonBody : Node3D
     ExtinguisherStation[] _extinguishers = Array.Empty<ExtinguisherStation>();
     float _tapReach;
     Interactable? _reachFor;
-    Vector3? _lastOwnLocal;
-    NetSync? _sync;
-
-    /// <summary>NetSync is added by GameBootstrap after the scene's children are ready, so resolve it lazily.</summary>
-    NetSync? Sync => _sync ??= GetParent().GetParent()?.GetNodeOrNull<NetSync>("NetSync");
 
     public override void _Ready()
     {
@@ -98,17 +93,16 @@ public partial class FirstPersonBody : Node3D
         UpdateRim();
         if (!Enabled) return;
         var mode = Player.State;
-        bool client = NetSession.IsClient;
         bool weightless = mode == PlayerCharacter.Mode.OnFoot && Player.Interior.BaseGravity < 0.1f;
         Body.Pose = mode switch
         {
             PlayerCharacter.Mode.Seated => SuitBody.Stance.Seated,
             PlayerCharacter.Mode.Eva => SuitBody.Stance.Float,
             _ when weightless => SuitBody.Stance.Float,
-            _ when (client ? Sync?.ClientCrouching : Player.Crouching) == true => SuitBody.Stance.Crouch,
+            _ when Player.Crouching => SuitBody.Stance.Crouch,
             _ => SuitBody.Stance.Stand,
         };
-        Body.Pitch = mode == PlayerCharacter.Mode.OnFoot ? (client ? Sync?.ClientPitch ?? 0f : Player.LookPitch) : 0f;
+        Body.Pitch = mode == PlayerCharacter.Mode.OnFoot ? Player.LookPitch : 0f;
         Body.Thrusting = mode == PlayerCharacter.Mode.Eva && Player.Eva.Command.LengthSquared() > 0.01f;
         Body.Stick = Player.FlightInput.VirtualStick;
         Body.Throttle = mode == PlayerCharacter.Mode.Seated ? -Input.GetAxis("thrust_forward", "thrust_back") : 0f;
@@ -116,21 +110,14 @@ public partial class FirstPersonBody : Node3D
             : mode != PlayerCharacter.Mode.Eva && _extinguishers.Any(x => x.Carried) ? SuitBody.CarryKind.Extinguisher
             : SuitBody.CarryKind.None;
 
-        Body.GlobalTransform = EyeFrame(mode, client).TranslatedLocal(-Body.Eye);
+        Body.GlobalTransform = EyeFrame(mode).TranslatedLocal(-Body.Eye);
         UpdateReach(dt, mode);
-        Body.Animate(dt, LocalVelocity(mode, client, dt), mode != PlayerCharacter.Mode.OnFoot || client || Player.IsOnFloor());
+        Body.Animate(dt, LocalVelocity(mode), mode != PlayerCharacter.Mode.OnFoot || Player.IsOnFloor());
     }
 
     /// <summary>The un-bobbed eye point, upright on the deck (yaw only), in world space.</summary>
-    Transform3D EyeFrame(PlayerCharacter.Mode mode, bool client)
+    Transform3D EyeFrame(PlayerCharacter.Mode mode)
     {
-        if (client)
-        {
-            // The client's camera rides a replicated crew body; derive the deck-upright frame from its look angles.
-            float yaw = Sync?.ClientYaw ?? 0f, pitch = Sync?.ClientPitch ?? 0f;
-            var shipBasis = _eyes.GlobalBasis * Basis.FromEuler(new Vector3(pitch, yaw, 0f)).Inverse();
-            return new Transform3D(shipBasis * new Basis(Vector3.Up, yaw), _eyes.GlobalTransform.Origin);
-        }
         if (Player.TransitionEyeShipLocal is { } moving) // sitting down / standing up: the body follows the moving head
             return Player.Interior.Host.GetGlobalTransformInterpolated() * moving;
         if (mode == PlayerCharacter.Mode.Seated && Player.Seat != null)
@@ -143,17 +130,9 @@ public partial class FirstPersonBody : Node3D
         return new Transform3D(host.Basis * new Basis(Vector3.Up, Player.LookYaw), host * anchor);
     }
 
-    Vector3 LocalVelocity(PlayerCharacter.Mode mode, bool client, float dt)
+    Vector3 LocalVelocity(PlayerCharacter.Mode mode)
     {
         if (mode != PlayerCharacter.Mode.OnFoot) return Vector3.Zero;
-        if (client)
-        {
-            // The client's Player node is disabled; measure walking from the replicated own crew position.
-            var now = Sync?.OwnCrewLocal;
-            var v = now is { } a && _lastOwnLocal is { } b ? (a - b) / Mathf.Max(dt, 1e-4f) : Vector3.Zero;
-            _lastOwnLocal = now;
-            return new Basis(Vector3.Up, Sync?.ClientYaw ?? 0f).Inverse() * v;
-        }
         return new Basis(Vector3.Up, Player.LookYaw).Inverse() * Player.Velocity;
     }
 

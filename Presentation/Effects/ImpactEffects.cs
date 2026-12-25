@@ -65,8 +65,9 @@ public partial class ImpactEffects : Node3D
 
     public override void _Process(double delta)
     {
-        foreach (var flash in _shields.Values)
+        foreach (var (ship, flash) in _shields)
         {
+            if (!IsInstanceValid(flash.Mesh)) { _shields.Remove(ship); continue; } // went with its ship
             if (flash.Progress >= 1f) continue;
             flash.Progress = Mathf.Min(1f, flash.Progress + (float)delta / ShieldFlashSeconds);
             flash.Material.SetShaderParameter("progress", flash.Progress);
