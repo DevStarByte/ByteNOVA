@@ -112,6 +112,18 @@ public partial class CanopyHud : Node3D
         WorldScreen.Text(c, new Vector2(120, 28), $"{speed,6:F1} m/s  {(Ship.ReferenceName ?? "LOCAL").ToUpperInvariant()}", P, 20);
         WorldScreen.Text(c, new Vector2(size.X - 150, 28), state.Mode.ToString().ToUpperInvariant() + (state.Mode == Simulation.Ships.ShipMode.Flight ? "" : "  SAFE"),
                          state.Mode == Simulation.Ships.ShipMode.Flight ? P : W, 20);
+        // Left edge: the ship's motion in its own axes, thrust, and gravity.
+        var v = Ship.LocalVelocity;
+        var r = Ship.LocalAngularVelocity * (180f / MathF.PI);
+        float g = state.LastOutput.Force.Length() / Ship.Mass / Simulation.Flight.FlightComputer.StandardGravity;
+        var gravity = Main<World.Universe.GravityField>("GravityField");
+        WorldScreen.Lines(c, new Vector2(14, 70), new (string, Color)[]
+        {
+            ($"F {-v.Z,6:F1}", WorldScreen.Dim), ($"L {v.X,6:F1}", WorldScreen.Dim), ($"V {v.Y,6:F1}", WorldScreen.Dim),
+            ($"{g:F2} g", WorldScreen.Dim),
+            ($"P{r.X,5:F0} Y{-r.Y,4:F0} R{-r.Z,4:F0}", WorldScreen.Dim),
+            (gravity?.Frame is { } frame ? $"{frame.Name.ToUpperInvariant()} {gravity.Acceleration.Length():F1}" : "", WorldScreen.Dim),
+        }, 15);
         float y = size.Y - 70f;
         if (nav != null) { WorldScreen.Text(c, new Vector2(14, y), NavText(nav, state), state.Drive?.State is Simulation.Ships.LongRangeDrive.DriveState.Idle or null ? P : W, 17); y += 22f; }
         string dock = Ship.DockedAt != null ? "DOCKED  CLAMPS ON"

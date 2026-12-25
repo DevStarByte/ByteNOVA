@@ -117,28 +117,15 @@ public partial class CockpitMfd : Node3D
         Text(c, new Vector2(362, y), value, color, 17);
     }
 
-    /// <summary>Master caution list (TD-089), then the flight data that used to sit on the helmet HUD, and the last radio call.</summary>
+    /// <summary>The glare-shield caution strip (TD-089): every caution and warning in two columns, and the last radio call.</summary>
     void DrawCaution(MfdCanvas c, Vector2 size)
     {
-        Text(c, new Vector2(16, 32), "CAUTION", Primary, 24);
         var cautions = Warnings.Ship(Ship, _combat);
-        float y = 66f;
-        if (cautions.Count == 0) { Text(c, new Vector2(16, y), "NO CAUTIONS", Dim); y += 26f; }
-        foreach (var w in cautions.Take(6)) { Text(c, new Vector2(16, y), w.Text, w.Danger ? Danger : Warn); y += 26f; }
-        y = System.Math.Max(y, 200f) + 8f;
-        var v = Ship.LocalVelocity;
-        var r = Ship.LocalAngularVelocity * (180f / Mathf.Pi);
-        float g = Ship.State.LastOutput.Force.Length() / Ship.Mass / Simulation.Flight.FlightComputer.StandardGravity;
-        Text(c, new Vector2(16, y), $"VEL F{-v.Z,7:F1} L{v.X,6:F1} V{v.Y,6:F1}", Primary, 18); y += 24f;
-        Text(c, new Vector2(16, y), $"RATE P{r.X,6:F1} Y{-r.Y,6:F1} R{-r.Z,6:F1} °/s", Primary, 18); y += 24f;
-        Text(c, new Vector2(16, y), $"THRUST {g:F2} g", Primary, 18); y += 24f;
-        if (GetTree().CurrentScene?.GetNodeOrNull<World.Universe.GravityField>("GravityField") is { } gravity)
-        {
-            Text(c, new Vector2(16, y), gravity.Frame is { } frame ? $"GRAV {frame.Name.ToUpperInvariant()} {gravity.Acceleration.Length():F2} m/s²" : "GRAV FREE FALL", Dim, 18);
-            y += 24f;
-        }
+        Text(c, new Vector2(12, 28), cautions.Count == 0 ? "NO CAUTIONS" : $"CAUTION  {cautions.Count}", cautions.Count == 0 ? Dim : Primary, 22);
+        for (int i = 0; i < System.Math.Min(6, cautions.Count); i++)
+            Text(c, new Vector2(12 + (i % 2) * size.X / 2f, 62 + (i / 2) * 30), cautions[i].Text, cautions[i].Danger ? Danger : Warn, 20);
         if (GetTree().CurrentScene?.GetNodeOrNull<World.Economy.TrafficController>("TrafficController") is { } traffic && traffic.Comms.Length > 0 && traffic.CommsAge < 120)
-            c.DrawString(_font, new Vector2(16, y + 4f), $"COMMS {traffic.Comms}", HorizontalAlignment.Left, size.X - 32f, 16, traffic.Comms.StartsWith("MAYDAY") ? Danger : Dim);
+            c.DrawString(_font, new Vector2(12, size.Y - 14), $"COMMS {traffic.Comms}", HorizontalAlignment.Left, size.X - 24f, 15, traffic.Comms.StartsWith("MAYDAY") ? Danger : Dim);
     }
 
     void DrawSystems(MfdCanvas c, Vector2 size)

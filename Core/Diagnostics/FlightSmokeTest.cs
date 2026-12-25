@@ -1168,7 +1168,7 @@ public partial class FlightSmokeTest : Node
             _raidStep = 3; // a traffic ship is free again: its jump out is over
             StartPatrolRescue();
         }
-        else if (_raidStep == 3 && (!traffic.RaidUnderway || _time >= _patrolStart + 300f) // the dogfight takes 48–180+ s run to run (frame timing); pirates carry loot since TD-089)
+        else if (_raidStep == 3 && (!traffic.RaidUnderway || _time >= _patrolStart + 300f)) // the dogfight takes 48–180+ s run to run (frame timing); pirates carry loot since TD-089
         {
             var patrol = GetNode<ShipController>("../PatrolShip1");
             Check(!traffic.RaidUnderway && traffic.Comms.Contains("driven off") && !traffic.Comms.Contains("cr sent")
