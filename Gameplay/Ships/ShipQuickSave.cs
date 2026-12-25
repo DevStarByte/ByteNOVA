@@ -44,6 +44,7 @@ public partial class ShipQuickSave : Node
             {
                 TimeS = System.TimeS,
                 ShipJson = ShipSave.Serialize(Ship.State),
+                ShipModel = Ship.State.Definition.Id,
                 Position = new[] { at.X, at.Y, at.Z },
                 Rotation = new[] { q.X, q.Y, q.Z, q.W },
                 Velocity = new[] { Ship.LinearVelocity.X, Ship.LinearVelocity.Y, Ship.LinearVelocity.Z },
@@ -96,7 +97,11 @@ public partial class ShipQuickSave : Node
         {
             var save = WorldSave.Load(path);
             // Resolve everything that can fail before changing anything: a bad save must not leave a half-loaded world.
-            var state = ShipSave.Deserialize(save.ShipJson, Ship.State.Definition, Ship.Catalog);
+            // The hull the save was flying (TD-086): older saves fly the Kestrel, the first hull.
+            var swap = GetTree().GetFirstNodeInGroup(PlayerShipSwap.Group) as PlayerShipSwap;
+            var hull = swap == null ? Ship : (save.ShipModel is { } model ? swap.Hull(model) : swap.Hulls.FirstOrDefault())
+                       ?? throw new InvalidOperationException($"Saved ship model '{save.ShipModel}' isn't flyable here");
+            var state = ShipSave.Deserialize(save.ShipJson, hull.State.Definition, hull.Catalog);
             var station = save.DockedAt is { } id ? Economy.Station(id) : null;
             var port = station?.FindChildren("*", "", true, false).OfType<DockingPort>().FirstOrDefault();
             if (station != null && port == null) throw new InvalidOperationException($"Saved station '{save.DockedAt}' has no docking port");
@@ -105,6 +110,7 @@ public partial class ShipQuickSave : Node
                 new Simulation.Mining.RockField(field.Rocks!.Belt, field.Seed, field.Rocks.Rocks.Select(r => r.InitialMassKg / field.Rocks.Belt.DensityKgPerM3).ToList())
                     .RestoreCut(save.RocksCut.GetValueOrDefault(field.FieldId) ?? new());
             Ship.DockedAt?.Toggle(Ship);
+            swap?.Board(hull); // retargets this node's Ship too
             Ship.ReplaceState(state);
             Economy.PrepareFleet(save);
             WorldSave.RestoreEconomy(save, Economy.Data, Economy.Markets, Economy.Traders, Economy.Account, Ship.State.Cargo);

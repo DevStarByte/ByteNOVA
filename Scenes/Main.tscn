@@ -34,6 +34,9 @@
 [ext_resource type="Script" path="res://Gameplay/Ships/TrafficPilot.cs" id="31_trafficpilot"]
 [ext_resource type="Script" path="res://Gameplay/Combat/PatrolRotation.cs" id="32_rotation"]
 [ext_resource type="Script" path="res://Gameplay/Ships/MiningLaser.cs" id="33_mining"]
+[ext_resource type="PackedScene" path="res://Scenes/Ships/Petrel.tscn" id="34_petrel"]
+[ext_resource type="Script" path="res://Gameplay/Ships/PlayerShipSwap.cs" id="35_swap"]
+[ext_resource type="Script" path="res://Gameplay/Combat/AiGunner.cs" id="36_gunner"]
 
 [sub_resource type="ShaderMaterial" id="sky_mat"]
 shader = ExtResource("7_sky")
@@ -145,6 +148,10 @@ FieldId = "kessin_belt"
 [node name="PlayerShip" parent="." instance=ExtResource("2_ship")]
 Faction = "player"
 
+[node name="PlayerPetrel" parent="." instance=ExtResource("34_petrel")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -6000, 0)
+Faction = "player"
+
 [node name="EnemyShip" parent="." instance=ExtResource("2_ship")]
 transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 2000, 150, -24000)
 Faction = "pirates"
@@ -183,7 +190,7 @@ Combat = NodePath("../../CombatWorld")
 LeashM = 8000.0
 Route = PackedVector3Array(0, 0, 0, -2000, 0, -11000)
 
-[node name="PatrolShip2" parent="." instance=ExtResource("2_ship")]
+[node name="PatrolShip2" parent="." instance=ExtResource("34_petrel")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5150, 0, -1000)
 Faction = "halden_authority"
 
@@ -193,6 +200,11 @@ Ship = NodePath("..")
 Combat = NodePath("../../CombatWorld")
 LeashM = 8000.0
 Route = PackedVector3Array(0, 0, 0, -2000, 0, -11000)
+
+[node name="AiGunner" type="Node" parent="PatrolShip2" node_paths=PackedStringArray("Ship", "Combat")]
+script = ExtResource("36_gunner")
+Ship = NodePath("..")
+Combat = NodePath("../../CombatWorld")
 
 [node name="PatrolRotation" type="Node" parent="." node_paths=PackedStringArray("Pilot", "Origin", "System", "Station")]
 script = ExtResource("32_rotation")
@@ -252,6 +264,11 @@ Interior = NodePath("../PlayerShip/Hull")
 FlightInput = NodePath("../PlayerInput")
 Eyes = NodePath("../PlayerEyes")
 Eva = NodePath("../PlayerEva")
+
+[node name="ShipSwap" type="Node" parent="." node_paths=PackedStringArray("Player", "Hulls")]
+script = ExtResource("35_swap")
+Player = NodePath("../Player")
+Hulls = [NodePath("../PlayerShip"), NodePath("../PlayerPetrel")]
 
 [node name="PlayerEva" type="CharacterBody3D" parent="." node_paths=PackedStringArray("Player", "Eyes") groups=["world_space"]]
 script = ExtResource("19_eva")

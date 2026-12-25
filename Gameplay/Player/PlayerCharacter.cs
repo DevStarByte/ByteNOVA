@@ -146,7 +146,8 @@ public partial class PlayerCharacter : CharacterBody3D
         Focus = null;
         Velocity = Vector3.Zero;
         _freeLook = Vector2.Zero;
-        seat.Ship.FlightAssist = _savedAssist;
+        if (seat.Role == Simulation.Ships.StationRole.Pilot) seat.Ship.FlightAssist = _savedAssist; // other stations leave the helm as it is
+        FlightInput.Seat = seat;
         FlightInput.Active = true;
     }
 
@@ -159,10 +160,12 @@ public partial class PlayerCharacter : CharacterBody3D
         _yaw = MathF.Atan2(-forward.X, -forward.Z);
         _pitch = 0f;
         Velocity = Vector3.Zero;
+        bool pilot = Seat.Role == Simulation.Ships.StationRole.Pilot;
         Seat.Vacate();
         Seat = null;
         State = Mode.OnFoot;
-        LeaveControls();
+        if (pilot) LeaveControls();
+        else FlightInput.Active = false; // another station: the helm stays as it was
     }
 
     /// <summary>Out through a hatch: the body leaves the ship's interior and floats in world space with the ship's velocity.</summary>
@@ -216,6 +219,20 @@ public partial class PlayerCharacter : CharacterBody3D
         _yaw = MathF.Atan2(-lookLocal.X, -lookLocal.Z);
         _pitch = 0f;
         Focus = null;
+    }
+
+    /// <summary>Another hull becomes the player's own ship (TD-086). Standing aboard the old one, you stand in the new one.</summary>
+    public void TakeShip(ShipController ship)
+    {
+        if (State == Mode.Seated) StandUp();
+        bool aboard = State == Mode.OnFoot && Interior.Host == OwnShip;
+        OwnShip = ship;
+        ship.FlightAssist = false; // unattended: coasts
+        if (aboard)
+        {
+            var hull = ship.GetNode<ShipInterior>("Hull");
+            MoveToGrid(hull, hull.SpawnPoint?.Position ?? Vector3.Zero, Vector3.Forward);
+        }
     }
 
     /// <summary>Unattended ship coasts (assist off, so it doesn't brake) while still holding attitude.</summary>

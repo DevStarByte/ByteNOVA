@@ -46,6 +46,18 @@ public sealed class TurretState
         Aim(yaw, pitch);
     }
 
+    /// <summary>
+    /// An AI gunner's step: aims along a ship-local lead direction and says whether to fire (the guns are within
+    /// <paramref name="toleranceRad"/> of it, the target is inside <paramref name="maxRangeM"/> and the turret works).
+    /// </summary>
+    public bool Track(Vector3 shipDirection, float rangeM, float maxRangeM, float toleranceRad = 0.01f)
+    {
+        AimAlong(shipDirection);
+        var (yaw, pitch) = AnglesOf(shipDirection);
+        bool reachable = MathF.Abs(AimPitch - pitch) < 1e-4f && MathF.Abs(MathF.IEEERemainder(AimYaw - yaw, MathF.Tau)) < 1e-4f; // not past a limit
+        return reachable && rangeM <= maxRangeM && AimError <= toleranceRad && Component.Efficiency > 0f;
+    }
+
     /// <summary>Slews toward the aim for <paramref name="dt"/> seconds at the rate the turret's health and power allow (0..1).</summary>
     public void Step(float dt, float power)
     {

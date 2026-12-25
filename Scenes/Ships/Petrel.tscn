@@ -1,0 +1,4217 @@
+[gd_scene load_steps=276 format=3]
+
+[ext_resource type="Script" path="res://Gameplay/Ships/ShipController.cs" id="1_ctrl"]
+[ext_resource type="Script" path="res://Gameplay/Ships/ShipInterior.cs" id="2_interior"]
+[ext_resource type="Script" path="res://Gameplay/Interaction/PilotSeat.cs" id="3_seat"]
+[ext_resource type="Script" path="res://Presentation/Cockpit/CockpitMfd.cs" id="5_mfd"]
+[ext_resource type="Script" path="res://Gameplay/Interaction/RepairPanel.cs" id="6_repair"]
+[ext_resource type="Script" path="res://Gameplay/Ships/CabinBreaches.cs" id="7_breaches"]
+[ext_resource type="Script" path="res://Presentation/Cockpit/CabinLighting.cs" id="8_light"]
+[ext_resource type="Script" path="res://Gameplay/Interaction/Airlock.cs" id="9_airlock"]
+[ext_resource type="Script" path="res://Gameplay/Interaction/Door.cs" id="10_door"]
+[ext_resource type="Script" path="res://Gameplay/Interaction/ExtinguisherStation.cs" id="11_extinguisher"]
+[ext_resource type="Script" path="res://Gameplay/Ships/CabinFires.cs" id="12_fires"]
+[ext_resource type="Script" path="res://Gameplay/Interaction/TurretSeat.cs" id="13_turret_seat"]
+[ext_resource type="Script" path="res://Gameplay/Interaction/AirlockPanel.cs" id="14_airlock_panel"]
+[ext_resource type="Script" path="res://Gameplay/Interaction/Elevator.cs" id="15_lift"]
+[ext_resource type="Script" path="res://Gameplay/Interaction/ElevatorButton.cs" id="16_lift_button"]
+[ext_resource type="Script" path="res://Gameplay/Ships/TurretView.cs" id="17_turret_view"]
+[ext_resource type="Material" path="res://Assets/Materials/hull_plates.tres" id="m_hull"]
+[ext_resource type="Material" path="res://Assets/Materials/deck_plate.tres" id="m_deck"]
+[ext_resource type="Material" path="res://Assets/Materials/interior_panels.tres" id="m_panel"]
+
+[sub_resource type="StandardMaterial3D" id="strip_mat"]
+albedo_color = Color(0.9, 0.85, 0.7, 1)
+emission_enabled = true
+emission = Color(1, 0.9, 0.75, 1)
+emission_energy_multiplier = 1.5
+
+[sub_resource type="StandardMaterial3D" id="s0"]
+albedo_color = Color(0.42, 0.44, 0.46, 1.0)
+metallic = 0.6
+roughness = 0.55
+
+[sub_resource type="StandardMaterial3D" id="s1"]
+albedo_color = Color(0.3, 0.32, 0.34, 1.0)
+metallic = 0.7
+roughness = 0.5
+
+[sub_resource type="StandardMaterial3D" id="s2"]
+albedo_color = Color(0.1, 0.11, 0.12, 1.0)
+metallic = 0.6
+roughness = 0.6
+
+[sub_resource type="StandardMaterial3D" id="s3"]
+albedo_color = Color(0.18, 0.19, 0.2, 1.0)
+metallic = 0.7
+roughness = 0.45
+
+[sub_resource type="StandardMaterial3D" id="s4"]
+albedo_color = Color(0.24, 0.25, 0.27, 1.0)
+metallic = 0.8
+roughness = 0.4
+
+[sub_resource type="StandardMaterial3D" id="s5"]
+albedo_color = Color(0.5, 0.7, 0.8, 0.08)
+metallic = 0.9
+roughness = 0.03
+transparency = 1
+
+[sub_resource type="StandardMaterial3D" id="s6"]
+albedo_color = Color(0.12, 0.12, 0.13, 1.0)
+metallic = 0.0
+roughness = 0.85
+
+[sub_resource type="StandardMaterial3D" id="s7"]
+albedo_color = Color(0.08, 0.09, 0.1, 1.0)
+metallic = 0.3
+roughness = 0.5
+emission_enabled = true
+emission = Color(0.2, 0.55, 0.7, 1.0)
+emission_energy_multiplier = 0.04
+
+[sub_resource type="StandardMaterial3D" id="s8"]
+albedo_color = Color(0.02, 0.04, 0.05, 1.0)
+metallic = 0.2
+roughness = 0.3
+emission_enabled = true
+emission = Color(0.25, 0.6, 0.8, 1.0)
+emission_energy_multiplier = 0.25
+
+[sub_resource type="StandardMaterial3D" id="s9"]
+albedo_color = Color(0.85, 0.62, 0.1, 1.0)
+metallic = 0.2
+roughness = 0.6
+
+[sub_resource type="StandardMaterial3D" id="s10"]
+albedo_color = Color(0.7, 0.08, 0.06, 1.0)
+metallic = 0.2
+roughness = 0.5
+
+[sub_resource type="StandardMaterial3D" id="s11"]
+albedo_color = Color(0.1, 0.8, 0.3, 1.0)
+metallic = 0.0
+roughness = 0.5
+emission_enabled = true
+emission = Color(0.2, 1, 0.4, 1.0)
+emission_energy_multiplier = 3.0
+
+[sub_resource type="StandardMaterial3D" id="s12"]
+albedo_color = Color(0.8, 0.1, 0.1, 1.0)
+metallic = 0.0
+roughness = 0.5
+emission_enabled = true
+emission = Color(1, 0.15, 0.1, 1.0)
+emission_energy_multiplier = 3.0
+
+[sub_resource type="StandardMaterial3D" id="s13"]
+albedo_color = Color(0.9, 0.9, 0.9, 1.0)
+metallic = 0.0
+roughness = 0.5
+emission_enabled = true
+emission = Color(1, 0.95, 0.85, 1.0)
+emission_energy_multiplier = 2.0
+
+[sub_resource type="StandardMaterial3D" id="s14"]
+albedo_color = Color(0.05, 0.05, 0.05, 1.0)
+metallic = 0.6
+roughness = 0.4
+emission_enabled = true
+emission = Color(0.45, 0.75, 1, 1.0)
+emission_energy_multiplier = 6.0
+
+[sub_resource type="StandardMaterial3D" id="s15"]
+albedo_color = Color(0.16, 0.14, 0.13, 1.0)
+metallic = 0.9
+roughness = 0.35
+
+[sub_resource type="StandardMaterial3D" id="s16"]
+albedo_color = Color(0.55, 0.38, 0.22, 1.0)
+metallic = 0.8
+roughness = 0.35
+
+[sub_resource type="StandardMaterial3D" id="s17"]
+albedo_color = Color(0.36, 0.4, 0.3, 1.0)
+metallic = 0.1
+roughness = 0.8
+
+[sub_resource type="StandardMaterial3D" id="s18"]
+albedo_color = Color(0.5, 0.33, 0.18, 1.0)
+metallic = 0.1
+roughness = 0.8
+
+[sub_resource type="StandardMaterial3D" id="s19"]
+albedo_color = Color(0.2, 0.24, 0.3, 1.0)
+metallic = 0.0
+roughness = 0.95
+
+[sub_resource type="StandardMaterial3D" id="s20"]
+albedo_color = Color(0.05, 0.05, 0.05, 1.0)
+metallic = 0.0
+roughness = 0.95
+
+[sub_resource type="StandardMaterial3D" id="s21"]
+albedo_color = Color(0.45, 0.4, 0.3, 1.0)
+metallic = 0.8
+roughness = 0.4
+
+[sub_resource type="BoxMesh" id="s22"]
+material = ExtResource("m_deck")
+size = Vector3(4.4, 0.1, 5.4)
+
+[sub_resource type="BoxMesh" id="s23"]
+material = ExtResource("m_deck")
+size = Vector3(4.4, 0.1, 8)
+
+[sub_resource type="BoxMesh" id="s24"]
+material = ExtResource("m_deck")
+size = Vector3(1.6, 0.1, 2)
+
+[sub_resource type="BoxMesh" id="s25"]
+material = ExtResource("m_deck")
+size = Vector3(6, 0.1, 9)
+
+[sub_resource type="BoxMesh" id="s26"]
+material = ExtResource("m_deck")
+size = Vector3(4.8, 0.1, 4.4)
+
+[sub_resource type="BoxMesh" id="s27"]
+material = ExtResource("m_panel")
+size = Vector3(4.6, 0.1, 5.5)
+
+[sub_resource type="BoxMesh" id="s28"]
+material = ExtResource("m_panel")
+size = Vector3(4.6, 0.1, 6.4)
+
+[sub_resource type="BoxMesh" id="s29"]
+material = ExtResource("m_panel")
+size = Vector3(1.85, 0.1, 0.8)
+
+[sub_resource type="BoxMesh" id="s30"]
+material = ExtResource("m_panel")
+size = Vector3(4.6, 0.1, 0.8)
+
+[sub_resource type="BoxMesh" id="s31"]
+material = ExtResource("m_panel")
+size = Vector3(1.6, 0.1, 2.2)
+
+[sub_resource type="BoxMesh" id="s32"]
+material = ExtResource("m_panel")
+size = Vector3(6.2, 0.1, 9)
+
+[sub_resource type="BoxMesh" id="s33"]
+material = ExtResource("m_panel")
+size = Vector3(5, 0.1, 4.5)
+
+[sub_resource type="BoxMesh" id="s34"]
+material = ExtResource("m_panel")
+size = Vector3(0.2, 0.95, 5.5)
+
+[sub_resource type="BoxMesh" id="s35"]
+material = ExtResource("m_panel")
+size = Vector3(0.2, 0.3, 5.5)
+
+[sub_resource type="BoxMesh" id="s36"]
+material = ExtResource("m_panel")
+size = Vector3(0.2, 1.15, 0.9)
+
+[sub_resource type="BoxMesh" id="s37"]
+material = ExtResource("m_panel")
+size = Vector3(0.2, 1.15, 0.5)
+
+[sub_resource type="BoxMesh" id="s38"]
+material = ExtResource("m_panel")
+size = Vector3(0.2, 1.15, 1.1)
+
+[sub_resource type="BoxMesh" id="s39"]
+material = SubResource("s5")
+size = Vector3(0.04, 1.15, 1.2)
+
+[sub_resource type="BoxMesh" id="s40"]
+material = SubResource("s5")
+size = Vector3(0.04, 1.15, 1.8)
+
+[sub_resource type="BoxMesh" id="s41"]
+material = ExtResource("m_panel")
+size = Vector3(4.8, 0.85, 0.2)
+
+[sub_resource type="BoxMesh" id="s42"]
+material = SubResource("s4")
+size = Vector3(0.35, 1.65, 0.2)
+
+[sub_resource type="BoxMesh" id="s43"]
+material = SubResource("s4")
+size = Vector3(0.2, 1.65, 0.2)
+
+[sub_resource type="BoxMesh" id="s44"]
+material = SubResource("s5")
+size = Vector3(1.2, 1.55, 0.06)
+
+[sub_resource type="BoxMesh" id="s45"]
+material = SubResource("s5")
+size = Vector3(1.3, 1.55, 0.06)
+
+[sub_resource type="BoxMesh" id="s46"]
+material = SubResource("s4")
+size = Vector3(4.8, 0.2, 0.2)
+
+[sub_resource type="BoxMesh" id="s47"]
+material = ExtResource("m_panel")
+size = Vector3(1.95, 2.4, 0.2)
+
+[sub_resource type="BoxMesh" id="s48"]
+material = ExtResource("m_panel")
+size = Vector3(0.9, 0.4, 0.2)
+
+[sub_resource type="BoxMesh" id="s49"]
+material = ExtResource("m_panel")
+size = Vector3(0.2, 2.4, 4.35)
+
+[sub_resource type="BoxMesh" id="s50"]
+material = ExtResource("m_panel")
+size = Vector3(0.2, 2.4, 2.75)
+
+[sub_resource type="BoxMesh" id="s51"]
+material = ExtResource("m_panel")
+size = Vector3(0.2, 0.4, 0.9)
+
+[sub_resource type="BoxMesh" id="s52"]
+material = ExtResource("m_panel")
+size = Vector3(0.2, 2.4, 8)
+
+[sub_resource type="BoxMesh" id="s53"]
+material = ExtResource("m_panel")
+size = Vector3(0.2, 2.4, 2.2)
+
+[sub_resource type="BoxMesh" id="s54"]
+material = ExtResource("m_panel")
+size = Vector3(1.8, 2.4, 0.2)
+
+[sub_resource type="BoxMesh" id="s55"]
+material = ExtResource("m_panel")
+size = Vector3(2.4, 2.9, 0.2)
+
+[sub_resource type="BoxMesh" id="s56"]
+material = ExtResource("m_panel")
+size = Vector3(1.4, 0.8, 0.2)
+
+[sub_resource type="BoxMesh" id="s57"]
+material = ExtResource("m_panel")
+size = Vector3(0.2, 2.9, 9)
+
+[sub_resource type="BoxMesh" id="s58"]
+material = ExtResource("m_panel")
+size = Vector3(2.65, 2.9, 0.2)
+
+[sub_resource type="BoxMesh" id="s59"]
+material = ExtResource("m_panel")
+size = Vector3(0.9, 0.9, 0.2)
+
+[sub_resource type="BoxMesh" id="s60"]
+material = ExtResource("m_panel")
+size = Vector3(0.2, 2.4, 4.5)
+
+[sub_resource type="BoxMesh" id="s61"]
+material = ExtResource("m_panel")
+size = Vector3(5.2, 2.4, 0.2)
+
+[sub_resource type="BoxMesh" id="s62"]
+material = ExtResource("m_panel")
+size = Vector3(2.2, 1, 0.2)
+
+[sub_resource type="BoxMesh" id="s63"]
+material = ExtResource("m_panel")
+size = Vector3(0.2, 1, 2.8)
+
+[sub_resource type="BoxMesh" id="s64"]
+material = SubResource("s5")
+size = Vector3(0.65, 0.7, 0.06)
+
+[sub_resource type="BoxMesh" id="s65"]
+material = SubResource("s5")
+size = Vector3(0.5, 0.7, 0.06)
+
+[sub_resource type="BoxMesh" id="s66"]
+material = SubResource("s5")
+size = Vector3(0.06, 0.7, 1.15)
+
+[sub_resource type="BoxMesh" id="s67"]
+material = SubResource("s5")
+size = Vector3(2, 0.7, 0.06)
+
+[sub_resource type="BoxMesh" id="s68"]
+material = SubResource("s4")
+size = Vector3(0.1, 0.7, 0.2)
+
+[sub_resource type="BoxMesh" id="s69"]
+material = SubResource("s4")
+size = Vector3(0.12, 0.7, 0.12)
+
+[sub_resource type="BoxMesh" id="s70"]
+material = SubResource("s1")
+size = Vector3(2.4, 0.15, 2.8)
+
+[sub_resource type="BoxMesh" id="s71"]
+material = ExtResource("m_hull")
+size = Vector3(4.9, 0.42, 1.335)
+
+[sub_resource type="BoxMesh" id="s72"]
+material = ExtResource("m_hull")
+size = Vector3(4.9, 1, 1.335)
+
+[sub_resource type="BoxMesh" id="s73"]
+material = ExtResource("m_hull")
+size = Vector3(0.17, 1.8, 1.335)
+
+[sub_resource type="BoxMesh" id="s74"]
+material = ExtResource("m_hull")
+size = Vector3(0.17, 0.55, 1.335)
+
+[sub_resource type="BoxMesh" id="s75"]
+material = SubResource("s1")
+size = Vector3(3.8, 0.08, 1.075)
+
+[sub_resource type="BoxMesh" id="s76"]
+material = SubResource("s3")
+size = Vector3(0.26, 0.2, 5.5)
+
+[sub_resource type="BoxMesh" id="s77"]
+material = SubResource("s3")
+size = Vector3(0.36, 0.25, 5.5)
+
+[sub_resource type="BoxMesh" id="s78"]
+material = ExtResource("m_hull")
+size = Vector3(4.9, 0.42, 1.96)
+
+[sub_resource type="BoxMesh" id="s79"]
+material = ExtResource("m_hull")
+size = Vector3(4.9, 1, 1.96)
+
+[sub_resource type="BoxMesh" id="s80"]
+material = ExtResource("m_hull")
+size = Vector3(0.17, 3.6, 1.96)
+
+[sub_resource type="BoxMesh" id="s81"]
+material = SubResource("s1")
+size = Vector3(3.8, 0.08, 1.7)
+
+[sub_resource type="BoxMesh" id="s82"]
+material = SubResource("s3")
+size = Vector3(0.26, 0.2, 8)
+
+[sub_resource type="BoxMesh" id="s83"]
+material = SubResource("s3")
+size = Vector3(0.36, 0.25, 8)
+
+[sub_resource type="BoxMesh" id="s84"]
+material = ExtResource("m_hull")
+size = Vector3(6.6, 0.42, 1.46)
+
+[sub_resource type="BoxMesh" id="s85"]
+material = ExtResource("m_hull")
+size = Vector3(6.6, 1, 1.46)
+
+[sub_resource type="BoxMesh" id="s86"]
+material = ExtResource("m_hull")
+size = Vector3(0.2, 4.1, 1.46)
+
+[sub_resource type="BoxMesh" id="s87"]
+material = SubResource("s1")
+size = Vector3(0.08, 2.8, 1.26)
+
+[sub_resource type="BoxMesh" id="s88"]
+material = SubResource("s0")
+size = Vector3(0.82, 0.55, 0.4)
+
+[sub_resource type="BoxMesh" id="s89"]
+material = SubResource("s0")
+size = Vector3(0.82, 4.02, 0.3)
+
+[sub_resource type="BoxMesh" id="s90"]
+material = SubResource("s3")
+size = Vector3(0.3, 0.25, 9)
+
+[sub_resource type="BoxMesh" id="s91"]
+material = SubResource("s3")
+size = Vector3(0.5, 0.26, 9)
+
+[sub_resource type="BoxMesh" id="s92"]
+material = SubResource("s0")
+size = Vector3(3.2, 0.08, 5)
+
+[sub_resource type="BoxMesh" id="s93"]
+material = SubResource("s2")
+size = Vector3(3.4, 0.1, 0.2)
+
+[sub_resource type="BoxMesh" id="s94"]
+material = SubResource("s9")
+size = Vector3(0.1, 0.08, 5)
+
+[sub_resource type="BoxMesh" id="s95"]
+material = SubResource("s3")
+size = Vector3(3, 0.04, 0.1)
+
+[sub_resource type="BoxMesh" id="s96"]
+material = ExtResource("m_hull")
+size = Vector3(5.4, 0.45, 1.96)
+
+[sub_resource type="BoxMesh" id="s97"]
+material = ExtResource("m_hull")
+size = Vector3(5.4, 1, 1.96)
+
+[sub_resource type="BoxMesh" id="s98"]
+material = ExtResource("m_hull")
+size = Vector3(0.23, 3.6, 1.96)
+
+[sub_resource type="BoxMesh" id="s99"]
+material = SubResource("s0")
+size = Vector3(6.84, 4.57, 0.2)
+
+[sub_resource type="BoxMesh" id="s100"]
+material = SubResource("s2")
+size = Vector3(5.4, 3.4, 0.3)
+
+[sub_resource type="BoxMesh" id="s101"]
+material = SubResource("s3")
+size = Vector3(5.7, 0.2, 0.3)
+
+[sub_resource type="CylinderMesh" id="s102"]
+material = SubResource("s15")
+top_radius = 0.9
+bottom_radius = 0.9
+height = 0.3
+radial_segments = 24
+
+[sub_resource type="CylinderMesh" id="s103"]
+material = SubResource("s14")
+top_radius = 0.55
+bottom_radius = 0.55
+height = 0.06
+radial_segments = 24
+
+[sub_resource type="BoxMesh" id="s104"]
+material = SubResource("s4")
+size = Vector3(0.12, 0.12, 0.4)
+
+[sub_resource type="BoxMesh" id="s105"]
+material = SubResource("s2")
+size = Vector3(1, 0.65, 1.55)
+
+[sub_resource type="CylinderMesh" id="s106"]
+material = SubResource("s20")
+top_radius = 0.09
+bottom_radius = 0.09
+height = 0.12
+radial_segments = 10
+
+[sub_resource type="BoxMesh" id="s107"]
+material = ExtResource("m_hull")
+size = Vector3(4.6, 1.95, 0.1)
+
+[sub_resource type="BoxMesh" id="s108"]
+material = ExtResource("m_hull")
+size = Vector3(3.8, 1.7, 0.7)
+
+[sub_resource type="BoxMesh" id="s109"]
+material = ExtResource("m_hull")
+size = Vector3(2.8, 1.3, 0.6)
+
+[sub_resource type="BoxMesh" id="s110"]
+material = ExtResource("m_hull")
+size = Vector3(1.7, 0.85, 0.5)
+
+[sub_resource type="CylinderMesh" id="s111"]
+material = SubResource("s2")
+top_radius = 0.25
+bottom_radius = 0.45
+height = 0.3
+radial_segments = 20
+
+[sub_resource type="BoxMesh" id="s112"]
+material = SubResource("s3")
+size = Vector3(0.12, 0.3, 1.6)
+
+[sub_resource type="BoxMesh" id="s113"]
+material = SubResource("s13")
+size = Vector3(0.12, 0.08, 0.05)
+
+[sub_resource type="BoxMesh" id="s114"]
+material = SubResource("s1")
+size = Vector3(0.7, 0.6, 3.2)
+
+[sub_resource type="CylinderMesh" id="s115"]
+material = SubResource("s2")
+top_radius = 0.07
+bottom_radius = 0.07
+height = 1.1
+radial_segments = 12
+
+[sub_resource type="CylinderMesh" id="s116"]
+material = SubResource("s2")
+top_radius = 0.1
+bottom_radius = 0.1
+height = 0.12
+radial_segments = 12
+
+[sub_resource type="CylinderMesh" id="s117"]
+material = SubResource("s4")
+top_radius = 0.13
+bottom_radius = 0.13
+height = 0.3
+radial_segments = 12
+
+[sub_resource type="BoxMesh" id="s118"]
+material = ExtResource("m_hull")
+size = Vector3(1.45, 0.3, 2.6)
+
+[sub_resource type="BoxMesh" id="s119"]
+material = ExtResource("m_hull")
+size = Vector3(1.45, 0.8, 2.6)
+
+[sub_resource type="BoxMesh" id="s120"]
+material = SubResource("s0")
+size = Vector3(1.45, 3.65, 0.15)
+
+[sub_resource type="BoxMesh" id="s121"]
+material = SubResource("s4")
+size = Vector3(0.1, 2.2, 1.3)
+
+[sub_resource type="BoxMesh" id="s122"]
+material = SubResource("s0")
+size = Vector3(0.06, 2, 1.1)
+
+[sub_resource type="BoxMesh" id="s123"]
+material = SubResource("s9")
+size = Vector3(0.03, 0.07, 1.1)
+
+[sub_resource type="BoxMesh" id="s124"]
+material = SubResource("s9")
+size = Vector3(0.05, 1.7, 0.06)
+
+[sub_resource type="BoxMesh" id="s125"]
+material = SubResource("s9")
+size = Vector3(0.25, 0.06, 0.06)
+
+[sub_resource type="BoxMesh" id="s126"]
+material = SubResource("s11")
+size = Vector3(0.06, 0.08, 0.3)
+
+[sub_resource type="CylinderMesh" id="s127"]
+material = SubResource("s4")
+top_radius = 1.35
+bottom_radius = 1.35
+height = 0.12
+radial_segments = 28
+
+[sub_resource type="CylinderMesh" id="s128"]
+material = SubResource("s1")
+top_radius = 1.45
+bottom_radius = 1.45
+height = 0.25
+radial_segments = 28
+
+[sub_resource type="BoxMesh" id="s129"]
+material = SubResource("s0")
+size = Vector3(0.5, 0.7, 8.5)
+
+[sub_resource type="BoxMesh" id="s130"]
+material = ExtResource("m_hull")
+size = Vector3(3.3, 0.24, 8.2)
+
+[sub_resource type="BoxMesh" id="s131"]
+material = SubResource("s3")
+size = Vector3(3.3, 0.3, 0.3)
+
+[sub_resource type="BoxMesh" id="s132"]
+material = SubResource("s1")
+size = Vector3(0.3, 0.6, 8.8)
+
+[sub_resource type="BoxMesh" id="s133"]
+material = SubResource("s12")
+size = Vector3(0.06, 0.1, 0.2)
+
+[sub_resource type="BoxMesh" id="s134"]
+material = SubResource("s16")
+size = Vector3(2.8, 0.04, 3.4)
+
+[sub_resource type="BoxMesh" id="s135"]
+material = SubResource("s16")
+size = Vector3(0.04, 0.14, 3.2)
+
+[sub_resource type="BoxMesh" id="s136"]
+material = SubResource("s16")
+size = Vector3(2.8, 0.04, 3.6)
+
+[sub_resource type="BoxMesh" id="s137"]
+material = SubResource("s16")
+size = Vector3(0.04, 0.14, 3.4)
+
+[sub_resource type="BoxMesh" id="s138"]
+material = SubResource("s11")
+size = Vector3(0.06, 0.1, 0.2)
+
+[sub_resource type="BoxMesh" id="s139"]
+material = SubResource("s0")
+size = Vector3(0.6, 0.7, 6)
+
+[sub_resource type="CylinderMesh" id="s140"]
+material = ExtResource("m_hull")
+top_radius = 0.95
+bottom_radius = 0.95
+height = 7
+radial_segments = 24
+
+[sub_resource type="CylinderMesh" id="s141"]
+material = SubResource("s2")
+top_radius = 0.95
+bottom_radius = 0.8
+height = 0.3
+radial_segments = 24
+
+[sub_resource type="CylinderMesh" id="s142"]
+material = SubResource("s3")
+top_radius = 1
+bottom_radius = 1
+height = 0.18
+radial_segments = 24
+
+[sub_resource type="CylinderMesh" id="s143"]
+material = SubResource("s15")
+top_radius = 0.7
+bottom_radius = 0.95
+height = 0.8
+radial_segments = 24
+
+[sub_resource type="CylinderMesh" id="s144"]
+material = SubResource("s14")
+top_radius = 0.62
+bottom_radius = 0.62
+height = 0.05
+radial_segments = 24
+
+[sub_resource type="BoxMesh" id="s145"]
+material = SubResource("s4")
+size = Vector3(0.1, 0.1, 0.9)
+
+[sub_resource type="BoxMesh" id="s146"]
+material = SubResource("s1")
+size = Vector3(0.25, 0.35, 0.6)
+
+[sub_resource type="CylinderMesh" id="s147"]
+material = SubResource("s2")
+top_radius = 0.06
+bottom_radius = 0.06
+height = 0.08
+radial_segments = 10
+
+[sub_resource type="BoxMesh" id="s148"]
+material = SubResource("s0")
+size = Vector3(1, 0.06, 2.4)
+
+[sub_resource type="BoxMesh" id="s149"]
+material = SubResource("s9")
+size = Vector3(1.04, 0.04, 0.06)
+
+[sub_resource type="BoxMesh" id="s150"]
+material = SubResource("s0")
+size = Vector3(1.3, 0.06, 2)
+
+[sub_resource type="BoxMesh" id="s151"]
+material = SubResource("s0")
+size = Vector3(1.2, 0.06, 1.8)
+
+[sub_resource type="CylinderMesh" id="s152"]
+material = SubResource("s4")
+top_radius = 0.03
+bottom_radius = 0.03
+height = 0.9
+radial_segments = 8
+
+[sub_resource type="CylinderMesh" id="s153"]
+material = SubResource("s4")
+top_radius = 0.03
+bottom_radius = 0.03
+height = 0.7
+radial_segments = 8
+
+[sub_resource type="CylinderMesh" id="s154"]
+material = SubResource("s4")
+top_radius = 0.12
+bottom_radius = 0.12
+height = 0.3
+radial_segments = 10
+
+[sub_resource type="CylinderMesh" id="s155"]
+material = SubResource("s0")
+top_radius = 0.2
+bottom_radius = 0.55
+height = 0.08
+radial_segments = 20
+
+[sub_resource type="BoxMesh" id="s156"]
+material = SubResource("s13")
+size = Vector3(0.2, 0.06, 0.06)
+
+[sub_resource type="BoxMesh" id="s157"]
+material = SubResource("s12")
+size = Vector3(0.08, 0.04, 0.12)
+
+[sub_resource type="BoxMesh" id="s158"]
+material = SubResource("s3")
+size = Vector3(0.04, 0.8, 0.9)
+
+[sub_resource type="BoxMesh" id="s159"]
+material = SubResource("s9")
+size = Vector3(0.03, 0.06, 0.12)
+
+[sub_resource type="BoxMesh" id="s160"]
+material = SubResource("s3")
+size = Vector3(0.03, 3.4, 0.06)
+
+[sub_resource type="BoxMesh" id="s161"]
+material = SubResource("s9")
+size = Vector3(1.2, 0.06, 0.04)
+
+[sub_resource type="BoxMesh" id="s162"]
+material = SubResource("s7")
+size = Vector3(1.4, 0.75, 1.8)
+
+[sub_resource type="BoxMesh" id="s163"]
+material = SubResource("s7")
+size = Vector3(0.3, 0.6, 2.8)
+
+[sub_resource type="BoxMesh" id="s164"]
+material = SubResource("s2")
+size = Vector3(4.4, 0.1, 0.8)
+
+[sub_resource type="BoxMesh" id="s165"]
+material = SubResource("s6")
+size = Vector3(0.6, 0.17, 0.6)
+
+[sub_resource type="BoxMesh" id="s166"]
+material = SubResource("s6")
+size = Vector3(0.6, 0.83, 0.15)
+
+[sub_resource type="BoxMesh" id="s167"]
+material = SubResource("s6")
+size = Vector3(0.3, 0.25, 0.1)
+
+[sub_resource type="CylinderMesh" id="s168"]
+material = SubResource("s4")
+top_radius = 0.08
+bottom_radius = 0.08
+height = 0.45
+radial_segments = 10
+
+[sub_resource type="BoxMesh" id="s169"]
+material = SubResource("s6")
+size = Vector3(0.08, 0.1, 0.5)
+
+[sub_resource type="BoxMesh" id="s170"]
+material = SubResource("s7")
+size = Vector3(0.3, 0.7, 1.3)
+
+[sub_resource type="CylinderMesh" id="s171"]
+material = SubResource("s2")
+top_radius = 0.025
+bottom_radius = 0.025
+height = 0.25
+radial_segments = 8
+
+[sub_resource type="BoxMesh" id="s172"]
+material = SubResource("s20")
+size = Vector3(0.05, 0.1, 0.06)
+
+[sub_resource type="CylinderMesh" id="s173"]
+material = SubResource("s2")
+top_radius = 0.02
+bottom_radius = 0.02
+height = 0.2
+radial_segments = 8
+
+[sub_resource type="BoxMesh" id="s174"]
+material = SubResource("s20")
+size = Vector3(0.08, 0.05, 0.07)
+
+[sub_resource type="BoxMesh" id="s175"]
+material = SubResource("s7")
+size = Vector3(1, 0.12, 2)
+
+[sub_resource type="BoxMesh" id="s176"]
+material = SubResource("s2")
+size = Vector3(0.04, 0.03, 0.06)
+
+[sub_resource type="BoxMesh" id="s177"]
+material = SubResource("s9")
+size = Vector3(0.04, 0.03, 0.06)
+
+[sub_resource type="BoxMesh" id="s178"]
+material = ExtResource("m_panel")
+size = Vector3(0.7, 2.2, 0.6)
+
+[sub_resource type="BoxMesh" id="s179"]
+material = SubResource("s7")
+size = Vector3(0.7, 0.95, 1)
+
+[sub_resource type="BoxMesh" id="s180"]
+material = SubResource("s4")
+size = Vector3(4.4, 0.08, 0.1)
+
+[sub_resource type="BoxMesh" id="s181"]
+material = SubResource("strip_mat")
+size = Vector3(0.05, 0.04, 4.6)
+
+[sub_resource type="BoxMesh" id="s182"]
+material = SubResource("s4")
+size = Vector3(0.8, 0.1, 2)
+
+[sub_resource type="BoxMesh" id="s183"]
+material = SubResource("s19")
+size = Vector3(0.7, 0.14, 1.9)
+
+[sub_resource type="BoxMesh" id="s184"]
+material = SubResource("s4")
+size = Vector3(0.05, 0.16, 1.4)
+
+[sub_resource type="BoxMesh" id="s185"]
+material = ExtResource("m_panel")
+size = Vector3(0.8, 2.4, 0.06)
+
+[sub_resource type="BoxMesh" id="s186"]
+material = SubResource("s4")
+size = Vector3(0.04, 0.04, 2)
+
+[sub_resource type="BoxMesh" id="s187"]
+material = SubResource("s4")
+size = Vector3(0.8, 0.1, 1.8)
+
+[sub_resource type="BoxMesh" id="s188"]
+material = SubResource("s19")
+size = Vector3(0.7, 0.14, 1.7)
+
+[sub_resource type="BoxMesh" id="s189"]
+material = SubResource("s4")
+size = Vector3(0.05, 0.16, 1.2)
+
+[sub_resource type="BoxMesh" id="s190"]
+material = SubResource("s4")
+size = Vector3(0.04, 0.04, 1.8)
+
+[sub_resource type="BoxMesh" id="s191"]
+material = ExtResource("m_panel")
+size = Vector3(0.65, 0.95, 2.25)
+
+[sub_resource type="BoxMesh" id="s192"]
+material = SubResource("s2")
+size = Vector3(0.7, 0.05, 2.25)
+
+[sub_resource type="BoxMesh" id="s193"]
+material = ExtResource("m_panel")
+size = Vector3(0.45, 0.7, 2.25)
+
+[sub_resource type="BoxMesh" id="s194"]
+material = SubResource("s2")
+size = Vector3(0.4, 0.2, 0.5)
+
+[sub_resource type="BoxMesh" id="s195"]
+material = ExtResource("m_panel")
+size = Vector3(1.3, 0.06, 1.4)
+
+[sub_resource type="CylinderMesh" id="s196"]
+material = SubResource("s4")
+top_radius = 0.05
+bottom_radius = 0.05
+height = 0.7
+radial_segments = 8
+
+[sub_resource type="BoxMesh" id="s197"]
+material = SubResource("s6")
+size = Vector3(1.3, 0.45, 0.35)
+
+[sub_resource type="BoxMesh" id="s198"]
+material = ExtResource("m_panel")
+size = Vector3(0.55, 2.25, 1.35)
+
+[sub_resource type="BoxMesh" id="s199"]
+material = SubResource("s4")
+size = Vector3(0.03, 0.2, 0.03)
+
+[sub_resource type="BoxMesh" id="s200"]
+material = SubResource("s2")
+size = Vector3(0.45, 1.7, 1.3)
+
+[sub_resource type="BoxMesh" id="s201"]
+material = ExtResource("m_panel")
+size = Vector3(0.25, 1, 1.1)
+
+[sub_resource type="BoxMesh" id="s202"]
+material = SubResource("s10")
+size = Vector3(0.02, 0.25, 0.08)
+
+[sub_resource type="BoxMesh" id="s203"]
+material = SubResource("s10")
+size = Vector3(0.02, 0.08, 0.25)
+
+[sub_resource type="BoxMesh" id="s204"]
+material = SubResource("s9")
+size = Vector3(0.08, 2.4, 0.08)
+
+[sub_resource type="BoxMesh" id="s205"]
+material = SubResource("s9")
+size = Vector3(1, 0.005, 0.9)
+
+[sub_resource type="BoxMesh" id="s206"]
+material = SubResource("strip_mat")
+size = Vector3(0.05, 0.04, 7.6)
+
+[sub_resource type="BoxMesh" id="s207"]
+material = SubResource("s21")
+size = Vector3(0.08, 0.08, 7.8)
+
+[sub_resource type="BoxMesh" id="s208"]
+material = SubResource("s10")
+size = Vector3(0.15, 0.45, 0.15)
+
+[sub_resource type="BoxMesh" id="s209"]
+material = ExtResource("m_panel")
+size = Vector3(1.4, 2.1, 0.3)
+
+[sub_resource type="BoxMesh" id="s210"]
+material = SubResource("s6")
+size = Vector3(0.9, 0.4, 0.3)
+
+[sub_resource type="BoxMesh" id="s211"]
+material = SubResource("s13")
+size = Vector3(0.3, 0.05, 0.3)
+
+[sub_resource type="BoxMesh" id="s212"]
+material = SubResource("s9")
+size = Vector3(0.05, 0.02, 1.1)
+
+[sub_resource type="BoxMesh" id="s213"]
+material = SubResource("s4")
+size = Vector3(1.1, 2.9, 0.1)
+
+[sub_resource type="BoxMesh" id="s214"]
+material = SubResource("s4")
+size = Vector3(1.1, 0.05, 2.2)
+
+[sub_resource type="BoxMesh" id="s215"]
+material = SubResource("s18")
+size = Vector3(1, 0.85, 0.95)
+
+[sub_resource type="BoxMesh" id="s216"]
+material = SubResource("s17")
+size = Vector3(1, 0.85, 0.95)
+
+[sub_resource type="BoxMesh" id="s217"]
+material = SubResource("s9")
+size = Vector3(0.08, 0.04, 8.6)
+
+[sub_resource type="BoxMesh" id="s218"]
+material = SubResource("s4")
+size = Vector3(0.16, 0.2, 8.6)
+
+[sub_resource type="BoxMesh" id="s219"]
+material = SubResource("s9")
+size = Vector3(0.6, 0.15, 0.5)
+
+[sub_resource type="BoxMesh" id="s220"]
+material = SubResource("s13")
+size = Vector3(1.2, 0.04, 0.2)
+
+[sub_resource type="BoxMesh" id="s221"]
+material = SubResource("s9")
+size = Vector3(3.3, 0.01, 0.1)
+
+[sub_resource type="BoxMesh" id="s222"]
+material = SubResource("s7")
+size = Vector3(0.45, 0.9, 1.6)
+
+[sub_resource type="BoxMesh" id="s223"]
+material = SubResource("s2")
+size = Vector3(0.15, 1.1, 1.6)
+
+[sub_resource type="BoxMesh" id="s224"]
+material = SubResource("s6")
+size = Vector3(0.15, 0.83, 0.6)
+
+[sub_resource type="BoxMesh" id="s225"]
+material = ExtResource("m_panel")
+size = Vector3(0.65, 2.2, 1.2)
+
+[sub_resource type="BoxMesh" id="s226"]
+material = SubResource("s2")
+size = Vector3(0.03, 0.12, 1)
+
+[sub_resource type="BoxMesh" id="s227"]
+material = ExtResource("m_panel")
+size = Vector3(0.85, 1.8, 1.5)
+
+[sub_resource type="CylinderMesh" id="s228"]
+material = SubResource("s21")
+top_radius = 0.25
+bottom_radius = 0.25
+height = 0.6
+radial_segments = 12
+
+[sub_resource type="BoxMesh" id="s229"]
+material = SubResource("s2")
+size = Vector3(1.4, 2.1, 0.08)
+
+[sub_resource type="BoxMesh" id="s230"]
+material = SubResource("s9")
+size = Vector3(1.4, 0.1, 0.02)
+
+[sub_resource type="BoxMesh" id="s231"]
+material = SubResource("s21")
+size = Vector3(0.1, 2.4, 0.1)
+
+[sub_resource type="BoxMesh" id="s232"]
+material = SubResource("s21")
+size = Vector3(4.6, 0.1, 0.1)
+
+[sub_resource type="BoxMesh" id="s233"]
+material = SubResource("strip_mat")
+size = Vector3(0.05, 0.04, 3.7)
+
+[sub_resource type="BoxMesh" id="s234"]
+material = SubResource("s6")
+size = Vector3(0.6, 0.15, 0.6)
+
+[sub_resource type="BoxMesh" id="s235"]
+material = SubResource("s6")
+size = Vector3(0.6, 0.75, 0.15)
+
+[sub_resource type="CylinderMesh" id="s236"]
+material = SubResource("s20")
+top_radius = 0.025
+bottom_radius = 0.025
+height = 0.22
+radial_segments = 8
+
+[sub_resource type="BoxMesh" id="s237"]
+material = SubResource("s8")
+size = Vector3(0.3, 0.2, 0.1)
+
+[sub_resource type="BoxMesh" id="s238"]
+material = SubResource("s9")
+size = Vector3(2, 0.02, 0.07)
+
+[sub_resource type="BoxMesh" id="s239"]
+material = SubResource("s1")
+size = Vector3(1.5, 0.5, 1.9)
+
+[sub_resource type="BoxMesh" id="s240"]
+material = SubResource("s1")
+size = Vector3(1.1, 0.4, 0.2)
+
+[sub_resource type="BoxMesh" id="s241"]
+material = SubResource("s2")
+size = Vector3(1, 0.36, 0.3)
+
+[sub_resource type="CylinderMesh" id="s242"]
+material = SubResource("s2")
+top_radius = 0.055
+bottom_radius = 0.055
+height = 2
+radial_segments = 12
+
+[sub_resource type="CylinderMesh" id="s243"]
+material = SubResource("s4")
+top_radius = 0.1
+bottom_radius = 0.1
+height = 0.5
+radial_segments = 12
+
+[sub_resource type="CylinderMesh" id="s244"]
+material = SubResource("s2")
+top_radius = 0.08
+bottom_radius = 0.08
+height = 0.12
+radial_segments = 12
+
+[sub_resource type="BoxMesh" id="s245"]
+material = SubResource("s3")
+size = Vector3(0.2, 0.3, 1.2)
+
+[sub_resource type="BoxMesh" id="s246"]
+material = SubResource("s8")
+size = Vector3(0.2, 0.12, 0.25)
+
+[sub_resource type="BoxShape3D" id="s247"]
+size = Vector3(5.32, 4.16, 22.6)
+
+[sub_resource type="BoxShape3D" id="s248"]
+size = Vector3(7, 4.65, 9.4)
+
+[sub_resource type="BoxShape3D" id="s249"]
+size = Vector3(5.72, 4.06, 10.6)
+
+[sub_resource type="BoxShape3D" id="s250"]
+size = Vector3(4.6, 1.95, 2.15)
+
+[sub_resource type="BoxShape3D" id="s251"]
+size = Vector3(2.9, 2.05, 2.9)
+
+[sub_resource type="BoxShape3D" id="s252"]
+size = Vector3(1.55, 3.65, 2.7)
+
+[sub_resource type="BoxShape3D" id="s253"]
+size = Vector3(2, 2, 8.4)
+
+[sub_resource type="BoxShape3D" id="s254"]
+size = Vector3(4.1, 0.7, 8.8)
+
+[node name="Petrel" type="RigidBody3D"]
+can_sleep = false
+gravity_scale = 0.0
+center_of_mass_mode = 1
+linear_damp_mode = 1
+angular_damp_mode = 1
+script = ExtResource("1_ctrl")
+DefinitionPath = "res://Data/Ships/petrel_gs1.json"
+
+[node name="Fuselage" type="CollisionShape3D" parent="."]
+position = Vector3(0, 0.42, -4.3)
+shape = SubResource("s247")
+
+[node name="CargoHull" type="CollisionShape3D" parent="."]
+position = Vector3(0, 0.625, 2.4)
+shape = SubResource("s248")
+
+[node name="EngineHull" type="CollisionShape3D" parent="."]
+position = Vector3(0, 0.37, 12.3)
+shape = SubResource("s249")
+
+[node name="Nose" type="CollisionShape3D" parent="."]
+position = Vector3(0, -0.525, -16.68)
+shape = SubResource("s250")
+
+[node name="TurretHull" type="CollisionShape3D" parent="."]
+position = Vector3(0, 3.425, -4)
+shape = SubResource("s251")
+
+[node name="AirlockPod" type="CollisionShape3D" parent="."]
+position = Vector3(-3.375, 0.425, -5.2)
+shape = SubResource("s252")
+
+[node name="NacelleL" type="CollisionShape3D" parent="."]
+position = Vector3(-4.2, 0.1, 13)
+shape = SubResource("s253")
+
+[node name="NacelleR" type="CollisionShape3D" parent="."]
+position = Vector3(4.2, 0.1, 13)
+shape = SubResource("s253")
+
+[node name="WingL" type="CollisionShape3D" parent="."]
+position = Vector3(-5.45, 0, 4.8)
+shape = SubResource("s254")
+
+[node name="WingR" type="CollisionShape3D" parent="."]
+position = Vector3(5.45, 0, 4.8)
+shape = SubResource("s254")
+
+[node name="Hull" type="Node3D" parent="." node_paths=PackedStringArray("SpawnPoint")]
+script = ExtResource("2_interior")
+SpawnPoint = NodePath("SpawnPoint")
+
+[node name="Exterior" type="Node3D" parent="Hull"]
+
+[node name="Interior" type="Node3D" parent="Hull"]
+
+[node name="FloorBridge" type="MeshInstance3D" parent="Hull"]
+position = Vector3(0, -0.55, -12.7)
+mesh = SubResource("s22")
+
+[node name="FloorCrew" type="MeshInstance3D" parent="Hull"]
+position = Vector3(0, -0.55, -6)
+mesh = SubResource("s23")
+
+[node name="FloorAirlock" type="MeshInstance3D" parent="Hull"]
+position = Vector3(-3, -0.55, -5.2)
+mesh = SubResource("s24")
+
+[node name="FloorCargo" type="MeshInstance3D" parent="Hull"]
+position = Vector3(0, -0.55, 2.5)
+mesh = SubResource("s25")
+
+[node name="FloorEngineering" type="MeshInstance3D" parent="Hull"]
+position = Vector3(0, -0.55, 9.2)
+mesh = SubResource("s26")
+
+[node name="CeilingBridge" type="MeshInstance3D" parent="Hull"]
+position = Vector3(0, 1.95, -12.75)
+mesh = SubResource("s27")
+
+[node name="CeilingCrewFwd" type="MeshInstance3D" parent="Hull"]
+position = Vector3(0, 1.95, -6.8)
+mesh = SubResource("s28")
+
+[node name="CeilingCrewL" type="MeshInstance3D" parent="Hull"]
+position = Vector3(-1.375, 1.95, -3.2)
+mesh = SubResource("s29")
+
+[node name="CeilingCrewR" type="MeshInstance3D" parent="Hull"]
+position = Vector3(1.375, 1.95, -3.2)
+mesh = SubResource("s29")
+
+[node name="CeilingCrewAft" type="MeshInstance3D" parent="Hull"]
+position = Vector3(0, 1.95, -2.4)
+mesh = SubResource("s30")
+
+[node name="CeilingAirlock" type="MeshInstance3D" parent="Hull"]
+position = Vector3(-3.1, 1.95, -5.2)
+mesh = SubResource("s31")
+
+[node name="CeilingCargo" type="MeshInstance3D" parent="Hull"]
+position = Vector3(0, 2.45, 2.5)
+mesh = SubResource("s32")
+
+[node name="CeilingEngineering" type="MeshInstance3D" parent="Hull"]
+position = Vector3(0, 1.95, 9.25)
+mesh = SubResource("s33")
+
+[node name="BridgeWallLowL" type="MeshInstance3D" parent="Hull"]
+position = Vector3(-2.3, -0.025, -12.75)
+mesh = SubResource("s34")
+
+[node name="BridgeWallHighL" type="MeshInstance3D" parent="Hull"]
+position = Vector3(-2.3, 1.75, -12.75)
+mesh = SubResource("s35")
+
+[node name="BridgeWallPostL" type="MeshInstance3D" parent="Hull"]
+position = Vector3(-2.3, 1.025, -15.05)
+mesh = SubResource("s36")
+
+[node name="BridgeWallPostL2" type="MeshInstance3D" parent="Hull"]
+position = Vector3(-2.3, 1.025, -13.15)
+mesh = SubResource("s37")
+
+[node name="BridgeWallPostL3" type="MeshInstance3D" parent="Hull"]
+position = Vector3(-2.3, 1.025, -10.55)
+mesh = SubResource("s38")
+
+[node name="SideWindowL" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(-2.3, 1.025, -14)
+mesh = SubResource("s39")
+
+[node name="SideWindowL2" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(-2.3, 1.025, -12)
+mesh = SubResource("s40")
+
+[node name="BridgeWallLowR" type="MeshInstance3D" parent="Hull"]
+position = Vector3(2.3, -0.025, -12.75)
+mesh = SubResource("s34")
+
+[node name="BridgeWallHighR" type="MeshInstance3D" parent="Hull"]
+position = Vector3(2.3, 1.75, -12.75)
+mesh = SubResource("s35")
+
+[node name="BridgeWallPostR" type="MeshInstance3D" parent="Hull"]
+position = Vector3(2.3, 1.025, -15.05)
+mesh = SubResource("s36")
+
+[node name="BridgeWallPostR2" type="MeshInstance3D" parent="Hull"]
+position = Vector3(2.3, 1.025, -13.15)
+mesh = SubResource("s37")
+
+[node name="BridgeWallPostR3" type="MeshInstance3D" parent="Hull"]
+position = Vector3(2.3, 1.025, -10.55)
+mesh = SubResource("s38")
+
+[node name="SideWindowR" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(2.3, 1.025, -14)
+mesh = SubResource("s39")
+
+[node name="SideWindowR2" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(2.3, 1.025, -12)
+mesh = SubResource("s40")
+
+[node name="BridgeFrontLow" type="MeshInstance3D" parent="Hull"]
+position = Vector3(0, -0.075, -15.5)
+mesh = SubResource("s41")
+
+[node name="BridgeFrontPost" type="MeshInstance3D" parent="Hull"]
+position = Vector3(-2.225, 1.175, -15.5)
+mesh = SubResource("s42")
+
+[node name="BridgeFrontPost2" type="MeshInstance3D" parent="Hull"]
+position = Vector3(-0.75, 1.175, -15.5)
+mesh = SubResource("s43")
+
+[node name="BridgeFrontPost3" type="MeshInstance3D" parent="Hull"]
+position = Vector3(0.75, 1.175, -15.5)
+mesh = SubResource("s43")
+
+[node name="BridgeFrontPost4" type="MeshInstance3D" parent="Hull"]
+position = Vector3(2.225, 1.175, -15.5)
+mesh = SubResource("s42")
+
+[node name="Windscreen" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(-1.45, 1.125, -15.5)
+mesh = SubResource("s44")
+
+[node name="Windscreen2" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(0, 1.125, -15.5)
+mesh = SubResource("s45")
+
+[node name="Windscreen3" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(1.45, 1.125, -15.5)
+mesh = SubResource("s44")
+
+[node name="BridgeFrontHeader" type="MeshInstance3D" parent="Hull"]
+position = Vector3(0, 2, -15.5)
+mesh = SubResource("s46")
+
+[node name="BulkheadBridgeL" type="MeshInstance3D" parent="Hull"]
+position = Vector3(-1.425, 0.7, -10)
+mesh = SubResource("s47")
+
+[node name="BulkheadBridgeR" type="MeshInstance3D" parent="Hull"]
+position = Vector3(1.425, 0.7, -10)
+mesh = SubResource("s47")
+
+[node name="BulkheadBridgeHeader" type="MeshInstance3D" parent="Hull"]
+position = Vector3(0, 1.7, -10)
+mesh = SubResource("s48")
+
+[node name="CrewWallPortFwd" type="MeshInstance3D" parent="Hull"]
+position = Vector3(-2.3, 0.7, -7.825)
+mesh = SubResource("s49")
+
+[node name="CrewWallPortAft" type="MeshInstance3D" parent="Hull"]
+position = Vector3(-2.3, 0.7, -3.375)
+mesh = SubResource("s50")
+
+[node name="CrewWallPortHeader" type="MeshInstance3D" parent="Hull"]
+position = Vector3(-2.3, 1.7, -5.2)
+mesh = SubResource("s51")
+
+[node name="CrewWallStbd" type="MeshInstance3D" parent="Hull"]
+position = Vector3(2.3, 0.7, -6)
+mesh = SubResource("s52")
+
+[node name="AirlockOuterWall" type="MeshInstance3D" parent="Hull"]
+position = Vector3(-3.9, 0.7, -5.2)
+mesh = SubResource("s53")
+
+[node name="AirlockFwdWall" type="MeshInstance3D" parent="Hull"]
+position = Vector3(-3.1, 0.7, -6.3)
+mesh = SubResource("s54")
+
+[node name="AirlockAftWall" type="MeshInstance3D" parent="Hull"]
+position = Vector3(-3.1, 0.7, -4.1)
+mesh = SubResource("s54")
+
+[node name="BulkheadCargoL" type="MeshInstance3D" parent="Hull"]
+position = Vector3(-1.9, 0.95, -2)
+mesh = SubResource("s55")
+
+[node name="BulkheadCargoR" type="MeshInstance3D" parent="Hull"]
+position = Vector3(1.9, 0.95, -2)
+mesh = SubResource("s55")
+
+[node name="BulkheadCargoHeader" type="MeshInstance3D" parent="Hull"]
+position = Vector3(0, 2, -2)
+mesh = SubResource("s56")
+
+[node name="CargoWallPort" type="MeshInstance3D" parent="Hull"]
+position = Vector3(-3.1, 0.95, 2.5)
+mesh = SubResource("s57")
+
+[node name="CargoWallStbd" type="MeshInstance3D" parent="Hull"]
+position = Vector3(3.1, 0.95, 2.5)
+mesh = SubResource("s57")
+
+[node name="BulkheadEngL" type="MeshInstance3D" parent="Hull"]
+position = Vector3(-1.775, 0.95, 7)
+mesh = SubResource("s58")
+
+[node name="BulkheadEngR" type="MeshInstance3D" parent="Hull"]
+position = Vector3(1.775, 0.95, 7)
+mesh = SubResource("s58")
+
+[node name="BulkheadEngHeader" type="MeshInstance3D" parent="Hull"]
+position = Vector3(0, 1.95, 7)
+mesh = SubResource("s59")
+
+[node name="EngWallPort" type="MeshInstance3D" parent="Hull"]
+position = Vector3(-2.5, 0.7, 9.25)
+mesh = SubResource("s60")
+
+[node name="EngWallStbd" type="MeshInstance3D" parent="Hull"]
+position = Vector3(2.5, 0.7, 9.25)
+mesh = SubResource("s60")
+
+[node name="EngAftBulkhead" type="MeshInstance3D" parent="Hull"]
+position = Vector3(0, 0.7, 11.5)
+mesh = SubResource("s61")
+
+[node name="TurretWallFwd" type="MeshInstance3D" parent="Hull"]
+position = Vector3(0, 2.5, -5.3)
+mesh = SubResource("s62")
+
+[node name="TurretWallAft" type="MeshInstance3D" parent="Hull"]
+position = Vector3(0, 2.5, -2.7)
+mesh = SubResource("s62")
+
+[node name="TurretWallL" type="MeshInstance3D" parent="Hull"]
+position = Vector3(-1.1, 2.5, -4)
+mesh = SubResource("s63")
+
+[node name="TurretWallR" type="MeshInstance3D" parent="Hull"]
+position = Vector3(1.1, 2.5, -4)
+mesh = SubResource("s63")
+
+[node name="DomeFwd" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(-0.675, 3.35, -5.3)
+mesh = SubResource("s64")
+
+[node name="DomeFwd2" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(0, 3.35, -5.3)
+mesh = SubResource("s65")
+
+[node name="DomeFwd3" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(0.675, 3.35, -5.3)
+mesh = SubResource("s64")
+
+[node name="DomeSideL" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(-1.1, 3.35, -4.625)
+mesh = SubResource("s66")
+
+[node name="DomeSideR" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(1.1, 3.35, -4.625)
+mesh = SubResource("s66")
+
+[node name="DomeSideL2" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(-1.1, 3.35, -3.375)
+mesh = SubResource("s66")
+
+[node name="DomeSideR2" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(1.1, 3.35, -3.375)
+mesh = SubResource("s66")
+
+[node name="DomeAft" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(0, 3.35, -2.7)
+mesh = SubResource("s67")
+
+[node name="DomeMullion" type="MeshInstance3D" parent="Hull"]
+position = Vector3(-1.1, 3.35, -5.3)
+mesh = SubResource("s68")
+
+[node name="DomeMullion2" type="MeshInstance3D" parent="Hull"]
+position = Vector3(-0.3, 3.35, -5.3)
+mesh = SubResource("s68")
+
+[node name="DomeMullion3" type="MeshInstance3D" parent="Hull"]
+position = Vector3(0.3, 3.35, -5.3)
+mesh = SubResource("s68")
+
+[node name="DomeMullion4" type="MeshInstance3D" parent="Hull"]
+position = Vector3(1.1, 3.35, -5.3)
+mesh = SubResource("s68")
+
+[node name="DomePost" type="MeshInstance3D" parent="Hull"]
+position = Vector3(-1.1, 3.35, -5.3)
+mesh = SubResource("s69")
+
+[node name="DomePost2" type="MeshInstance3D" parent="Hull"]
+position = Vector3(1.1, 3.35, -5.3)
+mesh = SubResource("s69")
+
+[node name="DomePost3" type="MeshInstance3D" parent="Hull"]
+position = Vector3(-1.1, 3.35, -4)
+mesh = SubResource("s69")
+
+[node name="DomePost4" type="MeshInstance3D" parent="Hull"]
+position = Vector3(1.1, 3.35, -4)
+mesh = SubResource("s69")
+
+[node name="DomePost5" type="MeshInstance3D" parent="Hull"]
+position = Vector3(-1.1, 3.35, -2.7)
+mesh = SubResource("s69")
+
+[node name="DomePost6" type="MeshInstance3D" parent="Hull"]
+position = Vector3(1.1, 3.35, -2.7)
+mesh = SubResource("s69")
+
+[node name="DomeCap" type="MeshInstance3D" parent="Hull"]
+position = Vector3(0, 3.775, -4)
+mesh = SubResource("s70")
+
+[node name="RoofBridge" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(0, 2.21, -14.81)
+mesh = SubResource("s71")
+
+[node name="BellyBridge" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(0, -1.12, -14.81)
+mesh = SubResource("s72")
+
+[node name="SideBridgeLowL" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(-2.535, -0.5, -14.81)
+mesh = SubResource("s73")
+
+[node name="SideBridgeHighL" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(-2.535, 1.925, -14.81)
+mesh = SubResource("s74")
+
+[node name="SideBridgeLowR" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(2.535, -0.5, -14.81)
+mesh = SubResource("s73")
+
+[node name="SideBridgeHighR" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(2.535, 1.925, -14.81)
+mesh = SubResource("s74")
+
+[node name="RoofArmorBridge" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(0, 2.46, -14.81)
+mesh = SubResource("s75")
+
+[node name="RoofBridge2" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(0, 2.21, -13.44)
+mesh = SubResource("s71")
+
+[node name="BellyBridge2" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(0, -1.12, -13.44)
+mesh = SubResource("s72")
+
+[node name="SideBridgeLowL2" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(-2.535, -0.5, -13.44)
+mesh = SubResource("s73")
+
+[node name="SideBridgeHighL2" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(-2.535, 1.925, -13.44)
+mesh = SubResource("s74")
+
+[node name="SideBridgeLowR2" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(2.535, -0.5, -13.44)
+mesh = SubResource("s73")
+
+[node name="SideBridgeHighR2" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(2.535, 1.925, -13.44)
+mesh = SubResource("s74")
+
+[node name="RoofArmorBridge2" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(0, 2.46, -13.44)
+mesh = SubResource("s75")
+
+[node name="RoofBridge3" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(0, 2.21, -12.06)
+mesh = SubResource("s71")
+
+[node name="BellyBridge3" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(0, -1.12, -12.06)
+mesh = SubResource("s72")
+
+[node name="SideBridgeLowL3" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(-2.535, -0.5, -12.06)
+mesh = SubResource("s73")
+
+[node name="SideBridgeHighL3" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(-2.535, 1.925, -12.06)
+mesh = SubResource("s74")
+
+[node name="SideBridgeLowR3" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(2.535, -0.5, -12.06)
+mesh = SubResource("s73")
+
+[node name="SideBridgeHighR3" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(2.535, 1.925, -12.06)
+mesh = SubResource("s74")
+
+[node name="RoofArmorBridge3" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(0, 2.46, -12.06)
+mesh = SubResource("s75")
+
+[node name="RoofBridge4" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(0, 2.21, -10.69)
+mesh = SubResource("s71")
+
+[node name="BellyBridge4" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(0, -1.12, -10.69)
+mesh = SubResource("s72")
+
+[node name="SideBridgeLowL4" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(-2.535, -0.5, -10.69)
+mesh = SubResource("s73")
+
+[node name="SideBridgeHighL4" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(-2.535, 1.925, -10.69)
+mesh = SubResource("s74")
+
+[node name="SideBridgeLowR4" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(2.535, -0.5, -10.69)
+mesh = SubResource("s73")
+
+[node name="SideBridgeHighR4" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(2.535, 1.925, -10.69)
+mesh = SubResource("s74")
+
+[node name="RoofArmorBridge4" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(0, 2.46, -10.69)
+mesh = SubResource("s75")
+
+[node name="ChineBridgeL" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(-2.53, 2.25, -12.75)
+mesh = SubResource("s76")
+
+[node name="KeelBridgeL" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(-2.48, -1.525, -12.75)
+mesh = SubResource("s77")
+
+[node name="ChineBridgeR" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(2.53, 2.25, -12.75)
+mesh = SubResource("s76")
+
+[node name="KeelBridgeR" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(2.48, -1.525, -12.75)
+mesh = SubResource("s77")
+
+[node name="RoofCrew" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(0, 2.21, -9)
+mesh = SubResource("s78")
+
+[node name="BellyCrew" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(0, -1.12, -9)
+mesh = SubResource("s79")
+
+[node name="SideCrewL" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(-2.535, 0.4, -9)
+mesh = SubResource("s80")
+
+[node name="SideCrewR" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(2.535, 0.4, -9)
+mesh = SubResource("s80")
+
+[node name="RoofArmorCrew" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(0, 2.46, -9)
+mesh = SubResource("s81")
+
+[node name="RoofCrew2" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(0, 2.21, -7)
+mesh = SubResource("s78")
+
+[node name="BellyCrew2" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(0, -1.12, -7)
+mesh = SubResource("s79")
+
+[node name="SideCrewR2" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(2.535, 0.4, -7)
+mesh = SubResource("s80")
+
+[node name="RoofArmorCrew2" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(0, 2.46, -7)
+mesh = SubResource("s81")
+
+[node name="RoofCrew3" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(0, 2.21, -5)
+mesh = SubResource("s78")
+
+[node name="BellyCrew3" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(0, -1.12, -5)
+mesh = SubResource("s79")
+
+[node name="SideCrewR3" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(2.535, 0.4, -5)
+mesh = SubResource("s80")
+
+[node name="RoofCrew4" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(0, 2.21, -3)
+mesh = SubResource("s78")
+
+[node name="BellyCrew4" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(0, -1.12, -3)
+mesh = SubResource("s79")
+
+[node name="SideCrewL2" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(-2.535, 0.4, -3)
+mesh = SubResource("s80")
+
+[node name="SideCrewR4" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(2.535, 0.4, -3)
+mesh = SubResource("s80")
+
+[node name="ChineCrewL" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(-2.53, 2.25, -6)
+mesh = SubResource("s82")
+
+[node name="KeelCrewL" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(-2.48, -1.525, -6)
+mesh = SubResource("s83")
+
+[node name="ChineCrewR" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(2.53, 2.25, -6)
+mesh = SubResource("s82")
+
+[node name="KeelCrewR" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(2.48, -1.525, -6)
+mesh = SubResource("s83")
+
+[node name="RoofCargo" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(0, 2.71, -1.25)
+mesh = SubResource("s84")
+
+[node name="BellyCargo" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(0, -1.12, -1.25)
+mesh = SubResource("s85")
+
+[node name="SideCargoL" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(-3.32, 0.65, -1.25)
+mesh = SubResource("s86")
+
+[node name="SideCargoArmorL" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(-3.46, 0.5, -1.25)
+mesh = SubResource("s87")
+
+[node name="SideCargoR" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(3.32, 0.65, -1.25)
+mesh = SubResource("s86")
+
+[node name="SideCargoArmorR" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(3.46, 0.5, -1.25)
+mesh = SubResource("s87")
+
+[node name="RoofCargo2" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(0, 2.71, 0.25)
+mesh = SubResource("s84")
+
+[node name="BellyCargo2" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(0, -1.12, 0.25)
+mesh = SubResource("s85")
+
+[node name="SideCargoL2" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(-3.32, 0.65, 0.25)
+mesh = SubResource("s86")
+
+[node name="SideCargoArmorL2" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(-3.46, 0.5, 0.25)
+mesh = SubResource("s87")
+
+[node name="SideCargoR2" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(3.32, 0.65, 0.25)
+mesh = SubResource("s86")
+
+[node name="SideCargoArmorR2" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(3.46, 0.5, 0.25)
+mesh = SubResource("s87")
+
+[node name="RoofCargo3" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(0, 2.71, 1.75)
+mesh = SubResource("s84")
+
+[node name="BellyCargo3" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(0, -1.12, 1.75)
+mesh = SubResource("s85")
+
+[node name="SideCargoL3" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(-3.32, 0.65, 1.75)
+mesh = SubResource("s86")
+
+[node name="SideCargoArmorL3" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(-3.46, 0.5, 1.75)
+mesh = SubResource("s87")
+
+[node name="SideCargoR3" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(3.32, 0.65, 1.75)
+mesh = SubResource("s86")
+
+[node name="SideCargoArmorR3" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(3.46, 0.5, 1.75)
+mesh = SubResource("s87")
+
+[node name="RoofCargo4" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(0, 2.71, 3.25)
+mesh = SubResource("s84")
+
+[node name="BellyCargo4" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(0, -1.12, 3.25)
+mesh = SubResource("s85")
+
+[node name="SideCargoL4" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(-3.32, 0.65, 3.25)
+mesh = SubResource("s86")
+
+[node name="SideCargoArmorL4" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(-3.46, 0.5, 3.25)
+mesh = SubResource("s87")
+
+[node name="SideCargoR4" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(3.32, 0.65, 3.25)
+mesh = SubResource("s86")
+
+[node name="SideCargoArmorR4" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(3.46, 0.5, 3.25)
+mesh = SubResource("s87")
+
+[node name="RoofCargo5" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(0, 2.71, 4.75)
+mesh = SubResource("s84")
+
+[node name="BellyCargo5" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(0, -1.12, 4.75)
+mesh = SubResource("s85")
+
+[node name="SideCargoL5" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(-3.32, 0.65, 4.75)
+mesh = SubResource("s86")
+
+[node name="SideCargoArmorL5" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(-3.46, 0.5, 4.75)
+mesh = SubResource("s87")
+
+[node name="SideCargoR5" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(3.32, 0.65, 4.75)
+mesh = SubResource("s86")
+
+[node name="SideCargoArmorR5" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(3.46, 0.5, 4.75)
+mesh = SubResource("s87")
+
+[node name="RoofCargo6" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(0, 2.71, 6.25)
+mesh = SubResource("s84")
+
+[node name="BellyCargo6" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(0, -1.12, 6.25)
+mesh = SubResource("s85")
+
+[node name="SideCargoL6" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(-3.32, 0.65, 6.25)
+mesh = SubResource("s86")
+
+[node name="SideCargoArmorL6" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(-3.46, 0.5, 6.25)
+mesh = SubResource("s87")
+
+[node name="SideCargoR6" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(3.32, 0.65, 6.25)
+mesh = SubResource("s86")
+
+[node name="SideCargoArmorR6" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(3.46, 0.5, 6.25)
+mesh = SubResource("s87")
+
+[node name="CargoShoulderL" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(-3.01, 2.675, -2.1)
+mesh = SubResource("s88")
+
+[node name="CargoShoulderLowL" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(-3.01, 0.39, -2.15)
+mesh = SubResource("s89")
+
+[node name="CargoChineL" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(-3.35, 2.825, 2.5)
+mesh = SubResource("s90")
+
+[node name="CargoKeelL" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(-3.25, -1.53, 2.5)
+mesh = SubResource("s91")
+
+[node name="CargoShoulderR" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(3.01, 2.675, -2.1)
+mesh = SubResource("s88")
+
+[node name="CargoShoulderLowR" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(3.01, 0.39, -2.15)
+mesh = SubResource("s89")
+
+[node name="CargoChineR" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(3.35, 2.825, 2.5)
+mesh = SubResource("s90")
+
+[node name="CargoKeelR" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(3.25, -1.53, 2.5)
+mesh = SubResource("s91")
+
+[node name="CargoRamp" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(0, -1.66, 3.5)
+mesh = SubResource("s92")
+
+[node name="CargoRampHinge" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(0, -1.67, 6)
+mesh = SubResource("s93")
+
+[node name="CargoRampEdge" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(-1.65, -1.68, 3.5)
+mesh = SubResource("s94")
+
+[node name="CargoRampEdge2" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(1.65, -1.68, 3.5)
+mesh = SubResource("s94")
+
+[node name="CargoRampRib" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(0, -1.72, 1.6)
+mesh = SubResource("s95")
+
+[node name="CargoRampRib2" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(0, -1.72, 2.8)
+mesh = SubResource("s95")
+
+[node name="CargoRampRib3" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(0, -1.72, 4)
+mesh = SubResource("s95")
+
+[node name="CargoRampRib4" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(0, -1.72, 5.2)
+mesh = SubResource("s95")
+
+[node name="RoofEngine" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(0, 2.175, 8)
+mesh = SubResource("s96")
+
+[node name="BellyEngine" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(0, -1.12, 8)
+mesh = SubResource("s97")
+
+[node name="SideEngineL" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(-2.735, 0.4, 8)
+mesh = SubResource("s98")
+
+[node name="SideEngineR" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(2.735, 0.4, 8)
+mesh = SubResource("s98")
+
+[node name="RoofEngine2" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(0, 2.175, 10)
+mesh = SubResource("s96")
+
+[node name="BellyEngine2" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(0, -1.12, 10)
+mesh = SubResource("s97")
+
+[node name="SideEngineL2" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(-2.735, 0.4, 10)
+mesh = SubResource("s98")
+
+[node name="SideEngineR2" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(2.735, 0.4, 10)
+mesh = SubResource("s98")
+
+[node name="RoofEngine3" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(0, 2.175, 12)
+mesh = SubResource("s96")
+
+[node name="BellyEngine3" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(0, -1.12, 12)
+mesh = SubResource("s97")
+
+[node name="SideEngineL3" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(-2.735, 0.4, 12)
+mesh = SubResource("s98")
+
+[node name="SideEngineR3" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(2.735, 0.4, 12)
+mesh = SubResource("s98")
+
+[node name="RoofEngine4" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(0, 2.175, 14)
+mesh = SubResource("s96")
+
+[node name="BellyEngine4" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(0, -1.12, 14)
+mesh = SubResource("s97")
+
+[node name="SideEngineL4" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(-2.735, 0.4, 14)
+mesh = SubResource("s98")
+
+[node name="SideEngineR4" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(2.735, 0.4, 14)
+mesh = SubResource("s98")
+
+[node name="RoofEngine5" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(0, 2.175, 16)
+mesh = SubResource("s96")
+
+[node name="BellyEngine5" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(0, -1.12, 16)
+mesh = SubResource("s97")
+
+[node name="SideEngineL5" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(-2.735, 0.4, 16)
+mesh = SubResource("s98")
+
+[node name="SideEngineR5" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(2.735, 0.4, 16)
+mesh = SubResource("s98")
+
+[node name="CargoStepAft" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(0, 0.665, 7)
+mesh = SubResource("s99")
+
+[node name="AftFairing" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(0, 0.4, 17.05)
+mesh = SubResource("s100")
+
+[node name="AftFairingFrame" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(0, -1.3, 17.1)
+mesh = SubResource("s101")
+
+[node name="AftFairingFrameTop" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(0, 2.1, 17.1)
+mesh = SubResource("s101")
+
+[node name="DriveEmitter" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(0, 0.4, 17.35)
+rotation = Vector3(1.571, 0, 0)
+mesh = SubResource("s102")
+
+[node name="DriveCore" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(0, 0.4, 17.52)
+rotation = Vector3(1.571, 0, 0)
+mesh = SubResource("s103")
+
+[node name="DriveCoil" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(0.75, 0.4, 17.3)
+mesh = SubResource("s104")
+
+[node name="DriveCoil2" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(0.5303, 0.9303, 17.3)
+mesh = SubResource("s104")
+
+[node name="DriveCoil3" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(4.592e-17, 1.15, 17.3)
+mesh = SubResource("s104")
+
+[node name="DriveCoil4" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(-0.5303, 0.9303, 17.3)
+mesh = SubResource("s104")
+
+[node name="DriveCoil5" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(-0.75, 0.4, 17.3)
+mesh = SubResource("s104")
+
+[node name="DriveCoil6" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(-0.5303, -0.1303, 17.3)
+mesh = SubResource("s104")
+
+[node name="DriveCoil7" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(-1.378e-16, -0.35, 17.3)
+mesh = SubResource("s104")
+
+[node name="DriveCoil8" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(0.5303, -0.1303, 17.3)
+mesh = SubResource("s104")
+
+[node name="DecoyHousingL" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(-1.9, -1.025, 16.18)
+mesh = SubResource("s105")
+
+[node name="DecoyTubeL" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(-1.55, -1.02, 17)
+rotation = Vector3(1.571, 0, 0)
+mesh = SubResource("s106")
+
+[node name="DecoyTubeL2" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(-1.8, -1.02, 17)
+rotation = Vector3(1.571, 0, 0)
+mesh = SubResource("s106")
+
+[node name="DecoyTubeL3" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(-2.05, -1.02, 17)
+rotation = Vector3(1.571, 0, 0)
+mesh = SubResource("s106")
+
+[node name="DecoyTubeL4" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(-2.3, -1.02, 17)
+rotation = Vector3(1.571, 0, 0)
+mesh = SubResource("s106")
+
+[node name="DecoyHousingR" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(1.9, -1.025, 16.18)
+mesh = SubResource("s105")
+
+[node name="DecoyTubeR" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(1.55, -1.02, 17)
+rotation = Vector3(1.571, 0, 0)
+mesh = SubResource("s106")
+
+[node name="DecoyTubeR2" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(1.8, -1.02, 17)
+rotation = Vector3(1.571, 0, 0)
+mesh = SubResource("s106")
+
+[node name="DecoyTubeR3" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(2.05, -1.02, 17)
+rotation = Vector3(1.571, 0, 0)
+mesh = SubResource("s106")
+
+[node name="DecoyTubeR4" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(2.3, -1.02, 17)
+rotation = Vector3(1.571, 0, 0)
+mesh = SubResource("s106")
+
+[node name="NoseSection" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(0, -0.525, -15.55)
+mesh = SubResource("s107")
+
+[node name="NoseSection2" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(0, -0.5, -15.95)
+mesh = SubResource("s108")
+
+[node name="NoseSection3" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(0, -0.45, -16.6)
+mesh = SubResource("s109")
+
+[node name="NoseSection4" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(0, -0.375, -17.15)
+mesh = SubResource("s110")
+
+[node name="SensorDome" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(0, -0.35, -17.55)
+rotation = Vector3(1.571, 0, 0)
+mesh = SubResource("s111")
+
+[node name="NoseStrake" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(-1.6, -0.6, -16.4)
+mesh = SubResource("s112")
+
+[node name="NoseLight" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(-1.2, 0.3, -16.25)
+mesh = SubResource("s113")
+
+[node name="NoseStrake2" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(1.6, -0.6, -16.4)
+mesh = SubResource("s112")
+
+[node name="NoseLight2" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(1.2, 0.3, -16.25)
+mesh = SubResource("s113")
+
+[node name="ChinPodL" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(-1.5, -1.25, -13.6)
+mesh = SubResource("s114")
+
+[node name="ChinBarrelL" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(-1.5, -1.25, -15.75)
+rotation = Vector3(1.571, 0, 0)
+mesh = SubResource("s115")
+
+[node name="ChinMuzzleL" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(-1.5, -1.25, -16.3)
+rotation = Vector3(1.571, 0, 0)
+mesh = SubResource("s116")
+
+[node name="ChinShroudL" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(-1.5, -1.25, -15.25)
+rotation = Vector3(1.571, 0, 0)
+mesh = SubResource("s117")
+
+[node name="ChinPodR" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(1.5, -1.25, -13.6)
+mesh = SubResource("s114")
+
+[node name="ChinBarrelR" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(1.5, -1.25, -15.75)
+rotation = Vector3(1.571, 0, 0)
+mesh = SubResource("s115")
+
+[node name="ChinMuzzleR" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(1.5, -1.25, -16.3)
+rotation = Vector3(1.571, 0, 0)
+mesh = SubResource("s116")
+
+[node name="ChinShroudR" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(1.5, -1.25, -15.25)
+rotation = Vector3(1.571, 0, 0)
+mesh = SubResource("s117")
+
+[node name="AirlockPodRoof" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(-3.325, 2.1, -5.2)
+mesh = SubResource("s118")
+
+[node name="AirlockPodBelly" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(-3.325, -1, -5.2)
+mesh = SubResource("s119")
+
+[node name="AirlockPodFwd" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(-3.325, 0.425, -6.475)
+mesh = SubResource("s120")
+
+[node name="AirlockPodAft" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(-3.325, 0.425, -3.925)
+mesh = SubResource("s120")
+
+[node name="AirlockHatchFrame" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(-4.05, 0.65, -5.2)
+mesh = SubResource("s121")
+
+[node name="AirlockHatch" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(-4.11, 0.65, -5.2)
+mesh = SubResource("s122")
+
+[node name="AirlockHatchStripeTop" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(-4.145, 1.585, -5.2)
+mesh = SubResource("s123")
+
+[node name="AirlockHatchStripeLow" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(-4.145, -0.285, -5.2)
+mesh = SubResource("s123")
+
+[node name="AirlockHandrail" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(-4.225, 0.65, -6.1)
+mesh = SubResource("s124")
+
+[node name="AirlockHandrailFoot" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(-4.125, -0.17, -6.1)
+mesh = SubResource("s125")
+
+[node name="AirlockHandrailHead" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(-4.125, 1.47, -6.1)
+mesh = SubResource("s125")
+
+[node name="AirlockHandrail2" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(-4.225, 0.65, -4.3)
+mesh = SubResource("s124")
+
+[node name="AirlockHandrailFoot2" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(-4.125, -0.17, -4.3)
+mesh = SubResource("s125")
+
+[node name="AirlockHandrailHead2" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(-4.125, 1.47, -4.3)
+mesh = SubResource("s125")
+
+[node name="AirlockLight" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(-4.12, 1.85, -5.2)
+mesh = SubResource("s126")
+
+[node name="TurretRing" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(0, 3.86, -4)
+mesh = SubResource("s127")
+
+[node name="TurretBase" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(0, 2.55, -4)
+mesh = SubResource("s128")
+
+[node name="WingRootL" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(-3.65, 0, 4.75)
+mesh = SubResource("s129")
+
+[node name="WingL" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(-5.55, 0, 4.9)
+mesh = SubResource("s130")
+
+[node name="WingLeadingEdgeL" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(-5.55, 0, 0.7)
+mesh = SubResource("s131")
+
+[node name="WingTipPodL" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(-7.35, 0, 4.8)
+mesh = SubResource("s132")
+
+[node name="NavLightL" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(-7.5, 0, 0.5)
+mesh = SubResource("s133")
+
+[node name="RadiatorPanelL" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(-5.6, 0.14, 2.7)
+mesh = SubResource("s134")
+
+[node name="RadiatorPanelLowL" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(-5.6, -0.14, 2.7)
+mesh = SubResource("s134")
+
+[node name="RadiatorFinL" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(-4.35, 0.23, 2.7)
+mesh = SubResource("s135")
+
+[node name="RadiatorFinLowL" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(-4.35, -0.23, 2.7)
+mesh = SubResource("s135")
+
+[node name="RadiatorFinL2" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(-4.707, 0.23, 2.7)
+mesh = SubResource("s135")
+
+[node name="RadiatorFinLowL2" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(-4.707, -0.23, 2.7)
+mesh = SubResource("s135")
+
+[node name="RadiatorFinL3" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(-5.064, 0.23, 2.7)
+mesh = SubResource("s135")
+
+[node name="RadiatorFinLowL3" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(-5.064, -0.23, 2.7)
+mesh = SubResource("s135")
+
+[node name="RadiatorFinL4" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(-5.421, 0.23, 2.7)
+mesh = SubResource("s135")
+
+[node name="RadiatorFinLowL4" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(-5.421, -0.23, 2.7)
+mesh = SubResource("s135")
+
+[node name="RadiatorFinL5" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(-5.779, 0.23, 2.7)
+mesh = SubResource("s135")
+
+[node name="RadiatorFinLowL5" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(-5.779, -0.23, 2.7)
+mesh = SubResource("s135")
+
+[node name="RadiatorFinL6" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(-6.136, 0.23, 2.7)
+mesh = SubResource("s135")
+
+[node name="RadiatorFinLowL6" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(-6.136, -0.23, 2.7)
+mesh = SubResource("s135")
+
+[node name="RadiatorFinL7" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(-6.493, 0.23, 2.7)
+mesh = SubResource("s135")
+
+[node name="RadiatorFinLowL7" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(-6.493, -0.23, 2.7)
+mesh = SubResource("s135")
+
+[node name="RadiatorFinL8" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(-6.85, 0.23, 2.7)
+mesh = SubResource("s135")
+
+[node name="RadiatorFinLowL8" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(-6.85, -0.23, 2.7)
+mesh = SubResource("s135")
+
+[node name="RadiatorPanelL2" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(-5.6, 0.14, 7)
+mesh = SubResource("s136")
+
+[node name="RadiatorPanelLowL2" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(-5.6, -0.14, 7)
+mesh = SubResource("s136")
+
+[node name="RadiatorFinL9" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(-4.35, 0.23, 7)
+mesh = SubResource("s137")
+
+[node name="RadiatorFinLowL9" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(-4.35, -0.23, 7)
+mesh = SubResource("s137")
+
+[node name="RadiatorFinL10" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(-4.707, 0.23, 7)
+mesh = SubResource("s137")
+
+[node name="RadiatorFinLowL10" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(-4.707, -0.23, 7)
+mesh = SubResource("s137")
+
+[node name="RadiatorFinL11" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(-5.064, 0.23, 7)
+mesh = SubResource("s137")
+
+[node name="RadiatorFinLowL11" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(-5.064, -0.23, 7)
+mesh = SubResource("s137")
+
+[node name="RadiatorFinL12" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(-5.421, 0.23, 7)
+mesh = SubResource("s137")
+
+[node name="RadiatorFinLowL12" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(-5.421, -0.23, 7)
+mesh = SubResource("s137")
+
+[node name="RadiatorFinL13" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(-5.779, 0.23, 7)
+mesh = SubResource("s137")
+
+[node name="RadiatorFinLowL13" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(-5.779, -0.23, 7)
+mesh = SubResource("s137")
+
+[node name="RadiatorFinL14" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(-6.136, 0.23, 7)
+mesh = SubResource("s137")
+
+[node name="RadiatorFinLowL14" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(-6.136, -0.23, 7)
+mesh = SubResource("s137")
+
+[node name="RadiatorFinL15" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(-6.493, 0.23, 7)
+mesh = SubResource("s137")
+
+[node name="RadiatorFinLowL15" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(-6.493, -0.23, 7)
+mesh = SubResource("s137")
+
+[node name="RadiatorFinL16" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(-6.85, 0.23, 7)
+mesh = SubResource("s137")
+
+[node name="RadiatorFinLowL16" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(-6.85, -0.23, 7)
+mesh = SubResource("s137")
+
+[node name="WingRootR" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(3.65, 0, 4.75)
+mesh = SubResource("s129")
+
+[node name="WingR" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(5.55, 0, 4.9)
+mesh = SubResource("s130")
+
+[node name="WingLeadingEdgeR" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(5.55, 0, 0.7)
+mesh = SubResource("s131")
+
+[node name="WingTipPodR" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(7.35, 0, 4.8)
+mesh = SubResource("s132")
+
+[node name="NavLightR" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(7.5, 0, 0.5)
+mesh = SubResource("s138")
+
+[node name="RadiatorPanelR" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(5.6, 0.14, 2.7)
+mesh = SubResource("s134")
+
+[node name="RadiatorPanelLowR" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(5.6, -0.14, 2.7)
+mesh = SubResource("s134")
+
+[node name="RadiatorFinR" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(4.35, 0.23, 2.7)
+mesh = SubResource("s135")
+
+[node name="RadiatorFinLowR" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(4.35, -0.23, 2.7)
+mesh = SubResource("s135")
+
+[node name="RadiatorFinR2" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(4.707, 0.23, 2.7)
+mesh = SubResource("s135")
+
+[node name="RadiatorFinLowR2" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(4.707, -0.23, 2.7)
+mesh = SubResource("s135")
+
+[node name="RadiatorFinR3" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(5.064, 0.23, 2.7)
+mesh = SubResource("s135")
+
+[node name="RadiatorFinLowR3" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(5.064, -0.23, 2.7)
+mesh = SubResource("s135")
+
+[node name="RadiatorFinR4" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(5.421, 0.23, 2.7)
+mesh = SubResource("s135")
+
+[node name="RadiatorFinLowR4" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(5.421, -0.23, 2.7)
+mesh = SubResource("s135")
+
+[node name="RadiatorFinR5" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(5.779, 0.23, 2.7)
+mesh = SubResource("s135")
+
+[node name="RadiatorFinLowR5" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(5.779, -0.23, 2.7)
+mesh = SubResource("s135")
+
+[node name="RadiatorFinR6" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(6.136, 0.23, 2.7)
+mesh = SubResource("s135")
+
+[node name="RadiatorFinLowR6" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(6.136, -0.23, 2.7)
+mesh = SubResource("s135")
+
+[node name="RadiatorFinR7" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(6.493, 0.23, 2.7)
+mesh = SubResource("s135")
+
+[node name="RadiatorFinLowR7" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(6.493, -0.23, 2.7)
+mesh = SubResource("s135")
+
+[node name="RadiatorFinR8" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(6.85, 0.23, 2.7)
+mesh = SubResource("s135")
+
+[node name="RadiatorFinLowR8" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(6.85, -0.23, 2.7)
+mesh = SubResource("s135")
+
+[node name="RadiatorPanelR2" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(5.6, 0.14, 7)
+mesh = SubResource("s136")
+
+[node name="RadiatorPanelLowR2" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(5.6, -0.14, 7)
+mesh = SubResource("s136")
+
+[node name="RadiatorFinR9" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(4.35, 0.23, 7)
+mesh = SubResource("s137")
+
+[node name="RadiatorFinLowR9" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(4.35, -0.23, 7)
+mesh = SubResource("s137")
+
+[node name="RadiatorFinR10" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(4.707, 0.23, 7)
+mesh = SubResource("s137")
+
+[node name="RadiatorFinLowR10" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(4.707, -0.23, 7)
+mesh = SubResource("s137")
+
+[node name="RadiatorFinR11" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(5.064, 0.23, 7)
+mesh = SubResource("s137")
+
+[node name="RadiatorFinLowR11" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(5.064, -0.23, 7)
+mesh = SubResource("s137")
+
+[node name="RadiatorFinR12" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(5.421, 0.23, 7)
+mesh = SubResource("s137")
+
+[node name="RadiatorFinLowR12" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(5.421, -0.23, 7)
+mesh = SubResource("s137")
+
+[node name="RadiatorFinR13" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(5.779, 0.23, 7)
+mesh = SubResource("s137")
+
+[node name="RadiatorFinLowR13" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(5.779, -0.23, 7)
+mesh = SubResource("s137")
+
+[node name="RadiatorFinR14" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(6.136, 0.23, 7)
+mesh = SubResource("s137")
+
+[node name="RadiatorFinLowR14" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(6.136, -0.23, 7)
+mesh = SubResource("s137")
+
+[node name="RadiatorFinR15" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(6.493, 0.23, 7)
+mesh = SubResource("s137")
+
+[node name="RadiatorFinLowR15" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(6.493, -0.23, 7)
+mesh = SubResource("s137")
+
+[node name="RadiatorFinR16" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(6.85, 0.23, 7)
+mesh = SubResource("s137")
+
+[node name="RadiatorFinLowR16" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(6.85, -0.23, 7)
+mesh = SubResource("s137")
+
+[node name="PylonL" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(-3.15, 0.1, 12.5)
+mesh = SubResource("s139")
+
+[node name="NacelleL" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(-4.2, 0.1, 12.6)
+rotation = Vector3(1.571, 0, 0)
+mesh = SubResource("s140")
+
+[node name="NacelleIntakeL" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(-4.2, 0.1, 8.95)
+rotation = Vector3(1.571, 0, 0)
+mesh = SubResource("s141")
+
+[node name="NacelleCollarL" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(-4.2, 0.1, 10.2)
+rotation = Vector3(1.571, 0, 0)
+mesh = SubResource("s142")
+
+[node name="NacelleCollarL2" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(-4.2, 0.1, 12)
+rotation = Vector3(1.571, 0, 0)
+mesh = SubResource("s142")
+
+[node name="NacelleCollarL3" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(-4.2, 0.1, 13.8)
+rotation = Vector3(1.571, 0, 0)
+mesh = SubResource("s142")
+
+[node name="NacelleCollarL4" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(-4.2, 0.1, 15.6)
+rotation = Vector3(1.571, 0, 0)
+mesh = SubResource("s142")
+
+[node name="NozzleBellL" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(-4.2, 0.1, 16.7)
+rotation = Vector3(1.571, 0, 0)
+mesh = SubResource("s143")
+
+[node name="NozzleL" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(-4.2, 0.1, 17.12)
+rotation = Vector3(1.571, 0, 0)
+mesh = SubResource("s144")
+
+[node name="NacelleStrutL" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(-3.2, 0.1, 16.3)
+mesh = SubResource("s145")
+
+[node name="NacelleStrutL2" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(-3.7, 0.966, 16.3)
+mesh = SubResource("s145")
+
+[node name="NacelleStrutL3" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(-4.7, 0.966, 16.3)
+mesh = SubResource("s145")
+
+[node name="NacelleStrutL4" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(-5.2, 0.1, 16.3)
+mesh = SubResource("s145")
+
+[node name="NacelleStrutL5" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(-4.7, -0.766, 16.3)
+mesh = SubResource("s145")
+
+[node name="NacelleStrutL6" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(-3.7, -0.766, 16.3)
+mesh = SubResource("s145")
+
+[node name="PylonR" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(3.15, 0.1, 12.5)
+mesh = SubResource("s139")
+
+[node name="NacelleR" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(4.2, 0.1, 12.6)
+rotation = Vector3(1.571, 0, 0)
+mesh = SubResource("s140")
+
+[node name="NacelleIntakeR" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(4.2, 0.1, 8.95)
+rotation = Vector3(1.571, 0, 0)
+mesh = SubResource("s141")
+
+[node name="NacelleCollarR" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(4.2, 0.1, 10.2)
+rotation = Vector3(1.571, 0, 0)
+mesh = SubResource("s142")
+
+[node name="NacelleCollarR2" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(4.2, 0.1, 12)
+rotation = Vector3(1.571, 0, 0)
+mesh = SubResource("s142")
+
+[node name="NacelleCollarR3" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(4.2, 0.1, 13.8)
+rotation = Vector3(1.571, 0, 0)
+mesh = SubResource("s142")
+
+[node name="NacelleCollarR4" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(4.2, 0.1, 15.6)
+rotation = Vector3(1.571, 0, 0)
+mesh = SubResource("s142")
+
+[node name="NozzleBellR" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(4.2, 0.1, 16.7)
+rotation = Vector3(1.571, 0, 0)
+mesh = SubResource("s143")
+
+[node name="NozzleR" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(4.2, 0.1, 17.12)
+rotation = Vector3(1.571, 0, 0)
+mesh = SubResource("s144")
+
+[node name="NacelleStrutR" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(5.2, 0.1, 16.3)
+mesh = SubResource("s145")
+
+[node name="NacelleStrutR2" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(4.7, 0.966, 16.3)
+mesh = SubResource("s145")
+
+[node name="NacelleStrutR3" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(3.7, 0.966, 16.3)
+mesh = SubResource("s145")
+
+[node name="NacelleStrutR4" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(3.2, 0.1, 16.3)
+mesh = SubResource("s145")
+
+[node name="NacelleStrutR5" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(3.7, -0.766, 16.3)
+mesh = SubResource("s145")
+
+[node name="NacelleStrutR6" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(4.7, -0.766, 16.3)
+mesh = SubResource("s145")
+
+[node name="RcsBlock" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(-2.74, -1.4, -14)
+mesh = SubResource("s146")
+
+[node name="RcsNozzleSide" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(-2.9, -1.4, -14)
+rotation = Vector3(0, 0, 1.571)
+mesh = SubResource("s147")
+
+[node name="RcsNozzleUp" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(-2.74, -1.6, -14)
+mesh = SubResource("s147")
+
+[node name="RcsNozzleFwd" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(-2.74, -1.4, -14.32)
+rotation = Vector3(1.571, 0, 0)
+mesh = SubResource("s147")
+
+[node name="RcsBlock2" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(-2.74, 2.15, -14)
+mesh = SubResource("s146")
+
+[node name="RcsNozzleSide2" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(-2.9, 2.15, -14)
+rotation = Vector3(0, 0, 1.571)
+mesh = SubResource("s147")
+
+[node name="RcsNozzleUp2" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(-2.74, 2.35, -14)
+mesh = SubResource("s147")
+
+[node name="RcsNozzleFwd2" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(-2.74, 2.15, -14.32)
+rotation = Vector3(1.571, 0, 0)
+mesh = SubResource("s147")
+
+[node name="RcsBlock3" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(2.74, -1.4, -14)
+mesh = SubResource("s146")
+
+[node name="RcsNozzleSide3" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(2.9, -1.4, -14)
+rotation = Vector3(0, 0, 1.571)
+mesh = SubResource("s147")
+
+[node name="RcsNozzleUp3" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(2.74, -1.6, -14)
+mesh = SubResource("s147")
+
+[node name="RcsNozzleFwd3" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(2.74, -1.4, -14.32)
+rotation = Vector3(1.571, 0, 0)
+mesh = SubResource("s147")
+
+[node name="RcsBlock4" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(2.74, 2.15, -14)
+mesh = SubResource("s146")
+
+[node name="RcsNozzleSide4" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(2.9, 2.15, -14)
+rotation = Vector3(0, 0, 1.571)
+mesh = SubResource("s147")
+
+[node name="RcsNozzleUp4" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(2.74, 2.35, -14)
+mesh = SubResource("s147")
+
+[node name="RcsNozzleFwd4" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(2.74, 2.15, -14.32)
+rotation = Vector3(1.571, 0, 0)
+mesh = SubResource("s147")
+
+[node name="RcsBlock5" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(-2.97, -1.4, 15)
+mesh = SubResource("s146")
+
+[node name="RcsNozzleSide5" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(-3.13, -1.4, 15)
+rotation = Vector3(0, 0, 1.571)
+mesh = SubResource("s147")
+
+[node name="RcsNozzleUp5" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(-2.97, -1.6, 15)
+mesh = SubResource("s147")
+
+[node name="RcsNozzleFwd5" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(-2.97, -1.4, 15.32)
+rotation = Vector3(1.571, 0, 0)
+mesh = SubResource("s147")
+
+[node name="RcsBlock6" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(-2.97, 2.15, 15)
+mesh = SubResource("s146")
+
+[node name="RcsNozzleSide6" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(-3.13, 2.15, 15)
+rotation = Vector3(0, 0, 1.571)
+mesh = SubResource("s147")
+
+[node name="RcsNozzleUp6" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(-2.97, 2.35, 15)
+mesh = SubResource("s147")
+
+[node name="RcsNozzleFwd6" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(-2.97, 2.15, 15.32)
+rotation = Vector3(1.571, 0, 0)
+mesh = SubResource("s147")
+
+[node name="RcsBlock7" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(2.97, -1.4, 15)
+mesh = SubResource("s146")
+
+[node name="RcsNozzleSide7" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(3.13, -1.4, 15)
+rotation = Vector3(0, 0, 1.571)
+mesh = SubResource("s147")
+
+[node name="RcsNozzleUp7" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(2.97, -1.6, 15)
+mesh = SubResource("s147")
+
+[node name="RcsNozzleFwd7" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(2.97, -1.4, 15.32)
+rotation = Vector3(1.571, 0, 0)
+mesh = SubResource("s147")
+
+[node name="RcsBlock8" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(2.97, 2.15, 15)
+mesh = SubResource("s146")
+
+[node name="RcsNozzleSide8" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(3.13, 2.15, 15)
+rotation = Vector3(0, 0, 1.571)
+mesh = SubResource("s147")
+
+[node name="RcsNozzleUp8" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(2.97, 2.35, 15)
+mesh = SubResource("s147")
+
+[node name="RcsNozzleFwd8" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(2.97, 2.15, 15.32)
+rotation = Vector3(1.571, 0, 0)
+mesh = SubResource("s147")
+
+[node name="MissileBayDoorL" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(-2.4, -1.65, -1)
+mesh = SubResource("s148")
+
+[node name="MissileBayDoorEdgeL" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(-2.4, -1.68, -2.17)
+mesh = SubResource("s149")
+
+[node name="GearDoorMainL" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(-1.65, -1.65, 9.5)
+mesh = SubResource("s150")
+
+[node name="MissileBayDoorR" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(2.4, -1.65, -1)
+mesh = SubResource("s148")
+
+[node name="MissileBayDoorEdgeR" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(2.4, -1.68, -2.17)
+mesh = SubResource("s149")
+
+[node name="GearDoorMainR" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(1.65, -1.65, 9.5)
+mesh = SubResource("s150")
+
+[node name="GearDoorNose" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(0, -1.65, -12.7)
+mesh = SubResource("s151")
+
+[node name="AntennaMast" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(1.2, 3.35, 3)
+mesh = SubResource("s152")
+
+[node name="AntennaMast2" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(-1.2, 3.25, 5)
+mesh = SubResource("s153")
+
+[node name="CommsDishMount" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(0, 2.4, 13.5)
+mesh = SubResource("s154")
+
+[node name="CommsDish" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(0, 2.6, 13.5)
+mesh = SubResource("s155")
+
+[node name="TailLight" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(0, 2.45, 16.9)
+mesh = SubResource("s156")
+
+[node name="DorsalLight" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(0, 2.52, -8)
+mesh = SubResource("s157")
+
+[node name="DorsalLight2" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(0, 2.52, -4)
+mesh = SubResource("s157")
+
+[node name="DorsalLight3" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(0, 2.93, 1)
+mesh = SubResource("s157")
+
+[node name="DorsalLight4" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(0, 2.93, 5)
+mesh = SubResource("s157")
+
+[node name="MaintHatch" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(-2.64, 0.3, -12)
+mesh = SubResource("s158")
+
+[node name="MaintHatchLatch" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(-2.67, 0.65, -11.65)
+mesh = SubResource("s159")
+
+[node name="MaintHatch2" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(2.64, 0.3, -12)
+mesh = SubResource("s158")
+
+[node name="MaintHatchLatch2" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(2.67, 0.65, -11.65)
+mesh = SubResource("s159")
+
+[node name="MaintHatch3" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(2.64, 0.3, -6.5)
+mesh = SubResource("s158")
+
+[node name="MaintHatchLatch3" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(2.67, 0.65, -6.15)
+mesh = SubResource("s159")
+
+[node name="MaintHatch4" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(-3.44, 0.3, 3)
+mesh = SubResource("s158")
+
+[node name="MaintHatchLatch4" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(-3.47, 0.65, 3.35)
+mesh = SubResource("s159")
+
+[node name="MaintHatch5" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(3.44, 0.3, 3)
+mesh = SubResource("s158")
+
+[node name="MaintHatchLatch5" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(3.47, 0.65, 3.35)
+mesh = SubResource("s159")
+
+[node name="MaintHatch6" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(-2.64, 0.3, 9)
+mesh = SubResource("s158")
+
+[node name="MaintHatchLatch6" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(-2.67, 0.65, 9.35)
+mesh = SubResource("s159")
+
+[node name="MaintHatch7" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(2.64, 0.3, 9)
+mesh = SubResource("s158")
+
+[node name="MaintHatchLatch7" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(2.67, 0.65, 9.35)
+mesh = SubResource("s159")
+
+[node name="MaintHatch8" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(-2.64, 0.3, 13)
+mesh = SubResource("s158")
+
+[node name="MaintHatchLatch8" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(-2.67, 0.65, 13.35)
+mesh = SubResource("s159")
+
+[node name="MaintHatch9" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(2.64, 0.3, 13)
+mesh = SubResource("s158")
+
+[node name="MaintHatchLatch9" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(2.67, 0.65, 13.35)
+mesh = SubResource("s159")
+
+[node name="FrameRib" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(-2.63, 0.4, -13)
+mesh = SubResource("s160")
+
+[node name="FrameRib2" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(2.63, 0.4, -13)
+mesh = SubResource("s160")
+
+[node name="FrameRib3" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(-2.63, 0.4, -9.5)
+mesh = SubResource("s160")
+
+[node name="FrameRib4" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(2.63, 0.4, -9.5)
+mesh = SubResource("s160")
+
+[node name="FrameRib5" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(2.63, 0.4, -6)
+mesh = SubResource("s160")
+
+[node name="FrameRib6" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(-3.43, 0.4, -1)
+mesh = SubResource("s160")
+
+[node name="FrameRib7" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(3.43, 0.4, -1)
+mesh = SubResource("s160")
+
+[node name="FrameRib8" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(-3.43, 0.4, 2)
+mesh = SubResource("s160")
+
+[node name="FrameRib9" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(3.43, 0.4, 2)
+mesh = SubResource("s160")
+
+[node name="FrameRib10" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(-3.43, 0.4, 5)
+mesh = SubResource("s160")
+
+[node name="FrameRib11" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(3.43, 0.4, 5)
+mesh = SubResource("s160")
+
+[node name="FrameRib12" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(-2.86, 0.4, 9.5)
+mesh = SubResource("s160")
+
+[node name="FrameRib13" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(2.86, 0.4, 9.5)
+mesh = SubResource("s160")
+
+[node name="FrameRib14" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(-2.86, 0.4, 12.5)
+mesh = SubResource("s160")
+
+[node name="FrameRib15" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(2.86, 0.4, 12.5)
+mesh = SubResource("s160")
+
+[node name="FrameRib16" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(-2.86, 0.4, 15.5)
+mesh = SubResource("s160")
+
+[node name="FrameRib17" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(2.86, 0.4, 15.5)
+mesh = SubResource("s160")
+
+[node name="EvaRail" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(0, 2.48, -9)
+mesh = SubResource("s161")
+
+[node name="EvaRail2" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(0, 2.48, -7)
+mesh = SubResource("s161")
+
+[node name="EvaRail3" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(0, 2.98, -1)
+mesh = SubResource("s161")
+
+[node name="EvaRail4" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(0, 2.98, 1.5)
+mesh = SubResource("s161")
+
+[node name="EvaRail5" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(0, 2.98, 4)
+mesh = SubResource("s161")
+
+[node name="EvaRail6" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(0, 2.98, 6.5)
+mesh = SubResource("s161")
+
+[node name="EvaRail7" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(0, 2.48, 8.5)
+mesh = SubResource("s161")
+
+[node name="PilotConsole" type="MeshInstance3D" parent="Hull/Interior"]
+position = Vector3(-0.85, -0.125, -14.5)
+mesh = SubResource("s162")
+
+[node name="CoPilotConsole" type="MeshInstance3D" parent="Hull/Interior"]
+position = Vector3(0.85, -0.125, -14.5)
+mesh = SubResource("s162")
+
+[node name="CentrePedestal" type="MeshInstance3D" parent="Hull/Interior"]
+position = Vector3(0, -0.2, -14)
+mesh = SubResource("s163")
+
+[node name="DashTop" type="MeshInstance3D" parent="Hull/Interior"]
+position = Vector3(0, 0.3, -15)
+mesh = SubResource("s164")
+
+[node name="PilotSeatBase" type="MeshInstance3D" parent="Hull/Interior"]
+position = Vector3(-0.85, 0.035, -12.45)
+mesh = SubResource("s165")
+
+[node name="PilotSeatBack" type="MeshInstance3D" parent="Hull/Interior"]
+position = Vector3(-0.85, 0.535, -12.07)
+mesh = SubResource("s166")
+
+[node name="PilotHeadrest" type="MeshInstance3D" parent="Hull/Interior"]
+position = Vector3(-0.85, 1.075, -12.07)
+mesh = SubResource("s167")
+
+[node name="PilotSeatPost" type="MeshInstance3D" parent="Hull/Interior"]
+position = Vector3(-0.85, -0.28, -12.45)
+mesh = SubResource("s168")
+
+[node name="PilotArmrestL" type="MeshInstance3D" parent="Hull/Interior"]
+position = Vector3(-1.19, 0.25, -12.45)
+mesh = SubResource("s169")
+
+[node name="PilotArmrestR" type="MeshInstance3D" parent="Hull/Interior"]
+position = Vector3(-0.51, 0.25, -12.45)
+mesh = SubResource("s169")
+
+[node name="PilotSideConsole" type="MeshInstance3D" parent="Hull/Interior"]
+position = Vector3(-1.45, -0.15, -12.65)
+mesh = SubResource("s170")
+
+[node name="PilotStick" type="MeshInstance3D" parent="Hull/Interior"]
+position = Vector3(-0.55, 0.3, -12.85)
+mesh = SubResource("s171")
+
+[node name="PilotStickGrip" type="MeshInstance3D" parent="Hull/Interior"]
+position = Vector3(-0.55, 0.46, -12.85)
+mesh = SubResource("s172")
+
+[node name="PilotThrottle" type="MeshInstance3D" parent="Hull/Interior"]
+position = Vector3(-1.18, 0.3, -12.8)
+mesh = SubResource("s173")
+
+[node name="PilotThrottleGrip" type="MeshInstance3D" parent="Hull/Interior"]
+position = Vector3(-1.18, 0.42, -12.8)
+mesh = SubResource("s174")
+
+[node name="OverheadL" type="MeshInstance3D" parent="Hull/Interior"]
+position = Vector3(-0.85, 1.84, -14)
+mesh = SubResource("s175")
+
+[node name="OverheadSwitchL" type="MeshInstance3D" parent="Hull/Interior"]
+position = Vector3(-1.15, 1.76, -14.2)
+mesh = SubResource("s176")
+
+[node name="OverheadSwitchL2" type="MeshInstance3D" parent="Hull/Interior"]
+position = Vector3(-1, 1.76, -14.2)
+mesh = SubResource("s177")
+
+[node name="OverheadSwitchL3" type="MeshInstance3D" parent="Hull/Interior"]
+position = Vector3(-0.85, 1.76, -14.2)
+mesh = SubResource("s176")
+
+[node name="OverheadSwitchL4" type="MeshInstance3D" parent="Hull/Interior"]
+position = Vector3(-0.7, 1.76, -14.2)
+mesh = SubResource("s177")
+
+[node name="OverheadSwitchL5" type="MeshInstance3D" parent="Hull/Interior"]
+position = Vector3(-0.55, 1.76, -14.2)
+mesh = SubResource("s176")
+
+[node name="CoPilotSeatBase" type="MeshInstance3D" parent="Hull/Interior"]
+position = Vector3(0.85, 0.035, -12.45)
+mesh = SubResource("s165")
+
+[node name="CoPilotSeatBack" type="MeshInstance3D" parent="Hull/Interior"]
+position = Vector3(0.85, 0.535, -12.07)
+mesh = SubResource("s166")
+
+[node name="CoPilotHeadrest" type="MeshInstance3D" parent="Hull/Interior"]
+position = Vector3(0.85, 1.075, -12.07)
+mesh = SubResource("s167")
+
+[node name="CoPilotSeatPost" type="MeshInstance3D" parent="Hull/Interior"]
+position = Vector3(0.85, -0.28, -12.45)
+mesh = SubResource("s168")
+
+[node name="CoPilotArmrestL" type="MeshInstance3D" parent="Hull/Interior"]
+position = Vector3(0.51, 0.25, -12.45)
+mesh = SubResource("s169")
+
+[node name="CoPilotArmrestR" type="MeshInstance3D" parent="Hull/Interior"]
+position = Vector3(1.19, 0.25, -12.45)
+mesh = SubResource("s169")
+
+[node name="CoPilotSideConsole" type="MeshInstance3D" parent="Hull/Interior"]
+position = Vector3(1.45, -0.15, -12.65)
+mesh = SubResource("s170")
+
+[node name="CoPilotStick" type="MeshInstance3D" parent="Hull/Interior"]
+position = Vector3(1.15, 0.3, -12.85)
+mesh = SubResource("s171")
+
+[node name="CoPilotStickGrip" type="MeshInstance3D" parent="Hull/Interior"]
+position = Vector3(1.15, 0.46, -12.85)
+mesh = SubResource("s172")
+
+[node name="CoPilotThrottle" type="MeshInstance3D" parent="Hull/Interior"]
+position = Vector3(0.52, 0.3, -12.8)
+mesh = SubResource("s173")
+
+[node name="CoPilotThrottleGrip" type="MeshInstance3D" parent="Hull/Interior"]
+position = Vector3(0.52, 0.42, -12.8)
+mesh = SubResource("s174")
+
+[node name="OverheadR" type="MeshInstance3D" parent="Hull/Interior"]
+position = Vector3(0.85, 1.84, -14)
+mesh = SubResource("s175")
+
+[node name="OverheadSwitchR" type="MeshInstance3D" parent="Hull/Interior"]
+position = Vector3(0.55, 1.76, -14.2)
+mesh = SubResource("s176")
+
+[node name="OverheadSwitchR2" type="MeshInstance3D" parent="Hull/Interior"]
+position = Vector3(0.7, 1.76, -14.2)
+mesh = SubResource("s177")
+
+[node name="OverheadSwitchR3" type="MeshInstance3D" parent="Hull/Interior"]
+position = Vector3(0.85, 1.76, -14.2)
+mesh = SubResource("s176")
+
+[node name="OverheadSwitchR4" type="MeshInstance3D" parent="Hull/Interior"]
+position = Vector3(1, 1.76, -14.2)
+mesh = SubResource("s177")
+
+[node name="OverheadSwitchR5" type="MeshInstance3D" parent="Hull/Interior"]
+position = Vector3(1.15, 1.76, -14.2)
+mesh = SubResource("s176")
+
+[node name="BridgeAftLocker" type="MeshInstance3D" parent="Hull/Interior"]
+position = Vector3(1.85, 0.6, -10.4)
+mesh = SubResource("s178")
+
+[node name="BridgeChartTable" type="MeshInstance3D" parent="Hull/Interior"]
+position = Vector3(-1.85, -0.025, -10.7)
+mesh = SubResource("s179")
+
+[node name="BridgeCeilingFrame" type="MeshInstance3D" parent="Hull/Interior"]
+position = Vector3(0, 1.86, -15)
+mesh = SubResource("s180")
+
+[node name="BridgeCeilingFrame2" type="MeshInstance3D" parent="Hull/Interior"]
+position = Vector3(0, 1.86, -12.5)
+mesh = SubResource("s180")
+
+[node name="BridgeCeilingFrame3" type="MeshInstance3D" parent="Hull/Interior"]
+position = Vector3(0, 1.86, -10.3)
+mesh = SubResource("s180")
+
+[node name="BridgeLightStrip" type="MeshInstance3D" parent="Hull/Interior"]
+position = Vector3(-2.175, 1.86, -12.7)
+mesh = SubResource("s181")
+
+[node name="BridgeLightStrip2" type="MeshInstance3D" parent="Hull/Interior"]
+position = Vector3(2.175, 1.86, -12.7)
+mesh = SubResource("s181")
+
+[node name="BunkFrameLow" type="MeshInstance3D" parent="Hull/Interior"]
+position = Vector3(-1.8, -0.2, -8.85)
+mesh = SubResource("s182")
+
+[node name="BunkMattressLow" type="MeshInstance3D" parent="Hull/Interior"]
+position = Vector3(-1.8, -0.08, -8.85)
+mesh = SubResource("s183")
+
+[node name="BunkRailLow" type="MeshInstance3D" parent="Hull/Interior"]
+position = Vector3(-1.425, 0.07, -8.85)
+mesh = SubResource("s184")
+
+[node name="BunkFrameHigh" type="MeshInstance3D" parent="Hull/Interior"]
+position = Vector3(-1.8, 0.75, -8.85)
+mesh = SubResource("s182")
+
+[node name="BunkMattressHigh" type="MeshInstance3D" parent="Hull/Interior"]
+position = Vector3(-1.8, 0.87, -8.85)
+mesh = SubResource("s183")
+
+[node name="BunkRailHigh" type="MeshInstance3D" parent="Hull/Interior"]
+position = Vector3(-1.425, 1.02, -8.85)
+mesh = SubResource("s184")
+
+[node name="BunkEnd" type="MeshInstance3D" parent="Hull/Interior"]
+position = Vector3(-1.8, 0.7, -9.82)
+mesh = SubResource("s185")
+
+[node name="BunkEnd2" type="MeshInstance3D" parent="Hull/Interior"]
+position = Vector3(-1.8, 0.7, -7.88)
+mesh = SubResource("s185")
+
+[node name="BunkCurtainRail" type="MeshInstance3D" parent="Hull/Interior"]
+position = Vector3(-1.4, 1.84, -8.85)
+mesh = SubResource("s186")
+
+[node name="BunkFrameLow2" type="MeshInstance3D" parent="Hull/Interior"]
+position = Vector3(-1.8, -0.2, -3.05)
+mesh = SubResource("s187")
+
+[node name="BunkMattressLow2" type="MeshInstance3D" parent="Hull/Interior"]
+position = Vector3(-1.8, -0.08, -3.05)
+mesh = SubResource("s188")
+
+[node name="BunkRailLow2" type="MeshInstance3D" parent="Hull/Interior"]
+position = Vector3(-1.425, 0.07, -3.05)
+mesh = SubResource("s189")
+
+[node name="BunkFrameHigh2" type="MeshInstance3D" parent="Hull/Interior"]
+position = Vector3(-1.8, 0.75, -3.05)
+mesh = SubResource("s187")
+
+[node name="BunkMattressHigh2" type="MeshInstance3D" parent="Hull/Interior"]
+position = Vector3(-1.8, 0.87, -3.05)
+mesh = SubResource("s188")
+
+[node name="BunkRailHigh2" type="MeshInstance3D" parent="Hull/Interior"]
+position = Vector3(-1.425, 1.02, -3.05)
+mesh = SubResource("s189")
+
+[node name="BunkEnd3" type="MeshInstance3D" parent="Hull/Interior"]
+position = Vector3(-1.8, 0.7, -3.92)
+mesh = SubResource("s185")
+
+[node name="BunkEnd4" type="MeshInstance3D" parent="Hull/Interior"]
+position = Vector3(-1.8, 0.7, -2.18)
+mesh = SubResource("s185")
+
+[node name="BunkCurtainRail2" type="MeshInstance3D" parent="Hull/Interior"]
+position = Vector3(-1.4, 1.84, -3.05)
+mesh = SubResource("s190")
+
+[node name="GalleyCounter" type="MeshInstance3D" parent="Hull/Interior"]
+position = Vector3(1.875, -0.025, -8.725)
+mesh = SubResource("s191")
+
+[node name="GalleyTop" type="MeshInstance3D" parent="Hull/Interior"]
+position = Vector3(1.85, 0.475, -8.725)
+mesh = SubResource("s192")
+
+[node name="GalleyCabinet" type="MeshInstance3D" parent="Hull/Interior"]
+position = Vector3(1.975, 1.35, -8.725)
+mesh = SubResource("s193")
+
+[node name="GalleyHeater" type="MeshInstance3D" parent="Hull/Interior"]
+position = Vector3(1.9, 0.6, -8.3)
+mesh = SubResource("s194")
+
+[node name="MessTable" type="MeshInstance3D" parent="Hull/Interior"]
+position = Vector3(1.55, 0.23, -6.3)
+mesh = SubResource("s195")
+
+[node name="MessTablePost" type="MeshInstance3D" parent="Hull/Interior"]
+position = Vector3(1.6, -0.15, -6.3)
+mesh = SubResource("s196")
+
+[node name="MessBenchFwd" type="MeshInstance3D" parent="Hull/Interior"]
+position = Vector3(1.55, -0.275, -7.325)
+mesh = SubResource("s197")
+
+[node name="MessBenchAft" type="MeshInstance3D" parent="Hull/Interior"]
+position = Vector3(1.55, -0.275, -5.275)
+mesh = SubResource("s197")
+
+[node name="Lockers" type="MeshInstance3D" parent="Hull/Interior"]
+position = Vector3(1.925, 0.625, -4.275)
+mesh = SubResource("s198")
+
+[node name="LockerHandle" type="MeshInstance3D" parent="Hull/Interior"]
+position = Vector3(1.63, 0.8, -4.6)
+mesh = SubResource("s199")
+
+[node name="LockerHandle2" type="MeshInstance3D" parent="Hull/Interior"]
+position = Vector3(1.63, 0.8, -4)
+mesh = SubResource("s199")
+
+[node name="ShieldBay" type="MeshInstance3D" parent="Hull/Interior"]
+position = Vector3(1.975, 0.35, -2.8)
+mesh = SubResource("s200")
+
+[node name="MedCabinet" type="MeshInstance3D" parent="Hull/Interior"]
+position = Vector3(-2.075, 0.9, -7.05)
+mesh = SubResource("s201")
+
+[node name="MedCross" type="MeshInstance3D" parent="Hull/Interior"]
+position = Vector3(-1.94, 1, -7.05)
+mesh = SubResource("s202")
+
+[node name="MedCross2" type="MeshInstance3D" parent="Hull/Interior"]
+position = Vector3(-1.94, 1, -7.05)
+mesh = SubResource("s203")
+
+[node name="LiftPost" type="MeshInstance3D" parent="Hull/Interior"]
+position = Vector3(-0.5, 0.7, -3.65)
+mesh = SubResource("s204")
+
+[node name="LiftPost2" type="MeshInstance3D" parent="Hull/Interior"]
+position = Vector3(0.5, 0.7, -3.65)
+mesh = SubResource("s204")
+
+[node name="LiftPost3" type="MeshInstance3D" parent="Hull/Interior"]
+position = Vector3(-0.5, 0.7, -2.75)
+mesh = SubResource("s204")
+
+[node name="LiftPost4" type="MeshInstance3D" parent="Hull/Interior"]
+position = Vector3(0.5, 0.7, -2.75)
+mesh = SubResource("s204")
+
+[node name="LiftFloorMark" type="MeshInstance3D" parent="Hull/Interior"]
+position = Vector3(0, -0.4975, -3.2)
+mesh = SubResource("s205")
+
+[node name="CrewLightStrip" type="MeshInstance3D" parent="Hull/Interior"]
+position = Vector3(-2.175, 1.86, -6)
+mesh = SubResource("s206")
+
+[node name="CrewConduit" type="MeshInstance3D" parent="Hull/Interior"]
+position = Vector3(-2.16, 1.74, -6)
+mesh = SubResource("s207")
+
+[node name="CrewLightStrip2" type="MeshInstance3D" parent="Hull/Interior"]
+position = Vector3(2.175, 1.86, -6)
+mesh = SubResource("s206")
+
+[node name="CrewConduit2" type="MeshInstance3D" parent="Hull/Interior"]
+position = Vector3(2.16, 1.74, -6)
+mesh = SubResource("s207")
+
+[node name="CrewCeilingFrame" type="MeshInstance3D" parent="Hull/Interior"]
+position = Vector3(0, 1.86, -9)
+mesh = SubResource("s180")
+
+[node name="CrewCeilingFrame2" type="MeshInstance3D" parent="Hull/Interior"]
+position = Vector3(0, 1.86, -7)
+mesh = SubResource("s180")
+
+[node name="CrewCeilingFrame3" type="MeshInstance3D" parent="Hull/Interior"]
+position = Vector3(0, 1.86, -5)
+mesh = SubResource("s180")
+
+[node name="CrewCeilingFrame4" type="MeshInstance3D" parent="Hull/Interior"]
+position = Vector3(0, 1.86, -2.5)
+mesh = SubResource("s180")
+
+[node name="Extinguisher" type="MeshInstance3D" parent="Hull/Interior"]
+position = Vector3(-0.775, 0.425, -2.275)
+mesh = SubResource("s208")
+
+[node name="AirlockSuitLocker" type="MeshInstance3D" parent="Hull/Interior"]
+position = Vector3(-3.1, 0.55, -4.4)
+mesh = SubResource("s209")
+
+[node name="AirlockBench" type="MeshInstance3D" parent="Hull/Interior"]
+position = Vector3(-3.35, -0.3, -6)
+mesh = SubResource("s210")
+
+[node name="AirlockLampInner" type="MeshInstance3D" parent="Hull/Interior"]
+position = Vector3(-3.1, 1.8, -5.2)
+mesh = SubResource("s211")
+
+[node name="AirlockStripe" type="MeshInstance3D" parent="Hull/Interior"]
+position = Vector3(-3.775, -0.49, -5.2)
+mesh = SubResource("s212")
+
+[node name="CargoRackPost" type="MeshInstance3D" parent="Hull/Interior"]
+position = Vector3(-2.45, 0.95, -1.4)
+mesh = SubResource("s213")
+
+[node name="CargoRackPost2" type="MeshInstance3D" parent="Hull/Interior"]
+position = Vector3(-2.45, 0.95, 0.8)
+mesh = SubResource("s213")
+
+[node name="CargoRackShelf" type="MeshInstance3D" parent="Hull/Interior"]
+position = Vector3(-2.45, 0.625, -0.3)
+mesh = SubResource("s214")
+
+[node name="CargoRackShelf2" type="MeshInstance3D" parent="Hull/Interior"]
+position = Vector3(-2.45, 1.575, -0.3)
+mesh = SubResource("s214")
+
+[node name="CargoCrate" type="MeshInstance3D" parent="Hull/Interior"]
+position = Vector3(-2.45, -0.075, -0.825)
+mesh = SubResource("s215")
+
+[node name="CargoCrate2" type="MeshInstance3D" parent="Hull/Interior"]
+position = Vector3(-2.45, -0.075, 0.225)
+mesh = SubResource("s216")
+
+[node name="CargoCrate3" type="MeshInstance3D" parent="Hull/Interior"]
+position = Vector3(-2.45, 1.075, -0.825)
+mesh = SubResource("s216")
+
+[node name="CargoCrate4" type="MeshInstance3D" parent="Hull/Interior"]
+position = Vector3(-2.45, 1.075, 0.225)
+mesh = SubResource("s215")
+
+[node name="CargoRackPost3" type="MeshInstance3D" parent="Hull/Interior"]
+position = Vector3(-2.45, 0.95, 1.2)
+mesh = SubResource("s213")
+
+[node name="CargoRackPost4" type="MeshInstance3D" parent="Hull/Interior"]
+position = Vector3(-2.45, 0.95, 3.4)
+mesh = SubResource("s213")
+
+[node name="CargoRackShelf3" type="MeshInstance3D" parent="Hull/Interior"]
+position = Vector3(-2.45, 0.625, 2.3)
+mesh = SubResource("s214")
+
+[node name="CargoRackShelf4" type="MeshInstance3D" parent="Hull/Interior"]
+position = Vector3(-2.45, 1.575, 2.3)
+mesh = SubResource("s214")
+
+[node name="CargoCrate5" type="MeshInstance3D" parent="Hull/Interior"]
+position = Vector3(-2.45, -0.075, 1.775)
+mesh = SubResource("s215")
+
+[node name="CargoCrate6" type="MeshInstance3D" parent="Hull/Interior"]
+position = Vector3(-2.45, -0.075, 2.825)
+mesh = SubResource("s216")
+
+[node name="CargoCrate7" type="MeshInstance3D" parent="Hull/Interior"]
+position = Vector3(-2.45, 1.075, 1.775)
+mesh = SubResource("s216")
+
+[node name="CargoCrate8" type="MeshInstance3D" parent="Hull/Interior"]
+position = Vector3(-2.45, 1.075, 2.825)
+mesh = SubResource("s215")
+
+[node name="CargoRackPost5" type="MeshInstance3D" parent="Hull/Interior"]
+position = Vector3(-2.45, 0.95, 3.8)
+mesh = SubResource("s213")
+
+[node name="CargoRackPost6" type="MeshInstance3D" parent="Hull/Interior"]
+position = Vector3(-2.45, 0.95, 6)
+mesh = SubResource("s213")
+
+[node name="CargoRackShelf5" type="MeshInstance3D" parent="Hull/Interior"]
+position = Vector3(-2.45, 0.625, 4.9)
+mesh = SubResource("s214")
+
+[node name="CargoRackShelf6" type="MeshInstance3D" parent="Hull/Interior"]
+position = Vector3(-2.45, 1.575, 4.9)
+mesh = SubResource("s214")
+
+[node name="CargoCrate9" type="MeshInstance3D" parent="Hull/Interior"]
+position = Vector3(-2.45, -0.075, 4.375)
+mesh = SubResource("s215")
+
+[node name="CargoCrate10" type="MeshInstance3D" parent="Hull/Interior"]
+position = Vector3(-2.45, -0.075, 5.425)
+mesh = SubResource("s216")
+
+[node name="CargoCrate11" type="MeshInstance3D" parent="Hull/Interior"]
+position = Vector3(-2.45, 1.075, 4.375)
+mesh = SubResource("s216")
+
+[node name="CargoCrate12" type="MeshInstance3D" parent="Hull/Interior"]
+position = Vector3(-2.45, 1.075, 5.425)
+mesh = SubResource("s215")
+
+[node name="TieDownRail" type="MeshInstance3D" parent="Hull/Interior"]
+position = Vector3(-1.5, -0.48, 2.5)
+mesh = SubResource("s217")
+
+[node name="CargoRackPost7" type="MeshInstance3D" parent="Hull/Interior"]
+position = Vector3(2.45, 0.95, -1.4)
+mesh = SubResource("s213")
+
+[node name="CargoRackPost8" type="MeshInstance3D" parent="Hull/Interior"]
+position = Vector3(2.45, 0.95, 0.8)
+mesh = SubResource("s213")
+
+[node name="CargoRackShelf7" type="MeshInstance3D" parent="Hull/Interior"]
+position = Vector3(2.45, 0.625, -0.3)
+mesh = SubResource("s214")
+
+[node name="CargoRackShelf8" type="MeshInstance3D" parent="Hull/Interior"]
+position = Vector3(2.45, 1.575, -0.3)
+mesh = SubResource("s214")
+
+[node name="CargoCrate13" type="MeshInstance3D" parent="Hull/Interior"]
+position = Vector3(2.45, -0.075, -0.825)
+mesh = SubResource("s215")
+
+[node name="CargoCrate14" type="MeshInstance3D" parent="Hull/Interior"]
+position = Vector3(2.45, -0.075, 0.225)
+mesh = SubResource("s216")
+
+[node name="CargoCrate15" type="MeshInstance3D" parent="Hull/Interior"]
+position = Vector3(2.45, 1.075, -0.825)
+mesh = SubResource("s216")
+
+[node name="CargoCrate16" type="MeshInstance3D" parent="Hull/Interior"]
+position = Vector3(2.45, 1.075, 0.225)
+mesh = SubResource("s215")
+
+[node name="CargoRackPost9" type="MeshInstance3D" parent="Hull/Interior"]
+position = Vector3(2.45, 0.95, 1.2)
+mesh = SubResource("s213")
+
+[node name="CargoRackPost10" type="MeshInstance3D" parent="Hull/Interior"]
+position = Vector3(2.45, 0.95, 3.4)
+mesh = SubResource("s213")
+
+[node name="CargoRackShelf9" type="MeshInstance3D" parent="Hull/Interior"]
+position = Vector3(2.45, 0.625, 2.3)
+mesh = SubResource("s214")
+
+[node name="CargoRackShelf10" type="MeshInstance3D" parent="Hull/Interior"]
+position = Vector3(2.45, 1.575, 2.3)
+mesh = SubResource("s214")
+
+[node name="CargoCrate17" type="MeshInstance3D" parent="Hull/Interior"]
+position = Vector3(2.45, -0.075, 1.775)
+mesh = SubResource("s215")
+
+[node name="CargoCrate18" type="MeshInstance3D" parent="Hull/Interior"]
+position = Vector3(2.45, -0.075, 2.825)
+mesh = SubResource("s216")
+
+[node name="CargoCrate19" type="MeshInstance3D" parent="Hull/Interior"]
+position = Vector3(2.45, 1.075, 1.775)
+mesh = SubResource("s216")
+
+[node name="CargoCrate20" type="MeshInstance3D" parent="Hull/Interior"]
+position = Vector3(2.45, 1.075, 2.825)
+mesh = SubResource("s215")
+
+[node name="CargoRackPost11" type="MeshInstance3D" parent="Hull/Interior"]
+position = Vector3(2.45, 0.95, 3.8)
+mesh = SubResource("s213")
+
+[node name="CargoRackPost12" type="MeshInstance3D" parent="Hull/Interior"]
+position = Vector3(2.45, 0.95, 6)
+mesh = SubResource("s213")
+
+[node name="CargoRackShelf11" type="MeshInstance3D" parent="Hull/Interior"]
+position = Vector3(2.45, 0.625, 4.9)
+mesh = SubResource("s214")
+
+[node name="CargoRackShelf12" type="MeshInstance3D" parent="Hull/Interior"]
+position = Vector3(2.45, 1.575, 4.9)
+mesh = SubResource("s214")
+
+[node name="CargoCrate21" type="MeshInstance3D" parent="Hull/Interior"]
+position = Vector3(2.45, -0.075, 4.375)
+mesh = SubResource("s215")
+
+[node name="CargoCrate22" type="MeshInstance3D" parent="Hull/Interior"]
+position = Vector3(2.45, -0.075, 5.425)
+mesh = SubResource("s216")
+
+[node name="CargoCrate23" type="MeshInstance3D" parent="Hull/Interior"]
+position = Vector3(2.45, 1.075, 4.375)
+mesh = SubResource("s216")
+
+[node name="CargoCrate24" type="MeshInstance3D" parent="Hull/Interior"]
+position = Vector3(2.45, 1.075, 5.425)
+mesh = SubResource("s215")
+
+[node name="TieDownRail2" type="MeshInstance3D" parent="Hull/Interior"]
+position = Vector3(1.5, -0.48, 2.5)
+mesh = SubResource("s217")
+
+[node name="CraneRail" type="MeshInstance3D" parent="Hull/Interior"]
+position = Vector3(0, 2.3, 2.5)
+mesh = SubResource("s218")
+
+[node name="CraneTrolley" type="MeshInstance3D" parent="Hull/Interior"]
+position = Vector3(0, 2.125, 2.25)
+mesh = SubResource("s219")
+
+[node name="CargoLight" type="MeshInstance3D" parent="Hull/Interior"]
+position = Vector3(0, 2.37, -0.5)
+mesh = SubResource("s220")
+
+[node name="CargoLight2" type="MeshInstance3D" parent="Hull/Interior"]
+position = Vector3(0, 2.37, 2.5)
+mesh = SubResource("s220")
+
+[node name="CargoLight3" type="MeshInstance3D" parent="Hull/Interior"]
+position = Vector3(0, 2.37, 5.5)
+mesh = SubResource("s220")
+
+[node name="RampInnerFrame" type="MeshInstance3D" parent="Hull/Interior"]
+position = Vector3(0, -0.495, 1)
+mesh = SubResource("s221")
+
+[node name="RampInnerFrameAft" type="MeshInstance3D" parent="Hull/Interior"]
+position = Vector3(0, -0.495, 6)
+mesh = SubResource("s221")
+
+[node name="EngConsole" type="MeshInstance3D" parent="Hull/Interior"]
+position = Vector3(-2.175, -0.05, 9.2)
+mesh = SubResource("s222")
+
+[node name="EngConsoleUpper" type="MeshInstance3D" parent="Hull/Interior"]
+position = Vector3(-2.325, 0.95, 9.2)
+mesh = SubResource("s223")
+
+[node name="EngSeatBase" type="MeshInstance3D" parent="Hull/Interior"]
+position = Vector3(-1.3, 0.035, 9.2)
+mesh = SubResource("s165")
+
+[node name="EngSeatBack" type="MeshInstance3D" parent="Hull/Interior"]
+position = Vector3(-0.925, 0.535, 9.2)
+mesh = SubResource("s224")
+
+[node name="EngSeatPost" type="MeshInstance3D" parent="Hull/Interior"]
+position = Vector3(-1.3, -0.28, 9.2)
+mesh = SubResource("s168")
+
+[node name="PowerCabinet" type="MeshInstance3D" parent="Hull/Interior"]
+position = Vector3(2.075, 0.6, 7.8)
+mesh = SubResource("s225")
+
+[node name="BreakerRow" type="MeshInstance3D" parent="Hull/Interior"]
+position = Vector3(1.73, 0, 7.8)
+mesh = SubResource("s226")
+
+[node name="BreakerRow2" type="MeshInstance3D" parent="Hull/Interior"]
+position = Vector3(1.73, 0.5, 7.8)
+mesh = SubResource("s226")
+
+[node name="BreakerRow3" type="MeshInstance3D" parent="Hull/Interior"]
+position = Vector3(1.73, 1, 7.8)
+mesh = SubResource("s226")
+
+[node name="LifeSupportUnit" type="MeshInstance3D" parent="Hull/Interior"]
+position = Vector3(1.975, 0.4, 10.55)
+mesh = SubResource("s227")
+
+[node name="LifeSupportTank" type="MeshInstance3D" parent="Hull/Interior"]
+position = Vector3(2.05, 1.6, 10.55)
+rotation = Vector3(1.571, 0, 0)
+mesh = SubResource("s228")
+
+[node name="ReactorAccess" type="MeshInstance3D" parent="Hull/Interior"]
+position = Vector3(0, 0.55, 11.36)
+mesh = SubResource("s229")
+
+[node name="ReactorAccessBand" type="MeshInstance3D" parent="Hull/Interior"]
+position = Vector3(0, 0.65, 11.31)
+mesh = SubResource("s230")
+
+[node name="EngPipe" type="MeshInstance3D" parent="Hull/Interior"]
+position = Vector3(-1.6, 0.7, 11.25)
+mesh = SubResource("s231")
+
+[node name="EngPipe2" type="MeshInstance3D" parent="Hull/Interior"]
+position = Vector3(-1.2, 0.7, 11.25)
+mesh = SubResource("s231")
+
+[node name="EngPipe3" type="MeshInstance3D" parent="Hull/Interior"]
+position = Vector3(1.2, 0.7, 11.25)
+mesh = SubResource("s231")
+
+[node name="EngPipeOverhead" type="MeshInstance3D" parent="Hull/Interior"]
+position = Vector3(0, 1.8, 11.25)
+mesh = SubResource("s232")
+
+[node name="EngLightStrip" type="MeshInstance3D" parent="Hull/Interior"]
+position = Vector3(-2.325, 1.86, 9.15)
+mesh = SubResource("s233")
+
+[node name="EngLightStrip2" type="MeshInstance3D" parent="Hull/Interior"]
+position = Vector3(2.325, 1.86, 9.15)
+mesh = SubResource("s233")
+
+[node name="GunnerSeatBase" type="MeshInstance3D" parent="Hull/Interior"]
+position = Vector3(0, 2.525, -4.4)
+mesh = SubResource("s234")
+
+[node name="GunnerSeatBack" type="MeshInstance3D" parent="Hull/Interior"]
+position = Vector3(0, 2.975, -4.025)
+mesh = SubResource("s235")
+
+[node name="GunnerSeatPost" type="MeshInstance3D" parent="Hull/Interior"]
+position = Vector3(0, 2.22, -4.4)
+mesh = SubResource("s168")
+
+[node name="GunnerGrip" type="MeshInstance3D" parent="Hull/Interior"]
+position = Vector3(-0.28, 2.85, -4.9)
+mesh = SubResource("s236")
+
+[node name="GunnerGrip2" type="MeshInstance3D" parent="Hull/Interior"]
+position = Vector3(0.28, 2.85, -4.9)
+mesh = SubResource("s236")
+
+[node name="GunnerSight" type="MeshInstance3D" parent="Hull/Interior"]
+position = Vector3(0, 3.15, -5.1)
+mesh = SubResource("s237")
+
+[node name="TurretRingFloorEdge" type="MeshInstance3D" parent="Hull/Interior"]
+position = Vector3(0, 2.01, -3.615)
+mesh = SubResource("s238")
+
+[node name="SpawnPoint" type="Marker3D" parent="Hull"]
+position = Vector3(0, -0.5, -6.5)
+
+[node name="PilotSeat" type="Node3D" parent="." node_paths=PackedStringArray("Ship")]
+position = Vector3(-0.85, 0.25, -12.45)
+script = ExtResource("3_seat")
+Ship = NodePath("..")
+EyeOffset = Vector3(0, 0.85, 0.15)
+ExitOffset = Vector3(0.75, -0.75, 0.5)
+Role = 0
+
+[node name="CoPilotSeat" type="Node3D" parent="." node_paths=PackedStringArray("Ship")]
+position = Vector3(0.85, 0.25, -12.45)
+script = ExtResource("3_seat")
+Ship = NodePath("..")
+EyeOffset = Vector3(0, 0.85, 0.15)
+ExitOffset = Vector3(-0.75, -0.75, 0.5)
+Role = 1
+Prompt = "Sit in co-pilot seat"
+
+[node name="TurretSeat" type="Node3D" parent="." node_paths=PackedStringArray("Ship")]
+position = Vector3(0, 2.75, -4.4)
+script = ExtResource("13_turret_seat")
+Ship = NodePath("..")
+EyeOffset = Vector3(0, 0.85, 0)
+ExitOffset = Vector3(0, -0.75, 0.75)
+Role = 2
+Prompt = "Man the turret"
+GripL = Vector3(-0.28, 0.2, -0.5)
+GripR = Vector3(0.28, 0.2, -0.5)
+
+[node name="EngineerSeat" type="Node3D" parent="." node_paths=PackedStringArray("Ship")]
+position = Vector3(-1.3, 0.25, 9.2)
+rotation = Vector3(0, 1.571, 0)
+script = ExtResource("3_seat")
+Ship = NodePath("..")
+EyeOffset = Vector3(0, 0.85, 0.1)
+ExitOffset = Vector3(0, -0.75, 0.75)
+Role = 3
+Prompt = "Sit at the engineering station"
+
+[node name="MfdPilotRadar" type="Node3D" parent="." node_paths=PackedStringArray("Ship")]
+position = Vector3(-1.25, 0.55, -14.95)
+rotation = Vector3(-0.35, 0.25, 0)
+script = ExtResource("5_mfd")
+Ship = NodePath("..")
+Page = 1
+SizeM = Vector2(0.42, 0.32)
+
+[node name="MfdPilotSystems" type="Node3D" parent="." node_paths=PackedStringArray("Ship")]
+position = Vector3(-0.45, 0.55, -14.95)
+rotation = Vector3(-0.35, -0.15, 0)
+script = ExtResource("5_mfd")
+Ship = NodePath("..")
+Page = 0
+SizeM = Vector2(0.42, 0.32)
+
+[node name="MfdPilotDamage" type="Node3D" parent="." node_paths=PackedStringArray("Ship")]
+position = Vector3(-0.85, 0.2, -14)
+rotation = Vector3(-0.9, 0, 0)
+script = ExtResource("5_mfd")
+Ship = NodePath("..")
+Page = 2
+SizeM = Vector2(0.42, 0.32)
+
+[node name="MfdCoPilotNav" type="Node3D" parent="." node_paths=PackedStringArray("Ship")]
+position = Vector3(0.45, 0.55, -14.95)
+rotation = Vector3(-0.35, 0.15, 0)
+script = ExtResource("5_mfd")
+Ship = NodePath("..")
+Page = 3
+SizeM = Vector2(0.42, 0.32)
+
+[node name="MfdCoPilotPower" type="Node3D" parent="." node_paths=PackedStringArray("Ship")]
+position = Vector3(1.25, 0.55, -14.95)
+rotation = Vector3(-0.35, -0.25, 0)
+script = ExtResource("5_mfd")
+Ship = NodePath("..")
+Page = 4
+SizeM = Vector2(0.42, 0.32)
+
+[node name="MfdCoPilotRadar" type="Node3D" parent="." node_paths=PackedStringArray("Ship")]
+position = Vector3(0.85, 0.2, -14)
+rotation = Vector3(-0.9, 0, 0)
+script = ExtResource("5_mfd")
+Ship = NodePath("..")
+Page = 1
+SizeM = Vector2(0.42, 0.32)
+
+[node name="MfdTurretRadar" type="Node3D" parent="." node_paths=PackedStringArray("Ship")]
+position = Vector3(-0.62, 2.95, -5.05)
+rotation = Vector3(-0.3, 0.45, 0)
+script = ExtResource("5_mfd")
+Ship = NodePath("..")
+Page = 1
+SizeM = Vector2(0.42, 0.32)
+
+[node name="MfdEngPower" type="Node3D" parent="." node_paths=PackedStringArray("Ship")]
+position = Vector3(-2.2, 0.95, 8.85)
+rotation = Vector3(0, 1.571, 0)
+script = ExtResource("5_mfd")
+Ship = NodePath("..")
+Page = 4
+SizeM = Vector2(0.42, 0.32)
+
+[node name="MfdEngDamage" type="Node3D" parent="." node_paths=PackedStringArray("Ship")]
+position = Vector3(-2.2, 0.95, 9.55)
+rotation = Vector3(0, 1.571, 0)
+script = ExtResource("5_mfd")
+Ship = NodePath("..")
+Page = 2
+SizeM = Vector2(0.42, 0.32)
+
+[node name="MfdEngSystems" type="Node3D" parent="." node_paths=PackedStringArray("Ship")]
+position = Vector3(-2.2, 0.45, 9.2)
+rotation = Vector3(-0.5, 1.571, 0)
+script = ExtResource("5_mfd")
+Ship = NodePath("..")
+Page = 0
+SizeM = Vector2(0.42, 0.32)
+
+[node name="AvionicsPanel" type="Node3D" parent="." node_paths=PackedStringArray("Ship")]
+position = Vector3(-2.15, 0.9, -11.6)
+rotation = Vector3(0, -1.571, 0)
+script = ExtResource("6_repair")
+Ship = NodePath("..")
+Title = "Avionics access"
+Slots = PackedStringArray("sensors", "capacitor", "hardpoint_port", "hardpoint_starboard", "weapon_port", "weapon_starboard")
+
+[node name="CrewEquipmentPanel" type="Node3D" parent="." node_paths=PackedStringArray("Ship")]
+position = Vector3(1.72, 0.7, -2.8)
+rotation = Vector3(0, -1.571, 0)
+script = ExtResource("6_repair")
+Ship = NodePath("..")
+Title = "Shield and turret access"
+Slots = PackedStringArray("shield", "turret", "weapon_turret")
+
+[node name="CargoPanel" type="Node3D" parent="." node_paths=PackedStringArray("Ship")]
+position = Vector3(-2.95, 0.9, 0.1)
+rotation = Vector3(0, 1.571, 0)
+script = ExtResource("6_repair")
+Ship = NodePath("..")
+Title = "Cargo deck access"
+Slots = PackedStringArray("cargo", "rcs", "missile_bay_port", "missile_bay_starboard")
+
+[node name="EngineeringPanel" type="Node3D" parent="." node_paths=PackedStringArray("Ship")]
+position = Vector3(0, 0.9, 11.25)
+rotation = Vector3(0, 3.142, 0)
+script = ExtResource("6_repair")
+Ship = NodePath("..")
+Title = "Engineering access"
+Slots = PackedStringArray("reactor", "main_engine_port", "main_engine_starboard", "long_range_drive", "decoy_port", "decoy_starboard")
+
+[node name="ThermalPanel" type="Node3D" parent="." node_paths=PackedStringArray("Ship")]
+position = Vector3(2.35, 0.9, 8.9)
+rotation = Vector3(0, -1.571, 0)
+script = ExtResource("6_repair")
+Ship = NodePath("..")
+Title = "Radiator and life support access"
+Slots = PackedStringArray("radiator_port_fwd", "radiator_port_aft", "radiator_starboard_fwd", "radiator_starboard_aft", "life_support")
+
+[node name="CabinBreaches" type="Node3D" parent="." node_paths=PackedStringArray("Ship")]
+script = ExtResource("7_breaches")
+Ship = NodePath("..")
+
+[node name="ExtinguisherStation" type="Node3D" parent="." node_paths=PackedStringArray("Ship", "Mesh")]
+position = Vector3(-0.78, 0.42, -2.28)
+script = ExtResource("11_extinguisher")
+Ship = NodePath("..")
+Mesh = NodePath("../Hull/Interior/Extinguisher")
+
+[node name="CabinFires" type="Node3D" parent="." node_paths=PackedStringArray("Ship", "Extinguisher")]
+script = ExtResource("12_fires")
+Ship = NodePath("..")
+Extinguisher = NodePath("../ExtinguisherStation")
+
+[node name="BridgeLight" type="OmniLight3D" parent="." node_paths=PackedStringArray("Ship")]
+position = Vector3(0, 1.6, -12.5)
+light_color = Color(1, 0.9, 0.78, 1)
+light_energy = 0.6
+omni_range = 6.0
+script = ExtResource("8_light")
+Ship = NodePath("..")
+Strips = SubResource("strip_mat")
+
+[node name="CrewLight" type="OmniLight3D" parent="." node_paths=PackedStringArray("Ship")]
+position = Vector3(0, 1.6, -6)
+light_color = Color(1, 0.9, 0.78, 1)
+light_energy = 0.6
+omni_range = 7.0
+script = ExtResource("8_light")
+Ship = NodePath("..")
+Strips = SubResource("strip_mat")
+
+[node name="CargoLight" type="OmniLight3D" parent="." node_paths=PackedStringArray("Ship")]
+position = Vector3(0, 2.1, 2.5)
+light_color = Color(1, 0.9, 0.78, 1)
+light_energy = 0.6
+omni_range = 8.0
+script = ExtResource("8_light")
+Ship = NodePath("..")
+Strips = SubResource("strip_mat")
+
+[node name="EngineeringLight" type="OmniLight3D" parent="." node_paths=PackedStringArray("Ship")]
+position = Vector3(0, 1.6, 9.2)
+light_color = Color(1, 0.9, 0.78, 1)
+light_energy = 0.6
+omni_range = 6.0
+script = ExtResource("8_light")
+Ship = NodePath("..")
+Strips = SubResource("strip_mat")
+
+[node name="AirlockLight" type="OmniLight3D" parent="." node_paths=PackedStringArray("Ship")]
+position = Vector3(-3.1, 1.6, -5.2)
+light_color = Color(1, 0.9, 0.78, 1)
+light_energy = 0.6
+omni_range = 3.0
+script = ExtResource("8_light")
+Ship = NodePath("..")
+Strips = SubResource("strip_mat")
+
+[node name="TurretLight" type="OmniLight3D" parent="." node_paths=PackedStringArray("Ship")]
+position = Vector3(0, 3.3, -4)
+light_color = Color(1, 0.9, 0.78, 1)
+light_energy = 0.6
+omni_range = 2.5
+script = ExtResource("8_light")
+Ship = NodePath("..")
+Strips = SubResource("strip_mat")
+
+[node name="Airlock" type="Node3D" parent="." node_paths=PackedStringArray("Ship")]
+position = Vector3(-3.72, 0.6, -5.2)
+script = ExtResource("9_airlock")
+Ship = NodePath("..")
+OuterOffset = Vector3(-5.3, 0.4, -5.2)
+InnerStandPoint = Vector3(-3.1, -0.5, -5.2)
+AirlockId = "port_airlock"
+Prompt = "Open the outer hatch"
+
+[node name="AirlockPanel" type="Node3D" parent="." node_paths=PackedStringArray("Ship")]
+position = Vector3(-3.1, 0.8, -6.15)
+script = ExtResource("14_airlock_panel")
+Ship = NodePath("..")
+AirlockId = "port_airlock"
+
+[node name="AirlockPanelOutside" type="Node3D" parent="." node_paths=PackedStringArray("Ship")]
+position = Vector3(-2.35, 0.8, -5.9)
+rotation = Vector3(0, -1.571, 0)
+script = ExtResource("14_airlock_panel")
+Ship = NodePath("..")
+AirlockId = "port_airlock"
+
+[node name="BridgeDoor" type="Node3D" parent="." node_paths=PackedStringArray("Grid", "Ship")]
+position = Vector3(0, 0.45, -10)
+script = ExtResource("10_door")
+Ship = NodePath("..")
+Grid = NodePath("../Hull")
+Size = Vector3(0.9, 1.95, 0.05)
+SlideAxis = Vector3(1, 0, 0)
+PressureDoorId = "bridge_door"
+
+[node name="AirlockInnerDoor" type="Node3D" parent="." node_paths=PackedStringArray("Grid", "Ship")]
+position = Vector3(-2.3, 0.45, -5.2)
+rotation = Vector3(0, 1.571, 0)
+script = ExtResource("10_door")
+Ship = NodePath("..")
+Grid = NodePath("../Hull")
+Size = Vector3(0.9, 1.95, 0.05)
+SlideAxis = Vector3(1, 0, 0)
+PressureDoorId = "airlock_inner"
+
+[node name="CargoDoor" type="Node3D" parent="." node_paths=PackedStringArray("Grid", "Ship")]
+position = Vector3(0, 0.5, -2)
+script = ExtResource("10_door")
+Ship = NodePath("..")
+Grid = NodePath("../Hull")
+Size = Vector3(1.4, 2.05, 0.05)
+SlideAxis = Vector3(1, 0, 0)
+PressureDoorId = "cargo_door"
+
+[node name="EngineeringDoor" type="Node3D" parent="." node_paths=PackedStringArray("Grid", "Ship")]
+position = Vector3(0, 0.45, 7)
+script = ExtResource("10_door")
+Ship = NodePath("..")
+Grid = NodePath("../Hull")
+Size = Vector3(0.9, 1.95, 0.05)
+SlideAxis = Vector3(1, 0, 0)
+PressureDoorId = "engineering_door"
+
+[node name="TurretLift" type="Node3D" parent="." node_paths=PackedStringArray("Grid")]
+position = Vector3(0, -0.5, -3.2)
+script = ExtResource("15_lift")
+Grid = NodePath("../Hull")
+TopY = 2.5
+SpeedMps = 0.8
+PlatformSize = Vector2(0.9, 0.8)
+
+[node name="RideButton" type="Node3D" parent="TurretLift" node_paths=PackedStringArray("Lift")]
+position = Vector3(0.38, 1.05, 0.35)
+script = ExtResource("16_lift_button")
+Lift = NodePath("..")
+Level = -1
+
+[node name="LiftCallLow" type="Node3D" parent="." node_paths=PackedStringArray("Lift")]
+position = Vector3(0.62, 0.7, -3.75)
+script = ExtResource("16_lift_button")
+Lift = NodePath("../TurretLift")
+Level = 0
+
+[node name="LiftCallHigh" type="Node3D" parent="." node_paths=PackedStringArray("Lift")]
+position = Vector3(0.9, 2.9, -3.2)
+script = ExtResource("16_lift_button")
+Lift = NodePath("../TurretLift")
+Level = 1
+
+[node name="TurretHead" type="Node3D" parent="." node_paths=PackedStringArray("Ship")]
+position = Vector3(0, 4.05, -4)
+script = ExtResource("17_turret_view")
+Ship = NodePath("..")
+
+[node name="Housing" type="MeshInstance3D" parent="TurretHead"]
+position = Vector3(0, 0.1, 0)
+mesh = SubResource("s239")
+
+[node name="HousingFront" type="MeshInstance3D" parent="TurretHead"]
+position = Vector3(0, 0.1, -1.05)
+mesh = SubResource("s240")
+
+[node name="Mantlet" type="MeshInstance3D" parent="TurretHead"]
+position = Vector3(0, 0.2, -1.25)
+mesh = SubResource("s241")
+
+[node name="BarrelL" type="MeshInstance3D" parent="TurretHead"]
+position = Vector3(-0.32, 0.2, -2.3)
+rotation = Vector3(1.571, 0, 0)
+mesh = SubResource("s242")
+
+[node name="ShroudL" type="MeshInstance3D" parent="TurretHead"]
+position = Vector3(-0.32, 0.2, -1.65)
+rotation = Vector3(1.571, 0, 0)
+mesh = SubResource("s243")
+
+[node name="MuzzleL" type="MeshInstance3D" parent="TurretHead"]
+position = Vector3(-0.32, 0.2, -3.3)
+rotation = Vector3(1.571, 0, 0)
+mesh = SubResource("s244")
+
+[node name="AmmoFeedL" type="MeshInstance3D" parent="TurretHead"]
+position = Vector3(-0.62, 0.05, -0.2)
+mesh = SubResource("s245")
+
+[node name="BarrelR" type="MeshInstance3D" parent="TurretHead"]
+position = Vector3(0.32, 0.2, -2.3)
+rotation = Vector3(1.571, 0, 0)
+mesh = SubResource("s242")
+
+[node name="ShroudR" type="MeshInstance3D" parent="TurretHead"]
+position = Vector3(0.32, 0.2, -1.65)
+rotation = Vector3(1.571, 0, 0)
+mesh = SubResource("s243")
+
+[node name="MuzzleR" type="MeshInstance3D" parent="TurretHead"]
+position = Vector3(0.32, 0.2, -3.3)
+rotation = Vector3(1.571, 0, 0)
+mesh = SubResource("s244")
+
+[node name="AmmoFeedR" type="MeshInstance3D" parent="TurretHead"]
+position = Vector3(0.62, 0.05, -0.2)
+mesh = SubResource("s245")
+
+[node name="Sensor" type="MeshInstance3D" parent="TurretHead"]
+position = Vector3(0.5, 0.4, -0.6)
+mesh = SubResource("s246")

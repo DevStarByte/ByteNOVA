@@ -27,6 +27,10 @@ public partial class NavigationComputer : Node
     public int Selected { get; private set; }
     public Destination Target => _destinations[Selected];
 
+    public const string Group = "navigation_computer";
+
+    public override void _EnterTree() => AddToGroup(Group);
+
     public override void _Ready()
     {
         _destinations.Add(new Destination("Kessin belt field", null, System.System.StartPosition));
@@ -48,7 +52,7 @@ public partial class NavigationComputer : Node
 
     public override void _UnhandledInput(InputEvent e)
     {
-        if (!PilotInput.Active) return;
+        if (!PilotInput.Allows(Simulation.Ships.StationControl.Nav)) return; // pilot or co-pilot
         if (e.IsActionPressed("nav_next")) SelectNext();
         else if (e.IsActionPressed("drive_toggle")) Toggle();
     }
@@ -124,7 +128,7 @@ public partial class NavigationComputer : Node
         if (Ship.State.Drive is not { } drive) return;
         if (drive.State == LongRangeDrive.DriveState.Idle)
         {
-            if (Ship.State.Mode == ShipMode.Nav && PilotInput.Active) SelectByAim();
+            if (Ship.State.Mode == ShipMode.Nav && PilotInput.Allows(Simulation.Ships.StationControl.Flight)) SelectByAim(); // the pilot picks by nose aim
             return;
         }
         if (Ship.State.Destroyed) { drive.Disengage(); return; }

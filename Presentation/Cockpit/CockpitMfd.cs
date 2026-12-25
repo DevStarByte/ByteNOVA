@@ -48,6 +48,7 @@ public partial class CockpitMfd : Node3D
     public override void _Ready()
     {
         AddToGroup(Group);
+        if (Page == PageKind.Nav) Nav ??= GetTree().GetFirstNodeInGroup(NavigationComputer.Group) as NavigationComputer; // a ship scene can't link the scene's computer
         _viewport = new SubViewport
         {
             Size = Resolution,

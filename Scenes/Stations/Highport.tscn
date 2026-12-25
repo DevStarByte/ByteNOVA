@@ -9,6 +9,7 @@
 [ext_resource type="Script" path="res://Gameplay/Interaction/ElevatorButton.cs" id="7_button"]
 [ext_resource type="Script" path="res://World/Stations/OperationsDisplay.cs" id="8_ops"]
 [ext_resource type="Script" path="res://Gameplay/Interaction/TradeTerminal.cs" id="9_trade"]
+[ext_resource type="Script" path="res://Gameplay/Interaction/ShipyardKiosk.cs" id="10_yard"]
 
 [sub_resource type="StandardMaterial3D" id="station_mat"]
 albedo_color = Color(0.42, 0.44, 0.46, 1)
@@ -414,6 +415,12 @@ Port = NodePath("../DockingPort")
 
 [node name="Mesh" type="MeshInstance3D" parent="TradeTerminal"]
 mesh = SubResource("terminal_mesh")
+
+[node name="ShipyardKiosk" type="Node3D" parent="." node_paths=PackedStringArray("Port")]
+position = Vector3(-5.95, 1.5, -81.5)
+rotation = Vector3(0, 1.5708, 0)
+script = ExtResource("10_yard")
+Port = NodePath("../DockingPort")
 
 [node name="HangarLight" type="OmniLight3D" parent="."]
 position = Vector3(0, 15, -25)

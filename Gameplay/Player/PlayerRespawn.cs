@@ -97,6 +97,9 @@ public partial class PlayerRespawn : Node
         if (Player.State == PlayerCharacter.Mode.Seated) Player.StandUp();
         Player.ReturnAboard(); // out of the EVA body, if in one
         Ship.DockedAt?.Toggle(Ship);
+        // A fleet ship taken over is a Kestrel (captains fly Kestrels, TD-063); otherwise the insurer replaces the hull flown (TD-086).
+        if (plan.FleetShip != null && GetTree().GetFirstNodeInGroup(PlayerShipSwap.Group) is PlayerShipSwap swap && swap.Hulls.FirstOrDefault() is { } kestrel)
+            swap.Board(kestrel); // retargets this node's Ship
 
         Origin.Recenter(station.UniversePos); // the station may be an AU away: put it at the engine origin exactly
         station.Call("_PhysicsProcess", 0.0); // place the station now
