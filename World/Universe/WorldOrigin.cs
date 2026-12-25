@@ -102,7 +102,11 @@ public partial class WorldOrigin : Node
         foreach (var node in GetTree().GetNodesInGroup(Group))
         {
             var n = (Node3D)node;
-            if (_parked.ContainsKey(n)) continue;
+            if (_parked.ContainsKey(n))
+            {
+                if (n.ProcessMode == ProcessModeEnum.Disabled || !n.Visible) continue; // still parked
+                _parked.Remove(n); // put back into play by someone else (a reset or a launch)
+            }
             var moved = n.GlobalPosition - worldPoint;
             if (n != focus && moved.Length() > ParkDistanceM)
             {

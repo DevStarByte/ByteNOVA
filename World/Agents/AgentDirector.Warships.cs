@@ -83,7 +83,12 @@ public partial class AgentDirector : IFactionHost
                 if (_warOutside[agent] >= DemoteAfterS) DemoteWarship(agent, at.DistanceTo(Player) <= AgentLod.CoarseRangeM ? AgentLevel.Coarse : AgentLevel.Abstract);
                 continue;
             }
-            var want = AgentLod.Classify(agent.Position, Player, Sectors, canFly: !agent.Jumping);
+            // A free hull already in play was placed by someone else (a raid, a rescue, a test): take it even when the
+            // model's last position is far from the player.
+            bool placed = WarPool.Any(p => !p.Bound && p.Ship.Faction == agent.Faction
+                                           && p.Ship.State.Definition.Id == agent.Ship.Definition.Id
+                                           && p.Ship.Visible && p.Ship.CanProcess());
+            var want = placed ? AgentLevel.Full : AgentLod.Classify(agent.Position, Player, Sectors, canFly: !agent.Jumping);
             if (want == AgentLevel.Full && !BindWarship(agent)) want = AgentLevel.Coarse; // no free hull: stays coarse and close
             if (want != AgentLevel.Full) agent.Level = want;
         }
@@ -92,13 +97,25 @@ public partial class AgentDirector : IFactionHost
     bool BindWarship(WarshipAgent agent)
     {
         var here = WorldOrigin.ToWorld(agent.Position);
-        var pilot = WarPool.Where(p => !p.Bound && p.Ship.Faction == agent.Faction && p.Ship.State.Definition.Id == agent.Ship.Definition.Id)
-            .OrderBy(p => p.Ship.GlobalPosition.DistanceTo(here)).FirstOrDefault();
+        var free = WarPool.Where(p => !p.Bound && p.Ship.Faction == agent.Faction && p.Ship.State.Definition.Id == agent.Ship.Definition.Id).ToList();
+        var pilot = free.Where(p => p.Ship.Visible && p.Ship.CanProcess()).OrderBy(p => p.Ship.GlobalPosition.DistanceTo(here)).FirstOrDefault()
+                    ?? free.OrderBy(p => p.Ship.GlobalPosition.DistanceTo(here)).FirstOrDefault();
         if (pilot == null) return false;
         Origin.Release(pilot.Ship);
-        var v = agent.Velocity;
-        var facing = v.LengthSquared() > 1e-6f ? new Vector3(v.X, v.Y, v.Z) : WorldOrigin.ToWorld(agent.LegTo) - here;
-        pilot.Bind(agent.Ship, here, new Vector3(v.X, v.Y, v.Z), facing);
+        // A pooled hull is hidden and disabled. One already in play was placed by someone else (a raid, a test, a reset):
+        // take its place and state instead of teleporting it back to the model's old position.
+        bool placed = pilot.Ship.Visible && pilot.Ship.CanProcess();
+        if (placed)
+        {
+            var pv = pilot.Ship.LinearVelocity;
+            var pat = Origin.UniverseOf(pilot.Ship);
+            agent.Ship = pilot.Ship.State;
+            agent.Sync(pat, new System.Numerics.Vector3(pv.X, pv.Y, pv.Z));
+        }
+        var at = placed ? WorldOrigin.ToWorld(Origin.UniverseOf(pilot.Ship)) : here;
+        var av = placed ? pilot.Ship.LinearVelocity : new Vector3(agent.Velocity.X, agent.Velocity.Y, agent.Velocity.Z);
+        var facing = placed ? pilot.Ship.GlobalBasis.Z : av.LengthSquared() > 1e-6f ? av : WorldOrigin.ToWorld(agent.LegTo) - here;
+        pilot.Bind(agent.Ship, at, av, facing);
         agent.Level = AgentLevel.Full;
         _bound[agent] = pilot;
         _warOutside[agent] = 0;

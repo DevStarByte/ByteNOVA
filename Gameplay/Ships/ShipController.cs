@@ -103,6 +103,7 @@ public partial class ShipController : RigidBody3D
         _touched = false;
         ResetPhysicsInterpolation();
         Visible = true;
+        ProcessMode = ProcessModeEnum.Inherit; // a reset brings the ship back into play (pooled/parked hulls are re-enabled)
     }
 
     public override void _PhysicsProcess(double delta)
