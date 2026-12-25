@@ -32,7 +32,7 @@ public partial class GameBootstrap : Node3D
         if (OS.GetCmdlineUserArgs().FirstOrDefault(a => a.StartsWith("--autoplay")) is { } autoplay)
         {
             float seconds = autoplay.Contains('=') && float.TryParse(autoplay[(autoplay.IndexOf('=') + 1)..], System.Globalization.CultureInfo.InvariantCulture, out var s) ? s : 180f;
-            AddChild(new AutoplayReport { DurationS = seconds });
+            AddChild(new AutoplayReport { DurationS = seconds, Roam = OS.GetCmdlineUserArgs().Contains("--autoplay-roam") });
             return;
         }
         Input.MouseMode = Input.MouseModeEnum.Captured;

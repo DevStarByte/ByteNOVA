@@ -151,6 +151,11 @@ public partial class FlightSmokeTest : Node
             MiningPhase();
             return;
         }
+        if (_agentPhase)
+        {
+            AgentPhase();
+            return;
+        }
         if (_firePhase)
         {
             FirePhase();
@@ -624,6 +629,106 @@ public partial class FlightSmokeTest : Node
                 _ship.LinearVelocity = Vector3.Zero;
                 _ship.ResetPhysicsInterpolation();
                 _miningPhase = false;
+                StartAgentPhase();
+                return;
+        }
+    }
+
+    // NPC miners at three detail levels (TD-087).
+    bool _agentPhase;
+    int _agentStage;
+    float _agentStart;
+    Simulation.Agents.MinerAgent _npc = null!;
+    int _promotionsBefore, _tripsBefore;
+    long _npcCredits;
+    double _laserBefore;
+
+    World.Agents.AgentDirector Agents => GetNode<World.Agents.AgentDirector>("../AgentDirector");
+
+    /// <summary>
+    /// A miner mid-leg out of Kessin Claim, coarse: it is promoted where the model has it, flies to its rock, cuts it with
+    /// a physical laser until its (nearly full) hold is full, is demoted and promoted again on the way home with nothing
+    /// lost, flies into the claim's hangar and sells there.
+    /// </summary>
+    void StartAgentPhase()
+    {
+        _agentPhase = true;
+        _agentStage = 0;
+        _agentStart = _time;
+        var agents = Agents;
+        foreach (var m in agents.Miners.Where(m => m.Level == Simulation.Agents.AgentLevel.Full).ToList()) agents.Demote(m, Simulation.Agents.AgentLevel.Coarse);
+        _npc = agents.Miners.OrderBy(m => m.Phase == Simulation.Agents.MinerAgent.MinerPhase.Docked ? 0 : 1).First();
+        for (int i = 0; i < 4000 && _npc.Phase == Simulation.Agents.MinerAgent.MinerPhase.Docked; i++)
+            _npc.Tick(1, agents, agents.Miners);
+        var eco = GetNode<World.Economy.EconomyWorld>("../EconomyWorld");
+        // Nearly full, so a minute of cutting tops it up (a real fill takes hours).
+        var ore = eco.Data.Commodity("ore");
+        double room = _npc.Hold.FreeM3 - 0.05 * _npc.Hold.CapacityM3 - 0.015;
+        if (room > 0) _npc.Hold.Add(ore, room / ore.VolumePerTonneM3);
+        _promotionsBefore = agents.Promotions;
+        _tripsBefore = _npc.Trips;
+        _laserBefore = agents.Pilots.Sum(p => p.LoadedKg);
+        Check(_npc.Phase != Simulation.Agents.MinerAgent.MinerPhase.Docked && _npc.Level != Simulation.Agents.AgentLevel.Full,
+              $"{_npc.Name} is out of Kessin Claim in the coarse model ({_npc.Phase}, rock {_npc.TargetRock}), {_npc.Position.DistanceTo(World.Universe.WorldOrigin.Offset) / 1000:F1} km from us");
+    }
+
+    void AgentFail(string why)
+    {
+        Check(false, why);
+        _agentPhase = false;
+        StartEvaPhase();
+    }
+
+    void AgentPhase()
+    {
+        var agents = Agents;
+        var pilot = agents.PilotOf(_npc);
+        switch (_agentStage)
+        {
+            case 0: // promoted in the loaded bubble
+                if (pilot == null) { if (_time > _agentStart + 5f) AgentFail("the miner was never promoted"); return; }
+                Check(agents.Promotions > _promotionsBefore && agents.LastPromotionErrorM < 0.5 && pilot.Ship.Visible && ReferenceEquals(pilot.Ship.State, _npc.Ship),
+                      $"promoted: a Kestrel appears {agents.LastPromotionErrorM:F3} m from where the coarse model had it, flying its state");
+                _agentStage = 1;
+                _agentStart = _time;
+                return;
+            case 1: // demote after a few seconds of physics: nothing lost
+                if (_time < _agentStart + 3f || pilot == null) return;
+                var hold = _npc.Hold.UsedM3;
+                var at = World.Universe.WorldOrigin.ToUniverse(pilot.Ship.GlobalPosition);
+                float fuel = _npc.Ship.Propellant;
+                var ship = _npc.Ship;
+                agents.Demote(_npc, Simulation.Agents.AgentLevel.Coarse);
+                Check(agents.PilotOf(_npc) == null && _npc.Position.DistanceTo(at) < 0.5 && ReferenceEquals(ship, _npc.Ship) && _npc.Hold.UsedM3 == hold && _npc.Ship.Propellant == fuel,
+                      $"demoted ({_npc.Phase}): the model carries on from the ship's spot with its {hold:F2} m³ and {fuel:F0} kg, same ship state");
+                _promotionsBefore = agents.Promotions;
+                _agentStage = 2;
+                _agentStart = _time;
+                return;
+            case 2: // loaded space: promoted again
+                if (agents.Promotions == _promotionsBefore) { if (_time > _agentStart + 5f) AgentFail("not promoted again"); return; }
+                Check(agents.LastPromotionErrorM < 0.5, $"and promoted again where the model had it ({agents.LastPromotionErrorM:F3} m)");
+                _agentStage = 3;
+                _agentStart = _time;
+                return;
+            case 3: // flies out (if not there yet) and cuts with the physical laser until the hold is full
+                if (_npc.Phase != Simulation.Agents.MinerAgent.MinerPhase.Inbound && _npc.Phase != Simulation.Agents.MinerAgent.MinerPhase.Docked)
+                {
+                    if (_time > _agentStart + 240f) AgentFail($"the miner never finished at its rock ({agents.Describe(_npc)})");
+                    return;
+                }
+                double cutKg = agents.Pilots.Sum(p => p.LoadedKg) - _laserBefore;
+                Check(cutKg > 1 && (_npc.Hold.FreeM3 < 0.06 * _npc.Hold.CapacityM3 || _npc.Trips > _tripsBefore),
+                      $"it held station at rock {_npc.LegTo.DistanceTo(World.Universe.WorldOrigin.Offset) / 1000:F1} km out and its own laser filled the hold ({cutKg:F0} kg in Mining mode); heading home");
+                _npcCredits = _npc.Trips > _tripsBefore ? -1 : _npc.Account.Credits;
+                _agentStage = 4;
+                _agentStart = _time;
+                return;
+            default: // flies into the claim's hangar, sells
+                if (_npc.Trips == _tripsBefore) { if (_time > _agentStart + 300f) AgentFail($"the miner never docked ({agents.Describe(_npc)})"); return; }
+                Check(_npc.Phase == Simulation.Agents.MinerAgent.MinerPhase.Docked && agents.PilotOf(_npc) == null && _npc.Hold.UsedM3 < 1e-6 && _npc.Account.Credits > System.Math.Max(_npcCredits, Agents.Data.MinerCredits),
+                      $"flew into Kessin Claim's hangar, sold its load ({_npc.Account.Credits} cr) and left physics");
+                _agentPhase = false;
                 StartEvaPhase();
                 return;
         }

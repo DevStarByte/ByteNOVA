@@ -98,7 +98,12 @@ Read this first when resuming work in a new session.
 | EVA pack: thrust along the wearer's axes, no faster diagonally, exact match without overshoot, Δv budget, refill, NaN guards | unit tests |
 | In-engine EVA: out through the hatch at the hull's point velocity, +2.40 m/s for 2.40 m/s Δv, suit oxygen in vacuum, match velocity, hatch offered within reach, back in on the deck | smoke test |
 
-Totals: 489 unit checks across 50 sections, 145 smoke checks.
+| NPC miners and agent LOD (TD-087): analytic legs end at rest; a cycle mines, sells, services; 1 s / 60 s / 1 h steps end identically; promote/demote round trips change nothing; demotion keeps damage, cargo, propellant; raids, tow, distinct rocks, save round trip | unit tests |
+| Autonomous economy (TD-087): a simulated week with miners, traders and haulers: nobody stuck, a metal shortage recovered, fewer goods pinned than with nobody flying, haulers profitable; slippage pricing ends the hauling money pump | unit tests |
+| In-engine: a coarse miner promoted where the model had it (0.000 m), demoted and promoted again with nothing lost, fills its hold with its own laser, flies into Kessin Claim's hangar and sells | smoke test |
+| Agent LOD under roaming: miners cross full/coarse/abstract both ways every 300 s; books audited (one ship per agent, rock mass lost = mass loaded) | `--autoplay=7200 --autoplay-roam` |
+
+Totals: 542 unit checks across 54 sections, 151 smoke checks (2026-12-25).
 
 ## Playtest readiness review (done before Step 3)
 
