@@ -16,7 +16,8 @@ public partial class CabinBreaches : Node3D
 
     public IReadOnlyCollection<BreachPatch> Patches => _patches.Values;
 
-    public override void _Process(double delta)
+    // On the physics tick, with the simulation that opens breaches (see CabinFires).
+    public override void _PhysicsProcess(double delta)
     {
         var atmosphere = Ship.State?.Atmosphere;
         if (atmosphere != _atmosphere) // ship state replaced (respawn, load): start over
