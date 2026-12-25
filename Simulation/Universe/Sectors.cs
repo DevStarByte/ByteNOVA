@@ -297,6 +297,22 @@ public sealed class SectorMap
         return rocks;
     }
 
+    /// <summary>
+    /// Takes a layout and rock state made off the main thread. If the field is already held (its rocks carry deltas,
+    /// or someone asked for it meanwhile) the held state wins; returns the rock state to use.
+    /// </summary>
+    public RockField? Adopt(FieldSpec spec, RockLayout layout, RockField? rocks)
+    {
+        if (_cache.TryGetValue(spec.Id, out var held))
+        {
+            if (held.Rocks != null || rocks == null) return held.Rocks;
+            _cache[spec.Id] = (held.Layout, rocks);
+            return rocks;
+        }
+        _cache[spec.Id] = (layout, rocks);
+        return rocks;
+    }
+
     /// <summary>Exact universe position of a rock.</summary>
     public UniversePosition RockPosition(string id, int index)
     {

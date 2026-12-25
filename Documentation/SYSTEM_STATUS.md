@@ -83,6 +83,8 @@ Read this first when resuming work in a new session.
 | Steam on this machine (TD-077): SteamAPI as AppID 480, relay network available, friends-only lobby created and tagged; Godot MultiplayerAPI host and client through SteamMultiplayerPeer over a Steam socket pair: 40/40 snapshot RPCs decode identically, reliable RPCs both ways; in-game `--steam-host` creates a lobby and listens; `--steam-join` enters a lobby and validates it (refuses your own) | `--steam-selftest`, manual runs |
 | Production (TD-076): outpost smelter 12 t ore → 6 t metal per hour, metal price there falls; Highport fab 2 t metal + 1 t water → 0.5 t electronics; starved without metal, restarted by hauled metal; full store stops it; one big tick = many small; bad recipes rejected | unit tests |
 | In-engine: an hour of game time at the docked outpost, the smelter turns ore into metal | smoke test |
+| Sector streaming (TD-084): sector data validated; generated belt fields identical per seed and different across seeds, on the belt's orbit, inside their cell, clear of the start; field ids rebuild their field; load inside 100 km, unload beyond 120 km; nearest first; only deltas saved; save restore keeps fields in use, resets the rest; bad rock records rejected | unit tests |
+| In-engine: Godot's RNG ported engine-free (uniform draws exact); at 10 km/s two generated fields load ahead (worker thread + 2 ms/tick budget) and unload behind without a hitch; the start field unloads at the outpost and reloads with its mined rock still cut and a rock cut while unloaded gone; nav screen offers nearby belt fields | smoke test |
 | Mining (TD-073): belt data validated, yields are traded commodities; rock mass = volume × density, make-up deterministic per seed; laser only in Mining mode (weapons safe), 1 MW from Systems, 1.6 kg/s, beam energy leaves the ship, damaged laser slower; cut loads ore/ice with mass, waste stays; depleted rock gone; full hold stops the cut; depletion round trip; ore sells at the outpost; world save v4 and v3 migration | unit tests |
 | In-engine: Scan reads a belt rock's make-up in a second; Mining mode cuts it into the hold (≥ 30 kg ore); dock at the Ores Mining Outpost, sell ore and ice, credits go up | smoke test |
 | Pressure zones (TD-070): Kestrel cockpit + cabin; door flow choked/subsonic and continuous; breach shuts the auto-close door, cockpit holds while the cabin vents; reopened door equalises without overshoot, mass conserved; door held open vents both; per-zone save, older saves share air by volume; bad door data rejected | unit tests |
@@ -93,7 +95,7 @@ Read this first when resuming work in a new session.
 | EVA pack: thrust along the wearer's axes, no faster diagonally, exact match without overshoot, Δv budget, refill, NaN guards | unit tests |
 | In-engine EVA: out through the hatch at the hull's point velocity, +2.40 m/s for 2.40 m/s Δv, suit oxygen in vacuum, match velocity, hatch offered within reach, back in on the deck | smoke test |
 
-Totals: 231 unit checks across 25 sections, 50 smoke checks.
+Totals: 481 unit checks across 50 sections, 146 smoke checks (2026-12-25).
 
 ## Playtest readiness review (done before Step 3)
 

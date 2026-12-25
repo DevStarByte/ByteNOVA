@@ -146,14 +146,25 @@ public static class WorldSave
         // v5 -> v6 (TD-080, TD-081): no contracts accepted yet; every wreck so far was the player's; no crate floats yet.
         if (save.Version == 5) save.Version = 6;
         if (save.Version != CurrentVersion) throw new InvalidOperationException($"Unsupported world save version {save.Version} (expected {CurrentVersion})");
-        if (save.Contracts is null || save.Contracts.Any(c => c is null || !double.IsFinite(c.Amount) || !double.IsFinite(c.Progress) || !double.IsFinite(c.UntilS)))
+        if (save.Cargo is null || save.Markets is null || save.Traders is null || save.Standings is null || save.Contracts is null
+            || save.RocksCut is null || save.RocksScanned is null || string.IsNullOrWhiteSpace(save.ShipJson)
+            || save.Traders.Any(t => t is null || t.Location is null || t.Cargo is null || !Enum.IsDefined(t.State)
+                || t.Cargo.Values.Any(v => !double.IsFinite(v) || v < 0))
+            || save.Markets.Values.Any(m => m is null)
+            || save.RocksCut.Values.Any(c => c is null) || save.RocksScanned.Values.Any(s => s is null || s.Any(i => i < 0)))
+            throw new InvalidOperationException("World save has a missing or invalid record");
+        try { using var _ = JsonDocument.Parse(save.ShipJson); }
+        catch (JsonException e) { throw new InvalidOperationException("World save has an invalid ship record", e); }
+        if (save.Contracts.Any(c => c is null || !Enum.IsDefined(c.Kind) || string.IsNullOrEmpty(c.Issuer) || string.IsNullOrEmpty(c.Target)
+            || (c.Kind == ByteNOVA.Simulation.Contracts.ContractKind.Delivery && string.IsNullOrEmpty(c.Station))
+            || !(c.Amount > 0) || !double.IsFinite(c.Progress) || !double.IsFinite(c.UntilS)))
             throw new InvalidOperationException("World save has an invalid contract");
         if (!double.IsFinite(save.TimeS) || save.TimeS < 0 || save.Position is not { Length: 3 } || save.Position.Any(v => !double.IsFinite(v))
             || save.Rotation is not { Length: 4 } || save.Velocity is not { Length: 3 } || save.Rotation.Concat(save.Velocity).Any(v => !float.IsFinite(v))
             || save.Derelicts is null || save.Derelicts.Any(d => d?.Position is not { Length: 3 } || d.Rotation is not { Length: 4 } || d.Velocity is not { Length: 3 }
-                || d.Cargo is null || d.Position.Any(v => !double.IsFinite(v)) || d.Rotation.Concat(d.Velocity).Any(v => !float.IsFinite(v))
+                || d.Cargo is null || d.Faction is null || d.Position.Any(v => !double.IsFinite(v)) || d.Rotation.Concat(d.Velocity).Any(v => !float.IsFinite(v))
                 || d.Cargo.Values.Any(v => !double.IsFinite(v) || v < 0) || !double.IsFinite(d.AgeS) || d.AgeS < 0)
-            || save.Crates is null || save.Crates.Any(c => c?.Position is not { Length: 3 } || c.Velocity is not { Length: 3 } || c.Position.Any(v => !double.IsFinite(v))
+            || save.Crates is null || save.Crates.Any(c => c?.Position is not { Length: 3 } || c.Velocity is not { Length: 3 } || c.Good is null || c.Position.Any(v => !double.IsFinite(v))
                 || c.Velocity.Any(v => !float.IsFinite(v)) || !(c.Tonnes > 0) || !double.IsFinite(c.Tonnes))
             || save.Cargo.Values.Concat(save.Markets.Values.SelectMany(m => m.Values)).Any(v => !double.IsFinite(v) || v < 0)
             || save.Standings is null || save.Standings.Values.Any(v => !double.IsFinite(v)))
@@ -164,13 +175,16 @@ public static class WorldSave
     /// <summary>Reads a save, falling back to its <c>.bak</c> (written by <see cref="ShipSave.WriteAtomic"/>) if the file is damaged.</summary>
     public static WorldSaveData Load(string path)
     {
-        try { return Deserialize(System.IO.File.ReadAllText(path)); }
-        catch (Exception ex) when (ex is InvalidOperationException or JsonException or System.IO.IOException)
+        Exception? mainError = null;
+        foreach (var candidate in new[] { path, path + ".bak" })
         {
-            string backup = path + ".bak";
-            if (!System.IO.File.Exists(backup)) throw new InvalidOperationException($"No usable save at {path}: {ex.Message}");
-            return Deserialize(System.IO.File.ReadAllText(backup));
+            try { return Deserialize(System.IO.File.ReadAllText(candidate)); }
+            catch (Exception ex) when (ex is InvalidOperationException or JsonException or System.IO.IOException or UnauthorizedAccessException)
+            {
+                mainError ??= ex;
+            }
         }
+        throw new InvalidOperationException($"No usable world save at {path} or its backup", mainError);
     }
 
     public static Dictionary<string, double> Holdings(CargoHold hold) => hold.Goods.ToDictionary(id => id, hold.Tonnes);

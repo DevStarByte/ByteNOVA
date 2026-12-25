@@ -92,6 +92,7 @@ public partial class AsteroidField : MultiMeshInstance3D
     StaticBody3D _body = null!;
     int _built;
     bool _streamed;
+    List<double>? _tickLog;
 
     /// <summary>Round stoppers relative to the field, one per rock (smallest-axis radius: rounds may graze elongated tips).</summary>
     public IReadOnlyList<Obstacle> LocalObstacles => _obstacles;
@@ -107,8 +108,10 @@ public partial class AsteroidField : MultiMeshInstance3D
 
     /// <summary>A streamed field: call before adding it to the tree.</summary>
     /// <param name="budgeted">Put in a few rocks per tick (streamed while flying) or all at once (session start).</param>
-    public void Init(Prepared prepared, Simulation.Mining.RockField? rocks, Material? material, bool budgeted)
+    /// <param name="tickLog">Receives the main-thread ms of every tick spent putting rocks in.</param>
+    public void Init(Prepared prepared, Simulation.Mining.RockField? rocks, Material? material, bool budgeted, List<double>? tickLog = null)
     {
+        _tickLog = tickLog;
         _prepared = prepared;
         FieldId = prepared.Id;
         Rocks = rocks;
@@ -131,7 +134,7 @@ public partial class AsteroidField : MultiMeshInstance3D
         MaterialOverride = RockMaterial ?? new StandardMaterial3D { AlbedoColor = new Color(0.36f, 0.33f, 0.3f), Roughness = 0.95f };
         _body = new StaticBody3D { Name = "Colliders" };
         AddChild(_body);
-        Build(_streamed ? BudgetMs : double.PositiveInfinity);
+        if (!_streamed) Build(double.PositiveInfinity); // a streamed field starts on its own tick, apart from the streamer's work
         SetPhysicsProcess(!Complete);
     }
 
@@ -159,6 +162,7 @@ public partial class AsteroidField : MultiMeshInstance3D
         Multimesh.VisibleInstanceCount = _built;
         double ms = clock.Elapsed.TotalMilliseconds;
         MainThread = (MainThread.TotalMs + ms, Math.Max(MainThread.MaxTickMs, ms), MainThread.Ticks + 1);
+        _tickLog?.Add(ms);
         if (Complete)
         {
             p.Hulls.AsSpan().Clear(); // the shapes hold their points now
@@ -180,6 +184,9 @@ public partial class AsteroidField : MultiMeshInstance3D
         _obstacles[index] = _obstacles[index] with { Radius = rock.Depleted ? 0f : _radii[index].Obstacle };
         _bounds[index] = _bounds[index] with { Radius = rock.Depleted ? 0f : _radii[index].Bound };
     }
+
+    /// <summary>The rock is in the scene and has a live collider.</summary>
+    public bool IsSolid(int index) => index >= 0 && index < _built && !_colliders[index].Disabled;
 
     public void RefreshAll()
     {

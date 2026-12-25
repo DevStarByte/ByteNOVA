@@ -62,7 +62,8 @@ Done (2026-12-19): gravity with patched frames: ride with a planet inside its sp
 Done (2026-12-21): open-world respawn: wake in the last docked station's infirmary, the wreck stays where you died (TD-066).
 Done (2026-12-21): ship modes: Nav mode pre-spools the drive, aim at a destination marker and jump; Scan mode (TD-067).
 Done (2026-12-21): navigation display on a cockpit screen: system map, destinations, distance and drive ETA (TD-064).
-Remaining: sector streaming beyond the one belt field.
+Done (2026-12-25): sector streaming: belt fields generated per seed on the belt's orbit, loaded and unloaded by distance
+with hysteresis off the main thread; cut rocks persist as deltas (TD-084).
 **Deliverable:** navigable star system without loading screens.
 
 ## 🟡 Phase 6: Stations and places

@@ -33,15 +33,17 @@ public partial class SectorStreamer : Node
 
     readonly Dictionary<string, AsteroidField> _fields = new();
     readonly Dictionary<string, BeltDefinition> _belts = new();
-    (FieldSpec Spec, Task<AsteroidField.Prepared> Job)? _job;
+    (FieldSpec Spec, Task<(RockLayout Layout, RockField? Rocks, AsteroidField.Prepared Prepared)> Job)? _job;
     UniversePosition _player;
 
     /// <summary>Fields in the scene by id, finished or still being put in.</summary>
     public IReadOnlyDictionary<string, AsteroidField> Loaded => _fields;
     /// <summary>Worst main-thread time one tick of streaming has cost so far, ms (the no-hitch measure).</summary>
     public double MaxTickMs { get; private set; }
+    /// <summary>Main-thread ms of every tick a field spent going into the scene (the streamer's own ticks are in <see cref="MaxTickMs"/>).</summary>
+    public readonly List<double> BuildTicks = new();
     /// <summary>Start measuring afresh (a test's flight).</summary>
-    public void ResetTiming() { MaxTickMs = 0; LoadLog.Clear(); }
+    public void ResetTiming() { MaxTickMs = 0; LoadLog.Clear(); BuildTicks.Clear(); }
     /// <summary>Per loaded field: worker ms, main-thread total ms, worst tick ms, ticks.</summary>
     public readonly List<(string Id, int Rocks, double WorkerMs, double MainMs, double MaxTickMs, int Ticks)> LoadLog = new();
 
@@ -52,7 +54,7 @@ public partial class SectorStreamer : Node
         Map = new SectorMap(SectorData.FromJson(FileAccess.GetFileAsString(DataPath), DataPath), Belt);
         _player = WorldOrigin.Offset; // the session starts at the engine origin (the player's nodes may not be ready yet)
         // Startup: a field the session begins in must be solid before the first tick (a loading screen's work).
-        foreach (var spec in Map.FieldsNear(_player, 20_000)) Add(spec, AsteroidField.Prepare(spec.Id, Map.Layout(spec), AsteroidField.UnitPoints()), streamed: false);
+        foreach (var spec in Map.FieldsNear(_player, 20_000)) Add(spec, AsteroidField.Prepare(spec.Id, Map.Layout(spec), AsteroidField.UnitPoints()), Map.Field(spec.Id), streamed: false);
     }
 
     BeltDefinition Belt(string path)
@@ -82,23 +84,32 @@ public partial class SectorStreamer : Node
         {
             _job = null;
             // The player may have moved on while it was drawn (a long-range jump passing through): only add what's still wanted.
-            if (job.Job.IsCompletedSuccessfully && job.Spec.Center.DistanceTo(_player) - job.Spec.BoundM <= Map.Data.UnloadM) Add(job.Spec, job.Job.Result, streamed: true);
+            if (job.Job.IsCompletedSuccessfully && job.Spec.Center.DistanceTo(_player) - job.Spec.BoundM <= Map.Data.UnloadM)
+            {
+                var (layout, rocks, prepared) = job.Job.Result;
+                Add(job.Spec, prepared, Map.Adopt(job.Spec, layout, rocks), streamed: true); // rock state already held (deltas) wins
+            }
             else if (job.Job.Exception is { } ex) GD.PushError($"[sectors] {job.Spec.Id}: {ex.InnerException?.Message ?? ex.Message}");
-            else Map.Release(job.Spec.Id);
         }
-        if (_job == null && load.FirstOrDefault(s => !_fields.ContainsKey(s.Id)) is { } next)
+        // One field at a time, drawn and prepared off the main thread; the next starts once the last is solid.
+        if (_job == null && _fields.Values.All(f => f.Complete) && load.FirstOrDefault(s => !_fields.ContainsKey(s.Id)) is { } next)
         {
             var unit = AsteroidField.UnitPoints();
-            var layout = Map.Layout(next); // drawn here (a few ms, cached): the map is only touched from the main thread
-            _job = (next, Task.Run(() => AsteroidField.Prepare(next.Id, layout, unit)));
+            var belt = next.Belt == "" ? null : Belt(next.Belt); // file access stays on the main thread (cached)
+            _job = (next, Task.Run(() =>
+            {
+                var layout = RockLayout.Generate(next);
+                var rocks = belt == null ? null : new RockField(belt, next.Seed, layout.Volumes());
+                return (layout, rocks, AsteroidField.Prepare(next.Id, layout, unit));
+            }));
         }
         MaxTickMs = Math.Max(MaxTickMs, clock.Elapsed.TotalMilliseconds); // fields being put in time their own ticks
     }
 
-    void Add(FieldSpec spec, AsteroidField.Prepared prepared, bool streamed)
+    void Add(FieldSpec spec, AsteroidField.Prepared prepared, RockField? rocks, bool streamed)
     {
         var field = new AsteroidField { Name = spec.Id.Replace('.', '_') };
-        field.Init(prepared, spec.Belt == "" ? null : Map.Field(spec.Id), RockMaterial, budgeted: streamed);
+        field.Init(prepared, rocks, RockMaterial, budgeted: streamed, streamed ? BuildTicks : null);
         field.Completed += f =>
         {
             var (total, max, ticks) = f.MainThread;
