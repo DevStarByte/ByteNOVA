@@ -110,6 +110,8 @@ Read this first when resuming work in a new session.
 | In-engine: a coarse miner promoted where the model had it (0.000 m), demoted and promoted again with nothing lost, fills its hold with its own laser, flies into Kessin Claim's hangar and sells | smoke test |
 | Agent LOD under roaming: miners cross full/coarse/abstract both ways every 300 s; books audited (one ship per agent, rock mass lost = mass loaded) | `--autoplay=7200 --autoplay-roam` |
 
+| Release builds (TD-101): `export_presets.cfg` presets Linux x86_64 and Windows x86_64; `Tools/build_release.sh` builds both into `build/linux` and `build/windows` with Steamworks.NET and its native library, DiscordRPC.dll, `steam_appid.txt` and the icon next to the executable and the Data folder in the pack | script run; Linux export started, menu frame captured, `--steam-selftest` reached SteamAPI init (Steam client not running); Windows export checked on disk only |
+
 Totals: 556 unit checks across 56 sections, 164 smoke checks, 16 briefing checks (2026-12-25).
 
 ## Playtest readiness review (done before Step 3)
@@ -137,7 +139,8 @@ counts as a collision). Judge the rest with a human play-test.
 - Audio was not listened to (headless/movie runs); cues are generated and wired but their mix is unverified.
 - Shield ripple shader and cockpit shake not visually confirmed (ripple builds and receives hit params; shake is code-reviewed only).
 - Movie captures under the tiling window manager crop the HUD (the window is taller than the capture), so the telemetry panel isn't in the frames; the code path was confirmed by instrumentation.
-- Windows build/export.
+- Windows release build runs on Windows (TD-101 exports it and checks its files on disk, but has not started it there).
+- Steam self-test from the exported Linux build with the Steam client running (TD-101: init is reached, Steam was not running).
 
 ## Known limitations
 

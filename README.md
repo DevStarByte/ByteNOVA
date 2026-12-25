@@ -71,6 +71,7 @@ Debug builds: F8 hits a random hull point, F9 repairs the ship. Ship status is o
 ## Build and test
 
 ```bash
+./Tools/build_release.sh                             # release exports: build/linux and build/windows (needs Godot 4.8 Mono export templates)
 dotnet build ByteNOVA.csproj                         # compile game assembly
 dotnet run --project Tests/ByteNOVA.Tests            # engine-free simulation tests (flight, power, heat, damage, invariants)
 godot-mono --headless --path . -- --smoke-test       # in-engine flight + combat smoke test, exit code 0 = pass
