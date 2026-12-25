@@ -912,6 +912,15 @@ removes its body; the host ending (or the connection failing) sends clients to t
 - Overlay invites need the game started through Steam.
 
 
+**Fix (2026-12-25):** the client's render clock followed the host clock with a slow 0.05 filter and clamped to the
+newest snapshot; under load the two peers' physics clocks drift apart, the render time passed the newest snapshot and
+the ship froze (282-460 m behind the host). `ShipSnapshot.Along` now carries the position on from the last two
+snapshots for up to 0.25 s when a snapshot is late, and `NetSync` follows the host clock faster so the render time
+stays inside the buffer. On a client `AgentDirector` is now disabled with the other authority systems: its
+`MinerPilot`s kept `MiningLaser`s pointing at the NPC ships the client frees, which threw `ObjectDisposedException`
+every frame; `MiningLaser` also stops cleanly if its ship is freed. `--net-test` passes three times in a row (worst
+error 0.000-0.001 m).
+
 ### TD-079: Co-op slice 2: crew see the fight (2026-12-21)
 **What crew now see:** everything the host's world shows near the shared ship.
 - *Snapshot (format v2, so the lobby's protocol tag changes and older builds are refused):*

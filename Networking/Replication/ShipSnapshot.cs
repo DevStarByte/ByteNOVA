@@ -208,11 +208,20 @@ public sealed class ShipSnapshot
     static float Finite(float v) => float.IsFinite(v) ? v : throw new InvalidDataException("Non-finite value in snapshot");
     static double Finite(double v) => double.IsFinite(v) ? v : throw new InvalidDataException("Non-finite value in snapshot");
 
+    /// <summary>When the next snapshot is late, positions carry on as they were going for this long, then hold, s.</summary>
+    public const double MaxExtrapolateS = 0.25;
+
+    /// <summary>How far along from snapshot a (0) to b (1) a host time is; past b by at most <see cref="MaxExtrapolateS"/>.</summary>
+    public static double Along(ShipSnapshot a, ShipSnapshot b, double hostTimeS)
+    {
+        double span = b.HostTimeS - a.HostTimeS;
+        return span <= 0 ? 1 : Math.Clamp((hostTimeS - a.HostTimeS) / span, 0, 1 + MaxExtrapolateS / span);
+    }
+
     /// <summary>Position between two snapshots by host time (positions in double, rotation by normalised lerp).</summary>
     public static (double X, double Y, double Z) LerpPosition(ShipSnapshot a, ShipSnapshot b, double hostTimeS)
     {
-        double span = b.HostTimeS - a.HostTimeS;
-        double t = span <= 0 ? 1 : Math.Clamp((hostTimeS - a.HostTimeS) / span, 0, 1);
+        double t = Along(a, b, hostTimeS);
         return (a.Position[0] + (b.Position[0] - a.Position[0]) * t, a.Position[1] + (b.Position[1] - a.Position[1]) * t, a.Position[2] + (b.Position[2] - a.Position[2]) * t);
     }
 }

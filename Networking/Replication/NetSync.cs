@@ -397,7 +397,9 @@ public partial class NetSync : Node
         catch (InvalidDataException ex) { if (_badSnapshots++ < 3) GD.PushWarning($"[net] dropped a bad snapshot: {ex.Message}"); return; }
         double target = snap.HostTimeS - _clientTime;
         if (!_haveOffset || Math.Abs(target - _timeOffset) > 0.5) { _timeOffset = target; _haveOffset = true; }
-        else _timeOffset += (target - _timeOffset) * 0.05; // follow the host's clock gently (no jitter from packet timing)
+        // Follow the host's clock fast enough when the two peers' physics clocks drift apart under load,
+        // so the render time stays inside the snapshot buffer (extrapolation covers a late snapshot).
+        else _timeOffset += (target - _timeOffset) * 0.25;
         int at = _snapshots.FindLastIndex(x => x.HostTimeS < snap.HostTimeS) + 1;
         if (at < _snapshots.Count && _snapshots[at].HostTimeS == snap.HostTimeS) return;
         _snapshots.Insert(at, snap);
@@ -451,7 +453,8 @@ public partial class NetSync : Node
         var root = GetParent();
         foreach (var name in new[] { "EconomyWorld", "TrafficController", "PatrolRotation", "CombatWorld", "ProjectileTracers",
                                      "CockpitShake", "CockpitAudio", "PlayerRespawn", "ShipQuickSave", "PlayerInput", "Player", "PlayerEva",
-                                     "DebugShipDamage", "PilotSuit", "NavigationComputer", "GravityField", "MiningLaser", "Visor", "Wrist" })
+                                     "DebugShipDamage", "PilotSuit", "NavigationComputer", "GravityField", "MiningLaser", "Visor", "Wrist",
+                                     "AgentDirector" })
             if (root.GetNodeOrNull(name) is { } node) node.ProcessMode = ProcessModeEnum.Disabled;
         foreach (var node in GetTree().GetNodesInGroup(Gameplay.Combat.CombatWorld.ShipGroup))
             if (node is ShipController other && other != _ship && Swap?.Hulls.Contains(other) != true) other.QueueFree(); // the host's ships come as puppets
