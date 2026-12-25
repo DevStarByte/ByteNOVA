@@ -1,6 +1,6 @@
 # ByteNOVA — System Status
 
-Last updated: 2026-12-19 · Phases 1–3 complete (combat foundation) · Godot 4.8.stable.mono · .NET SDK 11.0.100 (targets net10.0)
+Last updated: 2026-12-25 · Phases 1–3 complete (combat foundation) · Godot 4.8.stable.mono · .NET SDK 11.0.100 (targets net10.0)
 
 Read this first when resuming work in a new session.
 
@@ -90,10 +90,13 @@ Read this first when resuming work in a new session.
 | In-engine: heavy hit starts a cabin fire, it spreads, a fire point at each; extinguisher taken off the wall puts them out; second fire starved by venting the cabin, cockpit stays at pressure | smoke test |
 | In-engine: walk through the open cockpit door into the cockpit; breach shuts the door (doorway blocked, cockpit at pressure); F reopens it | smoke test |
 
+| Station life (TD-085): layout of 69 route points all reachable; berth → exchange routed through the hangar door; 12-hour rotas (shift, meal, hour off, 8 h sleep, breakfast, hour off); hot bunking never double-books a bed, seat or spot; every Highport counter staffed all day; 06:00 handover leaves the exchange unstaffed 26 s; trader captain waits at a shut door, walks to the exchange, back to the berth 3 min before departure; walkers wait for someone in the way; bad data rejected | unit tests |
+| In-engine: Highport alive with the player aboard (17 people, each with a body and a deck-grid capsule); all three counters staffed; the contracts office works at its own screen (no overlay), exchange keys ignored there; unstaffed counter won't serve; every route link clear of walls at chest height; respawn bed in the infirmary; a trader's captain walks in from the berth | smoke test |
+
 | EVA pack: thrust along the wearer's axes, no faster diagonally, exact match without overshoot, Δv budget, refill, NaN guards | unit tests |
 | In-engine EVA: out through the hatch at the hull's point velocity, +2.40 m/s for 2.40 m/s Δv, suit oxygen in vacuum, match velocity, hatch offered within reach, back in on the deck | smoke test |
 
-Totals: 231 unit checks across 25 sections, 50 smoke checks.
+Totals: 489 unit checks across 50 sections, 145 smoke checks.
 
 ## Playtest readiness review (done before Step 3)
 

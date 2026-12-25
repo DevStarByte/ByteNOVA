@@ -54,12 +54,15 @@ Simulation/
   Combat/        ProjectileSystem (deterministic swept hits), SensorPicture (contacts + lock), Gunnery (lead point),
                  MissileSystem (guided missiles, decoys), CombatPilot (AI pilot: decides the same controls a human has)
   Crew/          SuitOxygen (suit supply, hypoxia, incapacitation)
+  Stations/      StationCrew (TD-085: station layouts as route graphs, rotas, NPCs walking routes, trader crews), NavGraph, Rota
 Gameplay/
   Ships/         ShipController (RigidBody3D bridge to ShipState), ShipInterior (hull shell + grid proxy), ShipQuickSave (F5/F6),
                  CabinBreaches (one BreachPatch per open breach)
   Player/        PlayerCharacter (body, eyes, walk/seated modes, interaction focus, hold-to-use), PlayerShipInput (pilot controls),
                  PlayerRespawn (ship destroyed or pilot lost → respawn, score), PilotSuit (suit oxygen against cabin pressure)
-  Interaction/   Interactable (look-at + interact/hold base), PilotSeat, RepairPanel (field repair), BreachPatch (seal a hole)
+  Interaction/   Interactable (look-at + interact/hold base), PilotSeat, RepairPanel (field repair), BreachPatch (seal a hole),
+                 CounterTerminal (staffed concourse counter, page drawn on its own in-world screen)
+  Characters/    HumanBody (IHumanBody spawn interface for NPC bodies; PlaceholderBody until TD-082's body replaces it)
   Combat/        CombatWorld (poses → projectiles/sensors, hit routing into ShipState), AiPilot (CombatPilot at a ship's controls + respawn)
 Presentation/
   Cockpit/       CockpitMfd (physical screens: systems, radar, damage pages via SubViewport; renders only when a camera is near),
@@ -70,6 +73,8 @@ Presentation/
   Environment/   starfield.gdshader
 World/
   Asteroids/     AsteroidField (seeded belt: MultiMesh visuals, convex colliders, round-stopping obstacles)
+  Stations/      ConcourseBuilder (concourse, infirmary, mess, crew quarters as walkable boxes), StationLife (NPCs near the player)
+Data/Stations/   halden_stations.json (station layout route points and links, staff rosters per station)
 Data/Ships/      kestrel_mk1.json (hull, assist tuning, component mounts by slot)
 Data/Components/ halden_orbital_works.json (reactor, engine, RCS, radiators, shield, sensors, cargo, hardpoints, capacitor, AC-20 autocannon)
 Scenes/          Main.tscn, Ships/Kestrel.tscn (one ship scene; flown by the player or an AiPilot)

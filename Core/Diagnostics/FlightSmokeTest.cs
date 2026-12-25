@@ -807,6 +807,51 @@ public partial class FlightSmokeTest : Node
     }
 
     int _gravityStep;
+    Vector3 _visitorFrom;
+
+    /// <summary>Station life (TD-085): people placed and drawn, counters staffed and doing their one job, routes clear of walls.</summary>
+    void CheckStationLife(PlayerCharacter player)
+    {
+        var life = GetNode<World.Stations.StationLife>("../VeyraHighport/Highport/StationLife");
+        var crew = life.Crew!;
+        var grid = player.Interior;
+        Check(life.Active && crew.People.Count() >= 14 && life.BodyCount == crew.People.Count(),
+              $"Highport is alive with the player aboard: {crew.People.Count()} people, each with a body and a capsule in the deck grid");
+        var counters = new[] { "Exchange", "Contracts", "Services" }
+            .Select(d => GetNode<Gameplay.Interaction.CounterTerminal>($"../VeyraHighport/Highport/Hull/Concourse/{d}Terminal")).ToList();
+        Check(counters.All(c => c.Staffed), $"all three concourse counters have a clerk behind them (station hour {Simulation.Stations.Rota.HourOfDay(life.Station!.System.TimeS):F1})");
+        var panel = GetNode<Presentation.HUD.TradePanel>("../HUD/TradePanel");
+        var contracts = counters[1];
+        contracts.Interact(player);
+        Check(contracts.User == player && player.InputLocked && !panel.IsOpen && contracts.Press(Key.Down) && !contracts.Press(Key.H),
+              "the contracts office is used at its own screen in the world (no overlay): the job list scrolls, exchange keys do nothing there");
+        contracts.Press(Key.Escape);
+        Check(contracts.User == null && !player.InputLocked, "Esc steps away from the counter and frees movement");
+        var outpost = GetNode<Gameplay.Interaction.CounterTerminal>("../OresOutpost/Outpost/Hull/Concourse/ExchangeTerminal");
+        outpost.Interact(player);
+        Check(!outpost.Staffed && outpost.User == null && !player.InputLocked, "a counter nobody is behind (the outpost's, nobody simulated far away) won't serve");
+
+        // Every route link is clear of walls at chest height (doors open; people and the lift aren't walls).
+        var space = player.GetWorld3D().DirectSpaceState;
+        var proxy = grid.GetNode<Node>("GridProxy");
+        var skip = new Godot.Collections.Array<Rid>(proxy.GetChildren().OfType<AnimatableBody3D>().Select(b => b.GetRid()));
+        var g = crew.Graph;
+        var blocked = new System.Collections.Generic.List<string>();
+        for (int a = 0; a < g.Count; a++)
+            foreach (var l in g.Links(a))
+            {
+                if (l.To < a) continue;
+                Vector3 P(int n) { var v = g.Position(n); return grid.ToProxy(new Vector3(v.X, v.Y + 1.3f, v.Z)); }
+                var hit = space.IntersectRay(new PhysicsRayQueryParameters3D { From = P(a), To = P(l.To), CollisionMask = ShipInterior.GridLayer, Exclude = skip });
+                if (hit.Count > 0) blocked.Add($"{g.Id(a)}-{g.Id(l.To)}");
+            }
+        Check(blocked.Count == 0, $"all {g.Count} route points' links are clear of walls{(blocked.Count > 0 ? ": blocked " + string.Join(", ", blocked) : "")}");
+
+        var bed = grid.GetNode<Node3D>("Infirmary").Position;
+        Check(bed.X > -20.8f && bed.X < -8.2f && bed.Z > -99.8f && bed.Z < -84.2f, $"the respawn bed is in the infirmary behind the concourse ({bed})");
+        life.ExtraVisits.Add(new Simulation.Stations.Visit("Smoke Visitor", 150, 400)); // its ship just clamped: the captain walks in
+        _visitorFrom = new Vector3(g.Position(g["h_berth"]).X, 0f, g.Position(g["h_berth"]).Z);
+    }
 
     /// <summary>Fly into Veyra Highport's hangar, dock, walk down onto the deck, board again via the gantry, undock.</summary>
     void StartStationPhase()
@@ -873,6 +918,7 @@ public partial class FlightSmokeTest : Node
             Check(_trafficStartDistance > 50_000f && arriving.Jumping && _trafficShip!.State.Drive!.State == Simulation.Ships.LongRangeDrive.DriveState.Cruising
                   && !_ship.State.Sensors.Contacts.Any(c => c.Id == trafficId),
                   $"it drops in on the long-range drive from {_trafficShip!.GlobalPosition.DistanceTo(stationAnchor.GlobalTransform * Gameplay.Ships.TrafficPilot.JumpLocal) / 1000f:F1} km (first seen {_trafficStartDistance / 1000f:F0} km out), out of combat while cruising");
+            CheckStationLife(player);
             var lift = GetNode<Gameplay.Interaction.Elevator>("../VeyraHighport/Highport/Lift");
             player.MoveToGrid(player.Interior, new Vector3(3.8f, 0f, -83.2f), Vector3.Forward); // onto the lift platform in the operations room
             lift.Request(1);
@@ -920,6 +966,13 @@ public partial class FlightSmokeTest : Node
         else if (_stationStep == 5 && _time >= _stationStart + 12f)
         {
             _stationStep = 6;
+            var life = GetNode<World.Stations.StationLife>("../VeyraHighport/Highport/StationLife");
+            var visitor = life.Crew!.Visitors.FirstOrDefault(v => v.Name == "Smoke Visitor");
+            var walkedTo = visitor != null ? life.BodyOf(visitor)?.Position : null;
+            float walked = walkedTo is { } w ? w.DistanceTo(_visitorFrom) : 0f;
+            Check(visitor is { Walking: true } && walked > 5f && walked < 12f,
+                  $"a docked trader's captain walks in from the berth along the route: {walked:F1} m in 7.5 s, body in the hangar at {walkedTo}");
+            life.ExtraVisits.Clear();
             var economyNow = GetNode<World.Economy.EconomyWorld>("../EconomyWorld");
             Check(_ship.State.RepairNeededHp < 1f && _ship.State.PropellantNeededKg < 1f && _serviceQuote > 0
                   && economyNow.Account.Credits == _creditsBeforeService - _serviceQuote,
