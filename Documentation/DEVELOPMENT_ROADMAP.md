@@ -97,7 +97,7 @@ Done (2026-12-21): production chains: data-driven station recipes; the outpost s
 turns metal and water into electronics; they starve or fill up and move prices (TD-076).
 **Deliverable:** earn money trading and mining.
 
-## ⬜ Phase 8: NPCs and factions
+## ✅ Phase 8: NPCs and factions
 NPC professions and AI pilots, autonomous trade/mining/patrol, three simulation detail levels, factions, diplomacy, military behaviour visible in space.
 Started (2026-12-21): factions in data (station authority, independent traders, Kessin pirates) and player standing; hostility follows standing (TD-065).
 Done (2026-12-21): Halden Authority patrol in the belt: flies a route, fights pirates (and a hostile player), answers maydays (TD-069).
@@ -107,6 +107,8 @@ Done (2026-12-21): refuel, rearm and repair at stations; AI ships resupply at th
 Done (2026-12-21): contracts from the live simulation at station terminals: delivery and bounty (TD-080).
 Done (2026-12-25): three simulation detail levels for NPC miners (full physics, coarse, abstract) with seamless,
 conserving transitions; NPC miners deplete belt rocks and sell ore; haulers keep the production chains supplied (TD-087).
+Done (2026-12-25): pirates and patrols on the agent detail levels; factions with money, yards, losses and strategy:
+patrols follow raid heat, escort, strike the den; pirates shift zones, lie low, rebuild from loot (TD-091).
 **Deliverable:** autonomous universe.
 
 ## ⬜ Phase 9: Crew, fleets and larger ships

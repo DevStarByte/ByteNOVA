@@ -84,7 +84,7 @@ Read this first when resuming work in a new session.
 | Co-op slice 2 (TD-079): snapshot v2 round trip with rounds, missiles, fires, breaches and ship scene/definition; effect batches round trip, malformed rejected; in-engine the client sees the host's gunfire (rounds in flight) and a hit effect | unit tests, `--net-test` |
 | Co-op over ENet, two processes (TD-077): client connects, crew body spawns in the host's ship; 2 km/s ship motion across both peers' floating-origin shifts reaches the client exactly; client input moves only its own body; client drop removes its body, client exits clean; host quit sends the client to the menu with a message | `--net-test` |
 | Steam on this machine (TD-077): SteamAPI as AppID 480, relay network available, friends-only lobby created and tagged; Godot MultiplayerAPI host and client through SteamMultiplayerPeer over a Steam socket pair: 40/40 snapshot RPCs decode identically, reliable RPCs both ways; in-game `--steam-host` creates a lobby and listens; `--steam-join` enters a lobby and validates it (refuses your own) | `--steam-selftest`, manual runs |
-| Discord (TD-090): join secret round trip; malformed, foreign, non-lobby and wrong-version secrets rejected; party id hides the lobby; ask-to-join accepted only with room; presence text and small image per state (docked, flying, EVA, menu, co-op wins); live against a stand-in IPC server: handshake, ACTIVITY_JOIN(_REQUEST) subscribed, presence "Docked at Veyra Highport / Solo" with logo + docked art, foreign secret ignored, request declined when solo; off in headless runs | unit tests, manual run (real Discord client not running at the time) |
+| Discord (TD-090): join secret round trip; malformed, foreign, non-lobby and wrong-version secrets rejected; party id hides the lobby; ask-to-join accepted only with room; presence text and small image per state (docked, flying, EVA, menu, co-op wins); live against a stand-in IPC server: handshake, ACTIVITY_JOIN(_REQUEST) subscribed, presence "Docked at Veyra Highport / Solo" with logo + docked art, foreign secret ignored, request declined when solo; off in headless runs | unit tests, manual runs (stand-in server; main menu presence and launch registration against real Vesktop 1.7.2); invite between two accounts not tested |
 | Production (TD-076): outpost smelter 12 t ore → 6 t metal per hour, metal price there falls; Highport fab 2 t metal + 1 t water → 0.5 t electronics; starved without metal, restarted by hauled metal; full store stops it; one big tick = many small; bad recipes rejected | unit tests |
 | In-engine: an hour of game time at the docked outpost, the smelter turns ore into metal | smoke test |
 | Sector streaming (TD-084): sector data validated; generated belt fields identical per seed and different across seeds, on the belt's orbit, inside their cell, clear of the start; field ids rebuild their field; load inside 100 km, unload beyond 120 km; nearest first; only deltas saved; save restore keeps fields in use, resets the rest; bad rock records rejected | unit tests |
@@ -110,10 +110,15 @@ Read this first when resuming work in a new session.
 | In-engine: a coarse miner promoted where the model had it (0.000 m), demoted and promoted again with nothing lost, fills its hold with its own laser, flies into Kessin Claim's hangar and sells | smoke test |
 | Agent LOD under roaming: miners cross full/coarse/abstract both ways every 300 s; books audited (one ship per agent, rock mass lost = mass loaded) | `--autoplay=7200 --autoplay-roam` |
 
+| Multi-crew ship (TD-086): Petrel GS-1 mass/thrust/power sized from its parts (74.4 t dry, 2.1 g, 5.2 MW reactor short of 5.42 MW full load); six pressure zones, five doors, cycling airlock (pump to reserve, interlock, vent < 5 kPa, refill); turret slew, limits, short way round, fires along itself; station roles; shipyard purchase; AI closed loop; AI gunner rule; snapshot seats/turrets | unit tests |
+| In-engine: buy the Petrel at Highport's kiosk (Kestrel joins the fleet, cargo moves, systems retargeted); board; stand in all six compartments; doors seal doorways; pilot flies, co-pilot sets power but can't fly, engineer sets power but can't lock; lift to the turret; gunner's turret trains and hits a target, view and head turn with it, reflector sight lit; access panels reach all 24 components; save/load keeps the Petrel; an AI pilot and gunner fly and fight it | `--multicrew-test` |
+| Factions at war (TD-091): a simulated month: books balance hourly, stolen cargo fully accounted, pirates 0–4 and authority 1–6 ships, raids, escorts, strikes, solvent traders; deterministic; mid-month save round trip | unit tests |
+| In-engine (TD-091): every pirate and patrol is an agent on a pooled hull; demote/promote in place (0.000 m); a pirate shot down is the faction's loss, no respawn | smoke test |
+
+Totals: 620 unit checks across 60 sections, 187 smoke checks, 38 multi-crew checks, 16 briefing checks (2026-12-25).
 | Fleet command (TD-097): `FleetOrders` parses all five order forms (names/ids, arrows); trade route buys/sells on the player's account and reports; mine-and-sell cuts rocks and sells; come-to arrives exactly in 1 s and 60 s steps; escort follows a moving player; dock-and-wait docks; promote/demote keeps the same ship state; fleet save round trip and invalid save rejected | unit tests |
 | In-engine: a fleet Kestrel is promoted in loaded space, a typed "come to my position" from Highport's comms console makes it fly in and report on comms; then "escort me" makes it follow the player's moving ship | smoke test |
 
-Totals: 567 unit checks across 57 sections, 171 smoke checks, 16 briefing checks (2026-12-25).
 
 ## Playtest readiness review (done before Step 3)
 
@@ -168,5 +173,6 @@ dotnet build ByteNOVA.csproj
 dotnet run --project Tests/ByteNOVA.Tests
 godot-mono --headless --path . --import
 godot-mono --headless --path . -- --smoke-test
+godot-mono --headless --path . -- --multicrew-test   # multi-crew ship (TD-086)
 godot-mono --path . --write-movie /tmp/frames/f.png --fixed-fps 30 --quit-after 60   # visual check
 ```
