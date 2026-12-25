@@ -26,6 +26,8 @@ public partial class ShipQuickSave : Node
     [Export] public PlayerCharacter Player { get; set; } = null!;
     [Export] public PlayerRespawn Respawn { get; set; } = null!;
 
+    World.Agents.AgentDirector? Agents => GetTree().GetFirstNodeInGroup(World.Agents.AgentDirector.Group) as World.Agents.AgentDirector;
+
     public override void _UnhandledInput(InputEvent e)
     {
         if (GetTree().Paused) return;
@@ -75,6 +77,7 @@ public partial class ShipQuickSave : Node
             save.Contracts = Economy.Contracts.Capture();
             save.RocksCut = Sectors.Map.CaptureCut(); // every field with cut or scanned rocks, loaded or not (TD-084)
             save.RocksScanned = Sectors.Map.CaptureScanned();
+            save.Miners = Agents?.Capture() ?? new();
             ShipSave.WriteAtomic(path, WorldSave.Serialize(save));
             GD.Print($"[save] world saved to {path}");
             return true;
@@ -97,6 +100,7 @@ public partial class ShipQuickSave : Node
             var station = save.DockedAt is { } id ? Economy.Station(id) : null;
             var port = station?.FindChildren("*", "", true, false).OfType<DockingPort>().FirstOrDefault();
             if (station != null && port == null) throw new InvalidOperationException($"Saved station '{save.DockedAt}' has no docking port");
+            var minerShips = save.Miners.Select(m => ShipSave.Deserialize(m.ShipJson, Ship.State.Definition, Ship.Catalog)).ToList();
             Sectors.Map.Validate(save.RocksCut); // check the rock records against the fields first
             Ship.DockedAt?.Toggle(Ship);
             Ship.ReplaceState(state);
@@ -106,6 +110,7 @@ public partial class ShipQuickSave : Node
             Economy.Contracts.Restore(save.Contracts);
             Sectors.Map.Restore(save.RocksCut, save.RocksScanned);
             foreach (var field in Sectors.Loaded.Values) field.RefreshAll();
+            Agents?.Restore(save.Miners, minerShips); // after the rocks: miners pick up their cut where it is
             System.SetTime(save.TimeS);
             Respawn.LastDockedAt = save.LastDockedAt;
             Respawn.ClearWrecks();

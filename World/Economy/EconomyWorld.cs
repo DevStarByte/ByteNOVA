@@ -50,7 +50,8 @@ public partial class EconomyWorld : Node
         _drive = reference.State.Drive?.Definition;
         _holdM3 = reference.State.Cargo.CapacityM3 is var c and > 0 ? (float)c : _holdM3;
         foreach (var t in Data.Traders)
-            _traders.Add(new Trader(t.Name, t.Start, reference.State.Cargo.CapacityM3, Data.TraderCredits, Data.DockSeconds));
+            _traders.Add(new Trader(t.Name, t.Start, reference.State.Cargo.CapacityM3, Data.TraderCredits, Data.DockSeconds)
+                         { Goods = t.Goods.Count > 0 ? t.Goods.ToHashSet() : null });
         _combat = GetTree().GetFirstNodeInGroup(Gameplay.Combat.CombatWorld.WorldGroup) as Gameplay.Combat.CombatWorld;
         if (_combat != null) _combat.PlayerDestroyedShip += faction => Contracts.ShipDestroyed(faction, Account, _combat.Reputation);
     }
@@ -137,11 +138,7 @@ public partial class EconomyWorld : Node
     double RaidChance(string from, string to)
     {
         var a = Station(from); var b = Station(to);
-        if (a == null || b == null) return 0;
-        double safe = 1;
-        foreach (var zone in Data.RaidZones)
-            if (zone.Covers(a.UniversePos, b.UniversePos)) safe *= 1 - zone.ChancePerPass;
-        return 1 - safe;
+        return a == null || b == null ? 0 : Data.RaidChance(a.UniversePos, b.UniversePos);
     }
 
     public Stations.OrbitalAnchor? Station(string marketId) =>

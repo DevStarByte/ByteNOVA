@@ -1,4 +1,5 @@
 using System.Numerics;
+using ByteNOVA.Gameplay.Player;
 using ByteNOVA.Simulation.Combat;
 using ByteNOVA.Simulation.Economy;
 using ByteNOVA.Simulation.Contracts;
@@ -10,6 +11,7 @@ using ByteNOVA.Simulation.Mining;
 using ByteNOVA.Simulation.Ships;
 using ByteNOVA.Simulation.Universe;
 using ByteNOVA.Simulation.Stations;
+using ByteNOVA.Simulation.Agents;
 
 // Dependency-free test runner for the engine-free simulation layer. Exit code 0 = all passed.
 var root = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../../.."));
@@ -1363,7 +1365,8 @@ Section("Economy");
     long ask = highport.AskPrice("food");
     Check(Trade.Buy(highport, ship.Cargo, account, food, 2) == TradeResult.Ok, "buy 2 t of food at Highport");
     long paid = 5000 - account.Credits;
-    Check(paid == 2 * ask && highport.AskPrice("food") >= ask, $"paid {paid} cr at the asking price; taking stock nudges the price up");
+    Check(paid >= 2 * ask && paid <= 2 * highport.AskPrice("food") && highport.AskPrice("food") >= ask,
+          $"paid {paid} cr: each tonne at the price the stock had as it was taken (ask {ask} → {highport.AskPrice("food")} cr/t)");
     Check(Math.Abs(ship.Cargo.Tonnes("food") - 2) < 1e-9 && Math.Abs(ship.Cargo.UsedM3 - 3.2) < 1e-9 && Math.Abs(ship.Mass - dryMass - 2000) < 0.5,
           "2 t of food: 3.2 m³ of the 8 m³ hold, and the ship is 2 t heavier");
     Check(Trade.Buy(highport, ship.Cargo, account, food, 4) == TradeResult.NotEnoughSpace && ship.Cargo.Tonnes("food") == 2, "another 4 t won't fit: nothing changes");
@@ -2217,6 +2220,251 @@ Section("Discord presence and join secret (TD-090)");
           && D(new(ByteNOVA.Networking.Discord.PresenceActivity.Menu, null)) == null, "small image by state, co-op wins");
 }
 
+Section("First-person body: IK and gait (TD-082)");
+{
+    const float up = BodyMath.Thigh, low = BodyMath.Shin;
+    var hip = new Vector3(0.1f, 0.9f, 0f);
+    bool lengthsHold = true, bendsForward = true;
+    foreach (var target in new[] { new Vector3(0.1f, 0.2f, 0f), new Vector3(0.1f, 0.15f, -0.3f), new Vector3(0.12f, 0.4f, 0.25f), new Vector3(0.3f, 0.5f, -0.4f) })
+    {
+        var knee = BodyMath.SolveJoint(hip, target, up, low, -Vector3.UnitZ);
+        lengthsHold &= MathF.Abs(Vector3.Distance(hip, knee) - up) < 1e-4f && MathF.Abs(Vector3.Distance(knee, target) - low) < 1e-4f;
+        var mid = (hip + target) / 2f;
+        bendsForward &= knee.Z < mid.Z - 0.01f;
+    }
+    Check(lengthsHold, "two-bone IK: thigh and shin keep their lengths for any reachable foot target");
+    Check(bendsForward, "two-bone IK: the knee bends toward the pole (forward), never backward");
+    var far = new Vector3(0.1f, -2f, 0f);
+    var landed = BodyMath.Reachable(hip, far, up, low);
+    var straight = BodyMath.SolveJoint(hip, far, up, low, -Vector3.UnitZ);
+    Check(MathF.Abs(Vector3.Distance(hip, landed) - (up + low)) < 1e-3f && MathF.Abs(straight.X - 0.1f) < 1e-3f && straight.Y < hip.Y,
+          "out of reach the leg straightens toward the target instead of stretching");
+    Check(BodyMath.SolveJoint(hip, hip, up, low, Vector3.UnitZ) is var degenerate && float.IsFinite(degenerate.X + degenerate.Y + degenerate.Z),
+          "a target on the root itself still gives a finite joint");
+
+    bool planted = true, liftOnlyInSwing = true, continuous = true, reachable = true;
+    foreach (float speed in new[] { 0.6f, 1.3f, 3.2f, 5.5f })
+    {
+        float stride = BodyMath.StrideLength(speed), stance = BodyMath.StanceFraction(stride);
+        float prevAlong = BodyMath.Foot(0f, stride, stance, 0.1f).Along;
+        for (int i = 1; i <= 400; i++)
+        {
+            float p0 = (i - 1) / 400f, p1 = i / 400f;
+            var (a0, l0) = BodyMath.Foot(p0, stride, stance, 0.1f);
+            var (a1, l1) = BodyMath.Foot(p1, stride, stance, 0.1f);
+            // The body advances stride·Δphase; a planted foot's place on the deck (body + along) must not move.
+            if (p1 <= stance) planted &= MathF.Abs((p1 * stride + a1) - (p0 * stride + a0)) < 1e-4f && l1 == 0f;
+            else liftOnlyInSwing &= l1 >= 0f;
+            continuous &= MathF.Abs(a1 - prevAlong) < stride * 0.05f;
+            prevAlong = a1;
+        }
+        float half = stride * stance / 2f;
+        float hipAboveAnkle = 0.97f - 0.03f - 0.06f - BodyMath.AnkleHeight;
+        reachable &= MathF.Sqrt(half * half + hipAboveAnkle * hipAboveAnkle) <= up + low + 1e-3f;
+    }
+    Check(planted, "gait: a stance foot stays put on the deck at every speed (no foot sliding)");
+    Check(liftOnlyInSwing, "gait: the foot lifts only in the swing");
+    Check(continuous, "gait: the foot path has no jumps (touch-down and lift-off join up, also across the cycle wrap)");
+    Check(reachable, "gait: the planted foot never goes further from the hip than the leg reaches");
+    Check(BodyMath.StanceFraction(BodyMath.StrideLength(1.3f)) > 0.5f && BodyMath.StanceFraction(BodyMath.StrideLength(5.5f)) < 0.5f,
+          "gait: walking has double support, running has a flight phase");
+    var gait = new BodyMath.Gait();
+    for (int i = 0; i < 30; i++) gait.Advance(1f / 60f, 1.3f);
+    Check(MathF.Abs(gait.Phase - 0.5f * 1.3f / BodyMath.StrideLength(1.3f)) < 1e-4f && gait.Blend > 0.99f,
+          "gait: phase advances by distance walked over stride; the cycle blends fully in while walking");
+    for (int i = 0; i < 60; i++) gait.Advance(1f / 60f, 0f);
+    Check(gait.Blend == 0f, "gait: standing still blends the feet back to rest");
+    Check(BodyMath.WaistLean(0.5f) == 0f && BodyMath.WaistLean(-0.6f) > 0f && BodyMath.WaistLean(-1.5f) == BodyMath.WaistLean(-1.2f),
+          "looking down bends the waist (hips back) so you see your boots; looking up doesn't; it stops at a limit");
+
+    var posed = new ByteNOVA.Networking.Replication.ShipSnapshot();
+    posed.Crew.Add(new(1, 0f, -0.05f, -4.6f, 0f, true, Pose: 2, Pitch: -0.3f, Carry: 2, Seat: 0, HasReach: true, ReachX: 0.4f, ReachY: 0.1f, ReachZ: -5f));
+    posed.Crew.Add(new(7, 1f, 0f, 2f, 1f, true));
+    var round = ByteNOVA.Networking.Replication.ShipSnapshot.Decode(posed.Encode());
+    Check(round.Crew[0] == posed.Crew[0] && round.Crew[1] == posed.Crew[1] && round.Crew[1].Seat == ByteNOVA.Networking.Replication.ShipSnapshot.NoSeat && !round.Crew[1].HasReach,
+          "crew pose round-trips: stance, pitch, what's in hand, seat and reach target (and none for a plain entry)");
+    bool PoseRejects(byte[] d) { try { ByteNOVA.Networking.Replication.ShipSnapshot.Decode(d); return false; } catch (System.IO.InvalidDataException) { return true; } }
+    var single = new ByteNOVA.Networking.Replication.ShipSnapshot();
+    single.Crew.Add(new(9, 0f, 0f, 0f, 0f, true, Pose: 1));
+    var sb = single.Encode();
+    int poseAt = Array.IndexOf(sb, (byte)9) + 8 + 16 + 1; // peer id, x y z yaw, visible
+    var badPose = (byte[])sb.Clone(); badPose[poseAt] = 9;
+    var badCarry = (byte[])sb.Clone(); badCarry[poseAt + 5] = 7;
+    var reaching = new ByteNOVA.Networking.Replication.ShipSnapshot();
+    reaching.Crew.Add(new(9, 0f, 0f, 0f, 0f, true, HasReach: true, ReachX: float.NaN));
+    var withNoReach = (byte[])sb.Clone(); withNoReach[poseAt + 7] = 1; // claims a reach target the bytes don't hold
+    Check(sb[poseAt] == 1 && PoseRejects(badPose) && PoseRejects(badCarry) && PoseRejects(reaching.Encode()) && PoseRejects(withNoReach),
+          "malformed crew poses are rejected: unknown stance or carry, NaN reach target, reach flag without its target");
+}
+
+Section("NPC miners and agent LOD (TD-087)");
+{
+    var eco = EconomyData.FromJson(File.ReadAllText(Path.Combine(root, "Data/Economy/halden_economy.json")), "halden_economy.json");
+    var belt = BeltDefinition.FromJson(File.ReadAllText(Path.Combine(root, "Data/Asteroids/kessin_belt.json")), "kessin_belt.json");
+    var start = new UniversePosition(3.9e11, 0, 0);
+    TestMinerWorld NewWorld(bool certainRaids = false) => new(eco, belt, start, () => new ShipState(definition, catalog), certainRaids);
+
+    // Legs: analytic, end at rest exactly at the goal, from rest, from cruise and from too fast to stop at the cruise accel.
+    var legs = new[] { new MinerAgent.Leg(5000, 0, 75, 2), new MinerAgent.Leg(5000, 75, 75, 2), new MinerAgent.Leg(300, 75, 75, 2),
+                       new MinerAgent.Leg(5000, 120, 75, 2), new MinerAgent.Leg(40, 0, 75, 2) };
+    bool legsOk = true;
+    foreach (var leg in legs)
+    {
+        double last = 0, lastV = leg.V0;
+        for (double t = 0; t <= leg.Duration; t += leg.Duration / 400)
+        {
+            double d = leg.DistanceAt(t), v = leg.SpeedAt(t);
+            legsOk &= d >= last - 1e-6 && d <= leg.Distance + 1e-6 && v <= Math.Max(leg.Cruise, leg.V0) + 1e-6 && Math.Abs(v - lastV) <= Math.Max(leg.Accel, leg.V0 * leg.V0 / (2 * leg.Distance)) * leg.Duration / 400 * 3 + 1e-6;
+            (last, lastV) = (d, v);
+        }
+        legsOk &= Math.Abs(leg.DistanceAt(leg.Duration) - leg.Distance) < 1e-6 && leg.SpeedAt(leg.Duration) == 0;
+        if (!legsOk) { Console.WriteLine($"  leg {leg} failed: T={leg.Duration:F2} d={leg.DistanceAt(leg.Duration):F3} last={last:F3} v={lastV:F3}"); break; }
+    }
+    Check(legsOk && Math.Abs(legs[0].Duration - (37.5 * 2 + (5000 - 2 * 1406.25) / 75)) < 1e-6,
+          $"legs: continuous speed, monotonic distance, end at rest on the goal; 5 km from rest at 75 m/s and 2 m/s² takes {legs[0].Duration:F1} s");
+
+    // One cycle, abstract: out, cut a rock into the hold, home, sell, service.
+    var w = NewWorld();
+    var m = w.AddMiner("Test Miner");
+    double rocks0 = w.RockMass();
+    double prop0 = m.Ship.Propellant;
+    m.Tick(600, w, w.Miners);
+    Check(m.Phase == MinerAgent.MinerPhase.Outbound && m.TargetRock >= 0 && m.Ship.Propellant < prop0,
+          $"after its turnaround it flies to rock {m.TargetRock} (value per kg and distance), paying {prop0 - m.Ship.Propellant:F0} kg of propellant for the leg");
+    for (int i = 0; i < 48 * 60 && m.Trips == 0; i++) m.Tick(60, w, w.Miners);
+    double cut = rocks0 - w.RockMass();
+    Check(m.Trips == 1 && m.Phase == MinerAgent.MinerPhase.Docked && m.Account.Credits > eco.MinerCredits - 200 && m.MinedKg > 0 && m.MinedKg < cut,
+          $"a full cycle: {cut / 1000:F1} t of rock cut, {m.MinedKg / 1000:F1} t loaded and sold at home; credits {m.Account.Credits} (start {eco.MinerCredits})");
+    Check(m.Hold.UsedM3 < 1e-9 && w.StolenTonnes + m.MinedKg / 1000 > 0 && m.Ship.Propellant == m.Ship.Definition.PropellantCapacityKg,
+          $"hold empty after selling (or stolen: {w.StolenTonnes:F2} t), tank refilled at the station's price");
+
+    // Same model in big and small steps: identical outcome (event to event).
+    var a = NewWorld(); var b = NewWorld(); var c = NewWorld();
+    var ma = a.AddMiner("Step Miner"); var mb = b.AddMiner("Step Miner"); var mc = c.AddMiner("Step Miner");
+    for (int i = 0; i < 24 * 3600; i++) ma.Tick(1, a, a.Miners);
+    for (int i = 0; i < 24 * 60; i++) mb.Tick(60, b, b.Miners);
+    for (int i = 0; i < 24; i++) mc.Tick(3600, c, c.Miners);
+    Check(ma.Trips == mb.Trips && mb.Trips == mc.Trips && ma.Phase == mc.Phase && ma.TargetRock == mc.TargetRock && ma.Account.Credits == mc.Account.Credits
+          && ma.Position.DistanceTo(mc.Position) < 1 && Math.Abs(ma.MinedKg - mc.MinedKg) < 1e-6 * Math.Max(1, ma.MinedKg) && Math.Abs(a.RockMass() - c.RockMass()) < 1,
+          $"a day in 1 s, 60 s and 1 h steps ends the same: {ma.Trips} trips, {ma.MinedKg / 1000:F1} t loaded, {ma.Phase}, {ma.Position.DistanceTo(mc.Position):F3} m apart");
+
+    // Promotion puts the ship where the coarse simulation says; demotion at the same pose changes nothing.
+    var p = NewWorld(); var q = NewWorld();
+    var mp = p.AddMiner("LOD Miner"); var mq = q.AddMiner("LOD Miner");
+    bool seamless = true, sameObjects = true;
+    int promotions = 0;
+    for (int i = 0; i < 12 * 3600; i++)
+    {
+        mq.Tick(1, q, q.Miners);
+        if (mp.Level != AgentLevel.Full) mp.Tick(1, p, p.Miners);
+        if (i % 13 == 0 && mp.Flying)
+        {
+            var hold = mp.Hold; var ship = mp.Ship;
+            var (at, v, _) = mp.Promote();
+            seamless &= at == mp.Position && v == mp.Velocity;
+            promotions++;
+            mp.Demote(at, v, AgentLevel.Coarse); // the physical ship flew for zero time
+            sameObjects &= ReferenceEquals(hold, mp.Hold) && ReferenceEquals(ship, mp.Ship);
+        }
+    }
+    Check(promotions > 3 && seamless && sameObjects && mp.Trips == mq.Trips && mp.Phase == mq.Phase && mp.Position.DistanceTo(mq.Position) < 5
+          && Math.Abs(mp.MinedKg - mq.MinedKg) < 1e-3 * Math.Max(1, mq.MinedKg) && Math.Abs(mp.Ship.Propellant - mq.Ship.Propellant) < 1,
+          $"{promotions} promote/demote round trips mid-leg: same ship state and hold objects, same trips ({mp.Trips}), position within {mp.Position.DistanceTo(mq.Position):F2} m, propellant within {Math.Abs(mp.Ship.Propellant - mq.Ship.Propellant):F2} kg");
+
+    // Full: the physical ship mines (here: the cut done directly) and reports the phases; cargo, propellant and damage carry back.
+    var f = NewWorld(); var mf = f.AddMiner("Full Miner");
+    for (int i = 0; i < 3600 && mf.Phase != MinerAgent.MinerPhase.Outbound; i++) mf.Tick(1, f, f.Miners);
+    var pose = mf.Promote();
+    float propBefore = mf.Ship.Propellant;
+    mf.BeginMining();
+    var physicalCut = f.Field.Cut(mf.TargetRock, 2000, mf.Ship.Cargo, eco.Commodity); // the laser node cuts the same field into the same hold
+    mf.Ship.ApplyDamage(mf.Ship.ShieldCharge + 150);
+    double hull = mf.Ship.HullIntegrity, held = mf.Hold.UsedM3;
+    mf.Demote(pose.At, System.Numerics.Vector3.Zero, AgentLevel.Coarse);
+    Check(mf.Phase == MinerAgent.MinerPhase.Mining && mf.Ship.Propellant == propBefore && mf.Ship.HullIntegrity == hull && Math.Abs(mf.Hold.UsedM3 - held) < 1e-12 && physicalCut.Count > 0,
+          $"demoted while mining: keeps cutting from the spot with the hull damage ({hull:F0}), the cargo ({held:F3} m³) and the propellant the physical ship had");
+    for (int i = 0; i < 48 * 60 && mf.Trips == 0; i++) mf.Tick(60, f, f.Miners);
+    Check(mf.Trips == 1 && mf.Ship.HullIntegrity > hull, "home again it sells and the dock repairs the damage from its own credits");
+
+    // Raids where nobody watches (TD-061): the whole cargo goes to the den, nothing is sold.
+    var r = NewWorld(certainRaids: true); var mr = r.AddMiner("Unlucky Miner");
+    for (int i = 0; i < 48 * 60 && mr.Trips == 0; i++) mr.Tick(60, r, r.Miners);
+    Check(mr.TimesRaided == 1 && Math.Abs(r.StolenTonnes - mr.MinedKg / 1000) < 1e-6 && mr.Account.Credits <= eco.MinerCredits,
+          $"a raided trip home: {r.StolenTonnes:F2} t go to the pirates' stash, nothing reaches the market");
+
+    // Engines shot out: a station tug brings it in instead of leaving it stuck.
+    var tw = NewWorld(); var mt = tw.AddMiner("Towed Miner");
+    for (int i = 0; i < 3600 && mt.Phase != MinerAgent.MinerPhase.Mining; i++) mt.Tick(1, tw, tw.Miners);
+    foreach (var engine in mt.Ship.Components.Where(cmp => cmp.Definition is EngineDefinition or RcsDefinition)) engine.SetIntegrity(0);
+    mt.Ship.Step(idle, true, Vector3.Zero, Vector3.Zero, dt); // limits follow the damage
+    for (int i = 0; i < 48 * 60 && mt.Trips == 0; i++) mt.Tick(60, tw, tw.Miners);
+    Check(mt.Trips == 1 && mt.Ship.Components.Where(cmp => cmp.Definition is EngineDefinition or RcsDefinition).All(cmp => cmp.Integrity > 0), "with no thrust it is towed home and repaired, not stuck");
+
+    // Two miners never work the same rock.
+    var two = NewWorld(); var m1 = two.AddMiner("Miner One"); var m2 = two.AddMiner("Miner Two");
+    bool apart = true;
+    for (int i = 0; i < 24 * 60; i++)
+    {
+        m1.Tick(60, two, two.Miners); m2.Tick(60, two, two.Miners);
+        apart &= !(m1.TargetRock >= 0 && m1.TargetRock == m2.TargetRock);
+    }
+    Check(apart && m1.Trips > 0 && m2.Trips > 0, $"two miners in one field pick different rocks ({m1.Trips} and {m2.Trips} trips in a day)");
+
+    // Save round trip mid-cycle: the restored miner carries on identically.
+    var sv = NewWorld(); var ms = sv.AddMiner("Saved Miner");
+    for (int i = 0; i < 5 * 60; i++) ms.Tick(60, sv, sv.Miners);
+    var save = new WorldSaveData { ShipJson = AnyShip.Json, Miners = { ms.Capture() }, RocksCut = { ["kessin_belt"] = sv.Field.CaptureCut() } };
+    var back = WorldSave.Deserialize(WorldSave.Serialize(save));
+    var lw = NewWorld(); var ml = lw.AddMiner("Saved Miner");
+    lw.Field.RestoreCut(back.RocksCut["kessin_belt"]);
+    ml.Restore(back.Miners[0], ShipSave.Deserialize(back.Miners[0].ShipJson, definition, catalog), eco);
+    foreach (var (id, market) in sv.Markets) foreach (var g in market.Goods) lw.Markets[id].SetStock(g.Commodity, market.Stock(g.Commodity));
+    for (int i = 0; i < 10 * 60; i++) { ms.Tick(60, sv, sv.Miners); ml.Tick(60, lw, lw.Miners); }
+    Check(ms.Trips == ml.Trips && ms.Phase == ml.Phase && ms.Account.Credits == ml.Account.Credits && ms.Position.DistanceTo(ml.Position) < 1e-3 && Math.Abs(ms.MinedKg - ml.MinedKg) < 1e-6,
+          "a miner saved mid-cycle and loaded carries on exactly as the one that wasn't");
+    save.Miners[0].LegElapsed = -1;
+    Check(Throws(() => WorldSave.Deserialize(WorldSave.Serialize(save))), "a miner with invalid numbers is rejected");
+}
+
+Section("Autonomous economy, a simulated week (TD-087)");
+{
+    var eco = EconomyData.FromJson(File.ReadAllText(Path.Combine(root, "Data/Economy/halden_economy.json")), "halden_economy.json");
+    var belt = BeltDefinition.FromJson(File.ReadAllText(Path.Combine(root, "Data/Asteroids/kessin_belt.json")), "kessin_belt.json");
+    var w = new TestMinerWorld(eco, belt, new UniversePosition(3.9e11, 0, 0), () => new ShipState(definition, catalog));
+    foreach (var md in eco.Miners) w.AddMiner(md.Name);
+    var traders = eco.Traders.Select(t => new Trader(t.Name, t.Start, 8, eco.TraderCredits, eco.DockSeconds) { Goods = t.Goods.Count > 0 ? t.Goods.ToHashSet() : null }).ToList();
+    var dist = new Dictionary<string, UniversePosition> { ["veyra_highport"] = new(1.62e11, 0, 2.2e7), ["ores_outpost"] = new(8.4e10, 1e7, 0), ["kessin_claim"] = w.DockPoint("kessin_claim") };
+    var drive = (LongRangeDriveDefinition)catalog.Get("hw_lr1_drive");
+    double Trip(string x, string y) => LongRangeDrive.EstimateTripSeconds(drive, dist[x].DistanceTo(dist[y]));
+    var quiet = eco.Markets.ToDictionary(md => md.Id, md => new Market(md, eco)); // the same week with nobody flying
+    double maxFactor = 0;
+    int fabStarvedSteps = 0, steps = 0;
+    var tradesBefore = traders.ToDictionary(t => t.Name, t => t.Account.Credits);
+    for (int step = 0; step < 7 * 24 * 60; step++)
+    {
+        foreach (var market in w.Markets.Values) market.Tick(60);
+        foreach (var market in quiet.Values) market.Tick(60);
+        foreach (var t in traders) t.Tick(60, w.Markets, eco, Trip, (x, y) => eco.RaidChance(dist[x], dist[y]));
+        foreach (var mn in w.Miners) mn.Tick(60, w, w.Miners);
+        if (step == 2 * 24 * 60) { w.Markets["veyra_highport"].SetStock("metal", 0); quiet["veyra_highport"].SetStock("metal", 0); } // a shortage: the metal store runs dry on day 2
+        foreach (var market in w.Markets.Values)
+            foreach (var g in market.Goods) maxFactor = Math.Max(maxFactor, market.MidPrice(g.Commodity) / eco.Commodity(g.Commodity).BasePrice);
+        steps++;
+        if (step > 3 * 24 * 60 && w.Markets["veyra_highport"].Status("electronics_fab") == RecipeStatus.Starved) fabStarvedSteps++;
+    }
+    var miners = w.Miners;
+    Check(miners.Count >= 3 && miners.All(mn => mn.Trips >= 5) && traders.All(t => t.Account.Credits != tradesBefore[t.Name] || t.State == Trader.TraderState.Travelling),
+          $"nobody gets stuck: miners made {string.Join("/", miners.Select(mn => mn.Trips))} trips, traders all traded");
+    Check(miners.All(mn => mn.Account.Credits > 0) && w.MinedTonnes - w.StolenTonnes > 50,
+          $"miners live on their ore: credits {string.Join("/", miners.Select(mn => mn.Account.Credits))}, {w.MinedTonnes:F0} t loaded, {w.StolenTonnes:F0} t lost to raids");
+    Check(maxFactor <= 3 + 1e-9 && fabStarvedSteps < 4 * 24 * 60 / 4,
+          $"prices stay bounded (max {maxFactor:F2}× base) and Highport's fab recovers from the metal shortage (starved {fabStarvedSteps / 60.0:F0} h of the last 4 days)");
+    var haulers = traders.Where(t => t.Goods != null).ToList();
+    int AtLimit(Dictionary<string, Market> ms) => ms.Values.Sum(mk => mk.Goods.Count(g => mk.Stock(g.Commodity) <= 0.5 || mk.Stock(g.Commodity) >= g.Capacity - 0.5));
+    Check(AtLimit(w.Markets) <= AtLimit(quiet), $"goods pinned at empty or full after the week: {AtLimit(w.Markets)} with the agents, {AtLimit(quiet)} without");
+    Check(haulers.Count > 0 && haulers.All(h => h.Account.Credits > eco.TraderCredits), $"haulers on metal and electronics turn a profit ({string.Join(", ", haulers.Select(h => h.Account.Credits))})");
+}
+
 Section("Sector streaming (TD-084)");
 {
     string sectorsJson = File.ReadAllText(Path.Combine(root, "Data/Sectors/halden_sectors.json"));
@@ -2324,5 +2572,70 @@ static bool Throws(Action action)
 }
 
 sealed class Body { public Vector3 V, W; }
+
+/// <summary>Sectors for the agent tests: one belt field around the start point, everything within 100 km loaded.</summary>
+sealed class TestSectors : ByteNOVA.Simulation.Agents.ISectorQuery
+{
+    public RockField Field = null!;
+    public List<UniversePosition> Positions = new();
+    public Func<UniversePosition, bool> Loaded = _ => false;
+    public bool IsLoaded(UniversePosition p) => Loaded(p);
+    public RockField? Field_(string id) => id == "kessin_belt" ? Field : null;
+    RockField? ByteNOVA.Simulation.Agents.ISectorQuery.Field(string id) => Field_(id);
+    public UniversePosition RockPosition(string fieldId, int index) => Positions[index];
+#pragma warning disable CS0067 // the test field never streams
+    public event Action<string>? SectorLoaded, SectorUnloaded;
+#pragma warning restore CS0067
+}
+
+/// <summary>The miners' world for unit tests: the real economy data and belt, a 600-rock field laid out like the game's.</summary>
+sealed class TestMinerWorld : ByteNOVA.Simulation.Agents.IMinerWorld
+{
+    readonly TestSectors _sectors = new();
+    readonly Func<ShipState> _newShip;
+    readonly UniversePosition _start;
+    public EconomyData Data { get; }
+    public ByteNOVA.Simulation.Agents.ISectorQuery Sectors => _sectors;
+    public Dictionary<string, Market> Markets { get; }
+    public List<ByteNOVA.Simulation.Agents.MinerAgent> Miners { get; } = new();
+    public double StolenTonnes { get; private set; }
+    public RockField Field => _sectors.Field;
+    public double MinedTonnes => Miners.Sum(m => m.MinedKg) / 1000;
+
+    public TestMinerWorld(EconomyData data, BeltDefinition belt, UniversePosition start, Func<ShipState> newShip, bool certainRaids = false)
+    {
+        Data = certainRaids
+            ? EconomyData.FromJson(System.Text.Json.JsonSerializer.Serialize(data, DataJson.Options).Replace("\"chancePerPass\":0.3", "\"chancePerPass\":1"), "raids.json")
+            : data;
+        Markets = Data.Markets.ToDictionary(m => m.Id, m => new Market(m, Data));
+        _newShip = newShip;
+        _start = start;
+        var rng = new Random(1337);
+        var volumes = new List<double>();
+        for (int i = 0; i < 600; i++)
+        {
+            double x, y, z, r;
+            do { x = rng.NextDouble() * 2 - 1; y = (rng.NextDouble() * 2 - 1) * 0.25; z = rng.NextDouble() * 2 - 1; r = Math.Sqrt(x * x + y * y + z * z) * 4000; }
+            while (r < 200 || r > 4000);
+            _sectors.Positions.Add(new UniversePosition(start.X + x * 4000, start.Y + y * 4000, start.Z + z * 4000));
+            double size = 3 + 87 * Math.Pow(rng.NextDouble(), 3);
+            volumes.Add(RockField.EllipsoidVolume(size, size * 0.75, size * 1.05));
+        }
+        _sectors.Field = new RockField(belt, 1337, volumes);
+    }
+
+    public Market? Market(string id) => Markets.GetValueOrDefault(id);
+    public UniversePosition DockPoint(string marketId) => new(_start.X + 6000, _start.Y + 6, _start.Z + 4300);
+    public void Stolen(string good, double tonnes) => StolenTonnes += tonnes;
+    public ShipState NewShip() => _newShip();
+    public double RockMass() => Field.Rocks.Sum(r => r.MassKg);
+
+    public ByteNOVA.Simulation.Agents.MinerAgent AddMiner(string name)
+    {
+        var m = new ByteNOVA.Simulation.Agents.MinerAgent(name, "kessin_claim", "kessin_belt", _newShip(), Data.MinerCredits, DockPoint("kessin_claim"), Data.DockSeconds);
+        Miners.Add(m);
+        return m;
+    }
+}
 // A world save needs a ship record; tests that are not about the ship only need valid JSON there.
 static class AnyShip { public const string Json = "{}"; }

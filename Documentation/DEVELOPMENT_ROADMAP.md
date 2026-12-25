@@ -47,6 +47,8 @@ Done (2026-12-21): fires from overheating, heavy hits and brownout faults; sprea
 Done (2026-12-21): salvage by hand: your drifting wreck and adrift ships are boarded at the hatch on EVA, cargo carried
 crate by crate to your own hold; robbing traders costs standing (TD-075).
 Done (2026-12-21): AI ships leave wrecks with their real cargo; pirates carry stolen loot; let-go crates float (TD-081).
+Done (2026-12-25): your own articulated body in first person: walk/run/crouch with planted feet, hands on the controls,
+reaching for what you use, carried things in hand, floating on EVA; the same body for co-op crew (TD-082).
 Remaining: walking inside boarded ships, escape and evacuation,
 interior-gravity decision.
 **Deliverable:** survive a damaged ship from the inside.
@@ -98,6 +100,8 @@ Done (2026-12-21): AI ships use the long-range drive: patrol duty between the be
 Done (2026-12-21): AI avoidance of rocks, ships and stations; situational evasion; pilot skill per faction (TD-074).
 Done (2026-12-21): refuel, rearm and repair at stations; AI ships resupply at their base (TD-078).
 Done (2026-12-21): contracts from the live simulation at station terminals: delivery and bounty (TD-080).
+Done (2026-12-25): three simulation detail levels for NPC miners (full physics, coarse, abstract) with seamless,
+conserving transitions; NPC miners deplete belt rocks and sell ore; haulers keep the production chains supplied (TD-087).
 **Deliverable:** autonomous universe.
 
 ## ⬜ Phase 9: Crew, fleets and larger ships

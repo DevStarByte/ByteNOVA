@@ -17,6 +17,20 @@ public partial class PilotSeat : Interactable
 
     public PilotSeat() => Prompt = "Sit in pilot seat";
 
+    /// <summary>Rudder pedals where the seated body's boots rest (TD-082), under the seated eye like the hands' grips.</summary>
+    public override void _Ready()
+    {
+        var mat = new StandardMaterial3D { AlbedoColor = new Color(0.16f, 0.17f, 0.19f), Roughness = 0.6f, Metallic = 0.5f };
+        foreach (var fromEye in new[] { SuitBody.PedalLFromEye, SuitBody.PedalRFromEye })
+            AddChild(new MeshInstance3D
+            {
+                Name = fromEye.X < 0f ? "PedalL" : "PedalR",
+                Mesh = new BoxMesh { Size = new Vector3(0.11f, 0.025f, 0.26f), Material = mat },
+                Position = EyeOffset + fromEye + new Vector3(0f, -0.085f, -0.06f),
+                Rotation = new Vector3(0.25f, 0f, 0f), // toes up, like the boot on it
+            });
+    }
+
     public override void Interact(PlayerCharacter player)
     {
         if (Occupant != null) return;

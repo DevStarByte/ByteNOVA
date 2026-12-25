@@ -69,6 +69,7 @@ Read this first when resuming work in a new session.
 
 | AI avoidance: escape direction away from rocks on the flight path, ignores rocks off-path/behind/beyond look-ahead; overrides attack; missile jinks; closed loop clears a rock it would otherwise hit | unit tests |
 
+| First-person body (TD-082): one articulated `SuitBody` for the player, co-op crew and (later) NPCs; two-bone IK legs and arms, a distance-driven gait whose planted feet never slide (walk with double support, run with a flight phase), crouch (C), head pitching on the neck plus a waist bend so looking down shows chest, legs and boots; seated hands on throttle/stick and boots on new rudder pedals; holding F reaches for the focused panel/patch/door; extinguisher and EVA crate in the hands; EVA floats with pack-nozzle glow; casts shadows, helmet shadow-only in first person with a visor rim at the view's corners; sit/stand eases over 0.7 s; wrist-display and visor mounts; height scale keeps eye, grips and reach world-fixed; co-op crew entries carry stance, pitch, carry, seat and reach (snapshot format 3) | unit tests (IK, gait, pose round trip/rejects), `--net-test` (client sees the host crouch), rendered `--stand= --look=`, `--walk`, `--crouch`, `--seated --look=`, `--extinguisher`, `--reach`, `--wrist`, `--eva --body-cam=`, `--suit-dummy=` views |
 | Cockpit MFDs: systems, radar (contacts, lock) and damage pages render; side screens inside the seated view | `--seated --dump-mfd` snapshots |
 | Nav screen (TD-064): Halden map, destination list, mode, drive state; ETA matches a flown trip within 2 s (idle and mid-cruise, damaged, broken) | unit tests, smoke test, `--dump-mfd` |
 
@@ -99,7 +100,12 @@ Read this first when resuming work in a new session.
 | EVA pack: thrust along the wearer's axes, no faster diagonally, exact match without overshoot, Δv budget, refill, NaN guards | unit tests |
 | In-engine EVA: out through the hatch at the hull's point velocity, +2.40 m/s for 2.40 m/s Δv, suit oxygen in vacuum, match velocity, hatch offered within reach, back in on the deck | smoke test |
 
-Totals: 522 unit checks across 52 sections, 155 smoke checks (2026-12-25).
+| NPC miners and agent LOD (TD-087): analytic legs end at rest; a cycle mines, sells, services; 1 s / 60 s / 1 h steps end identically; promote/demote round trips change nothing; demotion keeps damage, cargo, propellant; raids, tow, distinct rocks, save round trip | unit tests |
+| Autonomous economy (TD-087): a simulated week with miners, traders and haulers: nobody stuck, a metal shortage recovered, fewer goods pinned than with nobody flying, haulers profitable; slippage pricing ends the hauling money pump | unit tests |
+| In-engine: a coarse miner promoted where the model had it (0.000 m), demoted and promoted again with nothing lost, fills its hold with its own laser, flies into Kessin Claim's hangar and sells | smoke test |
+| Agent LOD under roaming: miners cross full/coarse/abstract both ways every 300 s; books audited (one ship per agent, rock mass lost = mass loaded) | `--autoplay=7200 --autoplay-roam` |
+
+Totals: 554 unit checks across 55 sections, 164 smoke checks (2026-12-25).
 
 ## Playtest readiness review (done before Step 3)
 

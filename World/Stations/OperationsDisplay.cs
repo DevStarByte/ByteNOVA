@@ -41,6 +41,22 @@ public partial class OperationsDisplay : Label3D
         if (GetTree().GetFirstNodeInGroup(Economy.EconomyWorld.Group) is Economy.EconomyWorld world)
             foreach (var t in world.Traders.Where(t => t.LastRaidedRoute?.Split('>').Contains(anchor.MarketId) == true))
                 text += $"\n{t.Name.ToUpperInvariant(),-18} RAIDED   {t.LastRaidedRoute!.Replace(">", " to ")} ({t.TimesRaided}x)";
+        // NPC miners working out of this station (TD-087): where each is and how full, as the claim's own traffic control sees it.
+        if (GetTree().GetFirstNodeInGroup(Agents.AgentDirector.Group) is Agents.AgentDirector agents && agents.Miners.Any(m => m.Home == anchor.MarketId))
+        {
+            text += "\n\nMINING";
+            foreach (var m in agents.Miners.Where(m => m.Home == anchor.MarketId))
+            {
+                string doing = m.Phase switch
+                {
+                    Simulation.Agents.MinerAgent.MinerPhase.Docked => $"DOCKED   departs in {m.SecondsLeft / 60:F0} min",
+                    Simulation.Agents.MinerAgent.MinerPhase.Outbound => $"OUTBOUND to rock {m.TargetRock}",
+                    Simulation.Agents.MinerAgent.MinerPhase.Mining => $"CUTTING  rock {m.TargetRock}, hold {m.Hold.UsedM3 / m.Hold.CapacityM3:P0}",
+                    _ => $"INBOUND  {m.Hold.Goods.Sum(g => m.Hold.Tonnes(g)):F1} t ore and ice{(m.Towed ? ", under tow" : "")}",
+                };
+                text += $"\n{m.Name.ToUpperInvariant(),-18} {doing}{(m.TimesRaided > 0 ? $"  (raided {m.TimesRaided}x)" : "")}";
+            }
+        }
         Text = text;
     }
 }

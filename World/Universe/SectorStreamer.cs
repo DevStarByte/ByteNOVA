@@ -16,7 +16,7 @@ namespace ByteNOVA.World.Universe;
 /// and outlives the nodes, so a cut rock stays cut. Ships are not this node's business (agent LOD, TD-087).
 /// A sector is one field: its id is the field id.
 /// </summary>
-public partial class SectorStreamer : Node
+public partial class SectorStreamer : Node, Simulation.Agents.ISectorQuery
 {
     public const string GroupName = "sector_streamer";
 

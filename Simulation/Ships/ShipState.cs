@@ -489,6 +489,14 @@ public sealed class ShipState
         return added;
     }
 
+    /// <summary>Propellant burned outside the flight model (an NPC's coarse leg, TD-087), at most what is in the tank; returns the kg burned.</summary>
+    public float ConsumePropellant(float kg)
+    {
+        float used = Math.Clamp(kg, 0f, Propellant);
+        Propellant -= used;
+        return used;
+    }
+
     public int RoundsNeeded => Weapons.Where(w => w.Definition.UsesAmmo).Sum(w => w.Definition.AmmoCapacity - w.Ammo);
     public int Rearm(int rounds)
     {

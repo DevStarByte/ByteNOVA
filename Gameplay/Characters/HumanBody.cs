@@ -18,7 +18,8 @@ public interface IHumanBody
 
 public static class HumanBodies
 {
-    public static Func<BodyLook, IHumanBody> Factory { get; set; } = look => new PlaceholderBody(look);
+    /// <summary>The articulated suit body (TD-082), helmet off; <see cref="PlaceholderBody"/> stays for tests and fallbacks.</summary>
+    public static Func<BodyLook, IHumanBody> Factory { get; set; } = look => Player.SuitBody.ForNpc(look);
     public static IHumanBody Spawn(BodyLook look) => Factory(look);
 }
 

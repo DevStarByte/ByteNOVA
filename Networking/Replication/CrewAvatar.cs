@@ -1,6 +1,7 @@
 using System;
 using System.Linq;
 using ByteNOVA.Gameplay.Interaction;
+using ByteNOVA.Gameplay.Player;
 using ByteNOVA.Gameplay.Ships;
 using Godot;
 
@@ -24,12 +25,17 @@ public partial class CrewAvatar : CharacterBody3D
     public float SpawnSide { get; init; }
     public ShipInterior Grid { get; init; } = null!;
     public float Yaw { get; private set; }
+    public float Pitch { get; private set; }
+    public bool Crouching { get; private set; }
+    public SuitBody Body => _body;
 
     Vector2 _move;
     bool _jump;
     uint _lastSeq;
     bool _anyInput;
-    MeshInstance3D _body = null!;
+    SuitBody _body = null!;
+    Vector3 _reachShipLocal;
+    float _reachS;
 
     /// <summary>Where the body's centre is in the ship's frame.</summary>
     public Vector3 ShipLocal => Grid.ToShipLocal(GlobalPosition);
@@ -41,20 +47,31 @@ public partial class CrewAvatar : CharacterBody3D
         AddChild(new CollisionShape3D { Shape = new CapsuleShape3D { Radius = 0.3f, Height = 1.8f } });
         var spawn = (Grid.SpawnPoint?.Position ?? Vector3.Zero) + new Vector3(SpawnSide, 0f, 0f); // beside the host's spawn, not inside them
         GlobalPosition = Grid.ToProxy(spawn + Vector3.Up * 0.95f);
-        _body = CrewBody.Create();
+        _body = CrewBody.Create(PeerId);
         AddChild(_body);
     }
 
     /// <summary>Latest input from the client. Older (reordered) packets are dropped; values are clamped.</summary>
-    public void SetInput(uint seq, Vector2 move, float yaw, bool jump)
+    public void SetInput(uint seq, Vector2 move, float yaw, bool jump, float pitch = 0f, bool crouch = false)
     {
         if (_anyInput && (int)(seq - _lastSeq) <= 0) return;
         _anyInput = true;
         _lastSeq = seq;
-        if (!float.IsFinite(move.X) || !float.IsFinite(move.Y) || !float.IsFinite(yaw)) return;
+        if (!float.IsFinite(move.X) || !float.IsFinite(move.Y) || !float.IsFinite(yaw) || !float.IsFinite(pitch)) return;
         _move = move.LimitLength(1f);
         Yaw = Mathf.Wrap(yaw, -Mathf.Pi, Mathf.Pi);
+        Pitch = Math.Clamp(pitch, -1.5f, 1.5f);
+        Crouching = crouch;
         _jump |= jump;
+    }
+
+    /// <summary>What clients are told about this body (position, look and pose).</summary>
+    public ShipSnapshot.CrewEntry ToEntry()
+    {
+        var p = ShipLocal;
+        bool reach = _reachS > 0f;
+        return new ShipSnapshot.CrewEntry(PeerId, p.X, p.Y, p.Z, Yaw, true, (byte)_body.Pose, Pitch, 0, ShipSnapshot.NoSeat,
+            reach, _reachShipLocal.X, _reachShipLocal.Y, _reachShipLocal.Z);
     }
 
     public override void _PhysicsProcess(double delta)
@@ -64,7 +81,7 @@ public partial class CrewAvatar : CharacterBody3D
         var v = Velocity;
         bool weightless = Grid.BaseGravity < 0.1f;
         MotionMode = weightless ? MotionModeEnum.Floating : MotionModeEnum.Grounded;
-        var wish = new Basis(Vector3.Up, Yaw) * new Vector3(_move.X, 0f, _move.Y) * WalkSpeed;
+        var wish = new Basis(Vector3.Up, Yaw) * new Vector3(_move.X, 0f, _move.Y) * WalkSpeed * (Crouching ? 0.45f : 1f);
         if (weightless) v = v.MoveToward(wish * 0.5f, FloatAcceleration * dt); // shortcut: crew float in the yaw plane only
         else if (IsOnFloor())
         {
@@ -76,29 +93,77 @@ public partial class CrewAvatar : CharacterBody3D
         MoveAndSlide();
     }
 
-    public override void _Process(double delta) =>
-        _body.GlobalTransform = Grid.Host.GetGlobalTransformInterpolated() * new Transform3D(new Basis(Vector3.Up, Yaw), ShipLocal);
+    public override void _Process(double delta)
+    {
+        float dt = (float)delta;
+        _reachS = MathF.Max(0f, _reachS - dt);
+        bool weightless = Grid.BaseGravity < 0.1f;
+        _body.Pose = weightless ? SuitBody.Stance.Float : Crouching ? SuitBody.Stance.Crouch : SuitBody.Stance.Stand;
+        _body.Pitch = Pitch;
+        var ship = Grid.Host.GetGlobalTransformInterpolated();
+        _body.GlobalTransform = CrewBody.Place(_body, ship, Grid.ToShipLocal(GetGlobalTransformInterpolated().Origin), Yaw);
+        _body.Reach = _reachS > 0f ? _body.GlobalTransform.AffineInverse() * (ship * _reachShipLocal) : null;
+        _body.Animate(dt, new Basis(Vector3.Up, Yaw).Inverse() * Velocity, IsOnFloor() && !weightless);
+    }
 
     /// <summary>Opens or shuts the nearest door within reach (the one interaction crew have in this slice).</summary>
     public bool ToggleNearestDoor()
     {
         var here = ShipLocal;
         var shipInverse = Grid.Host.GlobalTransform.AffineInverse();
-        var door = Grid.Host.FindChildren("*", nameof(Door), true, false).OfType<Door>()
+        var door = Grid.Host.FindChildren("*", "", true, false).OfType<Door>()
             .Select(d => (Door: d, Distance: (shipInverse * d.GlobalPosition).DistanceTo(here)))
             .Where(d => d.Distance <= DoorReachM).OrderBy(d => d.Distance).Select(d => d.Door).FirstOrDefault();
         door?.Toggle();
+        if (door != null) { _reachShipLocal = shipInverse * door.GlobalPosition; _reachS = 0.6f; } // the hand goes to the door control
         return door != null;
     }
 }
 
-/// <summary>The plain stand-in body for crew seen by others (core before art: a capsule).</summary>
+/// <summary>Crew bodies seen by others: the same <see cref="SuitBody"/> the player sees of themself (TD-082).</summary>
 public static class CrewBody
 {
-    public static MeshInstance3D Create() => new()
+    /// <summary>Capsule centre above the feet, m (the 1.8 m crew/player capsule).</summary>
+    public const float CentreHeight = 0.9f;
+
+    /// <summary>Creates a crew body; <paramref name="peerId"/> picks a colour variant so crew are distinguishable.</summary>
+    public static SuitBody Create(long peerId = 1) => new(PlayerModel.StyleFor(peerId)) { TopLevel = true };
+
+    /// <summary>World transform for a crew body whose capsule centre is <paramref name="centre"/> (ship-local) facing <paramref name="yaw"/>.</summary>
+    public static Transform3D Place(SuitBody body, Transform3D ship, Vector3 centre, float yaw)
     {
-        TopLevel = true,
-        Mesh = new CapsuleMesh { Radius = 0.3f, Height = 1.8f },
-        MaterialOverride = new StandardMaterial3D { AlbedoColor = new Color(0.85f, 0.55f, 0.2f), Roughness = 0.8f },
+        // Seated entries give the seat eye minus the standing eye height; everyone else the capsule centre.
+        float eyeAbove = body.Pose == SuitBody.Stance.Seated ? 0.75f : body.Eye.Y - CentreHeight;
+        return ship * new Transform3D(new Basis(Vector3.Up, yaw), centre + Vector3.Up * eyeAbove).TranslatedLocal(-body.Eye);
+    }
+
+    /// <summary>Applies a replicated crew entry's pose to a body (reach target arrives ship-local).</summary>
+    public static void ApplyPose(SuitBody body, ShipSnapshot.CrewEntry c, Transform3D bodyToShip)
+    {
+        body.Pose = (SuitBody.Stance)Math.Min(c.Pose, ShipSnapshot.MaxPose);
+        body.Pitch = c.Pitch;
+        body.Carry = (SuitBody.CarryKind)Math.Min(c.Carry, ShipSnapshot.MaxCarry);
+        body.Reach = c.HasReach ? bodyToShip.AffineInverse() * new Vector3(c.ReachX, c.ReachY, c.ReachZ) : null;
+    }
+}
+
+/// <summary>Suit colour variants, one per player so crew are told apart (the body itself is <see cref="SuitBody"/>).</summary>
+public static class PlayerModel
+{
+    public readonly record struct Style(Color Suit, Color Trim, Color Accent, Color VisorGlow, string Name);
+
+    public static readonly Style[] Styles =
+    {
+        new(new Color(0.82f, 0.83f, 0.84f), new Color(0.18f, 0.20f, 0.24f), new Color(0.90f, 0.45f, 0.12f), new Color(0.20f, 0.55f, 0.80f), "Standard"),
+        new(new Color(0.78f, 0.80f, 0.86f), new Color(0.16f, 0.22f, 0.30f), new Color(0.25f, 0.70f, 0.95f), new Color(0.25f, 0.70f, 0.95f), "Pilot"),
+        new(new Color(0.86f, 0.80f, 0.72f), new Color(0.30f, 0.24f, 0.18f), new Color(0.95f, 0.72f, 0.20f), new Color(0.95f, 0.72f, 0.30f), "Engineer"),
+        new(new Color(0.74f, 0.82f, 0.76f), new Color(0.18f, 0.28f, 0.22f), new Color(0.35f, 0.85f, 0.55f), new Color(0.35f, 0.85f, 0.60f), "Medic"),
+        new(new Color(0.70f, 0.72f, 0.76f), new Color(0.22f, 0.18f, 0.20f), new Color(0.90f, 0.30f, 0.30f), new Color(0.95f, 0.35f, 0.35f), "Security"),
     };
+
+    public static Style StyleFor(long peerId)
+    {
+        int index = (int)((ulong)(peerId < 0 ? -peerId : peerId) % (ulong)Styles.Length);
+        return Styles[index];
+    }
 }

@@ -156,6 +156,11 @@ public partial class FlightSmokeTest : Node
             MiningPhase();
             return;
         }
+        if (_agentPhase)
+        {
+            AgentPhase();
+            return;
+        }
         if (_firePhase)
         {
             FirePhase();
@@ -629,6 +634,106 @@ public partial class FlightSmokeTest : Node
         }
     }
 
+    // NPC miners at three detail levels (TD-087).
+    bool _agentPhase;
+    int _agentStage;
+    float _agentStart;
+    Simulation.Agents.MinerAgent _npc = null!;
+    int _promotionsBefore, _tripsBefore;
+    long _npcCredits;
+    double _laserBefore;
+
+    World.Agents.AgentDirector Agents => GetNode<World.Agents.AgentDirector>("../AgentDirector");
+
+    /// <summary>
+    /// A miner mid-leg out of Kessin Claim, coarse: it is promoted where the model has it, flies to its rock, cuts it with
+    /// a physical laser until its (nearly full) hold is full, is demoted and promoted again on the way home with nothing
+    /// lost, flies into the claim's hangar and sells there.
+    /// </summary>
+    void StartAgentPhase()
+    {
+        _agentPhase = true;
+        _agentStage = 0;
+        _agentStart = _time;
+        var agents = Agents;
+        foreach (var m in agents.Miners.Where(m => m.Level == Simulation.Agents.AgentLevel.Full).ToList()) agents.Demote(m, Simulation.Agents.AgentLevel.Coarse);
+        _npc = agents.Miners.OrderBy(m => m.Phase == Simulation.Agents.MinerAgent.MinerPhase.Docked ? 0 : 1).First();
+        for (int i = 0; i < 4000 && _npc.Phase == Simulation.Agents.MinerAgent.MinerPhase.Docked; i++)
+            _npc.Tick(1, agents, agents.Miners);
+        var eco = GetNode<World.Economy.EconomyWorld>("../EconomyWorld");
+        // Nearly full, so a minute of cutting tops it up (a real fill takes hours).
+        var ore = eco.Data.Commodity("ore");
+        double room = _npc.Hold.FreeM3 - 0.05 * _npc.Hold.CapacityM3 - 0.015;
+        if (room > 0) _npc.Hold.Add(ore, room / ore.VolumePerTonneM3);
+        _promotionsBefore = agents.Promotions;
+        _tripsBefore = _npc.Trips;
+        _laserBefore = agents.Pilots.Sum(p => p.LoadedKg);
+        Check(_npc.Phase != Simulation.Agents.MinerAgent.MinerPhase.Docked && _npc.Level != Simulation.Agents.AgentLevel.Full,
+              $"{_npc.Name} is out of Kessin Claim in the coarse model ({_npc.Phase}, rock {_npc.TargetRock}), {_npc.Position.DistanceTo(World.Universe.WorldOrigin.Offset) / 1000:F1} km from us");
+    }
+
+    void AgentFail(string why)
+    {
+        Check(false, why);
+        _agentPhase = false;
+        StartEvaPhase();
+    }
+
+    void AgentPhase()
+    {
+        var agents = Agents;
+        var pilot = agents.PilotOf(_npc);
+        switch (_agentStage)
+        {
+            case 0: // promoted in the loaded bubble
+                if (pilot == null) { if (_time > _agentStart + 5f) AgentFail("the miner was never promoted"); return; }
+                Check(agents.Promotions > _promotionsBefore && agents.LastPromotionErrorM < 0.5 && pilot.Ship.Visible && ReferenceEquals(pilot.Ship.State, _npc.Ship),
+                      $"promoted: a Kestrel appears {agents.LastPromotionErrorM:F3} m from where the coarse model had it, flying its state");
+                _agentStage = 1;
+                _agentStart = _time;
+                return;
+            case 1: // demote after a few seconds of physics: nothing lost
+                if (_time < _agentStart + 3f || pilot == null) return;
+                var hold = _npc.Hold.UsedM3;
+                var at = World.Universe.WorldOrigin.ToUniverse(pilot.Ship.GlobalPosition);
+                float fuel = _npc.Ship.Propellant;
+                var ship = _npc.Ship;
+                agents.Demote(_npc, Simulation.Agents.AgentLevel.Coarse);
+                Check(agents.PilotOf(_npc) == null && _npc.Position.DistanceTo(at) < 0.5 && ReferenceEquals(ship, _npc.Ship) && _npc.Hold.UsedM3 == hold && _npc.Ship.Propellant == fuel,
+                      $"demoted ({_npc.Phase}): the model carries on from the ship's spot with its {hold:F2} m³ and {fuel:F0} kg, same ship state");
+                _promotionsBefore = agents.Promotions;
+                _agentStage = 2;
+                _agentStart = _time;
+                return;
+            case 2: // loaded space: promoted again
+                if (agents.Promotions == _promotionsBefore) { if (_time > _agentStart + 5f) AgentFail("not promoted again"); return; }
+                Check(agents.LastPromotionErrorM < 0.5, $"and promoted again where the model had it ({agents.LastPromotionErrorM:F3} m)");
+                _agentStage = 3;
+                _agentStart = _time;
+                return;
+            case 3: // flies out (if not there yet) and cuts with the physical laser until the hold is full
+                if (_npc.Phase != Simulation.Agents.MinerAgent.MinerPhase.Inbound && _npc.Phase != Simulation.Agents.MinerAgent.MinerPhase.Docked)
+                {
+                    if (_time > _agentStart + 240f) AgentFail($"the miner never finished at its rock ({agents.Describe(_npc)})");
+                    return;
+                }
+                double cutKg = agents.Pilots.Sum(p => p.LoadedKg) - _laserBefore;
+                Check(cutKg > 1 && (_npc.Hold.FreeM3 < 0.06 * _npc.Hold.CapacityM3 || _npc.Trips > _tripsBefore),
+                      $"it held station at rock {_npc.LegTo.DistanceTo(World.Universe.WorldOrigin.Offset) / 1000:F1} km out and its own laser filled the hold ({cutKg:F0} kg in Mining mode); heading home");
+                _npcCredits = _npc.Trips > _tripsBefore ? -1 : _npc.Account.Credits;
+                _agentStage = 4;
+                _agentStart = _time;
+                return;
+            default: // flies into the claim's hangar, sells
+                if (_npc.Trips == _tripsBefore) { if (_time > _agentStart + 300f) AgentFail($"the miner never docked ({agents.Describe(_npc)})"); return; }
+                Check(_npc.Phase == Simulation.Agents.MinerAgent.MinerPhase.Docked && agents.PilotOf(_npc) == null && _npc.Hold.UsedM3 < 1e-6 && _npc.Account.Credits > System.Math.Max(_npcCredits, Agents.Data.MinerCredits),
+                      $"flew into Kessin Claim's hangar, sold its load ({_npc.Account.Credits} cr) and left physics");
+                _agentPhase = false;
+                StartEvaPhase();
+                return;
+        }
+    }
+
     World.Universe.SectorStreamer Sectors => GetNode<World.Universe.SectorStreamer>("../SectorStreamer");
     World.Asteroids.AsteroidField Belt => Sectors.Node("kessin_belt")!;
 
@@ -678,6 +783,18 @@ public partial class FlightSmokeTest : Node
         var rocks = sectors.Field("kessin_belt")!;
         _goneRock = System.Linq.Enumerable.MinBy(System.Linq.Enumerable.Range(0, rocks.Rocks.Count), i => rocks.Rocks[i].InitialMassKg);
         rocks.SetCut(_goneRock, rocks.Rocks[_goneRock].InitialMassKg);
+        // An NPC miner (a scratch one, so the director's own fleet is untouched) works the unloaded field in the coarse
+        // model: its cuts go through the streamer and must land in the delta map.
+        var agents = Agents;
+        Check(ReferenceEquals(agents.Sectors, sectors), "agent LOD asks the sector streamer (no stand-in)");
+        var d = agents.Data.Miners[0];
+        var scratch = new Simulation.Agents.MinerAgent("Scratch miner", d.Home, "kessin_belt", agents.NewShip(), agents.Data.MinerCredits, agents.DockPoint(d.Home), 0);
+        double cutBefore = System.Linq.Enumerable.Sum(sectors.Map.CaptureCut()["kessin_belt"].Values);
+        var fleet = new[] { scratch };
+        for (int i = 0; i < 20_000 && scratch.MinedKg < 50; i++) scratch.Tick(1, agents, fleet);
+        double cutByNpc = System.Linq.Enumerable.Sum(sectors.Map.CaptureCut()["kessin_belt"].Values) - cutBefore;
+        Check(sectors.Node("kessin_belt") == null && scratch.MinedKg >= 50 && cutByNpc >= scratch.MinedKg,
+              $"a coarse NPC miner cuts the unloaded start field: {scratch.MinedKg:F0} kg loaded, {cutByNpc:F0} kg of rock cut, recorded as deltas");
 
         // Two neighbouring generated fields; fly 8 km above both (rocks lie within a quarter radius of the field plane).
         var fields = System.Linq.Enumerable.ToList(System.Linq.Enumerable.Where(sectors.Map.FieldsNear(_spawnPosition, 400_000), f => f.Id.Contains('.')));
@@ -708,7 +825,13 @@ public partial class FlightSmokeTest : Node
     }
 
     void OnSectorLoaded(string id) => _streamLoaded.Add(id);
-    void OnSectorUnloaded(string id) => _streamUnloaded.Add(id);
+    void OnSectorUnloaded(string id)
+    {
+        _streamUnloaded.Add(id);
+        // Agent LOD demotes miners on this event: the field's node and colliders must still be there.
+        if (Sectors.Node(id) is not { } node || !IsInstanceValid(node) || node.IsQueuedForDeletion() || !node.IsInsideTree()) _unloadedTooEarly = true;
+    }
+    bool _unloadedTooEarly;
 
     void StreamingPhase()
     {
@@ -730,6 +853,7 @@ public partial class FlightSmokeTest : Node
             Check(_streamLoaded.Contains(_fieldA) && _streamLoaded.Contains(_fieldB) && _streamUnloaded.Contains(_fieldA) && _streamUnloaded.Contains(_fieldB)
                   && sectors.Node(_fieldA) == null && sectors.Node(_fieldB) == null,
                   $"flying across at 10 km/s both fields loaded ahead and unloaded behind ({logA.Rocks} and {logB.Rocks} rocks)");
+            Check(!_unloadedTooEarly, "SectorUnloaded is raised while the field's node and colliders still exist (miners are demoted first)");
             // A hitch is a dropped frame: no streaming tick may cost a whole 60 Hz frame, and nearly all stay within the
             // budget plus one rock (a single rock can stall on a busy machine).
             var ticks = System.Linq.Enumerable.ToList(System.Linq.Enumerable.Order(sectors.BuildTicks));
@@ -772,7 +896,7 @@ public partial class FlightSmokeTest : Node
                   "a rock cut away while the field was unloaded is gone when it loads (no collider, stops nothing, not drawn)");
         }
         _streamPhase = false;
-        StartEvaPhase();
+        StartAgentPhase();
     }
 
     /// <summary>Out through the dorsal hatch, fly the suit, match the ship, come back in.</summary>

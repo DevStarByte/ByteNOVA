@@ -1,4 +1,4 @@
-[gd_scene load_steps=43 format=3]
+[gd_scene load_steps=45 format=3]
 
 [ext_resource type="Script" path="res://Core/Bootstrap/GameBootstrap.cs" id="1_boot"]
 [ext_resource type="PackedScene" path="res://Scenes/Ships/Kestrel.tscn" id="2_ship"]
@@ -35,6 +35,8 @@
 [ext_resource type="Script" path="res://Gameplay/Ships/TrafficPilot.cs" id="31_trafficpilot"]
 [ext_resource type="Script" path="res://Gameplay/Combat/PatrolRotation.cs" id="32_rotation"]
 [ext_resource type="Script" path="res://Gameplay/Ships/MiningLaser.cs" id="33_mining"]
+[ext_resource type="Script" path="res://World/Agents/AgentDirector.cs" id="34_agents"]
+[ext_resource type="Script" path="res://Gameplay/Ships/MinerPilot.cs" id="35_minerpilot"]
 
 [sub_resource type="ShaderMaterial" id="sky_mat"]
 shader = ExtResource("7_sky")
@@ -338,3 +340,44 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 script = ExtResource("30_pause")
+
+[node name="AgentDirector" type="Node" parent="." node_paths=PackedStringArray("Economy", "Origin")]
+script = ExtResource("34_agents")
+Economy = NodePath("../EconomyWorld")
+Origin = NodePath("../WorldOrigin")
+
+[node name="MinerShip1" parent="." instance=ExtResource("2_ship")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 140, -300, 0)
+Faction = "traders"
+
+[node name="MinerShip2" parent="." instance=ExtResource("2_ship")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 180, -300, 0)
+Faction = "traders"
+
+[node name="MinerShip3" parent="." instance=ExtResource("2_ship")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 220, -300, 0)
+Faction = "traders"
+
+[node name="MinerShip4" parent="." instance=ExtResource("2_ship")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 260, -300, 0)
+Faction = "traders"
+
+[node name="MinerPilot1" type="Node" parent="AgentDirector" node_paths=PackedStringArray("Ship", "Combat")]
+script = ExtResource("35_minerpilot")
+Ship = NodePath("../../MinerShip1")
+Combat = NodePath("../../CombatWorld")
+
+[node name="MinerPilot2" type="Node" parent="AgentDirector" node_paths=PackedStringArray("Ship", "Combat")]
+script = ExtResource("35_minerpilot")
+Ship = NodePath("../../MinerShip2")
+Combat = NodePath("../../CombatWorld")
+
+[node name="MinerPilot3" type="Node" parent="AgentDirector" node_paths=PackedStringArray("Ship", "Combat")]
+script = ExtResource("35_minerpilot")
+Ship = NodePath("../../MinerShip3")
+Combat = NodePath("../../CombatWorld")
+
+[node name="MinerPilot4" type="Node" parent="AgentDirector" node_paths=PackedStringArray("Ship", "Combat")]
+script = ExtResource("35_minerpilot")
+Ship = NodePath("../../MinerShip4")
+Combat = NodePath("../../CombatWorld")

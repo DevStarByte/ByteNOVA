@@ -37,7 +37,7 @@ public partial class NetTestProbe : Node
 
     // client
     Vector3 _ownBefore;
-    float _walkUntil = -1, _sampleClock;
+    float _walkUntil = -1, _sampleClock, _poseUntil = -1;
     int _clientFailures;
 
     public override void _Ready()
@@ -73,6 +73,7 @@ public partial class NetTestProbe : Node
         if (what == "effects")
             RpcId(1, MethodName.Report, "effects", _sync.MostRoundsSeen > 0 && _sync.EffectsReceived > 0,
                   $"I saw the host's gunfire ({_sync.MostRoundsSeen} rounds in flight at once) and {_sync.EffectsReceived} impact effect(s)");
+        else if (what == "pose") _poseUntil = _time + 5f; // watch for the host's crouch to arrive (TD-082)
         else if (what == "walk") { _ownBefore = _sync.OwnCrewLocal ?? Vector3.Zero; _sync.TestMove = new Vector2(0f, -1f); _walkUntil = _time + 1.5f; }
         else if (what == "leave")
         {
@@ -165,11 +166,14 @@ public partial class NetTestProbe : Node
                 var hp = GetNode<PlayerCharacter>("../Player");
                 _combat.SetFiring(_ship, false);
                 Check(moved > 1f && hostMoved < 0.01f, $"client input moves only its own body (crew moved {moved:F2} m, host's player {hostMoved:F3} m on {hp.Interior.Host.Name}'s deck)");
+                hp.Crouching = true; // TD-082: the client must see the host's body crouch
                 RpcId(_sync.Crew.Keys.First(), MethodName.Command, "effects");
+                RpcId(_sync.Crew.Keys.First(), MethodName.Command, "pose");
                 Next();
                 return;
             case 4:
-                if (!_reports.Contains("effects")) return;
+                if (!_reports.Contains("effects") || !_reports.Contains("pose")) return;
+                GetNode<PlayerCharacter>("../Player").Crouching = false;
                 RpcId(_sync.Crew.Keys.First(), MethodName.Command, "leave");
                 Next();
                 return;
@@ -222,6 +226,15 @@ public partial class NetTestProbe : Node
             _sampleClock = 0;
             var p = _sync.RenderedShipPosition;
             RpcId(1, MethodName.ShipSample, _sync.RenderHostTime, p.X, p.Y, p.Z);
+        }
+        if (_poseUntil > 0)
+        {
+            bool seen = _sync.CrewBodies.TryGetValue(1, out var hostBody) && hostBody.Pose == SuitBody.Stance.Crouch;
+            if (seen || _time >= _poseUntil)
+            {
+                _poseUntil = -1;
+                RpcId(1, MethodName.Report, "pose", seen, "the host's body is the same SuitBody and I see it crouch (pose replicated)");
+            }
         }
         if (_walkUntil > 0 && _time >= _walkUntil)
         {
