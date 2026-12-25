@@ -69,6 +69,9 @@ Remaining: sector streaming beyond the one belt field.
 Station interiors (grids), docking and hangars, elevators, landing pads, walkable trading areas and shipyards, NPCs present in the world.
 Done (2026-12-19): Veyra Highport: fly there, dock (K), walk down onto the hangar deck, board again (TD-050).
 Done (2026-12-19): station interior: door, corridor, operations room, lift, observation deck; mining debris (TD-051).
+Done (2026-12-25): station life: a walkable trading concourse with staffed exchange, contracts and services counters
+(their pages on in-world screens), infirmary, mess and crew quarters; staff on 12-hour rotas walking routes; trader
+crews walk in and out with their ships (TD-085).
 **Deliverable:** fly to a station, dock, walk around it.
 
 ## 🟡 Phase 7: Economy

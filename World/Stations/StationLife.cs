@@ -26,7 +26,7 @@ public partial class StationLife : Node
     OrbitalAnchor? _station;
     StationCrew? _crew;
     readonly Dictionary<Npc, (IHumanBody Body, AnimatableBody3D Collider)> _bodies = new();
-    List<TradeTerminal> _counters = new();
+    List<CounterTerminal> _counters = new();
 
     public StationCrew? Crew => _crew;
     public bool Active { get; private set; }
@@ -42,7 +42,7 @@ public partial class StationLife : Node
         _station = GetParent().GetParent() as OrbitalAnchor;
         if (_station == null || _data.Roster(_station.MarketId) is not { } roster) { SetPhysicsProcess(false); return; }
         _crew = new StationCrew(_data.Graph(roster.Layout), roster);
-        _counters = GetParent().FindChildren("*", nameof(TradeTerminal), true, false).OfType<TradeTerminal>().Where(t => t.Post != "").ToList();
+        _counters = GetParent().FindChildren("*", "", true, false).OfType<CounterTerminal>().ToList();
     }
 
     Gameplay.Player.PlayerCharacter? Player => GetTree().CurrentScene?.GetNodeOrNull<Gameplay.Player.PlayerCharacter>("Player");
@@ -51,8 +51,12 @@ public partial class StationLife : Node
     bool PlayerNear(Gameplay.Player.PlayerCharacter? p) => p != null && _station!.GetChild<Node3D>(0).Visible
         && (p.Interior == Grid || p.Interior.Host.GlobalPosition.DistanceTo(Grid.Host.GlobalPosition) < ActiveRangeM);
 
+    /// <summary>Visits added by hand (diagnostics: the smoke test walks a crew in).</summary>
+    public List<Visit> ExtraVisits { get; } = new();
+
     IEnumerable<Visit> Visits()
     {
+        foreach (var v in ExtraVisits) yield return v;
         if (Eco is not { } eco) yield break;
         foreach (var t in eco.Traders)
             if (t.State == Simulation.Economy.Trader.TraderState.Docked && t.Location == _station!.MarketId)

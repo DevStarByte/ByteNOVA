@@ -16,11 +16,11 @@ public partial class ConcourseBuilder : Node3D
     [Export] public DockingPort Port { get; set; } = null!;
 
     /// <summary>Counter centres along the concourse's north wall (x) and what each does.</summary>
-    public static readonly (float X, TradeTerminal.DeskKind Desk, string Post, string Sign)[] Counters =
+    public static readonly (float X, CounterTerminal.DeskKind Desk, string Post, string Sign)[] Counters =
     {
-        (-14f, TradeTerminal.DeskKind.Exchange, "s_ex", "COMMODITY EXCHANGE"),
-        (-22f, TradeTerminal.DeskKind.Contracts, "s_ct", "CONTRACTS"),
-        (-30f, TradeTerminal.DeskKind.Services, "s_sv", "SHIP SERVICES"),
+        (-14f, CounterTerminal.DeskKind.Exchange, "s_ex", "COMMODITY EXCHANGE"),
+        (-22f, CounterTerminal.DeskKind.Contracts, "s_ct", "CONTRACTS"),
+        (-30f, CounterTerminal.DeskKind.Services, "s_sv", "SHIP SERVICES"),
     };
 
     const float Wall = 0.4f, Partition = 0.2f, Door = 2.4f;
@@ -47,10 +47,11 @@ public partial class ConcourseBuilder : Node3D
         foreach (var (x, desk, post, sign) in Counters)
         {
             Box($"Counter{desk}", new(x - 2f, 0f, -61.4f), new(x + 2f, 1.1f, -60.6f), _fit);
-            var terminal = new TradeTerminal { Name = $"{desk}Terminal", Port = Port, Desk = desk, Post = post, Position = new(x, 1.25f, -61.5f) };
-            terminal.AddChild(new MeshInstance3D { Mesh = new BoxMesh { Size = new(0.8f, 0.3f, 0.05f) }, MaterialOverride = _screen, RotationDegrees = new(-60f, 0f, 0f) });
+            // The counter's screen faces the customer, tilted back like a desk display.
+            var terminal = new CounterTerminal { Name = $"{desk}Terminal", Port = Port, Desk = desk, Post = post,
+                                                 Position = new(x, 1.42f, -61.0f), RotationDegrees = new(-25f, 180f, 0f) };
             AddChild(terminal);
-            Sign(sign, new(x, 3.4f, -58.25f), 0f);
+            Sign(sign, new(x, 3.4f, -58.25f), 180f); // read from the concourse (south of the wall)
         }
         Box("Bench1", new(-31.3f, 0f, -76.3f), new(-28.7f, 0.45f, -75.7f), _soft);
         Box("Bench2", new(-17.3f, 0f, -76.3f), new(-14.7f, 0.45f, -75.7f), _soft);
@@ -86,6 +87,8 @@ public partial class ConcourseBuilder : Node3D
         Box("MessTable2", new(-28f, 0f, -95.5f), new(-25f, 0.75f, -94.5f), _fit);
         foreach (float x in new[] { -18.5f, -16f, -13.5f, -11f })
             Box($"InfirmaryBed{x:F0}", new(x - 0.45f, 0f, -99.8f), new(x + 0.45f, 0.6f, -97.8f), _soft);
+        // Room kept clear in the infirmary for the new-game briefing (tutorial owner places it here).
+        AddChild(new Marker3D { Name = "BriefingSpot", Position = new(-16f, 0f, -90f) });
         Box("MedicDesk", new(-11.3f, 0f, -86.9f), new(-9.7f, 0.8f, -86.1f), _fit);
 
         // Hangar: a cargo stack the dock crew work at.
