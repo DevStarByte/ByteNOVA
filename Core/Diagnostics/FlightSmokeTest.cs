@@ -1440,6 +1440,7 @@ public partial class FlightSmokeTest : Node
         _ship.Visible = true;
         _ship.Freeze = false;
         _ship.GlobalTransform = Transform3D.Identity;
+        origin.Release(_ship); // the recentre parked it far away; it is back in play at the new origin
         _ship.LinearVelocity = Vector3.Zero;
         _ship.AngularVelocity = Vector3.Zero;
         _ship.FlightAssist = true;
@@ -1447,6 +1448,13 @@ public partial class FlightSmokeTest : Node
         _ship.State.RepairAll();
         _ship.ResetPhysicsInterpolation();
         if (player.State == PlayerCharacter.Mode.Eva) player.ReturnAboard();
+        if (player.State == PlayerCharacter.Mode.Seated) player.StandUp();
+        if (player.Interior.Host != _ship)
+        {
+            // The evacuation left the player on the station grid; come aboard so the floating origin follows the ship.
+            var hull = _ship.GetNode<ShipInterior>("Hull");
+            player.MoveToGrid(hull, hull.SpawnPoint?.Position ?? Vector3.Zero, Vector3.Forward);
+        }
         agents.PlaceFleet(name, World.Universe.WorldOrigin.ToUniverse(_ship.GlobalPosition) + new Simulation.Universe.UniversePosition(4000, 0, 0));
         foreach (var pilot in agents.FleetPilots)
             if (pilot.Agent != null) agents.DemoteFleet(pilot.Agent, Simulation.Agents.AgentLevel.Coarse);
