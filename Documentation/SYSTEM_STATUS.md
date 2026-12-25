@@ -109,7 +109,10 @@ Read this first when resuming work in a new session.
 | In-engine: a coarse miner promoted where the model had it (0.000 m), demoted and promoted again with nothing lost, fills its hold with its own laser, flies into Kessin Claim's hangar and sells | smoke test |
 | Agent LOD under roaming: miners cross full/coarse/abstract both ways every 300 s; books audited (one ship per agent, rock mass lost = mass loaded) | `--autoplay=7200 --autoplay-roam` |
 
-Totals: 556 unit checks across 56 sections, 164 smoke checks, 16 briefing checks (2026-12-25).
+| Factions at war (TD-091): a simulated month: books balance hourly, stolen cargo fully accounted, pirates 0–4 and authority 1–6 ships, raids, escorts, strikes, solvent traders; deterministic; mid-month save round trip | unit tests |
+| In-engine (TD-091): every pirate and patrol is an agent on a pooled hull; demote/promote in place (0.000 m); a pirate shot down is the faction's loss, no respawn | smoke test |
+
+Totals: 620 unit checks across 60 sections, 187 smoke checks, 16 briefing checks (2026-12-25).
 
 ## Playtest readiness review (done before Step 3)
 
