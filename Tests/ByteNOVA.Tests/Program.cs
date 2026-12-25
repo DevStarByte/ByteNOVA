@@ -2237,6 +2237,37 @@ Section("Multi-crew ship: Petrel (TD-086)");
     Check(!Shipyard.Buy(rich, offer, "kessin_claim") && Shipyard.Buy(rich, offer, "veyra_highport") && rich.Credits == 500, "bought at Highport for exactly its price");
 }
 
+Section("Multi-crew co-op and AI gunner (TD-086)");
+{
+    Check(Enum.GetValues<StationCommand>().All(c => CrewStations.Allows(StationRole.CoPilot, CrewStations.ControlOf(c)))
+          && Enum.GetValues<StationCommand>().All(c => !CrewStations.Allows(StationRole.Gunner, CrewStations.ControlOf(c)))
+          && Enum.GetValues<StationCommand>().Count(c => CrewStations.Allows(StationRole.Engineer, CrewStations.ControlOf(c))) == 6,
+          "crew commands: a co-op co-pilot may send every one, a gunner none, an engineer only the six power ones");
+    var snap = new ByteNOVA.Networking.Replication.ShipSnapshot { SharedScene = "res://Scenes/Ships/Petrel.tscn", SeatOccupants = new[] { 1L, 0L, 987654321L, 0L } };
+    snap.Turrets.Add(new(1.25f, 0.3f));
+    var back = ByteNOVA.Networking.Replication.ShipSnapshot.Decode(snap.Encode());
+    Check(back.SharedScene == snap.SharedScene && back.SeatOccupants.SequenceEqual(snap.SeatOccupants) && back.Turrets.Single() == snap.Turrets[0],
+          "snapshot v3 carries the shared ship's scene, who sits in which seat and the turret's aim");
+    var bytes = snap.Encode();
+    bytes[^9] = 200; // the turret count byte: too many
+    Check(ThrowsInvalidData(() => ByteNOVA.Networking.Replication.ShipSnapshot.Decode(bytes)), "malformed seat/turret data rejected");
+    var nanTurret = new ByteNOVA.Networking.Replication.ShipSnapshot(); nanTurret.Turrets.Add(new(float.NaN, 0f));
+    Check(ThrowsInvalidData(() => ByteNOVA.Networking.Replication.ShipSnapshot.Decode(nanTurret.Encode())), "a non-finite turret angle rejected");
+
+    var petrelDef = ShipDefinition.FromJson(File.ReadAllText(Path.Combine(root, "Data/Ships/petrel_gs1.json")), "petrel_gs1.json");
+    var g = new ShipState(petrelDef, catalog);
+    var t = g.Turrets.Single();
+    var target = Vector3.Normalize(new Vector3(-1f, 0.2f, -0.5f));
+    var gb = new Body();
+    bool early = t.Track(target, 800f, 4200f);
+    for (int i = 0; i < 180; i++) { t.Track(target, 800f, 4200f); Fly(g, gb, idle, true, dt); }
+    Check(!early && t.Track(target, 800f, 4200f), "AI gunner: holds fire while slewing, fires once on target");
+    Check(!t.Track(target, 5000f, 4200f), "AI gunner: holds fire beyond the guns' reach");
+    Check(!t.Track(new Vector3(0f, -1f, -0.2f), 800f, 4200f), "AI gunner: holds fire at a target below the turret's depression limit (it would hit its own hull)");
+    t.Restore(0.5f, 0.1f);
+    Check(t.Yaw == 0.5f && t.Pitch == 0.1f && t.AimError < 1e-6f, "a client's turret copy takes the host's angles");
+}
+
 Console.WriteLine(failures == 0 ? "\nAll tests passed." : $"\n{failures} test(s) failed.");
 return failures == 0 ? 0 : 1;
 
@@ -2245,6 +2276,12 @@ CargoHold CargoHoldWith(EconomyData e, string id, double tonnes) { var h = new C
 float ShipReactorEfficiency(ShipState ship) => ship.Components.Select(c => c.Definition).OfType<ReactorDefinition>().First().ConversionEfficiency;
 
 float NewShipHeatIn() { var n = NewShip(); var nb = new Body(); Fly(n, nb, idle, true, dt); return n.Thermal.HeatIn; }
+
+static bool ThrowsInvalidData(Action action)
+{
+    try { action(); return false; }
+    catch (System.IO.InvalidDataException) { return true; }
+}
 
 static bool Throws(Action action)
 {

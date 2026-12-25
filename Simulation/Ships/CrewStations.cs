@@ -9,6 +9,13 @@ public enum StationControl
     Flight, FixedWeapons, Missiles, Countermeasures, Lock, Mode, Nav, Dock, Power, Turret,
 }
 
+/// <summary>A station control as one command (what co-op crew send the host, TD-086).</summary>
+public enum StationCommand : byte
+{
+    PowerBalanced, PowerShields, PowerWeapons, FirstPropulsion, FirstShields, FirstSystems,
+    Lock, ModeNav, ModeScan, NavNext, DriveToggle, Decoy,
+}
+
 /// <summary>
 /// Which controls each station has (TD-086). The pilot keeps everything a one-seat ship needs (the Kestrel has only a
 /// pilot seat) except a turret; the co-pilot runs sensors and lock, operating mode, navigation, power and decoys; the
@@ -24,5 +31,15 @@ public static class CrewStations
         StationRole.Gunner => control == StationControl.Turret,
         StationRole.Engineer => control == StationControl.Power,
         _ => false,
+    };
+
+    /// <summary>The control a command works (the host checks the sender's seat has it).</summary>
+    public static StationControl ControlOf(StationCommand command) => command switch
+    {
+        <= StationCommand.FirstSystems => StationControl.Power,
+        StationCommand.Lock => StationControl.Lock,
+        StationCommand.ModeNav or StationCommand.ModeScan => StationControl.Mode,
+        StationCommand.NavNext or StationCommand.DriveToggle => StationControl.Nav,
+        _ => StationControl.Countermeasures,
     };
 }

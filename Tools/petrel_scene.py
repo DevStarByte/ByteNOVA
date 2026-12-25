@@ -252,7 +252,9 @@ for a, b in zip(zs, zs[1:]):
     span(X, "BellyEngine", (-2.7, -1.62, a + 0.02), (2.7, -0.62, b - 0.02), "hull")
     for sx, s in ((-1, "L"), (1, "R")):
         span(X, f"SideEngine{s}", (sx * 2.62, -1.4, a + 0.02), (sx * 2.85, 2.2, b - 0.02), "hull")
-span(X, "CargoStepAft", (-3.42, -1.62, 6.9), (3.42, 2.95, 7.1), "hull2")
+for sx in (-1, 1):   # the step from the wide cargo hull down to the engine hull (outside the engineering bay only)
+    span(X, "CargoStepAft", (sx * 2.85, -1.62, 6.9), (sx * 3.42, 2.95, 7.1), "hull2")
+span(X, "CargoStepAftTop", (-2.85, 2.4, 6.9), (2.85, 2.95, 7.1), "hull2")
 span(X, "AftFairing", (-2.7, -1.3, 16.9), (2.7, 2.1, 17.2), "dark")
 span(X, "AftFairingFrame", (-2.85, -1.4, 16.95), (2.85, -1.2, 17.25), "trim")
 span(X, "AftFairingFrameTop", (-2.85, 2.0, 16.95), (2.85, 2.2, 17.25), "trim")

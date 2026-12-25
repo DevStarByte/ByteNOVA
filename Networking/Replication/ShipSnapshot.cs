@@ -12,7 +12,7 @@ namespace ByteNOVA.Networking.Replication;
 /// </summary>
 public sealed class ShipSnapshot
 {
-    public const byte FormatVersion = 2;
+    public const byte FormatVersion = 3;
     public const int MaxEntries = 256;
 
     public double HostTimeS { get; set; }
@@ -42,6 +42,14 @@ public sealed class ShipSnapshot
     /// <summary>Fires aboard the shared ship (TD-072) and its hull breaches (TD-042).</summary>
     public List<FireEntry> Fires { get; set; } = new();
     public List<BreachEntry> Breaches { get; set; } = new();
+    /// <summary>The shared ship's scene (TD-086: the host may fly a Petrel); empty = the Kestrel.</summary>
+    public string SharedScene { get; set; } = "";
+    /// <summary>Who sits in each of the shared ship's crew seats, by seat index (0 pilot): a peer id, or 0 for empty (TD-086).</summary>
+    public long[] SeatOccupants { get; set; } = Array.Empty<long>();
+    /// <summary>Each turret's yaw and pitch, ship frame, rad (TD-086).</summary>
+    public List<TurretEntry> Turrets { get; set; } = new();
+    public readonly record struct TurretEntry(float Yaw, float Pitch);
+    public const int MaxSeats = 16;
 
     public readonly record struct Tracer(float X, float Y, float Z, float Vx, float Vy, float Vz);
     public readonly record struct FireEntry(string Slot, float Intensity, float FuelKg);
@@ -83,6 +91,9 @@ public sealed class ShipSnapshot
         foreach (var f in Fires) { w.Write(f.Slot); w.Write(f.Intensity); w.Write(f.FuelKg); }
         w.Write((byte)Breaches.Count);
         foreach (var b in Breaches) { w.Write(b.X); w.Write(b.Y); w.Write(b.Z); w.Write(b.AreaM2); }
+        w.Write(SharedScene);
+        w.Write((byte)SeatOccupants.Length); foreach (var id in SeatOccupants) w.Write(id);
+        w.Write((byte)Turrets.Count); foreach (var t in Turrets) { w.Write(t.Yaw); w.Write(t.Pitch); }
         return ms.ToArray();
     }
 
@@ -126,6 +137,14 @@ public sealed class ShipSnapshot
             for (int i = 0; i < fires; i++) s.Fires.Add(new FireEntry(Text(r), Finite(r.ReadSingle()), Finite(r.ReadSingle())));
             int breaches = r.ReadByte();
             for (int i = 0; i < breaches; i++) s.Breaches.Add(new BreachEntry(Finite(r.ReadSingle()), Finite(r.ReadSingle()), Finite(r.ReadSingle()), Finite(r.ReadSingle())));
+            s.SharedScene = Text(r);
+            int seats = r.ReadByte();
+            if (seats > MaxSeats) throw new InvalidDataException("Too many seats in snapshot");
+            s.SeatOccupants = new long[seats];
+            for (int i = 0; i < seats; i++) s.SeatOccupants[i] = r.ReadInt64();
+            int turrets = r.ReadByte();
+            if (turrets > MaxSeats) throw new InvalidDataException("Too many turrets in snapshot");
+            for (int i = 0; i < turrets; i++) s.Turrets.Add(new TurretEntry(Finite(r.ReadSingle()), Finite(r.ReadSingle())));
             if (r.BaseStream.Position != data.Length) throw new InvalidDataException("Trailing bytes in snapshot");
             return s;
         }

@@ -68,6 +68,14 @@ public sealed class TurretState
         Pitch += Math.Clamp(AimPitch - Pitch, -step, step);
     }
 
+    /// <summary>Replication (a co-op client's copy, TD-086): where the host's turret points.</summary>
+    public void Restore(float yaw, float pitch)
+    {
+        if (!float.IsFinite(yaw) || !float.IsFinite(pitch)) return;
+        Yaw = AimYaw = yaw;
+        Pitch = AimPitch = pitch;
+    }
+
     /// <summary>Ship-local unit direction the guns point along.</summary>
     public Vector3 Direction => DirectionOf(Yaw, Pitch);
 

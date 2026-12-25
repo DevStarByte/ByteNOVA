@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using ByteNOVA.Gameplay.Interaction;
 using ByteNOVA.Gameplay.Player;
 using ByteNOVA.Gameplay.Ships;
 using ByteNOVA.Simulation.Ships;
@@ -28,6 +29,26 @@ public partial class NetSync : Node
 
     ShipController _ship = null!;
     ShipInterior _hull = null!;
+
+    /// <summary>
+    /// The shared ship: the host's player ship. Switching hulls (TD-086, <see cref="PlayerShipSwap"/>) sets it: on the host
+    /// the crew bodies come aboard the new hull; on a client the new hull becomes the puppet.
+    /// </summary>
+    public ShipController Ship
+    {
+        get => _ship;
+        set
+        {
+            if (value == _ship || value == null) return;
+            var old = _ship;
+            _ship = value;
+            _hull = value.GetNode<ShipInterior>("Hull");
+            if (old == null) return;
+            if (IsHost)
+                foreach (var peer in _crew.Keys.ToList()) { _crew[peer].QueueFree(); SpawnCrew(peer); }
+            else MakePuppet(value);
+        }
+    }
     PlayerCharacter _player = null!;
     StarSystemView _system = null!;
     Camera3D _eyes = null!;
@@ -81,8 +102,7 @@ public partial class NetSync : Node
     {
         _session = NetSession.Current ?? throw new InvalidOperationException("NetSync needs a session");
         ProcessMode = ProcessModeEnum.Always;
-        _ship = GetNode<ShipController>("../PlayerShip");
-        _hull = _ship.GetNode<ShipInterior>("Hull");
+        Ship = GetNode<PlayerCharacter>("../Player").OwnShip;
         _player = GetNode<PlayerCharacter>("../Player");
         _system = GetNode<StarSystemView>("../StarSystem");
         _eyes = GetNode<Camera3D>("../PlayerEyes");
@@ -110,10 +130,7 @@ public partial class NetSync : Node
         if (!IsHost) return;
         long peer = Multiplayer.GetRemoteSenderId();
         if (peer <= 1 || _crew.ContainsKey(peer)) return;
-        float side = (_crew.Count % 2 == 0 ? 0.8f : -0.8f);
-        var avatar = new CrewAvatar { Name = $"Crew{peer}", PeerId = peer, Grid = _hull, SpawnSide = side };
-        AddChild(avatar);
-        _crew[peer] = avatar;
+        SpawnCrew(peer);
         _ready.Add(peer);
         GD.Print($"[net] crew {peer} aboard");
         foreach (var field in MineableFields()) // everything cut so far; changes follow as they happen
@@ -121,6 +138,14 @@ public partial class NetSync : Node
             var cut = field.Rocks!.CaptureCut();
             if (cut.Count > 0) RpcId(peer, MethodName.RockCuts, field.FieldId, cut.Keys.ToArray(), cut.Values.ToArray());
         }
+    }
+
+    void SpawnCrew(long peer)
+    {
+        float side = (_crew.Count % 2 == 0 ? 0.8f : -0.8f);
+        var avatar = new CrewAvatar { Name = $"Crew{peer}_{_hull.GetInstanceId()}", PeerId = peer, Grid = _hull, SpawnSide = side };
+        AddChild(avatar);
+        _crew[peer] = avatar;
     }
 
     [Rpc(MultiplayerApi.RpcMode.AnyPeer, TransferMode = MultiplayerPeer.TransferModeEnum.UnreliableOrdered, TransferChannel = 1)]
@@ -132,7 +157,29 @@ public partial class NetSync : Node
     [Rpc(MultiplayerApi.RpcMode.AnyPeer, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
     void ClientInteract()
     {
-        if (IsHost && _crew.TryGetValue(Multiplayer.GetRemoteSenderId(), out var avatar)) avatar.ToggleNearestDoor();
+        if (IsHost && _crew.TryGetValue(Multiplayer.GetRemoteSenderId(), out var avatar))
+        {
+            if (avatar.Seat is TurretSeat { Turret: { } t }) _combat.SetTurretFiring(_ship, t, false);
+            avatar.Interact(); // stand up, sit down, or work a door
+        }
+    }
+
+    /// <summary>A seated gunner's aim (yaw, pitch in the ship frame) and trigger (TD-086). Values are clamped by the turret.</summary>
+    [Rpc(MultiplayerApi.RpcMode.AnyPeer, TransferMode = MultiplayerPeer.TransferModeEnum.UnreliableOrdered, TransferChannel = 1)]
+    void ClientTurret(float yaw, float pitch, bool fire)
+    {
+        if (!IsHost || !_crew.TryGetValue(Multiplayer.GetRemoteSenderId(), out var avatar) || avatar.Seat is not TurretSeat { Turret: { } turret } seat) return;
+        if (!CrewStations.Allows(seat.Role, StationControl.Turret)) return;
+        turret.Aim(yaw, pitch); // non-finite values are ignored there
+        avatar.TurretTrigger = fire;
+    }
+
+    /// <summary>A seated crew member works a station control (TD-086); only what the seat's role allows.</summary>
+    [Rpc(MultiplayerApi.RpcMode.AnyPeer, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
+    void ClientCommand(byte command)
+    {
+        if (!IsHost || !_crew.TryGetValue(Multiplayer.GetRemoteSenderId(), out var avatar) || avatar.Seat is not { } seat) return;
+        CrewCommands.Apply(_ship, _combat, GetNodeOrNull<NavigationComputer>("../NavigationComputer"), seat.Role, command);
     }
 
     void RemoveCrew(long peer)
@@ -144,6 +191,8 @@ public partial class NetSync : Node
     void HostTick(double delta)
     {
         _hostTime += delta;
+        foreach (var avatar in _crew.Values) // gunners hold the trigger tick by tick, like the host's own input does
+            if (avatar.Seat is TurretSeat { Turret: { } turret }) _combat.SetTurretFiring(_ship, turret, avatar.TurretTrigger);
         _sinceSnapshot += delta;
         if (_ready.Count == 0) { _effects.Clear(); return; }
         if (_effects.Count > 0)
@@ -213,6 +262,10 @@ public partial class NetSync : Node
         Tracers(_combat.Missiles.Select(m => (m.Position, m.Velocity)), snap.Missiles);
         if (s.Fires is { } fires) foreach (var f in fires.Fires.Take(255)) snap.Fires.Add(new(f.Component.Slot, f.Intensity, f.FuelKg));
         if (s.Atmosphere is { } air) foreach (var b in air.Breaches.Take(255)) snap.Breaches.Add(new(b.LocalPoint.X, b.LocalPoint.Y, b.LocalPoint.Z, b.AreaM2));
+        snap.SharedScene = _ship.SceneFilePath;
+        snap.SeatOccupants = _ship.GetChildren().OfType<PilotSeat>().Take(ShipSnapshot.MaxSeats)
+            .Select(seat => seat.Occupant switch { CrewAvatar a => a.PeerId, PlayerCharacter => 1L, _ => 0L }).ToArray();
+        foreach (var t in s.Turrets.Take(ShipSnapshot.MaxSeats)) snap.Turrets.Add(new(t.Yaw, t.Pitch));
         return snap;
     }
 
@@ -287,8 +340,28 @@ public partial class NetSync : Node
             _yaw = Mathf.Wrap(_yaw - d.X, -Mathf.Pi, Mathf.Pi);
             _pitch = Math.Clamp(_pitch + (Core.Config.GameSettings.InvertY ? d.Y : -d.Y), -1.5f, 1.5f);
         }
-        else if (e.IsActionPressed("interact")) RpcId(1, MethodName.ClientInteract);
+        else if (e.IsActionPressed("interact")) SendInteract();
+        else if (OwnSeat is { } seat && CrewCommands.FromInput(e, seat.Role) is { } command) RpcId(1, MethodName.ClientCommand, command);
     }
+
+    /// <summary>Client: the seat the host says this crew member sits in (TD-086), or null.</summary>
+    public PilotSeat? OwnSeat
+    {
+        get
+        {
+            if (Latest == null) return null;
+            int i = Array.IndexOf(Latest.SeatOccupants, Multiplayer.GetUniqueId());
+            return i < 0 ? null : _ship.GetChildren().OfType<PilotSeat>().ElementAtOrDefault(i);
+        }
+    }
+
+    /// <summary>Client: interact (sit, stand, doors), as the key does.</summary>
+    public void SendInteract() => RpcId(1, MethodName.ClientInteract);
+    /// <summary>Client: a station command, as its key does at the seat.</summary>
+    public void SendCommand(StationCommand command) => RpcId(1, MethodName.ClientCommand, (byte)command);
+
+    /// <summary>Test hook: a gunner's aim and trigger instead of the mouse (null: mouse and button).</summary>
+    public (float Yaw, float Pitch, bool Fire)? TestTurret { get; set; }
 
     // ---------------------------------------------------------------- client
 
@@ -357,10 +430,8 @@ public partial class NetSync : Node
                                      "DebugShipDamage", "PilotSuit", "NavigationComputer", "GravityField", "MiningLaser" })
             if (root.GetNodeOrNull(name) is { } node) node.ProcessMode = ProcessModeEnum.Disabled;
         foreach (var node in GetTree().GetNodesInGroup(Gameplay.Combat.CombatWorld.ShipGroup))
-            if (node is ShipController other && other != _ship) other.QueueFree(); // the host's ships come as puppets
-        _ship.NetPuppet = true;
-        _ship.FreezeMode = RigidBody3D.FreezeModeEnum.Kinematic;
-        _ship.Freeze = true;
+            if (node is ShipController other && other != _ship && Swap?.Hulls.Contains(other) != true) other.QueueFree(); // the host's ships come as puppets
+        MakePuppet(_ship);
         _player.Visible = false;
         var hud = root.GetNode<CanvasLayer>("HUD");
         foreach (var name in new[] { "FlightHud", "TradePanel" })
@@ -375,6 +446,15 @@ public partial class NetSync : Node
             MaterialOverride = new StandardMaterial3D { ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded, VertexColorUseAsAlbedo = true },
         };
         AddChild(_tracers);
+    }
+
+    PlayerShipSwap? Swap => GetTree().GetFirstNodeInGroup(PlayerShipSwap.Group) as PlayerShipSwap;
+
+    static void MakePuppet(ShipController ship)
+    {
+        ship.NetPuppet = true;
+        ship.FreezeMode = RigidBody3D.FreezeModeEnum.Kinematic;
+        ship.Freeze = true;
     }
 
     void ClientPhysics(double delta)
@@ -392,6 +472,8 @@ public partial class NetSync : Node
 
         var (x, y, z) = ShipSnapshot.LerpPosition(sa, sb, RenderHostTime);
         RenderedShipPosition = new UniversePosition(x, y, z);
+        if (sb.SharedScene != _ship.SceneFilePath && sb.SharedScene != "" && Swap?.Hulls.FirstOrDefault(h => h.SceneFilePath == sb.SharedScene) is { } hull)
+            Swap.Board(hull); // the host switched hulls (TD-086): sets Ship, which makes it the puppet
         var rotation = Quat(sa.Rotation).Slerp(Quat(sb.Rotation), t).Normalized();
         _ship.GlobalTransform = new Transform3D(new Basis(rotation), WorldOrigin.ToWorld(RenderedShipPosition));
         if (Latest != sb) { Latest = sb; ApplyState(sb); MostRoundsSeen = Math.Max(MostRoundsSeen, sb.Rounds.Count); }
@@ -412,6 +494,7 @@ public partial class NetSync : Node
         if (Enum.IsDefined(typeof(ShipMode), (int)snap.Mode)) s.SetMode((ShipMode)snap.Mode);
         _ship.FlightAssist = snap.FlightAssist;
         _system.SetTime(snap.SystemTimeS);
+        for (int i = 0; i < snap.Turrets.Count && i < s.Turrets.Count; i++) s.Turrets[i].Restore(snap.Turrets[i].Yaw, snap.Turrets[i].Pitch);
         if (s.Fires is { } fires) // fires aboard: rebuild only when the set of burning components changes (the cabin's fire points follow)
         {
             var slots = snap.Fires.Select(f => f.Slot).ToHashSet();
@@ -484,6 +567,14 @@ public partial class NetSync : Node
 
     void SendInput()
     {
+        if (OwnSeat is TurretSeat { Turret: { } turret })
+        {
+            // The mouse trains the turret: the view's yaw and pitch are the gunner's line of sight, in the ship frame.
+            bool captured = Input.MouseMode == Input.MouseModeEnum.Captured;
+            var (yaw, pitch, fire) = TestTurret ?? (_yaw, _pitch, captured && Input.IsActionPressed("fire_primary"));
+            RpcId(1, MethodName.ClientTurret, yaw, pitch, fire);
+            return;
+        }
         bool menu = Input.MouseMode != Input.MouseModeEnum.Captured;
         var move = TestMove ?? (menu ? Vector2.Zero : Input.GetVector("move_left", "move_right", "move_forward", "move_back"));
         bool jump = !menu && TestMove == null && Input.IsActionJustPressed("jump");
@@ -506,8 +597,15 @@ public partial class NetSync : Node
             return;
         }
         DrawTracers();
-        if (OwnCrewLocal is not { } local) return;
         var ship = _ship.GetGlobalTransformInterpolated();
+        if (OwnSeat is { } seat)
+        {
+            // Seated: the seat's eye (a gunner's turns with the turret). Off the turret, mouse look turns the head.
+            var eye = seat.EyeShipLocal;
+            _eyes.GlobalTransform = ship * (seat is TurretSeat ? eye : new Transform3D(eye.Basis * Basis.FromEuler(new Vector3(_pitch, _yaw, 0f)), eye.Origin));
+            return;
+        }
+        if (OwnCrewLocal is not { } local) return;
         _eyes.GlobalTransform = ship * new Transform3D(Basis.FromEuler(new Vector3(_pitch, _yaw, 0f)), local + Vector3.Up * 0.75f);
     }
 

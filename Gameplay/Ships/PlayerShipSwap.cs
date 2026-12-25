@@ -58,17 +58,26 @@ public partial class PlayerShipSwap : Node
         return node is ShipController;
     }
 
-    /// <summary>Out of play: hidden, no physics or processing (it keeps its state).</summary>
-    public static void Park(ShipController ship)
+    /// <summary>
+    /// Out of play: hidden, no physics or processing (it keeps its state), and out of the floating origin's hands
+    /// (it must neither shift nor be parked and later unparked by it; it is placed when boarded).
+    /// </summary>
+    public void Park(ShipController ship)
     {
         ship.Command = default;
+        Origin?.Release(ship);
+        ship.RemoveFromGroup(World.Universe.WorldOrigin.Group);
         ship.Visible = false;
         ship.ProcessMode = ProcessModeEnum.Disabled;
     }
 
-    static void Unpark(ShipController ship)
+    void Unpark(ShipController ship)
     {
+        Origin?.Release(ship);
+        ship.AddToGroup(World.Universe.WorldOrigin.Group);
         ship.Visible = true;
         ship.ProcessMode = ProcessModeEnum.Inherit;
     }
+
+    World.Universe.WorldOrigin? Origin => GetParent().GetNodeOrNull<World.Universe.WorldOrigin>("WorldOrigin");
 }
