@@ -127,6 +127,11 @@ public partial class FlightSmokeTest : Node
             StationPhase();
             return;
         }
+        if (_fleetPhase)
+        {
+            FleetPhase();
+            return;
+        }
         if (_evacPhase)
         {
             EvacPhase();
@@ -1310,7 +1315,8 @@ public partial class FlightSmokeTest : Node
                       && _ship.DockedAt != null && !_ship.State.Destroyed,
                       $"docked, the player steps off at the station and the insurer's replacement waits on the pad ({respawn.LastRevival})");
                 Check(eco.Account.Credits == _evacCredits - fee, $"picked up alive: the insurer bills {_evacCredits - eco.Account.Credits} cr, no infirmary (expected {fee})");
-                Finish();
+                _evacPhase = false;
+                StartFleetPhase();
                 break;
             }
         }
@@ -1341,6 +1347,130 @@ public partial class FlightSmokeTest : Node
     }
 
     float _pickupFrom;
+
+    // Fleet command (TD-097): a fleet ship follows "come to my position" and "escort" from a comms console.
+    bool _fleetPhase;
+    int _fleetStage;
+    float _fleetStart;
+    Simulation.Agents.FleetAgent? _fleetAgent;
+    ShipController? _fleetShip;
+    Gameplay.Interaction.FleetConsole? _fleetConsole;
+
+    void StartFleetPhase()
+    {
+        _fleetPhase = true;
+        _fleetStage = 0;
+        _fleetStart = _time;
+        var eco = GetNode<World.Economy.EconomyWorld>("../EconomyWorld");
+        var agents = Agents;
+        if (!eco.Fleet.Any())
+        {
+            eco.Account.Credits += eco.Data.FleetShipPrice + 2000; // enough for a ship with a captain
+            eco.HireTrader("kessin_claim");
+        }
+        agents.SyncFleetAgents();
+        var name = eco.Fleet.First().Name;
+        _fleetAgent = agents.FleetAgentByName(name);
+        _fleetConsole = GetNode<Gameplay.Interaction.FleetConsole>("../VeyraHighport/Highport/FleetConsole");
+        // Clear space away from the stations and rocks, with the player's ship in free flight.
+        var player = GetNode<PlayerCharacter>("../Player");
+        if (_ship.DockedAt is { } dock) dock.Toggle(_ship);
+        var origin = GetNode<World.Universe.WorldOrigin>("../WorldOrigin");
+        var spot = _spawnPosition + new Simulation.Universe.UniversePosition(0, 300_000, 0);
+        origin.Recenter(spot);
+        _ship.ProcessMode = ProcessModeEnum.Inherit;
+        _ship.Visible = true;
+        _ship.Freeze = false;
+        _ship.GlobalTransform = Transform3D.Identity;
+        _ship.LinearVelocity = Vector3.Zero;
+        _ship.AngularVelocity = Vector3.Zero;
+        _ship.FlightAssist = true;
+        _ship.Command = default;
+        _ship.State.RepairAll();
+        _ship.ResetPhysicsInterpolation();
+        if (player.State == PlayerCharacter.Mode.Eva) player.ReturnAboard();
+        agents.PlaceFleet(name, World.Universe.WorldOrigin.ToUniverse(_ship.GlobalPosition) + new Simulation.Universe.UniversePosition(4000, 0, 0));
+        foreach (var pilot in agents.FleetPilots)
+            if (pilot.Agent != null) agents.DemoteFleet(pilot.Agent, Simulation.Agents.AgentLevel.Coarse);
+    }
+
+    void FleetPhase()
+    {
+        var eco = GetNode<World.Economy.EconomyWorld>("../EconomyWorld");
+        var agents = Agents;
+        var player = GetNode<PlayerCharacter>("../Player");
+        if (_fleetAgent == null || _fleetConsole == null) { Check(false, "the fleet ship and comms console exist"); _fleetPhase = false; Finish(); return; }
+        switch (_fleetStage)
+        {
+            case 0: // promoted in loaded space: a real ship flies the agent's state
+                if (agents.FleetPilotOf(_fleetAgent) is not { } pilot || _fleetAgent.Level != Simulation.Agents.AgentLevel.Full)
+                {
+                    if (_time > _fleetStart + 8f) { Check(false, $"the fleet ship is promoted near the player ({_fleetAgent.Level}, {eco.FleetComms})"); _fleetPhase = false; Finish(); }
+                    return;
+                }
+                _fleetShip = pilot.Ship;
+                Check(_fleetShip.Visible && ReferenceEquals(_fleetShip.State, _fleetAgent.Ship), "a fleet ship in loaded space becomes a real Kestrel flying its agent state");
+                // Give the order from the station's comms console (typed, sent with Enter; no menu).
+                _fleetConsole.Interact(player);
+                Check(_fleetConsole.User == player && player.InputLocked, "the comms console takes the player's input on its own screen");
+                _fleetConsole.TypeText("come to my position");
+                Check(_fleetConsole.Press(new InputEventKey { Keycode = Key.Enter, Pressed = true }) && _fleetAgent.Order.Kind == Simulation.Agents.FleetOrderKind.ComeTo,
+                      $"typed order sent: \"{_fleetAgent.Order.Describe()}\" ({_fleetConsole.Message})");
+                _fleetConsole.StepAway();
+                Check(!player.InputLocked, "Esc/step away frees movement");
+                _fleetStage = 1;
+                _fleetStart = _time;
+                return;
+            case 1: // come to my position: flies ~4 km and holds at the player
+                if (_fleetAgent.Stage != Simulation.Agents.FleetAgent.FleetStage.Holding || _fleetShip!.GlobalPosition.DistanceTo(_ship.GlobalPosition) > 500f)
+                {
+                    if (_time > _fleetStart + 60f) { Check(false, $"the fleet ship came to the player ({_fleetAgent.Stage}, {_fleetShip!.GlobalPosition.DistanceTo(_ship.GlobalPosition):F0} m off)"); _fleetPhase = false; Finish(); }
+                    return;
+                }
+                float arrived = _fleetShip.GlobalPosition.DistanceTo(_ship.GlobalPosition);
+                Check(arrived < 500f && _fleetShip.Visible && eco.FleetComms.Contains("Arrived"),
+                      $"\"come to my position\": the fleet Kestrel flew in to {arrived:F0} m and reported by comms: \"{eco.FleetComms}\"");
+                // Move the player 3 km away: escort me must bring the fleet ship back alongside.
+                _ship.GlobalTransform = new Transform3D(_ship.GlobalTransform.Basis, _ship.GlobalPosition + new Vector3(0f, 0f, -3000f));
+                _ship.LinearVelocity = Vector3.Zero;
+                _ship.ResetPhysicsInterpolation();
+                _fleetConsole.Interact(player);
+                _fleetConsole.TypeText("escort me");
+                _fleetConsole.Submit();
+                _fleetConsole.StepAway();
+                Check(_fleetAgent.Order.Kind == Simulation.Agents.FleetOrderKind.Escort && eco.FleetComms.Contains("Order received"),
+                      $"\"escort me\" accepted by the fleet ship ({eco.FleetComms})");
+                _fleetStage = 2;
+                _fleetStart = _time;
+                return;
+            case 2: // escort me: follows the player's ship and holds station alongside
+            {
+                var want = _ship.GlobalTransform * new Vector3(12f, 12f, 90f);
+                float gap = _fleetShip!.GlobalPosition.DistanceTo(want);
+                if (gap > 600f)
+                {
+                    if (_time > _fleetStart + 60f) { Check(false, $"the fleet ship took up escort ({gap:F0} m off the station point)"); _fleetPhase = false; Finish(); }
+                    return;
+                }
+                // Move the player ship for a moment: the escort must keep up.
+                _ship.LinearVelocity = new Vector3(0f, 0f, -40f);
+                _fleetStage = 3;
+                _fleetStart = _time;
+                return;
+            }
+            default:
+            {
+                if (_time < _fleetStart + 2f) return;
+                var want = _ship.GlobalTransform * new Vector3(12f, 12f, 90f);
+                float gap = _fleetShip!.GlobalPosition.DistanceTo(want);
+                Check(_fleetAgent.Order.Kind == Simulation.Agents.FleetOrderKind.Escort && gap < 600f && _fleetShip.Visible,
+                      $"\"escort me\": the fleet Kestrel follows the moving player ship, holding {gap:F0} m off station");
+                _fleetPhase = false;
+                Finish();
+                return;
+            }
+        }
+    }
 
     void Finish()
     {

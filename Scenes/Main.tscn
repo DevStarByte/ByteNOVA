@@ -1,4 +1,4 @@
-[gd_scene load_steps=45 format=3]
+[gd_scene load_steps=46 format=3]
 
 [ext_resource type="Script" path="res://Core/Bootstrap/GameBootstrap.cs" id="1_boot"]
 [ext_resource type="PackedScene" path="res://Scenes/Ships/Kestrel.tscn" id="2_ship"]
@@ -41,6 +41,7 @@
 [ext_resource type="Script" path="res://Gameplay/Ships/PlayerShipSwap.cs" id="37_swap"]
 [ext_resource type="Script" path="res://Gameplay/Combat/AiGunner.cs" id="38_gunner"]
 [ext_resource type="PackedScene" path="res://Scenes/Planets/PlanetSite.tscn" id="44_planet"]
+[ext_resource type="Script" path="res://Gameplay/Ships/FleetPilot.cs" id="45_fleetpilot"]
 
 [sub_resource type="ShaderMaterial" id="sky_mat"]
 shader = ExtResource("7_sky")
@@ -487,3 +488,21 @@ Ship = NodePath("..")
 Combat = NodePath("../../CombatWorld")
 Managed = true
 LeashM = 8000.0
+
+[node name="FleetShip1" parent="." instance=ExtResource("2_ship")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 300, -400, 0)
+Faction = "traders"
+
+[node name="FleetShip2" parent="." instance=ExtResource("2_ship")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 340, -400, 0)
+Faction = "traders"
+
+[node name="FleetPilot1" type="Node" parent="AgentDirector" node_paths=PackedStringArray("Ship", "Combat")]
+script = ExtResource("45_fleetpilot")
+Ship = NodePath("../../FleetShip1")
+Combat = NodePath("../../CombatWorld")
+
+[node name="FleetPilot2" type="Node" parent="AgentDirector" node_paths=PackedStringArray("Ship", "Combat")]
+script = ExtResource("45_fleetpilot")
+Ship = NodePath("../../FleetShip2")
+Combat = NodePath("../../CombatWorld")

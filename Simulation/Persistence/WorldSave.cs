@@ -65,6 +65,8 @@ public sealed class WorldSaveData
     public List<ByteNOVA.Simulation.Agents.MinerSave> Miners { get; set; } = new();
     /// <summary>The factions' forces, money, heat and warships (TD-091; optional, no version change: absent, the data's forces start fresh).</summary>
     public ByteNOVA.Simulation.Agents.FactionWorldSave? Factions { get; set; }
+    /// <summary>The player's ordered fleet ships and their orders (TD-097; optional, no version change: absent, they start docked with no order).</summary>
+    public List<ByteNOVA.Simulation.Agents.FleetAgentSave> FleetAgents { get; set; } = new();
 
     /// <summary>Crates let go on EVA, drifting (v6, TD-081).</summary>
     public List<CrateSave> Crates { get; set; } = new();
@@ -181,6 +183,7 @@ public static class WorldSave
                 || c.Velocity.Any(v => !float.IsFinite(v)) || !(c.Tonnes > 0) || !double.IsFinite(c.Tonnes))
             || save.Cargo.Values.Concat(save.Markets.Values.SelectMany(m => m.Values)).Any(v => !double.IsFinite(v) || v < 0)
             || save.Miners is null || save.Miners.Any(m => m is null || !m.Valid) || save.Factions is { Valid: false }
+            || save.FleetAgents is null || save.FleetAgents.Any(f => f is null || !f.Valid)
             || save.Standings is null || save.Standings.Values.Any(v => !double.IsFinite(v)))
             throw new InvalidOperationException("World save has invalid numbers");
         return save;

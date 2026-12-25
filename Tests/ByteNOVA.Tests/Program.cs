@@ -2962,6 +2962,108 @@ Section("Character and suits (TD-088)");
     Check(SnapRejects(tall.Encode()) && SnapRejects(weird.Encode()), "a crew entry with an impossible height or an unknown hair style is rejected");
 }
 
+Section("Fleet command (TD-097)");
+{
+    var eco = EconomyData.FromJson(File.ReadAllText(Path.Combine(root, "Data/Economy/halden_economy.json")), "halden_economy.json");
+    var belt = BeltDefinition.FromJson(File.ReadAllText(Path.Combine(root, "Data/Asteroids/kessin_belt.json")), "kessin_belt.json");
+    var start = new UniversePosition(3.9e11, 0, 0);
+    TestMinerWorld NewFleetWorld() => new(eco, belt, start, () => new ShipState(definition, catalog));
+
+    // Parsing: every order form the console accepts, with names or ids; unknown lines are rejected.
+    var trade = FleetOrders.Parse("trade route Ores Mining Outpost→Veyra Highport", eco);
+    var trade2 = FleetOrders.Parse("TRADE ROUTE ores_outpost -> veyra_highport", eco);
+    var mine = FleetOrders.Parse("mine at field kessin belt and sell at ores outpost", eco);
+    var mine2 = FleetOrders.Parse("mine at kessin_belt and sell at kessin_claim", eco);
+    Check(trade is { Kind: FleetOrderKind.TradeRoute, A: "ores_outpost", B: "veyra_highport" } && trade2 == trade
+          && mine is { Kind: FleetOrderKind.MineAndSell, A: "kessin_belt", B: "ores_outpost" } && mine2 is { A: "kessin_belt", B: "kessin_claim" },
+          "orders parse from console lines: trade route A->B (arrow or ->), mine at field X and sell at Y, with names or ids");
+    Check(FleetOrders.Parse("escort me", eco) is { Kind: FleetOrderKind.Escort }
+          && FleetOrders.Parse("come to my position", eco) is { Kind: FleetOrderKind.ComeTo }
+          && FleetOrders.Parse("dock and wait", eco) is { Kind: FleetOrderKind.DockWait, A: "" }
+          && FleetOrders.Parse("dock and wait at Veyra Highport", eco) is { Kind: FleetOrderKind.DockWait, A: "veyra_highport" }
+          && FleetOrders.Parse("escort me", eco)!.Describe() == "escort me"
+          && FleetOrders.Parse("make me rich", eco) == null && FleetOrders.Parse("trade route nowhere->vex", eco) == null,
+          "escort me, come to my position, dock and wait [at S] parse; an unknown order or unknown market is rejected");
+
+    // Trade route: buys at A on the player's account, flies to B, sells there, repeats; profit goes to the player.
+    var tw = NewFleetWorld();
+    var ta = new FleetAgent("Your Kestrel 1", tw.NewShip(), tw.PlayerAccount, tw.DockPoint("ores_outpost"), "ores_outpost");
+    ta.Issue(new FleetOrder(FleetOrderKind.TradeRoute, "ores_outpost", "veyra_highport"), tw);
+    long credits0 = tw.PlayerAccount.Credits;
+    for (int i = 0; i < 600 && ta.Trips < 1; i++) ta.Tick(60, tw);
+    Check(ReferenceEquals(ta.Account, tw.PlayerAccount) && ta.Trips >= 1 && ta.TotalProfit > 0 && tw.PlayerAccount.Credits > credits0 && ta.Hold.UsedM3 < 1e-6,
+          $"trade route ores_outpost -> veyra_highport: {ta.Trips} trip(s), profit {ta.TotalProfit:N0} cr on the player's account ({credits0:N0} -> {tw.PlayerAccount.Credits:N0} cr), hold empty after selling");
+    Check(tw.Reports.Any(r => r.Contains("Loaded")) && tw.Reports.Any(r => r.Contains("Sold")),
+          $"the ship reports its purchase and its sale for the comms display ({tw.Reports.Count} reports)");
+
+    // Mine at field X and sell at Y: cuts the field with its own laser, sells into the player's account.
+    var mw = NewFleetWorld();
+    var ma = new FleetAgent("Your Kestrel 1", mw.NewShip(), mw.PlayerAccount, mw.DockPoint("kessin_claim"), "kessin_claim");
+    long mineCredits0 = mw.PlayerAccount.Credits;
+    ma.Issue(new FleetOrder(FleetOrderKind.MineAndSell, "kessin_belt", "kessin_claim"), mw);
+    var rockMass0 = mw.RockMass();
+    for (int i = 0; i < 1200 && ma.Trips < 1; i++) ma.Tick(60, mw);
+    Check(ma.Trips >= 1 && ma.MinedKg > 0 && mw.RockMass() < rockMass0 && mw.PlayerAccount.Credits > mineCredits0 && ma.Hold.UsedM3 < 1e-6,
+          $"mine at kessin_belt and sell at kessin_claim: {ma.MinedKg / 1000:F2} t cut, {ma.Trips} sale(s) into the player's account ({mineCredits0:N0} -> {mw.PlayerAccount.Credits:N0} cr)");
+
+    // Come to my position: flies to the point and holds there; same result in 1 s and 60 s steps.
+    var cw1 = NewFleetWorld(); var cw2 = NewFleetWorld();
+    var ca1 = new FleetAgent("Your Kestrel 1", cw1.NewShip(), cw1.PlayerAccount, cw1.DockPoint("kessin_claim"), "kessin_claim");
+    var ca2 = new FleetAgent("Your Kestrel 1", cw2.NewShip(), cw2.PlayerAccount, cw2.DockPoint("kessin_claim"), "kessin_claim");
+    var comeTo = ca1.Position + new UniversePosition(5000, 0, 0);
+    ca1.Issue(new FleetOrder(FleetOrderKind.ComeTo, Point: comeTo), cw1);
+    ca2.Issue(new FleetOrder(FleetOrderKind.ComeTo, Point: comeTo), cw2);
+    for (int i = 0; i < 300 && ca1.Stage != FleetAgent.FleetStage.Holding; i++) ca1.Tick(1, cw1);
+    for (int i = 0; i < 300 && ca2.Stage != FleetAgent.FleetStage.Holding; i++) ca2.Tick(60, cw2);
+    Check(ca1.Stage == FleetAgent.FleetStage.Holding && ca1.Position.DistanceTo(comeTo) < 1 && ca2.Stage == FleetAgent.FleetStage.Holding && ca2.Position.DistanceTo(comeTo) < 1
+          && cw1.Reports.Any(r => r.Contains("Arrived")),
+          $"come to my position: flies 5 km and holds on the point ({ca1.Position.DistanceTo(comeTo):F2} m off; 1 s and 60 s steps agree), and reports arrival");
+
+    // Escort me: follows a moving player, staying close.
+    var ew = NewFleetWorld();
+    var ea = new FleetAgent("Your Kestrel 1", ew.NewShip(), ew.PlayerAccount, ew.DockPoint("kessin_claim"), "kessin_claim");
+    ew.PlayerPosition = ea.Position + new UniversePosition(1000, 0, 0);
+    ea.Issue(new FleetOrder(FleetOrderKind.Escort), ew);
+    for (int i = 0; i < 120; i++)
+    {
+        ew.PlayerPosition += new UniversePosition(0, 0, 25); // the player moves at 25 m/s
+        ea.Tick(1, ew);
+    }
+    double finalGap = ea.Position.DistanceTo(ew.PlayerPosition);
+    Check(ea.Stage == FleetAgent.FleetStage.Holding && finalGap < 500,
+          $"escort me: closes on a moving player (1000 m -> {finalGap:F0} m after 2 min)");
+
+    // Dock and wait: flies to the ordered station, docks and waits.
+    var dw = NewFleetWorld();
+    var da = new FleetAgent("Your Kestrel 1", dw.NewShip(), dw.PlayerAccount, dw.DockPoint("kessin_claim") + new UniversePosition(2000, 0, 0), null);
+    da.Issue(new FleetOrder(FleetOrderKind.DockWait, "kessin_claim"), dw);
+    for (int i = 0; i < 300 && da.Stage != FleetAgent.FleetStage.Docked; i++) da.Tick(60, dw);
+    Check(da.Stage == FleetAgent.FleetStage.Docked && da.DockedMarket == "kessin_claim" && da.Position.DistanceTo(dw.DockPoint("kessin_claim")) < 1
+          && dw.Reports.Any(r => r.Contains("Docked")),
+          $"dock and wait at kessin_claim: docked and holding ({da.Stage})");
+
+    // Promotion keeps the same ship state; demotion carries on; save round trip.
+    var pw = NewFleetWorld();
+    var pa = new FleetAgent("Your Kestrel 1", pw.NewShip(), pw.PlayerAccount, pw.DockPoint("ores_outpost"), "ores_outpost");
+    pa.Issue(new FleetOrder(FleetOrderKind.TradeRoute, "ores_outpost", "veyra_highport"), pw);
+    for (int i = 0; i < 5; i++) pa.Tick(60, pw);
+    var shipState = pa.Ship;
+    var pose = pa.Promote();
+    pa.Ship.ApplyDamage(pa.Ship.ShieldCharge + 100f);
+    float hull = pa.Ship.HullIntegrity;
+    pa.Demote(pose.At, pose.Velocity, AgentLevel.Coarse);
+    Check(ReferenceEquals(pa.Ship, shipState) && pa.Ship.HullIntegrity == hull && pa.Level == AgentLevel.Coarse,
+          "promote/demote mid-leg hands over the same ship state (hull, cargo, propellant)");
+    var saveData = new WorldSaveData { ShipJson = AnyShip.Json, FleetAgents = { pa.Capture() } };
+    var loaded = WorldSave.Deserialize(WorldSave.Serialize(saveData));
+    var restored = new FleetAgent("Your Kestrel 1", ShipSave.Deserialize(loaded.FleetAgents[0].ShipJson, definition, catalog), new Account(0), new UniversePosition(0, 0, 0));
+    restored.Restore(loaded.FleetAgents[0], restored.Ship, eco);
+    Check(restored.Order == pa.Order && restored.Stage == pa.Stage && restored.Position.DistanceTo(pa.Position) < 1e-3 && Math.Abs(restored.Ship.HullIntegrity - hull) < 0.01f,
+          "a fleet ship and its order saved mid-route load back where they were");
+    saveData.FleetAgents[0].LegElapsed = -1;
+    Check(Throws(() => WorldSave.Deserialize(WorldSave.Serialize(saveData))), "a fleet save with invalid numbers is rejected");
+}
+
 Section("Planet surface landing sites");
 {
     var eco = EconomyData.FromJson(File.ReadAllText(Path.Combine(root, "Data/Economy/halden_economy.json")), "halden_economy.json");
@@ -3047,7 +3149,7 @@ sealed class TestSectors : ByteNOVA.Simulation.Agents.ISectorQuery
 }
 
 /// <summary>The miners' world for unit tests: the real economy data and belt, a 600-rock field laid out like the game's.</summary>
-sealed class TestMinerWorld : ByteNOVA.Simulation.Agents.IMinerWorld
+sealed class TestMinerWorld : ByteNOVA.Simulation.Agents.IFleetWorld
 {
     readonly TestSectors _sectors = new();
     readonly Func<ShipState> _newShip;
@@ -3055,6 +3157,7 @@ sealed class TestMinerWorld : ByteNOVA.Simulation.Agents.IMinerWorld
     public EconomyData Data { get; }
     public ByteNOVA.Simulation.Agents.ISectorQuery Sectors => _sectors;
     public Dictionary<string, Market> Markets { get; }
+    IReadOnlyDictionary<string, Market> ByteNOVA.Simulation.Agents.IFleetWorld.Markets => Markets;
     public List<ByteNOVA.Simulation.Agents.MinerAgent> Miners { get; } = new();
     public double StolenTonnes { get; private set; }
     public RockField Field => _sectors.Field;
@@ -3083,7 +3186,18 @@ sealed class TestMinerWorld : ByteNOVA.Simulation.Agents.IMinerWorld
     }
 
     public Market? Market(string id) => Markets.GetValueOrDefault(id);
-    public UniversePosition DockPoint(string marketId) => new(_start.X + 6000, _start.Y + 6, _start.Z + 4300);
+    public UniversePosition DockPoint(string marketId)
+    {
+        if (marketId == "kessin_claim") return new(_start.X + 6000, _start.Y + 6, _start.Z + 4300);
+        int hash = 17; foreach (char c in marketId) hash = unchecked(hash * 31 + c);
+        double x = 8000 + (Math.Abs(hash) % 7) * 4000.0, z = 5000 + (Math.Abs(hash / 7) % 7) * 4000.0;
+        return new(_start.X + x, _start.Y + 6, _start.Z + z);
+    }
+    public Account PlayerAccount { get; } = new(200000);
+    public UniversePosition PlayerPosition { get; set; }
+    public System.Numerics.Vector3 PlayerVelocity { get; set; }
+    public List<string> Reports { get; } = new();
+    public void Report(string ship, string message) => Reports.Add($"{ship}: {message}");
     public void Stolen(string good, double tonnes) { StolenTonnes += tonnes; StolenHook?.Invoke(good, tonnes); }
     public ShipState NewShip() => _newShip();
     readonly Random _raids = new(7);

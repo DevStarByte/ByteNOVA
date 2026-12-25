@@ -1,9 +1,10 @@
-[gd_scene load_steps=280 format=3]
+[gd_scene load_steps=281 format=3]
 
 [ext_resource type="Script" path="res://Gameplay/Ships/ShipController.cs" id="1_ctrl"]
 [ext_resource type="Script" path="res://Gameplay/Ships/ShipInterior.cs" id="2_interior"]
 [ext_resource type="Script" path="res://Gameplay/Interaction/PilotSeat.cs" id="3_seat"]
 [ext_resource type="Script" path="res://Presentation/Cockpit/CockpitMfd.cs" id="5_mfd"]
+[ext_resource type="Script" path="res://Gameplay/Interaction/FleetConsole.cs" id="fleet_console"]
 [ext_resource type="Script" path="res://Gameplay/Interaction/RepairPanel.cs" id="6_repair"]
 [ext_resource type="Script" path="res://Gameplay/Ships/CabinBreaches.cs" id="7_breaches"]
 [ext_resource type="Script" path="res://Presentation/Cockpit/CabinLighting.cs" id="8_light"]
@@ -4142,6 +4143,12 @@ rotation = Vector3(0, -1.571, 0)
 script = ExtResource("14_airlock_panel")
 Ship = NodePath("..")
 AirlockId = "port_airlock"
+
+[node name="FleetConsole" type="Node3D" parent="."]
+position = Vector3(0.35, 0.25, -14.2)
+rotation = Vector3(-0.35, 0, 0)
+script = ExtResource("fleet_console")
+SizeM = Vector2(0.4, 0.26)
 
 [node name="BridgeDoor" type="Node3D" parent="." node_paths=PackedStringArray("Grid", "Ship")]
 position = Vector3(0, 0.45, -10)
