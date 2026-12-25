@@ -27,6 +27,8 @@ public sealed class FactionDefinition
     public Dictionary<string, double> Robbed { get; set; } = new();
     /// <summary>How well this faction's pilots fly and fight (null: <see cref="PilotSkill"/> defaults).</summary>
     public PilotSkill? Pilot { get; set; }
+    /// <summary>Its armed forces, if it has any (TD-091): fleet, money, base, patrol beat.</summary>
+    public Agents.ForcesDefinition? Forces { get; set; }
 }
 
 /// <summary>An AI pilot's skill: aim, how quickly it reacts to threats, and how readily it evades.</summary>
@@ -71,6 +73,8 @@ public sealed class FactionData
                 throw new InvalidOperationException($"{source}: faction '{f.Id}' refers to unknown faction '{unknown}'");
         if (data.Factions.FirstOrDefault(f => f.Pilot is { } p && !(p.AimErrorDeg >= 0 && p.AimErrorDeg < 20 && p.ReactionS >= 0 && p.ReactionS < 10 && p.Evasion >= 0 && p.Evasion <= 1)) is { } clumsy)
             throw new InvalidOperationException($"{source}: faction '{clumsy.Id}' pilot skill out of range (aimErrorDeg 0–20, reactionS 0–10, evasion 0–1)");
+        if (data.Factions.FirstOrDefault(f => f.Forces is { Valid: false }) is { } unarmed)
+            throw new InvalidOperationException($"{source}: faction '{unarmed.Id}' forces are invalid (doctrine authority|pirates, ships, cost, yard time, money, home, beat, fence 0–1)");
         if (data.Factions.SelectMany(f => f.Markets).GroupBy(m => m).FirstOrDefault(g => g.Count() > 1) is { } shared)
             throw new InvalidOperationException($"{source}: market '{shared.Key}' belongs to more than one faction");
         return data;

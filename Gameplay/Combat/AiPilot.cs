@@ -68,7 +68,53 @@ public partial class AiPilot : Node
         if (Route.Length > 0) _route = new PatrolRoute(global::System.Array.ConvertAll(Route, ToN));
         Combat.Reputation.PilotSkill(Ship.Faction).ApplyTo(_pilot); // faction data: aim, reaction, evasion
         _loot = new global::System.Random(Name.ToString().GetHashCode() ^ Ship.Name.ToString().Length); // per pilot, same each run
-        Callable.From(StockLoot).CallDeferred(); // children are ready before their ship and the economy
+        if (!Managed) Callable.From(StockLoot).CallDeferred(); // children are ready before their ship and the economy
+    }
+
+    /// <summary>
+    /// Flies a faction's warship agent (TD-091): no respawn from thin air (a loss is the faction's), and idle while no agent
+    /// is bound (the ship is a pooled hull, hidden and frozen).
+    /// </summary>
+    [Export] public bool Managed { get; set; }
+    /// <summary>An agent is flying this ship now.</summary>
+    public bool Bound { get; private set; }
+
+    /// <summary>Takes over an agent's ship state at its place and speed (promotion).</summary>
+    public void Bind(Simulation.Ships.ShipState state, Vector3 at, Vector3 velocity, Vector3 facing)
+    {
+        Ship.ProcessMode = ProcessModeEnum.Inherit; // back into physics first: state set while removed doesn't survive
+        Ship.Freeze = false;
+        if (facing.LengthSquared() < 1e-6f) facing = Vector3.Forward;
+        var up = Mathf.Abs(facing.Normalized().Dot(Vector3.Up)) > 0.95f ? Vector3.Right : Vector3.Up;
+        Ship.ResetToFactory(new Transform3D(Basis.LookingAt(facing, up), at));
+        Ship.ReplaceState(state); // the agent's very state: hull, cargo, ammunition, propellant
+        Ship.LinearVelocity = velocity;
+        Ship.FlightAssist = true;
+        Ship.Visible = true;
+        SupplyState = Supply.OnDuty;
+        Base = null;
+        _onApproach = false;
+        _realHome = null;
+        _spawnBasis = Ship.GlobalBasis;
+        Bound = true;
+    }
+
+    /// <summary>Back to the pool (demotion or loss): hidden, frozen, out of the fight.</summary>
+    public void Unbind()
+    {
+        Bound = false;
+        Combat.SetFiring(Ship, false);
+        Ship.Command = default;
+        if (Ship.State.Sensors.LockStatus != Simulation.Combat.LockStatus.None) Ship.State.Sensors.ClearLock();
+        Ship.Visible = false;
+        Ship.ProcessMode = ProcessModeEnum.Disabled;
+    }
+
+    /// <summary>Patrol route relative to home (empty: loop round home), as the faction's orders say.</summary>
+    public void SetRoute(Vector3[] relative)
+    {
+        Route = relative;
+        _route = relative.Length > 0 ? new PatrolRoute(global::System.Array.ConvertAll(relative, ToN)) : null;
     }
 
     global::System.Random _loot = null!;
@@ -84,6 +130,13 @@ public partial class AiPilot : Node
 
     public override void _PhysicsProcess(double delta)
     {
+        if (Managed && !Bound) return;
+        if (Managed && Ship.State.Destroyed) // the director hears of it and unbinds; no replacement from thin air
+        {
+            Combat.SetFiring(Ship, false);
+            Ship.Command = default;
+            return;
+        }
         if (Ship.State.Destroyed)
         {
             Combat.SetFiring(Ship, false);

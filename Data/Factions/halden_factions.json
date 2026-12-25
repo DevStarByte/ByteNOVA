@@ -5,34 +5,128 @@
   "factions": [
     {
       "id": "halden_authority",
-      "pilot": { "aimErrorDeg": 0.3, "reactionS": 0.25, "evasion": 0.9 },
+      "pilot": {
+        "aimErrorDeg": 0.3,
+        "reactionS": 0.25,
+        "evasion": 0.9
+      },
       "name": "Halden Station Authority",
       "playerStanding": 0,
-      "markets": ["veyra_highport", "ores_outpost"],
-      "hostileTo": ["pirates"],
-      "attacked": { "halden_authority": -20, "traders": -5 },
-      "robbed": { "halden_authority": -10, "traders": -2 },
-      "destroyed": { "halden_authority": -50, "traders": -10 }
+      "markets": [
+        "veyra_highport",
+        "ores_outpost"
+      ],
+      "hostileTo": [
+        "pirates"
+      ],
+      "attacked": {
+        "halden_authority": -20,
+        "traders": -5
+      },
+      "robbed": {
+        "halden_authority": -10,
+        "traders": -2
+      },
+      "destroyed": {
+        "halden_authority": -50,
+        "traders": -10
+      },
+      "forces": {
+        "doctrine": "authority",
+        "startShips": 2,
+        "maxShips": 6,
+        "shipCost": 24000,
+        "buildS": 43200,
+        "startTreasury": 30000,
+        "incomePerHour": 800,
+        "upkeepPerShipHour": 100,
+        "home": [
+          390000005000.0,
+          0,
+          -1000
+        ],
+        "beat": [
+          [
+            390000005000.0,
+            0,
+            -1000
+          ],
+          [
+            390000003000.0,
+            0,
+            -12000
+          ]
+        ],
+        "fenceFraction": 0
+      }
     },
     {
       "id": "traders",
-      "pilot": { "aimErrorDeg": 1.0, "reactionS": 0.8, "evasion": 0.3 },
+      "pilot": {
+        "aimErrorDeg": 1.0,
+        "reactionS": 0.8,
+        "evasion": 0.3
+      },
       "name": "Independent traders",
       "playerStanding": 0,
-      "markets": ["kessin_claim"],
-      "hostileTo": ["pirates"],
-      "attacked": { "traders": -15, "halden_authority": -10 },
-      "destroyed": { "traders": -40, "halden_authority": -30 },
-      "rescued": { "traders": 10, "halden_authority": 3 },
-      "robbed": { "traders": -4, "halden_authority": -2 }
+      "markets": [
+        "kessin_claim"
+      ],
+      "hostileTo": [
+        "pirates"
+      ],
+      "attacked": {
+        "traders": -15,
+        "halden_authority": -10
+      },
+      "destroyed": {
+        "traders": -40,
+        "halden_authority": -30
+      },
+      "rescued": {
+        "traders": 10,
+        "halden_authority": 3
+      },
+      "robbed": {
+        "traders": -4,
+        "halden_authority": -2
+      }
     },
     {
       "id": "pirates",
-      "pilot": { "aimErrorDeg": 0.5, "reactionS": 0.4, "evasion": 0.7 },
+      "pilot": {
+        "aimErrorDeg": 0.5,
+        "reactionS": 0.4,
+        "evasion": 0.7
+      },
       "name": "Kessin belt pirates",
       "playerStanding": -100,
-      "hostileTo": ["halden_authority", "traders"],
-      "destroyed": { "pirates": -5, "halden_authority": 4, "traders": 2 }
+      "hostileTo": [
+        "halden_authority",
+        "traders"
+      ],
+      "destroyed": {
+        "pirates": -5,
+        "halden_authority": 4,
+        "traders": 2
+      },
+      "forces": {
+        "doctrine": "pirates",
+        "startShips": 3,
+        "maxShips": 5,
+        "shipCost": 18000,
+        "buildS": 43200,
+        "startTreasury": 10000,
+        "incomePerHour": 250,
+        "upkeepPerShipHour": 60,
+        "home": [
+          390000001000.0,
+          100,
+          -24500
+        ],
+        "beat": [],
+        "fenceFraction": 0.4
+      }
     }
   ]
 }

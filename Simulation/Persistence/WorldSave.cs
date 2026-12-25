@@ -52,13 +52,15 @@ public sealed class WorldSaveData
         public float[] Velocity { get; set; } = { 0, 0, 0 };
         public Dictionary<string, double> Cargo { get; set; } = new();
         /// <summary>Whose ship it was (v6, TD-081): the player's wrecks stay, an AI wreck is cleared in time.</summary>
-        public string Faction { get; set; } = Factions.Reputation.Player;
+        public string Faction { get; set; } = ByteNOVA.Simulation.Factions.Reputation.Player;
         /// <summary>Seconds in play so far (v6; AI wrecks).</summary>
         public double AgeS { get; set; }
     }
 
     /// <summary>NPC miners mid-cycle (TD-087; additive, no version change: a save without them starts the data's miners fresh).</summary>
     public List<ByteNOVA.Simulation.Agents.MinerSave> Miners { get; set; } = new();
+    /// <summary>The factions' forces, money, heat and warships (TD-091; optional, no version change: absent, the data's forces start fresh).</summary>
+    public ByteNOVA.Simulation.Agents.FactionWorldSave? Factions { get; set; }
 
     /// <summary>Crates let go on EVA, drifting (v6, TD-081).</summary>
     public List<CrateSave> Crates { get; set; } = new();
@@ -170,7 +172,7 @@ public static class WorldSave
             || save.Crates is null || save.Crates.Any(c => c?.Position is not { Length: 3 } || c.Velocity is not { Length: 3 } || c.Good is null || c.Position.Any(v => !double.IsFinite(v))
                 || c.Velocity.Any(v => !float.IsFinite(v)) || !(c.Tonnes > 0) || !double.IsFinite(c.Tonnes))
             || save.Cargo.Values.Concat(save.Markets.Values.SelectMany(m => m.Values)).Any(v => !double.IsFinite(v) || v < 0)
-            || save.Miners is null || save.Miners.Any(m => m is null || !m.Valid)
+            || save.Miners is null || save.Miners.Any(m => m is null || !m.Valid) || save.Factions is { Valid: false }
             || save.Standings is null || save.Standings.Values.Any(v => !double.IsFinite(v)))
             throw new InvalidOperationException("World save has invalid numbers");
         return save;
