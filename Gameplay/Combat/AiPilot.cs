@@ -68,7 +68,7 @@ public partial class AiPilot : Node
         if (Route.Length > 0) _route = new PatrolRoute(global::System.Array.ConvertAll(Route, ToN));
         Combat.Reputation.PilotSkill(Ship.Faction).ApplyTo(_pilot); // faction data: aim, reaction, evasion
         _loot = new global::System.Random(Name.ToString().GetHashCode() ^ Ship.Name.ToString().Length); // per pilot, same each run
-        StockLoot();
+        Callable.From(StockLoot).CallDeferred(); // the ship (our parent) makes its state in its own _Ready, after ours
     }
 
     global::System.Random _loot = null!;
@@ -250,7 +250,7 @@ public partial class AiPilot : Node
         SupplyState = Supply.OnDuty; // a factory-fresh replacement
         Base = null;
         Ship.ResetToFactory(new Transform3D(_spawnBasis, World.Universe.WorldOrigin.ToWorld(_spawnAt)));
-        StockLoot();
+        Callable.From(StockLoot).CallDeferred(); // the ship (our parent) makes its state in its own _Ready, after ours
     }
 
     static NVector3 ToN(Vector3 v) => new(v.X, v.Y, v.Z);

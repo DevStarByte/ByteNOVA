@@ -18,6 +18,13 @@ public partial class AutoplayReport : Node
 {
     public float DurationS { get; init; } = 180f;
     public float ReportEveryS { get; init; } = 15f;
+    /// <summary><c>--autoplay-roam</c> (TD-087): every <see cref="RoamEveryS"/> the stand-in is moved 300 km out (NPC miners go
+    /// coarse), back, 2,000 km out (abstract), back, so long runs cross every agent detail level in both directions.</summary>
+    public bool Roam { get; init; }
+    public const float RoamEveryS = 300f;
+    static readonly double[] RoamOutM = { 0, 300_000, 0, 2_000_000 };
+    int _roamLeg;
+    float _nextRoam = RoamEveryS;
 
     CombatWorld _combat = null!;
     ShipController _player = null!;
@@ -86,6 +93,18 @@ public partial class AutoplayReport : Node
     {
         _time += (float)delta;
         if (_respawn.Deaths > _deathsSeen && _respawn.RespawnIn <= 0f) BackToTheBelt();
+        if (Roam && _time >= _nextRoam)
+        {
+            _nextRoam += RoamEveryS;
+            _roamLeg = (_roamLeg + 1) % RoamOutM.Length;
+            var to = _start + new System.Numerics.Vector3((float)RoamOutM[_roamLeg], 0f, 0f);
+            var origin = GetParent().GetNode<World.Universe.WorldOrigin>("WorldOrigin");
+            origin.Recenter(to);
+            origin.Place(_player, to);
+            _player.LinearVelocity = Vector3.Zero;
+            _pilot.SetHome(_player.GlobalPosition); // patrol where it is instead of flying 2,000 km home
+            GD.Print($"AUTOPLAY t={_time:F0}s  roam: {RoamOutM[_roamLeg] / 1000:F0} km from the belt");
+        }
         if (_time < _nextReport) return;
         _nextReport += ReportEveryS;
         var s = _player.State;
@@ -96,6 +115,25 @@ public partial class AutoplayReport : Node
                      $"speed {ship.LinearVelocity.Length(),5:F0}  lock {ship.State.Sensors.LockStatus,-8} contacts {ship.State.Sensors.Contacts.Count}  hull {ship.State.HullHealth:P0}  ammo {ship.State.Weapons.Sum(w => w.Ammo)}  shots {(_shots.TryGetValue(ship, out var n) ? n : 0)}");
         GD.Print($"    player      speed {_player.LinearVelocity.Length(),5:F0}  lock {s.Sensors.LockStatus,-8} contacts {s.Sensors.Contacts.Count}  ammo {s.Weapons.Sum(w => w.Ammo)}  shots {(_shots.TryGetValue(_player, out var pn) ? pn : 0)}  sensors {s.Components.First(c => c.Slot == "sensors").Health:P0}  " +
                  $"fuel {s.Propellant:F0} kg  from home {_pilot.FromHomeM:F0} m  engaged {_pilot.Engaged}  maneuver {_pilot.Maneuver}  command {_player.Command.Translation}");
+        if (GetParent().GetNodeOrNull<World.Agents.AgentDirector>("AgentDirector") is { } agents) // TD-087: the autonomous economy
+        {
+            var flown = agents.Pilots.Where(p => p.Agent != null).ToList();
+            bool sound = flown.Select(p => p.Agent).Distinct().Count() == flown.Count
+                         && agents.Miners.All(m => (m.Level == Simulation.Agents.AgentLevel.Full) == (agents.PilotOf(m) != null))
+                         && agents.Miners.All(m => double.IsFinite(m.Position.X) && m.Hold.UsedM3 <= m.Hold.CapacityM3 + 1e-6 && m.Ship.Propellant >= 0);
+            var eco = agents.Economy;
+            double worst = eco.Markets.Values.SelectMany(mk => mk.Goods.Select(g => mk.MidPrice(g.Commodity) / eco.Data.Commodity(g.Commodity).BasePrice)).Max();
+            // Every kg the rocks lost was loaded by a miner: in the model (MinedKg) or by a physical ship's laser.
+            double rockLoaded = 0;
+            foreach (var field in GetTree().GetNodesInGroup(World.Asteroids.AsteroidField.Group).OfType<World.Asteroids.AsteroidField>().Where(f => f.Rocks != null))
+                rockLoaded += field.Rocks!.Rocks.Sum(r => (r.InitialMassKg - r.MassKg) * r.Fractions.Values.Sum());
+            double minersLoaded = agents.Miners.Sum(m => m.MinedKg) + agents.Pilots.Sum(p => p.LoadedKg);
+            sound &= Math.Abs(rockLoaded - minersLoaded) < 1 + 1e-6 * rockLoaded;
+            GD.Print($"    agents      rocks gave {rockLoaded / 1000:F3} t, miners loaded {minersLoaded / 1000:F3} t");
+            GD.Print($"    agents      promotions {agents.Promotions}  demotions {agents.Demotions}  lost {agents.Losses}  books {(sound ? "OK" : "BROKEN")}  " +
+                     $"dearest good {worst:F2}× base  pirate stash {eco.PirateStash.MassKg / 1000:F1} t");
+            foreach (var m in agents.Miners) GD.Print($"    {agents.Describe(m)}");
+        }
         if (_time >= DurationS) GetTree().Quit(0);
     }
 }
