@@ -75,7 +75,12 @@ public partial class MainMenu : Control
         _column.AddChild(_join);
         _creator = new CharacterCreator { Visible = false };
         _creator.Back += () => ShowMain();
-        _creator.Started += () => GetTree().ChangeSceneToFile("res://Scenes/Main.tscn");
+        _creator.Started += () =>
+        {
+            _play.Text = $"Play as {PlayerProfile.Current.Name}";
+            ShowMain();
+            Play();
+        };
         _column.AddChild(_creator);
         _message.Text = NetSession.PendingMessage ?? "";
         NetSession.PendingMessage = null;
@@ -167,6 +172,7 @@ public partial class MainMenu : Control
             || args.Contains("--seated")
             || args.Contains("--eva")
             || args.Contains("--docked")
+            || args.Contains("--tutorial")
             || args.Contains("--breach")
             || args.Any(a => a.StartsWith("--stand=", StringComparison.Ordinal))
             || args.Any(a => a.StartsWith("--view-body=", StringComparison.Ordinal))
@@ -184,11 +190,16 @@ public partial class MainMenu : Control
 
         _message = new Label { ThemeTypeVariation = "Caption", AutowrapMode = TextServer.AutowrapMode.WordSmart, CustomMinimumSize = new Vector2(540, 0) };
         box.AddChild(_message);
-        // A new game starts in the character creator; Play goes straight in as the character made last (TD-088).
-        _play = MenuItem(PlayerProfile.Exists ? $"Play as {PlayerProfile.Current.Name}" : "Play",
-                         () => { if (PlayerProfile.Exists) GetTree().ChangeSceneToFile("res://Scenes/Main.tscn"); else ShowCreator(); });
+        // A new game starts in the character creator; Play goes straight in (offering the briefing once, TD-089) as the character made last (TD-088).
+        _play = MenuItem(PlayerProfile.Exists ? $"Play as {PlayerProfile.Current.Name}" : "Play", Play);
         box.AddChild(MenuItem("New game", ShowCreator));
         box.AddChild(_play);
+        // Offered once, the first time a game starts (TD-089): a briefing at Veyra Highport, or straight into the belt.
+        _briefing = MenuItem("Start with a briefing at Veyra Highport", () => StartGame(briefing: true));
+        _noBriefing = MenuItem("Start in the Kessin belt, no briefing", () => StartGame(briefing: false));
+        _briefing.Visible = _noBriefing.Visible = false;
+        box.AddChild(_briefing);
+        box.AddChild(_noBriefing);
         box.AddChild(MenuItem("Host co-op (Steam)", HostSteam));
         box.AddChild(MenuItem("Join co-op (Steam)", ShowJoin));
         _settingsButton = MenuItem("Settings", ShowSettings);
@@ -196,7 +207,7 @@ public partial class MainMenu : Control
         box.AddChild(MenuItem("Quit to desktop", () => GetTree().Quit()));
 
         box.AddChild(Spacer(40));
-        box.AddChild(new Label { Text = "In game, F1 shows the controls and Esc pauses.", ThemeTypeVariation = "Caption" });
+        box.AddChild(new Label { Text = "In game, Tab raises your wrist device (its manual lists the controls) and Esc pauses.", ThemeTypeVariation = "Caption" });
         return box;
     }
 
@@ -212,11 +223,29 @@ public partial class MainMenu : Control
         return box;
     }
 
+    Button _briefing = null!, _noBriefing = null!;
+
     void ShowCreator()
     {
         _main.Visible = _settings.Visible = _join.Visible = false;
         _creator.Visible = true;
         _creator.FirstFocus.CallDeferred(Control.MethodName.GrabFocus);
+    }
+
+    void Play()
+    {
+        if (!PlayerProfile.Exists) { ShowCreator(); return; }
+        if (GameSettings.TutorialOffered) { StartGame(briefing: false); return; }
+        _play.Visible = false;
+        _briefing.Visible = _noBriefing.Visible = true;
+        _briefing.GrabFocus();
+    }
+
+    void StartGame(bool briefing)
+    {
+        if (!GameSettings.TutorialOffered) GameSettings.SetTutorialOffered();
+        Gameplay.Tutorial.Briefing.Requested = briefing;
+        GetTree().ChangeSceneToFile("res://Scenes/Main.tscn");
     }
 
     void ShowMain(Button? focus = null)

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using ByteNOVA.Gameplay.Player;
 using ByteNOVA.Simulation.Ships;
 using ByteNOVA.Simulation.Universe;
@@ -10,8 +11,8 @@ namespace ByteNOVA.Gameplay.Ships;
 
 /// <summary>
 /// The pilot's navigation: pick a destination in the star system (N), engage the long-range drive toward it (J; J again
-/// drops out). Destinations are each body (approached on our side at three radii plus 20 km) and the belt field where
-/// the session began. The ship is carried by moving the floating origin, so local physics never sees the speed.
+/// drops out). Destinations are each body (approached on our side at three radii plus 20 km), the belt field where
+/// the session began, and the nearest generated belt fields (TD-084; the drive stops 2 km short of the field's edge). The ship is carried by moving the floating origin, so local physics never sees the speed.
 /// </summary>
 public partial class NavigationComputer : Node
 {
@@ -20,7 +21,14 @@ public partial class NavigationComputer : Node
     [Export] public StarSystemView System { get; set; } = null!;
     [Export] public WorldOrigin Origin { get; set; } = null!;
 
-    public readonly record struct Destination(string Name, string? BodyId, UniversePosition Fixed, World.Stations.OrbitalAnchor? Station = null);
+    /// <param name="StandoffM">For a fixed point: stop this far short of it, on our side (an asteroid field's edge).</param>
+    public readonly record struct Destination(string Name, string? BodyId, UniversePosition Fixed, World.Stations.OrbitalAnchor? Station = null, double StandoffM = 0);
+
+    /// <summary>How many of the nearest generated fields the list offers, and how far it looks for them.</summary>
+    const int NearbyFields = 3;
+    const double FieldSearchM = 300_000;
+    int _fixedCount;
+    double _fieldsAt = double.NegativeInfinity;
 
     readonly List<Destination> _destinations = new();
     public IReadOnlyList<Destination> Destinations => _destinations;
@@ -33,6 +41,7 @@ public partial class NavigationComputer : Node
         foreach (var body in System.System.Bodies) _destinations.Add(new Destination(body.Name, body.Id, default));
         foreach (var node in GetTree().GetNodesInGroup(World.Stations.OrbitalAnchor.Group))
             if (node is World.Stations.OrbitalAnchor station) _destinations.Add(new Destination(station.DisplayName, null, default, station));
+        _fixedCount = _destinations.Count;
         // The nav screen is placed from code (left of the centre display) because it needs this scene-level computer.
         Ship.CallDeferred(Node.MethodName.AddChild, new Presentation.Cockpit.CockpitMfd
         {
@@ -77,15 +86,9 @@ public partial class NavigationComputer : Node
     /// <summary>Where the drive would stop for a destination, right now (bodies move).</summary>
     public UniversePosition AimPointFor(Destination t)
     {
-        if (t.Station is { } station)
-        {
-            // Stop 3 km out on our side, in front of the hangar to fly in by hand.
-            var at = station.UniversePos;
-            var from = Here;
-            double sx = from.X - at.X, sy = from.Y - at.Y, sz = from.Z - at.Z, sd = Math.Sqrt(sx * sx + sy * sy + sz * sz);
-            return sd < 1 ? at : at + UniversePosition.Scale(new UniversePosition(sx, sy, sz), 3000 / sd);
-        }
-        if (t.BodyId == null) return t.Fixed;
+        // A station: stop 3 km out on our side, in front of the hangar to fly in by hand.
+        if (t.Station is { } station) return ShortOf(station.UniversePos, 3000);
+        if (t.BodyId == null) return ShortOf(t.Fixed, t.StandoffM);
         var body = System.System.Body(t.BodyId);
         var center = System.System.PositionOf(t.BodyId, System.TimeS);
         var here = Here;
@@ -96,7 +99,29 @@ public partial class NavigationComputer : Node
                      : center + UniversePosition.Scale(new UniversePosition(dx, dy, dz), standoff / d);
     }
 
+    UniversePosition ShortOf(UniversePosition at, double standoffM)
+    {
+        var from = Here;
+        double sx = from.X - at.X, sy = from.Y - at.Y, sz = from.Z - at.Z, sd = Math.Sqrt(sx * sx + sy * sy + sz * sz);
+        return sd < 1 || standoffM <= 0 ? at : at + UniversePosition.Scale(new UniversePosition(sx, sy, sz), Math.Min(standoffM, sd) / sd);
+    }
+
     public double DistanceM => Here.DistanceTo(AimPoint);
+
+    /// <summary>
+    /// Offers the generated belt fields nearest the ship (every few seconds, only while the drive is idle so the
+    /// target holds still); the selection stays on the same destination.
+    /// </summary>
+    void RefreshNearbyFields()
+    {
+        if (GetTree().GetFirstNodeInGroup(SectorStreamer.GroupName) is not SectorStreamer sectors) return;
+        var here = Here;
+        string picked = Target.Name;
+        _destinations.RemoveRange(_fixedCount, _destinations.Count - _fixedCount);
+        foreach (var f in sectors.Map.FieldsNear(here, FieldSearchM).Where(f => f.Id.Contains('.')).OrderBy(f => f.Center.DistanceTo(here)).Take(NearbyFields))
+            _destinations.Add(new Destination($"Belt field {f.Seed % 10000:D4}", null, f.Center, null, f.BoundM + 2000));
+        Selected = Math.Max(0, _destinations.FindIndex(d => d.Name == picked));
+    }
 
     /// <summary>Unit direction from the ship to a destination's stop point (zero if there).</summary>
     public Vector3 DirectionTo(Destination t)
@@ -124,6 +149,7 @@ public partial class NavigationComputer : Node
         if (Ship.State.Drive is not { } drive) return;
         if (drive.State == LongRangeDrive.DriveState.Idle)
         {
+            if (System.TimeS - _fieldsAt >= 2) { _fieldsAt = System.TimeS; RefreshNearbyFields(); }
             if (Ship.State.Mode == ShipMode.Nav && PilotInput.Active) SelectByAim();
             return;
         }

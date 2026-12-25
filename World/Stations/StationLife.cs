@@ -26,7 +26,7 @@ public partial class StationLife : Node
     OrbitalAnchor? _station;
     StationCrew? _crew;
     readonly Dictionary<Npc, (IHumanBody Body, AnimatableBody3D Collider)> _bodies = new();
-    List<CounterTerminal> _counters = new();
+    List<TradeTerminal> _counters = new();
 
     public StationCrew? Crew => _crew;
     public bool Active { get; private set; }
@@ -42,7 +42,8 @@ public partial class StationLife : Node
         _station = GetParent().GetParent() as OrbitalAnchor;
         if (_station == null || _data.Roster(_station.MarketId) is not { } roster) { SetPhysicsProcess(false); return; }
         _crew = new StationCrew(_data.Graph(roster.Layout), roster);
-        _counters = GetParent().FindChildren("*", "", true, false).OfType<CounterTerminal>().ToList();
+        _counters = GetParent().FindChildren("*", "", true, false).OfType<TradeTerminal>().Where(t => t.Post != "").ToList();
+        foreach (var c in _counters) c.Staffed = false; // until someone is seen behind them
     }
 
     Gameplay.Player.PlayerCharacter? Player => GetTree().CurrentScene?.GetNodeOrNull<Gameplay.Player.PlayerCharacter>("Player");
@@ -73,7 +74,7 @@ public partial class StationLife : Node
         {
             Active = near;
             if (near) { crew.Place(now); crew.SetVisitors(Visits(), place: true); }
-            else foreach (var n in _bodies.Keys.ToList()) Remove(n);
+            else StandDown();
         }
         if (!Active) { foreach (var c in _counters) c.Staffed = false; return; }
 
@@ -92,6 +93,20 @@ public partial class StationLife : Node
             b.Body.Animate(basis.Inverse() * ToG(n.Velocity), activity, (float)delta);
         }
         foreach (var c in _counters) c.Staffed = crew.OnPost(c.Post);
+    }
+
+    /// <summary>Back to the abstract rota: bodies gone, counters unstaffed.</summary>
+    void StandDown()
+    {
+        Active = false;
+        foreach (var n in _bodies.Keys.ToList()) Remove(n);
+        foreach (var c in _counters) c.Staffed = false;
+    }
+
+    // A far station is switched off by its anchor (no more ticks to notice the player left): stand down then.
+    public override void _Notification(int what)
+    {
+        if (what == NotificationDisabled && Active) StandDown();
     }
 
     /// <summary>Whether a named door is open; one shut in front of someone is opened (they press its button).</summary>

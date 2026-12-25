@@ -16,7 +16,7 @@ public partial class CockpitMfd : Node3D
 {
     public const string Group = "cockpit_mfd";
 
-    public enum PageKind { Systems, Radar, Damage, Nav, Power }
+    public enum PageKind { Systems, Radar, Damage, Nav, Power, Caution }
 
     [Export] public ShipController Ship { get; set; } = null!;
     [Export] public PageKind Page { get; set; }
@@ -99,6 +99,7 @@ public partial class CockpitMfd : Node3D
             case PageKind.Radar: DrawRadar(c, size); break;
             case PageKind.Nav: DrawNav(c, size); break;
             case PageKind.Power: DrawPower(c, size); break;
+            case PageKind.Caution: DrawCaution(c, size); break;
             default: DrawDamage(c, size); break;
         }
     }
@@ -114,6 +115,17 @@ public partial class CockpitMfd : Node3D
         c.DrawRect(bar, new Color(color, 0.15f));
         c.DrawRect(new Rect2(bar.Position, new Vector2(bar.Size.X * fraction, bar.Size.Y)), color);
         Text(c, new Vector2(362, y), value, color, 17);
+    }
+
+    /// <summary>The glare-shield caution strip (TD-089): every caution and warning in two columns, and the last radio call.</summary>
+    void DrawCaution(MfdCanvas c, Vector2 size)
+    {
+        var cautions = Warnings.Ship(Ship, _combat);
+        Text(c, new Vector2(12, 28), cautions.Count == 0 ? "NO CAUTIONS" : $"CAUTION  {cautions.Count}", cautions.Count == 0 ? Dim : Primary, 22);
+        for (int i = 0; i < System.Math.Min(6, cautions.Count); i++)
+            Text(c, new Vector2(12 + (i % 2) * size.X / 2f, 62 + (i / 2) * 30), cautions[i].Text, cautions[i].Danger ? Danger : Warn, 20);
+        if (GetTree().CurrentScene?.GetNodeOrNull<World.Economy.TrafficController>("TrafficController") is { } traffic && traffic.Comms.Length > 0 && traffic.CommsAge < 120)
+            c.DrawString(_font, new Vector2(12, size.Y - 14), $"COMMS {traffic.Comms}", HorizontalAlignment.Left, size.X - 24f, 15, traffic.Comms.StartsWith("MAYDAY") ? Danger : Dim);
     }
 
     void DrawSystems(MfdCanvas c, Vector2 size)

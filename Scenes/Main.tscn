@@ -1,10 +1,10 @@
-[gd_scene load_steps=42 format=3]
+[gd_scene load_steps=45 format=3]
 
 [ext_resource type="Script" path="res://Core/Bootstrap/GameBootstrap.cs" id="1_boot"]
 [ext_resource type="PackedScene" path="res://Scenes/Ships/Kestrel.tscn" id="2_ship"]
 [ext_resource type="Script" path="res://Gameplay/Player/PlayerShipInput.cs" id="3_input"]
 [ext_resource type="Script" path="res://Gameplay/Player/PlayerCharacter.cs" id="4_player"]
-[ext_resource type="Script" path="res://Presentation/HUD/FlightHud.cs" id="5_hud"]
+[ext_resource type="Script" path="res://Presentation/Diegetic/VisorDisplay.cs" id="5_hud"]
 [ext_resource type="Script" path="res://World/Asteroids/AsteroidField.cs" id="6_rocks"]
 [ext_resource type="Shader" path="res://Presentation/Environment/starfield.gdshader" id="7_sky"]
 [ext_resource type="Script" path="res://Core/Diagnostics/DebugShipDamage.cs" id="8_debug"]
@@ -24,16 +24,19 @@
 [ext_resource type="Script" path="res://Gameplay/Ships/NavigationComputer.cs" id="22_nav"]
 [ext_resource type="Shader" path="res://Presentation/Environment/planet.gdshader" id="23_planet"]
 [ext_resource type="Material" path="res://Assets/Materials/asteroid_rock.tres" id="24_rock"]
+[ext_resource type="Script" path="res://World/Universe/SectorStreamer.cs" id="43_sectors"]
 [ext_resource type="Script" path="res://World/Universe/GravityField.cs" id="25_gravity"]
 [ext_resource type="Script" path="res://World/Stations/OrbitalAnchor.cs" id="26_anchor"]
 [ext_resource type="PackedScene" path="res://Scenes/Stations/Highport.tscn" id="27_highport"]
 [ext_resource type="Script" path="res://World/Economy/EconomyWorld.cs" id="28_economy"]
-[ext_resource type="Script" path="res://Presentation/HUD/TradePanel.cs" id="29_tradepanel"]
+[ext_resource type="Script" path="res://Presentation/Diegetic/WristDevice.cs" id="29_tradepanel"]
 [ext_resource type="Script" path="res://Presentation/Menus/PauseMenu.cs" id="30_pause"]
 [ext_resource type="Script" path="res://World/Economy/TrafficController.cs" id="30_traffic"]
 [ext_resource type="Script" path="res://Gameplay/Ships/TrafficPilot.cs" id="31_trafficpilot"]
 [ext_resource type="Script" path="res://Gameplay/Combat/PatrolRotation.cs" id="32_rotation"]
 [ext_resource type="Script" path="res://Gameplay/Ships/MiningLaser.cs" id="33_mining"]
+[ext_resource type="Script" path="res://World/Agents/AgentDirector.cs" id="34_agents"]
+[ext_resource type="Script" path="res://Gameplay/Ships/MinerPilot.cs" id="35_minerpilot"]
 
 [sub_resource type="ShaderMaterial" id="sky_mat"]
 shader = ExtResource("7_sky")
@@ -136,11 +139,10 @@ script = ExtResource("31_trafficpilot")
 Ship = NodePath("../../TrafficShip2")
 Combat = NodePath("../../CombatWorld")
 
-[node name="AsteroidField" type="MultiMeshInstance3D" parent="."]
-script = ExtResource("6_rocks")
+[node name="SectorStreamer" type="Node" parent="." node_paths=PackedStringArray("Origin")]
+script = ExtResource("43_sectors")
 RockMaterial = ExtResource("24_rock")
-BeltPath = "res://Data/Asteroids/kessin_belt.json"
-FieldId = "kessin_belt"
+Origin = NodePath("../WorldOrigin")
 
 [node name="PlayerShip" parent="." instance=ExtResource("2_ship")]
 Faction = "player"
@@ -298,39 +300,25 @@ script = ExtResource("33_mining")
 Ship = NodePath("../PlayerShip")
 Economy = NodePath("../EconomyWorld")
 
-[node name="HUD" type="CanvasLayer" parent="."]
-
-[node name="FlightHud" type="Control" parent="HUD" node_paths=PackedStringArray("Ship", "PlayerInput", "Player", "Combat", "Respawn", "Suit", "Nav", "Gravity", "Traffic", "Mining")]
-layout_mode = 3
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
-mouse_filter = 2
+[node name="Visor" type="Node" parent="." node_paths=PackedStringArray("Player", "Ship", "Combat", "Respawn", "Suit", "Traffic")]
 script = ExtResource("5_hud")
-Ship = NodePath("../../PlayerShip")
-PlayerInput = NodePath("../../PlayerInput")
-Player = NodePath("../../Player")
-Combat = NodePath("../../CombatWorld")
-Respawn = NodePath("../../PlayerRespawn")
-Suit = NodePath("../../PilotSuit")
-Nav = NodePath("../../NavigationComputer")
-Gravity = NodePath("../../GravityField")
-Traffic = NodePath("../../TrafficController")
-Mining = NodePath("../../MiningLaser")
+Player = NodePath("../Player")
+Ship = NodePath("../PlayerShip")
+Combat = NodePath("../CombatWorld")
+Respawn = NodePath("../PlayerRespawn")
+Suit = NodePath("../PilotSuit")
+Traffic = NodePath("../TrafficController")
 
-[node name="TradePanel" type="Control" parent="HUD"]
-layout_mode = 3
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
-mouse_filter = 2
+[node name="Wrist" type="Node" parent="." node_paths=PackedStringArray("Player", "Respawn", "Economy", "Traffic")]
 script = ExtResource("29_tradepanel")
+Player = NodePath("../Player")
+Respawn = NodePath("../PlayerRespawn")
+Economy = NodePath("../EconomyWorld")
+Traffic = NodePath("../TrafficController")
 
-[node name="PauseMenu" type="Control" parent="HUD"]
+[node name="Menus" type="CanvasLayer" parent="."]
+
+[node name="PauseMenu" type="Control" parent="Menus"]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
@@ -338,3 +326,44 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 script = ExtResource("30_pause")
+
+[node name="AgentDirector" type="Node" parent="." node_paths=PackedStringArray("Economy", "Origin")]
+script = ExtResource("34_agents")
+Economy = NodePath("../EconomyWorld")
+Origin = NodePath("../WorldOrigin")
+
+[node name="MinerShip1" parent="." instance=ExtResource("2_ship")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 140, -300, 0)
+Faction = "traders"
+
+[node name="MinerShip2" parent="." instance=ExtResource("2_ship")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 180, -300, 0)
+Faction = "traders"
+
+[node name="MinerShip3" parent="." instance=ExtResource("2_ship")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 220, -300, 0)
+Faction = "traders"
+
+[node name="MinerShip4" parent="." instance=ExtResource("2_ship")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 260, -300, 0)
+Faction = "traders"
+
+[node name="MinerPilot1" type="Node" parent="AgentDirector" node_paths=PackedStringArray("Ship", "Combat")]
+script = ExtResource("35_minerpilot")
+Ship = NodePath("../../MinerShip1")
+Combat = NodePath("../../CombatWorld")
+
+[node name="MinerPilot2" type="Node" parent="AgentDirector" node_paths=PackedStringArray("Ship", "Combat")]
+script = ExtResource("35_minerpilot")
+Ship = NodePath("../../MinerShip2")
+Combat = NodePath("../../CombatWorld")
+
+[node name="MinerPilot3" type="Node" parent="AgentDirector" node_paths=PackedStringArray("Ship", "Combat")]
+script = ExtResource("35_minerpilot")
+Ship = NodePath("../../MinerShip3")
+Combat = NodePath("../../CombatWorld")
+
+[node name="MinerPilot4" type="Node" parent="AgentDirector" node_paths=PackedStringArray("Ship", "Combat")]
+script = ExtResource("35_minerpilot")
+Ship = NodePath("../../MinerShip4")
+Combat = NodePath("../../CombatWorld")

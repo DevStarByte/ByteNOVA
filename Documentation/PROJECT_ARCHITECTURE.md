@@ -7,7 +7,7 @@ Simulation   engine-free C# (System.Numerics, no Godot types). Pure rules: fligh
    ▲ commands            │ outputs / state
 Gameplay     Godot nodes that own an entity's local representation: ships, ship interiors, the player character, interactables, seats.
    ▲                     │ read-only
-Presentation helmet HUD and environment visuals. Never writes simulation state.
+Presentation: in-world displays (visor, canopy HUD glass, cockpit screens, wrist, terminals; no screen-space HUD, TD-089) and environment visuals. Never writes simulation state.
 ```
 
 Rules:
@@ -17,7 +17,8 @@ Rules:
 - **Authority writes commands, not state.** `ShipController.Command` is the only input to a ship. Whoever occupies the pilot seat (player now; NPC crew or a remote player later) produces `FlightCommand`s.
 - **Controls live on physical stations.** `PlayerShipInput` is only active while the player sits in a `PilotSeat`. Future stations (weapons, engineering, comms) follow the same pattern: an `Interactable` in the interior that grants a control context to its occupant.
 - **First-person only.** The single gameplay camera (`PlayerEyes`) is placed by `PlayerCharacter`. There is no camera rig and no third-person code.
-- **Presentation is read-only.** The HUD observes; it never changes state.
+- **Presentation is read-only.** Displays observe; they never change state.
+- **No screen-space HUD (TD-089).** Information lives on surfaces in the world: the helmet visor, the canopy HUD glass, cockpit screens, the wrist device, terminals and signs. The only canvas layer is the menus.
 - **Data-driven.** Ship characteristics live in `Data/Ships/*.json`, validated on load.
 
 ## Character in a moving ship: the ship grid
@@ -69,11 +70,14 @@ Presentation/
                  MfdCanvas, CockpitShake (trauma-based view shake on own-ship hits)
   Effects/       ProjectileTracers (tracer lines), ImpactEffects (shield ripple shader, sparks, explosion + debris + flash)
   Audio/         ProceduralSounds (synthesised PCM cues), CockpitAudio (event → cue, lock ticks, brownout hum, mute)
-  HUD/           FlightHud (helmet HUD: on-foot prompt; seated flight telemetry and markers)
+  Diegetic/      WorldScreen (a 2D page on a quad in the world, with eye-to-glass projection), VisorDisplay (helmet visor),
+                 CanopyHud (cockpit combiner glass), WristDevice (suit wrist pages), CrewVisor (co-op client's visor)
+  Cockpit/ adds  Warnings (ship and suit cautions), MasterCaution (lamp + chime); CockpitMfd page Caution (glare-shield strip)
   Environment/   starfield.gdshader
 World/
   Asteroids/     AsteroidField (seeded belt: MultiMesh visuals, convex colliders, round-stopping obstacles)
   Stations/      ConcourseBuilder (concourse, infirmary, mess, crew quarters as walkable boxes), StationLife (NPCs near the player)
+Gameplay/Tutorial/ Briefing (the optional one-time briefing in Highport's infirmary, TD-089)
 Data/Stations/   halden_stations.json (station layout route points and links, staff rosters per station)
 Data/Ships/      kestrel_mk1.json (hull, assist tuning, component mounts by slot)
 Data/Components/ halden_orbital_works.json (reactor, engine, RCS, radiators, shield, sensors, cargo, hardpoints, capacitor, AC-20 autocannon)
@@ -106,7 +110,8 @@ Main (GameBootstrap)
 ├─ Player (PlayerCharacter, CharacterBody3D in the grid proxy)
 ├─ PlayerEyes (Camera3D, the only gameplay camera)
 ├─ DebugShipDamage
-└─ HUD/FlightHud
+├─ Visor (VisorDisplay), Wrist (WristDevice)
+└─ Menus/PauseMenu (CanvasLayer: the only screen-space UI)
 ```
 
 ## Per-tick data flow
@@ -123,8 +128,8 @@ Physics (60 Hz):
 
 Render frame:
 5. `PlayerCharacter._Process` places `PlayerEyes` from the ship's interpolated transform and the seat eye / interpolated body position.
-6. `CombatWorld` drains each ship's `ShipEventLog` and raises `ShipEventRaised` → `ImpactEffects`, `CockpitAudio`, `CockpitShake`, `FlightHud`.
-7. `FlightHud` draws from current state (telemetry, warnings, contacts, lock, lead marker, hit pip); `ProjectileTracers` draws rounds;
+6. `CombatWorld` drains each ship's `ShipEventLog` and raises `ShipEventRaised` → `ImpactEffects`, `CockpitAudio`, `CockpitShake`, `VisorDisplay`.
+7. The visor draws from current state (contacts, lock, lead marker, hit pip, suit warnings), the canopy glass the flight markers and status, the cockpit screens telemetry and cautions; `ProjectileTracers` draws rounds;
    `CockpitShake` (process priority 100) adds shake on top of the eye transform the character placed.
 
 ## Networking (TD-077)

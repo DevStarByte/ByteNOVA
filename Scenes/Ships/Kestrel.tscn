@@ -1,4 +1,4 @@
-[gd_scene load_steps=145 format=3]
+[gd_scene load_steps=147 format=3]
 
 [ext_resource type="Script" path="res://Gameplay/Ships/ShipController.cs" id="1_ctrl"]
 [ext_resource type="Script" path="res://Gameplay/Ships/ShipInterior.cs" id="2_interior"]
@@ -15,6 +15,8 @@
 [ext_resource type="Script" path="res://Gameplay/Interaction/ExtinguisherStation.cs" id="11_extinguisher"]
 [ext_resource type="Script" path="res://Gameplay/Ships/CabinFires.cs" id="12_fires"]
 [ext_resource type="Script" path="res://Gameplay/Interaction/SuitLocker.cs" id="td088_locker"]
+[ext_resource type="Script" path="res://Presentation/Diegetic/CanopyHud.cs" id="20_hud"]
+[ext_resource type="Script" path="res://Presentation/Cockpit/MasterCaution.cs" id="21_caution"]
 
 [sub_resource type="StandardMaterial3D" id="glass_mat"]
 transparency = 1
@@ -1583,6 +1585,27 @@ script = ExtResource("5_mfd")
 Ship = NodePath("..")
 Page = 4
 SizeM = Vector2(0.4, 0.32)
+
+[node name="MfdCaution" type="Node3D" parent="." node_paths=PackedStringArray("Ship")]
+position = Vector3(0.03, -0.1, -5.42)
+rotation = Vector3(-0.35, 0, 0)
+script = ExtResource("5_mfd")
+Ship = NodePath("..")
+Page = 5
+SizeM = Vector2(0.3, 0.12)
+Resolution = Vector2i(640, 256)
+
+[node name="MasterCaution" type="Node3D" parent="." node_paths=PackedStringArray("Ship")]
+position = Vector3(-0.17, -0.1, -5.42)
+rotation = Vector3(-0.35, 0, 0)
+script = ExtResource("21_caution")
+Ship = NodePath("..")
+
+[node name="CanopyHud" type="Node3D" parent="." node_paths=PackedStringArray("Ship")]
+position = Vector3(0, 0.38, -5.05)
+rotation = Vector3(0.12, 0, 0)
+script = ExtResource("20_hud")
+Ship = NodePath("..")
 
 [node name="EngineeringPanel" type="Node3D" parent="." node_paths=PackedStringArray("Ship")]
 position = Vector3(0.9, 0, 4.46)

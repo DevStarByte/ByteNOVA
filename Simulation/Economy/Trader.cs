@@ -39,6 +39,8 @@ public sealed class Trader
 
     /// <summary>Flies for the player, trading with the player's account.</summary>
     public bool PlayerOwned { get; }
+    /// <summary>A hauler only carries these (TD-087); null: anything that pays.</summary>
+    public IReadOnlySet<string>? Goods { get; init; }
 
     public Trader(string name, string location, double holdM3, long credits, double dockSeconds)
         : this(name, location, holdM3, new Account(credits), dockSeconds, playerOwned: false) { }
@@ -126,14 +128,21 @@ public sealed class Trader
 
     static double RoomAt(Market market, string id) => Math.Floor(market.Goods.First(g => g.Commodity == id).Capacity - market.Stock(id));
 
-    /// <summary>Best whole-tonne cargo from here to another market by total profit, or null if nothing clears the margin.</summary>
-    (CommodityDefinition Good, double Tonnes, string To)? Plan(IReadOnlyDictionary<string, Market> markets, EconomyData data)
+    /// <summary>
+    /// Best whole-tonne cargo from here to another market by total profit, or null if nothing clears the margin. A hauler
+    /// prefers its contract goods and takes any paying backhaul when none of them pays from here (it doesn't sit idle).
+    /// </summary>
+    (CommodityDefinition Good, double Tonnes, string To)? Plan(IReadOnlyDictionary<string, Market> markets, EconomyData data) =>
+        Plan(markets, data, Goods) ?? (Goods != null ? Plan(markets, data, null) : null);
+
+    (CommodityDefinition Good, double Tonnes, string To)? Plan(IReadOnlyDictionary<string, Market> markets, EconomyData data, IReadOnlySet<string>? only)
     {
         var here = markets[Location];
         (CommodityDefinition Good, double Tonnes, string To)? best = null;
         double bestProfit = 0;
         foreach (var g in here.Goods)
         {
+            if (only != null && !only.Contains(g.Commodity)) continue;
             var good = data.Commodity(g.Commodity);
             long ask = here.AskPrice(good.Id);
             foreach (var (id, there) in markets)
@@ -143,7 +152,7 @@ public sealed class Trader
                 if (bid < ask * (1 + MinMargin)) continue;
                 double tonnes = Math.Floor(Math.Min(Math.Min(here.Stock(good.Id), Hold.FreeM3 / good.VolumePerTonneM3),
                                                     Math.Min(Account.Credits / (double)ask, RoomAt(there, good.Id))));
-                double profit = (bid - ask) * tonnes;
+                double profit = tonnes >= 1 ? there.SellRevenue(good.Id, tonnes) - here.BuyCost(good.Id, tonnes) : 0; // what the lot really earns
                 if (tonnes >= 1 && profit > bestProfit) (best, bestProfit) = ((good, tonnes, id), profit);
             }
         }

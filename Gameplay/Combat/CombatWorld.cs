@@ -32,9 +32,7 @@ public partial class CombatWorld : Node
     readonly List<NVector3> _obstacleHits = new();
     Obstacle[] _obstacles = Array.Empty<Obstacle>();
 
-    /// <summary>Optional asteroid field whose rocks stop rounds.</summary>
-    readonly List<World.Asteroids.AsteroidField> _fields = new();
-    long _visibleFields = -1; // bitmask of fields in play; rocks are rebuilt when it changes
+    int _visibleFields = -1; // which fields are in play; rocks are rebuilt when it changes (fields stream in and out, TD-084)
 
     /// <summary>A round struck a rock, at this world point (presentation: dust and sparks).</summary>
     public event Action<Vector3>? ObstacleHit;
@@ -78,7 +76,6 @@ public partial class CombatWorld : Node
         foreach (var node in GetTree().GetNodesInGroup(ShipGroup)) _ships.Add((ShipController)node);
         _targets = new HitTarget[_ships.Count];
         _tracks = new MissileTrack[_ships.Count];
-        foreach (var node in GetTree().GetNodesInGroup(World.Asteroids.AsteroidField.Group)) _fields.Add((World.Asteroids.AsteroidField)node);
         RebuildRocks();
         _sensorTargets = new SensorTarget[_ships.Count];
     }
@@ -94,16 +91,20 @@ public partial class CombatWorld : Node
     }
 
     /// <summary>World-space rock lists from the field's exact local data (no error builds up over shifts); none while parked.</summary>
-    long VisibleFields()
+    /// <summary>Asteroid fields in the scene whose rocks stop rounds (streamed ones come and go).</summary>
+    IEnumerable<World.Asteroids.AsteroidField> Fields() =>
+        GetTree().GetNodesInGroup(World.Asteroids.AsteroidField.Group).OfType<World.Asteroids.AsteroidField>().Where(f => !f.IsQueuedForDeletion());
+
+    int VisibleFields()
     {
-        long mask = 0;
-        for (int i = 0; i < _fields.Count && i < 63; i++) if (_fields[i].IsVisibleInTree()) mask |= 1L << i;
-        return mask;
+        var key = new HashCode();
+        foreach (var f in Fields()) if (f.IsVisibleInTree()) key.Add(f.GetInstanceId());
+        return key.ToHashCode();
     }
 
     void RebuildRocks()
     {
-        var live = _fields.Where(f => f.IsVisibleInTree()).ToList(); // parked fields (belt, or a station's) don't count
+        var live = Fields().Where(f => f.IsVisibleInTree()).ToList(); // parked fields (belt, or a station's) don't count
         _obstacles = live.SelectMany(f => f.LocalObstacles.Select(o => o with { Center = ToN(f.GlobalTransform * ToGodot(o.Center)) })).ToArray();
         _rockBounds = live.SelectMany(f => f.LocalBounds.Select(o => o with { Center = ToN(f.GlobalTransform * ToGodot(o.Center)) })).ToArray();
         _visibleFields = VisibleFields();
@@ -197,8 +198,8 @@ public partial class CombatWorld : Node
 
     public override void _PhysicsProcess(double delta)
     {
-        // A field came into play or was parked, or rides on something that moves (a station's orbit): refresh the rocks.
-        if (VisibleFields() != _visibleFields || _fields.Any(f => !f.FloatingOrigin && f.IsVisibleInTree())) RebuildRocks();
+        // A field came into play, was parked or unloaded, or rides on something that moves (a station's orbit): refresh the rocks.
+        if (VisibleFields() != _visibleFields || Fields().Any(f => !f.FloatingOrigin && f.IsVisibleInTree())) RebuildRocks();
         float dt = (float)delta;
         _time += delta;
         int count = 0, sensorCount = 0, trackCount = 0;

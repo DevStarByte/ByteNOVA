@@ -64,7 +64,8 @@ Done (2026-12-19): gravity with patched frames: ride with a planet inside its sp
 Done (2026-12-21): open-world respawn: wake in the last docked station's infirmary, the wreck stays where you died (TD-066).
 Done (2026-12-21): ship modes: Nav mode pre-spools the drive, aim at a destination marker and jump; Scan mode (TD-067).
 Done (2026-12-21): navigation display on a cockpit screen: system map, destinations, distance and drive ETA (TD-064).
-Remaining: sector streaming beyond the one belt field.
+Done (2026-12-25): sector streaming: belt fields generated per seed on the belt's orbit, loaded and unloaded by distance
+with hysteresis off the main thread; cut rocks persist as deltas (TD-084).
 **Deliverable:** navigable star system without loading screens.
 
 ## 🟡 Phase 6: Stations and places
@@ -99,6 +100,8 @@ Done (2026-12-21): AI ships use the long-range drive: patrol duty between the be
 Done (2026-12-21): AI avoidance of rocks, ships and stations; situational evasion; pilot skill per faction (TD-074).
 Done (2026-12-21): refuel, rearm and repair at stations; AI ships resupply at their base (TD-078).
 Done (2026-12-21): contracts from the live simulation at station terminals: delivery and bounty (TD-080).
+Done (2026-12-25): three simulation detail levels for NPC miners (full physics, coarse, abstract) with seamless,
+conserving transitions; NPC miners deplete belt rocks and sell ore; haulers keep the production chains supplied (TD-087).
 **Deliverable:** autonomous universe.
 
 ## ⬜ Phase 9: Crew, fleets and larger ships
@@ -118,5 +121,7 @@ ships drawn with their own scene and definition (TD-079). Client-owned ships are
 **Deliverable:** player-hosted Steam multiplayer.
 
 ## Cross-cutting (start when the first consumer exists)
+- Immersion (2026-12-25, TD-089): no screen-space HUD. Visor projection, canopy HUD glass, caution strip and master
+  caution, wrist device, terminals on their own screens; an optional one-time briefing in the world.
 - Persistence: versioned saves, migrations, atomic writes, backups. First slice in Phase 3 (ship component state).
 - Profiling before optimisation.

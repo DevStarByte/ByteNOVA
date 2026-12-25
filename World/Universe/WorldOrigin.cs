@@ -130,5 +130,6 @@ public partial class WorldOrigin : Node
         Shifted?.Invoke(worldPoint);
     }
 
-    Node3D Focus => Player.State == PlayerCharacter.Mode.Eva ? Player.Eva : Player.Interior.Host;
+    /// <summary>What the origin follows: the player's ship, or their EVA body.</summary>
+    public Node3D Focus => Player.State == PlayerCharacter.Mode.Eva ? Player.Eva : Player.Interior.Host;
 }

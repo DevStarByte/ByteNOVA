@@ -32,7 +32,7 @@ public partial class GameBootstrap : Node3D
         if (OS.GetCmdlineUserArgs().FirstOrDefault(a => a.StartsWith("--autoplay")) is { } autoplay)
         {
             float seconds = autoplay.Contains('=') && float.TryParse(autoplay[(autoplay.IndexOf('=') + 1)..], System.Globalization.CultureInfo.InvariantCulture, out var s) ? s : 180f;
-            AddChild(new AutoplayReport { DurationS = seconds });
+            AddChild(new AutoplayReport { DurationS = seconds, Roam = OS.GetCmdlineUserArgs().Contains("--autoplay-roam") });
             return;
         }
         Input.MouseMode = Input.MouseModeEnum.Captured;
@@ -44,6 +44,8 @@ public partial class GameBootstrap : Node3D
         if (OS.GetCmdlineUserArgs().Contains("--fire")) Callable.From(StartFire).CallDeferred();
         if (OS.GetCmdlineUserArgs().Contains("--eva")) Callable.From(StartEva).CallDeferred();
         if (OS.GetCmdlineUserArgs().Contains("--docked")) Callable.From(StartDocked).CallDeferred();
+        if (Gameplay.Tutorial.Briefing.Requested || OS.GetCmdlineUserArgs().Contains("--tutorial")) Callable.From(StartBriefing).CallDeferred();
+        if (OS.GetCmdlineUserArgs().Contains("--briefing-test")) AddChild(new BriefingProbe { Name = "BriefingProbe" });
         if (OS.GetCmdlineUserArgs().FirstOrDefault(x => x.StartsWith("--stand=")) is { } stand)
             Callable.From(() => Stand(stand["--stand=".Length..])).CallDeferred();
         // First-person body views (TD-082): --look=yaw,pitch (deg), --walk[=fraction of walk speed], --crouch, --reach (hold interact),
@@ -54,9 +56,8 @@ public partial class GameBootstrap : Node3D
         if (args.FirstOrDefault(x => x.StartsWith("--look=")) is { } look) GetTree().CreateTimer(0.6).Timeout += () => Look(look["--look=".Length..]); // after any start-up placement
         if (args.FirstOrDefault(x => x == "--walk" || x.StartsWith("--walk=")) is { } walk)
             GetNode<Gameplay.Player.PlayerCharacter>("Player").DebugMove = new Vector2(0f, -(walk.Contains('=') ? float.Parse(walk[7..], System.Globalization.CultureInfo.InvariantCulture) : 0.5f));
-        if (args.Contains("--no-help")) GetTree().CreateTimer(0.3).Timeout += () => Input.ParseInputEvent(new InputEventAction { Action = "toggle_help", Pressed = true });
         foreach (var dummy in args.Where(x => x.StartsWith("--suit-dummy="))) Callable.From(() => SuitDummy(dummy["--suit-dummy=".Length..])).CallDeferred();
-        if (args.Contains("--wrist")) GetTree().CreateTimer(0.5).Timeout += () => GetNode<Gameplay.Player.PlayerCharacter>("Player").Body?.RaiseWrist(true);
+        if (args.Contains("--wrist")) GetTree().CreateTimer(0.5).Timeout += () => GetNode<Presentation.Diegetic.WristDevice>("Wrist").Raise(true);
         if (args.Contains("--wrist")) GetTree().CreateTimer(2.5).Timeout += () =>
         {
             // How squarely the wrist display faces the eyes (0° = straight at them).
@@ -111,6 +112,17 @@ public partial class GameBootstrap : Node3D
         AddChild(camera);
         camera.LookAtFromPosition(Vector3.Up * 30f, Vector3.Up * 30f + to.Normalized(), Mathf.Abs(to.Normalized().Y) > 0.99f ? Vector3.Right : Vector3.Up);
         camera.MakeCurrent();
+    }
+
+    /// <summary>The one-time briefing (TD-089): wake in Highport's infirmary, the ship on its pad, the medic on the way.</summary>
+    void StartBriefing()
+    {
+        Gameplay.Tutorial.Briefing.Requested = false;
+        StartDocked();
+        var player = GetNode<Gameplay.Player.PlayerCharacter>("Player");
+        var spot = GetNode<Node3D>("VeyraHighport/Highport/Hull/Concourse/BriefingSpot");
+        player.MoveToGrid(player.Interior, spot.Position, Vector3.Right); // facing the briefer, 2 m east
+        AddChild(new Gameplay.Tutorial.Briefing { Name = "Briefing" });
     }
 
     void Look(string yawPitch)

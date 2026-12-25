@@ -1071,3 +1071,165 @@ head; sit/work/stand mapped onto its poses).
 **Shortcut:** the 1.8 m capsule stays while crouching; the EVA camera turns with the suit, so you don't see your body on
 EVA; the seat transition moves the view, not the capsule along a path (d6's airlock/handover path replaces it); no
 per-finger grip IK; one cockpit layout (Kestrel) for the default seated targets; the seated eye doesn't move with height; NPCs sleep sitting up and wear the suit's pack (body and suit layers split in TD-088).
+
+### TD-087: Autonomous universe: agent detail levels, NPC miners and haulers (2026-12-25)
+**Three detail levels** (`Simulation/Agents`, `World/Agents/AgentDirector`). Every NPC miner is simulated at one of three levels, re-chosen each second:
+- *Full:* inside loaded space (sector streaming's `ISectorQuery.IsLoaded`, the 100 km bubble around the player): a pooled Kestrel
+  flown by a `MinerPilot` with ship controls only (TD-032), its own ML-1 laser in Mining mode, pirates seeing and attacking it like
+  any ship.
+- *Coarse:* same system, within 1,000 km of the player: the agent model ticked every second, position always known.
+- *Abstract:* farther: the same model in 60 s steps.
+Coarse and abstract are one deterministic model (`MinerAgent`). Legs are analytic: accelerate to 75 m/s at the ship's braking
+acceleration (reverse thrust ÷ mass), cruise, brake to rest. Propellant is paid up front by the rocket equation at the engines'
+Isp. Mining is linear in time at the laser's real rate (power × beam efficiency × health ÷ 0.25 MJ/kg). `Tick` steps from event
+to event, so a day in 1 s, 60 s or 1 h steps ends identically (unit test). The director keeps the time each agent is owed and
+pays it in full before any level change: nothing is simulated twice or skipped.
+**Transitions** hand over the same `ShipState` object (hold, propellant, every component's damage), so nothing is copied and
+nothing can duplicate. Promotion places the ship exactly where the model has it, moving along its leg (0.000 m in the smoke
+test). Demotion re-plans the current leg from the ship's position with the speed it already has toward the goal; while mining
+it stays on the spot. A ship must be outside loaded space for 10 s before demotion (no flicker at the edge). `SectorUnloaded`
+demotes miners in that field before its nodes go. Interface with sector streaming (TD-084, bytenova-42): streaming owns loading
+by place and never spawns, parks or frees ships; agents own ship lifecycles. `ISectorQuery { IsLoaded, Field, RockPosition,
+SectorLoaded, SectorUnloaded }` is implemented by `SectorStreamer` (the director takes it from its group). A coarse miner's
+cuts go through `Field(id)`, so they land in the streamer's delta map whether or not the field is loaded.
+**Miners:** four (economy data `miners`: name, home market, field) work out of Kessin Claim in the Kessin belt. Docked, a miner
+sells its ore and ice (slippage pricing, below) and buys the dock's service from its own credits (repair, then propellant from
+the station's stock, TD-078). Then it flies to the free rock with the best value per kg ÷ (1 + distance / 10 km), holds 100 m
+off its bounding radius and cuts it through `RockField.Cut` (the TD-073 depletion, saved and drawn) until the hold is full. A
+depleted rock sends it to the next one. Two miners never work the same rock. Pirates prey on them through the raid logic: in
+the coarse and abstract models every trip home through a raid zone is a roll (TD-061) and the stolen cargo goes to the den's
+stash (TD-081); at full detail the pirates are physical. A destroyed miner's wreck keeps its cargo, and its company sends a new
+ship from home after 2 h. A ship with no thrust or no propellant is towed home by a station tug at 20 m/s instead of being
+stuck. The claim's abstract ore production drops from 30 to 22 t/h, which the miners now supply (about 2.5 t/h loaded each),
+like TD-076 replaced abstract rates. The station's operations screen lists its miners (docked, outbound, cutting with hold %,
+inbound, raided): no HUD.
+**Haulers:** traders with contract goods (`traders[].goods`): Smelter Hauling and Fab Logistics carry metal and electronics
+between the smelter and the fab (TD-076), and take any paying backhaul when their goods pay nothing from where they are, so
+they don't sit idle at a station that trades neither.
+**Slippage pricing (bug found by the week-long test):** `Trade.Buy/Sell` charged a whole lot at the price before the trade. A
+hauler buying 53 t of metal out of an 85 t stock paid the old price and then sold into the scarcity it had made itself: a
+money pump (one hauler had 10 M cr after a simulated week, and the player could have done the same). Each tonne now costs the
+price the stock has when it is taken (`Market.BuyCost/SellRevenue`: the mean of the price curve over the stock change, Simpson's
+rule), and traders plan with what a lot really earns. A 2 t food purchase costs 729 cr instead of 728.
+**Fix on the way:** a pirate's starting loot (TD-081) never loaded, because `AiPilot._Ready` ran before its parent ship had
+made its state (a NullReferenceException at every start). It is deferred now.
+**Proof:**
+- Unit tests: legs are continuous and end at rest on the goal; a full cycle sells and is serviced; step-size independence;
+  24 promote/demote round trips mid-leg end the same as a run without them (same objects, same trips, same propellant);
+  demoted while mining it keeps the physical ship's damage, cargo and propellant, and the dock repairs it; certain raids send
+  the whole load to the den; a towed ship isn't stuck; distinct rocks; save round trip mid-cycle; invalid miners rejected.
+- A simulated week (markets, 9 traders including the haulers, 4 miners, a metal shortage made at Highport on day 2): every
+  miner makes 35+ trips and ends with credits, Highport's fab is starved 0 h of the last 4 days, 7 goods are pinned at empty or
+  full against 14 with nobody flying, and the haulers turn a profit.
+- Smoke test: a coarse miner is promoted where the model had it, demoted and promoted again with nothing lost, fills its hold
+  with its own laser, flies into Kessin Claim's hangar and sells there.
+- `--autoplay --autoplay-roam` moves the stand-in 300 km out, back, 2,000 km out, back every 300 s, so miners cross every
+  level in both directions. Each report audits the books: one ship per full agent, finite positions, holds within capacity,
+  and every kg the rocks lost was loaded by a miner in the model or by a physical laser.
+**Save:** `miners` in the world save (state, leg, hold, ship save, credits, raid stream). Additive, so there is no version bump:
+a save without it starts the data's miners fresh.
+**Shortcut / not done:**
+- Only miners have the three-level model. Traders and haulers keep TD-057/059: an abstract trip, with physical legs at a
+  station near the player. Pirates and patrols stay on floating-origin parking (full or frozen).
+- Physical miners hold station in the belt frame (the belt doesn't orbit), so a miner home at an orbiting station would need
+  the station's reference velocity.
+- The coarse model brakes harder than the ship could when a demoted ship is fast close to its goal (rare: legs are km long).
+- Four pooled ships: a fifth miner in loaded space stays coarse.
+- Food and water still run out at the belt stations: the traders' 8 m³ holds can't carry 15 t/h of food and 24 t/h of water
+  over AU trips. That is the existing economy's balance, not changed here.
+
+### TD-084: Sector streaming (2026-12-25)
+Phase 5's last item. The system's asteroid fields come from `Data/Sectors/halden_sectors.json`: hand-placed fields
+(the Kessin start field, unchanged: same rocks, same indices, so saves stay valid) and zones. A zone is a belt on a
+real orbit: a torus around the star (Kessin: 2.6 AU ± 0.04 AU, ± 0.01 AU off the ecliptic). Space is cut into 50 km
+cells; a splitmix hash of (world seed, zone, cell) decides whether a cell holds a field (6 %) and its centre, radius
+(1.5–6 km) and rock count (150–700, so rock density stays the same at any size). A field lies wholly inside its cell
+and never within 60 km of a hand-placed field, which keeps the start's den, patrol route and Kessin Claim clear. A
+generated field's id is its cell (`kessin.7799999.0.1`), so any id rebuilds its field without stored state. All of
+this is engine-free (`Simulation/Universe/Sectors.cs`, `SectorMap`). Rock layouts no longer use the engine: `GodotRng`
+ports Godot's RandomNumberGenerator (PCG32 and its float conversions). The uniform draws (positions, sizes) match
+Godot bit for bit; the normal draws (rotations only) agree within 1e-6, about 2 ulp (float rounding in cos/log).
+**Streaming:** `SectorStreamer` (World/Universe) loads a field when its edge comes within 100 km of the player and
+unloads it only beyond 120 km (hysteresis), nearest first, one field at a time. Its rocks (transforms, hull points,
+obstacles) are prepared on a worker thread (0.1–2 ms). They then go into the scene in budgeted slices: a field adds
+rocks for at most 2 ms of main-thread time per physics tick, so a 600-rock field takes ~75 ticks (1.2 s), well before
+anyone reaches it at sublight. A job finished after the player has moved on is dropped (a long-range jump through the
+belt loads nothing). The field the session starts in is built at once (startup). The Highport debris stays a
+scene-placed field riding its station.
+**Deltas, not fields:** each field's `RockField` lives in the `SectorMap`, not in the node. Unloading keeps it if any rock
+is cut or scanned; an untouched field is forgotten and rebuilt from the seed when needed. The world save stores
+`rocksCut`/`rocksScanned` for every field with deltas, loaded or not (same v6 format, keyed by field id: no version
+bump). Co-op rock updates go to the map, so a client records cuts in fields it hasn't loaded. Wrecks and crates already
+persist by universe position (parking, TD-045; save v6, TD-081) and don't belong to a field.
+**Agent LOD (TD-087, bytenova-2d):** the streamer owns places, the agent director owns ships. The streamer never parks,
+spawns or frees a ship. It offers `IsLoaded(UniversePosition)` (inside the 100 km bubble), `Field(id)` and
+`RockPosition(id, i)` (any field, loaded or not, so coarse NPC miners can cut unloaded rocks through `RockField.Cut`),
+`FieldsNear`, and `SectorLoaded`/`SectorUnloaded(id)`. Loaded is raised once every collider is in; Unloaded is raised
+before anything is freed. A sector is one field.
+Since TD-087 landed, `SectorStreamer` implements its `ISectorQuery` and `AgentDirector` takes the streamer instead of the
+stand-in. Smoke checks: the director asks the streamer; `SectorUnloaded` comes while the field's node and colliders still
+exist; a coarse NPC miner cutting the unloaded start field leaves its cuts in the delta map. The autoplay books audit
+counts rock loss from the delta map (all fields, loaded or not), not from field nodes in the scene. `--autoplay=1800
+--autoplay-roam`: the start field unloaded and reloaded three times, books OK at every report.
+**Navigation:** the nav list (and its cockpit screen) offers the three generated fields nearest the ship within 300 km;
+the drive stops 2 km short of the field's edge.
+Measured (smoke test, flying at 10 km/s across two fields 63 km apart, up to 6 fields loaded at once; three runs):
+both load ahead and unload behind. The worker draws a field in 0.1–0.3 ms; layout, rock state and hulls are all
+made there. Then a 225–350-rock field goes in over 25–66 ticks. Streaming ticks cost 2.2–2.4 ms at the 95th percentile;
+the worst was 2.3–9 ms (a 60 Hz frame is 16.7 ms). The smoke check asks for no tick over a frame and 95 % within
+budget + 1 ms. Outliers are single rocks that stall (no GC ran in an instrumented slow tick; the machine was shared
+with other builds). One earlier run saw a 62 ms tick while the start field reloaded right after three fields were
+freed; that wasn't reproduced after the fix that keeps rock-state creation off the main thread, and it is not
+explained. The 600-rock start field built at once at session start costs ~110–150 ms (startup only). Back at the start field it reloads in ~6 s of game time;
+the mined rock keeps its cut, and a rock cut away while the field was unloaded comes back without a collider.
+**Fix to station life (TD-085), found by this smoke phase:** a far station is switched off by its anchor, which also stopped
+`StationLife` from noticing that the player had left, so a station the player had just undocked from stayed active, with
+its counters staffed, forever. `StationLife` now stands down on `NOTIFICATION_DISABLED`; a smoke check covers it.
+**Shortcut:** zones are tori around the star only (no ring segments around a moving planet yet: they would need
+body-relative cells); fields don't orbit (as before, TD-046); a field's rocks become solid over ~1 s after it appears
+at the 100 km edge; scene-placed station debris isn't streamed or mineable.
+
+### TD-089: In-world UI instead of a screen HUD, and the one-time briefing (2026-12-25)
+**Rule (from the user):** immersive, no screen-space HUD. `Presentation/HUD` (FlightHud, CrewHud, TradePanel) is
+deleted; the only canvas layer left is the menus. Everything it showed now lives on a surface in the world, drawn by
+`WorldScreen`: a SubViewport on a quad (as the cockpit MFDs, TD-040) with `Project(eye, point)`, which finds where the
+line from the eye to a world point crosses the glass, so markers sit over what they mark from wherever the head is. It
+uses the glass's interpolated transform: a ship docked at Highport moves 68 m per physics tick in the frame, and the
+camera is placed from interpolated transforms (found by the briefing probe).
+- **Helmet visor** (`VisorDisplay`): on the suit's visor mount, sized to the eye's field of view at the mount's distance,
+  only while a helmet is on, on the first-person layer: aim point and the name of what you look at, suit warnings
+  (oxygen, ambient pressure and heat), radio traffic, briefing subtitles, helmet-cued target marks (contacts, lock
+  bracket and readout, lead markers, hit confirm, kill notice), EVA readouts with the own hatch ringed. Hypoxia and
+  knock-out darken a blended shade behind the projection (additive glass can't darken).
+- **Canopy HUD glass** (`CanopyHud`, Kestrel): a combiner 0.55 m ahead of the seated eye, lit only while the player
+  sits in that ship: boresight with the virtual stick, flight path and retrograde, the nav destination (all
+  destinations in Nav mode), and along its edges assist, speed and frame, mode, own-axis velocity, rates, thrust, gravity,
+  drive, dock or rock status. Markers off the glass aren't shown (the visor still cues targets).
+- **Cautions** (`Warnings`, one list for every surface): a caution strip on the glare shield (CockpitMfd page Caution:
+  every caution in two columns and the last radio call) and the `MasterCaution` lamp beside it, amber or red and
+  flashing, with a chime for a new caution heard only in the cockpit.
+- **Wrist device** (`WristDevice`): Tab raises the arm, the wheel turns pages: STATUS (credits, hold, ship, record),
+  JOBS, COMMS, MANUAL (the control reference that the F1 card used to show).
+- **Terminals:** `TradeTerminal` now draws its own screen (the TD-085 `CounterTerminal` is merged into it). The
+  operations room's terminal is self-service (J turns between market, job board and service; R services from any page);
+  the counters do one job and need their clerk.
+- **Co-op clients:** `CrewVisor` shows the link status and boarding; the ship's state is on its cockpit screens.
+**Mounts:** `Gameplay/Characters/SuitMounts.cs` (`ISuitMounts`: HelmetOn, Visor, Wrist, WristRaised, RaiseWrist,
+Layers), agreed with TD-082. `BodyMounts` wraps the articulated body; `CameraMounts` hangs both off the camera when
+there is no body.
+**Briefing** (`Gameplay/Tutorial/Briefing`): the first time Play is pressed, the menu offers "Start with a briefing at
+Veyra Highport" or "Start in the Kessin belt, no briefing"; `GameSettings.TutorialOffered` (user settings) records the
+offer, so it never comes back. The world save is unchanged (no version bump). Chosen, you wake at the infirmary's
+`BriefingSpot`; the medic on duty is called off the rota (`StationCrew.Hold`) to stand there and talks you through the
+wrist device and the exchange; dock control takes over on the radio for boarding, the seat, undocking and docking.
+Lines show on the infirmary's briefing screen and on the visor as subtitles; an amber beacon light marks where to go.
+Each step waits until you have done it; 30 km from the station the briefing ends. `--tutorial` starts it from the
+command line, `--briefing-test` runs the in-engine probe.
+**Fixes:** MainMenu changes scene deferred (not inside `_Ready`); the AiPilot loot fix came from master (TD-087). With
+pirates now really carrying loot, the smoke test's patrol rescue took 48 to over 180 s from run to run, so its window is
+300 s.
+**Shortcut:** no voice (subtitles only); the visor shows the aim point and object names but no key hints; the wrist
+manual is static text from InputBindings; the helmet is always on; the canopy glass is flat, not collimated (markers are
+correct only through the glass from the eye); the wrist screen faces the eyes only at ~52° in TD-082's raise pose
+(raised with them); co-op crew have no visor target marks.
+

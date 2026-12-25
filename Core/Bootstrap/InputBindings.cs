@@ -19,7 +19,7 @@ public static class InputBindings
         ("F (hold)", "Repair at an access panel (lamp: red = damaged); seal a breach; spray a fire (extinguisher in hand)"),
         ("M", "Mute / unmute audio"),
         ("F2", "Show / hide your body"),
-        ("F1", "Show / hide this help"),
+        ("Tab", "Raise / lower the wrist device (wheel: turn the page)"),
     };
 
     public static readonly (string Binding, string Description)[] EvaHelp =
@@ -29,9 +29,9 @@ public static class InputBindings
         ("Q / E", "Roll"),
         ("Mouse", "Look (suit gyros turn you)"),
         ("Shift (hold)", "Match the ship's velocity"),
-        ("F", "Enter through the hatch (circle marks it)"),
+        ("F", "Enter through the hatch (the visor rings it)"),
         ("F2", "Show / hide your suit"),
-        ("F1", "Show / hide this help"),
+        ("Tab", "Raise / lower the wrist device (wheel: turn the page)"),
     };
 
     public static readonly (string Binding, string Description)[] FlightHelp =
@@ -59,7 +59,7 @@ public static class InputBindings
         ("M", "Mute / unmute audio"),
         ("F8 / F9", "Debug: damage / repair ship"),
         ("F2", "Show / hide your body"),
-        ("F1", "Show / hide this help"),
+        ("Tab", "Raise / lower the wrist device (wheel: turn the page)"),
     };
 
     public static void Register()
@@ -78,7 +78,7 @@ public static class InputBindings
         Add("yaw_right", Phys(Key.Right));
         Add("recenter_stick", Label(Key.C));
         Add("toggle_flight_assist", Label(Key.Z));
-        Add("toggle_help", Label(Key.F1));
+        Add("wrist", Label(Key.Tab));
         Add("toggle_body", Label(Key.F2));
         Add("free_look", new InputEventMouseButton { ButtonIndex = MouseButton.Right });
         // On foot (same keys as flight; only one mode reads input at a time)

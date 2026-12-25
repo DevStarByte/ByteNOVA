@@ -85,6 +85,8 @@ Read this first when resuming work in a new session.
 | Discord (TD-090): join secret round trip; malformed, foreign, non-lobby and wrong-version secrets rejected; party id hides the lobby; ask-to-join accepted only with room; presence text and small image per state (docked, flying, EVA, menu, co-op wins); live against a stand-in IPC server: handshake, ACTIVITY_JOIN(_REQUEST) subscribed, presence "Docked at Veyra Highport / Solo" with logo + docked art, foreign secret ignored, request declined when solo; off in headless runs | unit tests, manual run (real Discord client not running at the time) |
 | Production (TD-076): outpost smelter 12 t ore → 6 t metal per hour, metal price there falls; Highport fab 2 t metal + 1 t water → 0.5 t electronics; starved without metal, restarted by hauled metal; full store stops it; one big tick = many small; bad recipes rejected | unit tests |
 | In-engine: an hour of game time at the docked outpost, the smelter turns ore into metal | smoke test |
+| Sector streaming (TD-084): sector data validated; generated belt fields identical per seed and different across seeds, on the belt's orbit, inside their cell, clear of the start; field ids rebuild their field; load inside 100 km, unload beyond 120 km; nearest first; only deltas saved; save restore keeps fields in use, resets the rest; bad rock records rejected | unit tests |
+| In-engine: Godot's RNG ported engine-free (uniform draws exact); at 10 km/s two generated fields load ahead (worker thread + 2 ms/tick budget) and unload behind without a hitch; the start field unloads at the outpost and reloads with its mined rock still cut and a rock cut while unloaded gone; nav screen offers nearby belt fields | smoke test |
 | Mining (TD-073): belt data validated, yields are traded commodities; rock mass = volume × density, make-up deterministic per seed; laser only in Mining mode (weapons safe), 1 MW from Systems, 1.6 kg/s, beam energy leaves the ship, damaged laser slower; cut loads ore/ice with mass, waste stays; depleted rock gone; full hold stops the cut; depletion round trip; ore sells at the outpost; world save v4 and v3 migration | unit tests |
 | In-engine: Scan reads a belt rock's make-up in a second; Mining mode cuts it into the hold (≥ 30 kg ore); dock at the Ores Mining Outpost, sell ore and ice, credits go up | smoke test |
 | Pressure zones (TD-070): Kestrel cockpit + cabin; door flow choked/subsonic and continuous; breach shuts the auto-close door, cockpit holds while the cabin vents; reopened door equalises without overshoot, mass conserved; door held open vents both; per-zone save, older saves share air by volume; bad door data rejected | unit tests |
@@ -95,10 +97,18 @@ Read this first when resuming work in a new session.
 | Station life (TD-085): layout of 69 route points all reachable; berth → exchange routed through the hangar door; 12-hour rotas (shift, meal, hour off, 8 h sleep, breakfast, hour off); hot bunking never double-books a bed, seat or spot; every Highport counter staffed all day; 06:00 handover leaves the exchange unstaffed 26 s; trader captain waits at a shut door, walks to the exchange, back to the berth 3 min before departure; walkers wait for someone in the way; bad data rejected | unit tests |
 | In-engine: Highport alive with the player aboard (17 people, each with a body and a deck-grid capsule); all three counters staffed; the contracts office works at its own screen (no overlay), exchange keys ignored there; unstaffed counter won't serve; every route link clear of walls at chest height; respawn bed in the infirmary; a trader's captain walks in from the berth | smoke test |
 
+| In-world UI (TD-089): no screen HUD (only the menus' canvas layer); the visor glass lines up with the eye (a point straight ahead lands mid-glass); seated, the canopy HUD glass lights with the boresight on it; caution strip fitted and master caution dark with nothing wrong, red after a hit through the shields; the wrist device comes up facing the eyes and turns pages; the operations terminal and the counters work on their own screens; Esc steps away | `--tutorial --briefing-test`, smoke test |
+| Briefing (TD-089): starts in Highport's infirmary at the briefing spot; the medic on duty walks over (called off the rota and released after); each step advances when done: wrist, exchange counter, dealing, boarding, seat; ends after undocking and docking | `--tutorial --briefing-test`; unit tests (crew hold) |
+
 | EVA pack: thrust along the wearer's axes, no faster diagonally, exact match without overshoot, Δv budget, refill, NaN guards | unit tests |
 | In-engine EVA: out through the hatch at the hull's point velocity, +2.40 m/s for 2.40 m/s Δv, suit oxygen in vacuum, match velocity, hatch offered within reach, back in on the deck | smoke test |
 
-Totals: 489 unit checks across 50 sections, 145 smoke checks.
+| NPC miners and agent LOD (TD-087): analytic legs end at rest; a cycle mines, sells, services; 1 s / 60 s / 1 h steps end identically; promote/demote round trips change nothing; demotion keeps damage, cargo, propellant; raids, tow, distinct rocks, save round trip | unit tests |
+| Autonomous economy (TD-087): a simulated week with miners, traders and haulers: nobody stuck, a metal shortage recovered, fewer goods pinned than with nobody flying, haulers profitable; slippage pricing ends the hauling money pump | unit tests |
+| In-engine: a coarse miner promoted where the model had it (0.000 m), demoted and promoted again with nothing lost, fills its hold with its own laser, flies into Kessin Claim's hangar and sells | smoke test |
+| Agent LOD under roaming: miners cross full/coarse/abstract both ways every 300 s; books audited (one ship per agent, rock mass lost = mass loaded) | `--autoplay=7200 --autoplay-roam` |
+
+Totals: 556 unit checks across 56 sections, 164 smoke checks, 16 briefing checks (2026-12-25).
 
 ## Playtest readiness review (done before Step 3)
 
@@ -148,6 +158,7 @@ counts as a collision). Judge the rest with a human play-test.
 ## Commands
 
 ```bash
+godot-mono --headless --path . -- --tutorial --briefing-test   # in-world UI and briefing
 dotnet build ByteNOVA.csproj
 dotnet run --project Tests/ByteNOVA.Tests
 godot-mono --headless --path . --import
