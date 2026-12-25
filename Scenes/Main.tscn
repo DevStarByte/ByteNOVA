@@ -1,4 +1,4 @@
-[gd_scene load_steps=44 format=3]
+[gd_scene load_steps=45 format=3]
 
 [ext_resource type="Script" path="res://Core/Bootstrap/GameBootstrap.cs" id="1_boot"]
 [ext_resource type="PackedScene" path="res://Scenes/Ships/Kestrel.tscn" id="2_ship"]
@@ -24,6 +24,7 @@
 [ext_resource type="Script" path="res://Gameplay/Ships/NavigationComputer.cs" id="22_nav"]
 [ext_resource type="Shader" path="res://Presentation/Environment/planet.gdshader" id="23_planet"]
 [ext_resource type="Material" path="res://Assets/Materials/asteroid_rock.tres" id="24_rock"]
+[ext_resource type="Script" path="res://World/Universe/SectorStreamer.cs" id="43_sectors"]
 [ext_resource type="Script" path="res://World/Universe/GravityField.cs" id="25_gravity"]
 [ext_resource type="Script" path="res://World/Stations/OrbitalAnchor.cs" id="26_anchor"]
 [ext_resource type="PackedScene" path="res://Scenes/Stations/Highport.tscn" id="27_highport"]
@@ -138,11 +139,10 @@ script = ExtResource("31_trafficpilot")
 Ship = NodePath("../../TrafficShip2")
 Combat = NodePath("../../CombatWorld")
 
-[node name="AsteroidField" type="MultiMeshInstance3D" parent="."]
-script = ExtResource("6_rocks")
+[node name="SectorStreamer" type="Node" parent="." node_paths=PackedStringArray("Origin")]
+script = ExtResource("43_sectors")
 RockMaterial = ExtResource("24_rock")
-BeltPath = "res://Data/Asteroids/kessin_belt.json"
-FieldId = "kessin_belt"
+Origin = NodePath("../WorldOrigin")
 
 [node name="PlayerShip" parent="." instance=ExtResource("2_ship")]
 Faction = "player"

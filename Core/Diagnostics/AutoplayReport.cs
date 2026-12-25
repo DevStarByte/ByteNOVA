@@ -125,8 +125,12 @@ public partial class AutoplayReport : Node
             double worst = eco.Markets.Values.SelectMany(mk => mk.Goods.Select(g => mk.MidPrice(g.Commodity) / eco.Data.Commodity(g.Commodity).BasePrice)).Max();
             // Every kg the rocks lost was loaded by a miner: in the model (MinedKg) or by a physical ship's laser.
             double rockLoaded = 0;
-            foreach (var field in GetTree().GetNodesInGroup(World.Asteroids.AsteroidField.Group).OfType<World.Asteroids.AsteroidField>().Where(f => f.Rocks != null))
-                rockLoaded += field.Rocks!.Rocks.Sum(r => (r.InitialMassKg - r.MassKg) * r.Fractions.Values.Sum());
+            var sectors = GetParent().GetNode<World.Universe.SectorStreamer>("SectorStreamer"); // every field with cut rocks, loaded or not (TD-084)
+            foreach (var (fieldId, cut) in sectors.Map.CaptureCut())
+            {
+                var rocks = sectors.Field(fieldId)!;
+                rockLoaded += cut.Sum(c => c.Value * rocks.Rocks[c.Key].Fractions.Values.Sum());
+            }
             double minersLoaded = agents.Miners.Sum(m => m.MinedKg) + agents.Pilots.Sum(p => p.LoadedKg);
             sound &= Math.Abs(rockLoaded - minersLoaded) < 1 + 1e-6 * rockLoaded;
             GD.Print($"    agents      rocks gave {rockLoaded / 1000:F3} t, miners loaded {minersLoaded / 1000:F3} t");

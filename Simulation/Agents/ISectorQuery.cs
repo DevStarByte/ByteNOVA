@@ -5,7 +5,7 @@ using ByteNOVA.Simulation.Universe;
 namespace ByteNOVA.Simulation.Agents;
 
 /// <summary>
-/// What sector streaming (TD-084, bytenova-42's <c>SectorStreamer</c>) tells agent LOD (TD-087). A sector is one asteroid
+/// What sector streaming (TD-084, <c>World.Universe.SectorStreamer</c> implements it) tells agent LOD (TD-087). A sector is one asteroid
 /// field (sector id == field id). Streaming owns loading by place; agents never spawn or free field nodes, streaming never
 /// spawns, parks or frees AI ships.
 /// </summary>

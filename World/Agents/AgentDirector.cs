@@ -32,7 +32,7 @@ public partial class AgentDirector : Node, IMinerWorld
     [Export] public Economy.EconomyWorld Economy { get; set; } = null!;
     [Export] public WorldOrigin Origin { get; set; } = null!;
 
-    /// <summary>Sector streaming's answers; until the streamer exists, the master tree's single belt field (see <see cref="LocalSectors"/>).</summary>
+    /// <summary>Sector streaming's answers (TD-084's <see cref="SectorStreamer"/>; a test may set a fake).</summary>
     public ISectorQuery Sectors { get; set; } = null!;
     public EconomyData Data => Economy.Data;
     readonly List<MinerAgent> _miners = new();
@@ -55,7 +55,7 @@ public partial class AgentDirector : Node, IMinerWorld
 
     public override void _Ready()
     {
-        Sectors ??= new LocalSectors(GetTree(), Origin);
+        Sectors ??= (SectorStreamer)GetTree().GetFirstNodeInGroup(SectorStreamer.GroupName);
         Sectors.SectorLoaded += _ => _lodClock = 1; // classify now
         Sectors.SectorUnloaded += OnSectorUnloaded;
         Callable.From(Spawn).CallDeferred(); // after the stations and ships are ready
@@ -223,36 +223,4 @@ public partial class AgentDirector : Node, IMinerWorld
     public string Describe(MinerAgent m) =>
         $"{m.Name,-14} {m.Level,-8} {m.Phase,-8} rock {m.TargetRock,4}  hold {m.Hold.UsedM3,4:F1} m³  fuel {m.Ship.Propellant,5:F0} kg  hull {m.Ship.HullHealth:P0}  " +
         $"trips {m.Trips}  raided {m.TimesRaided}  credits {m.Account.Credits}  from player {m.Position.DistanceTo(Player) / 1000,8:F1} km";
-}
-
-/// <summary>
-/// Stand-in for sector streaming (TD-084) until it lands: the master tree's static belt field(s) as AsteroidField nodes,
-/// loaded within 100 km of the player (the streamer's bubble). Never raises the events: the fields never stream.
-/// shortcut: replaced by SectorStreamer : ISectorQuery when bytenova-42's branch is merged.
-/// </summary>
-public sealed class LocalSectors : ISectorQuery
-{
-    public const double LoadM = 100_000;
-    readonly SceneTree _tree;
-    readonly WorldOrigin _origin;
-
-    public LocalSectors(SceneTree tree, WorldOrigin origin) { _tree = tree; _origin = origin; }
-
-    Asteroids.AsteroidField? Node(string fieldId) =>
-        _tree.GetNodesInGroup(Asteroids.AsteroidField.Group).OfType<Asteroids.AsteroidField>().FirstOrDefault(f => f.FieldId == fieldId && f.Rocks != null);
-
-    public bool IsLoaded(UniversePosition p) => p.DistanceTo(WorldOrigin.Offset) < LoadM;
-    public RockField? Field(string fieldId) => Node(fieldId)?.Rocks;
-
-    public UniversePosition RockPosition(string fieldId, int index)
-    {
-        var field = Node(fieldId) ?? throw new InvalidOperationException($"No field '{fieldId}'");
-        var c = field.LocalObstacles[index].Center;
-        var offset = field.GlobalBasis * new Vector3(c.X, c.Y, c.Z);
-        return _origin.UniverseOf(field) + new System.Numerics.Vector3(offset.X, offset.Y, offset.Z);
-    }
-
-#pragma warning disable CS0067 // static fields: nothing streams yet
-    public event Action<string>? SectorLoaded, SectorUnloaded;
-#pragma warning restore CS0067
 }

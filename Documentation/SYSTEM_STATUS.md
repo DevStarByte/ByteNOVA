@@ -85,6 +85,8 @@ Read this first when resuming work in a new session.
 | Discord (TD-090): join secret round trip; malformed, foreign, non-lobby and wrong-version secrets rejected; party id hides the lobby; ask-to-join accepted only with room; presence text and small image per state (docked, flying, EVA, menu, co-op wins); live against a stand-in IPC server: handshake, ACTIVITY_JOIN(_REQUEST) subscribed, presence "Docked at Veyra Highport / Solo" with logo + docked art, foreign secret ignored, request declined when solo; off in headless runs | unit tests, manual run (real Discord client not running at the time) |
 | Production (TD-076): outpost smelter 12 t ore → 6 t metal per hour, metal price there falls; Highport fab 2 t metal + 1 t water → 0.5 t electronics; starved without metal, restarted by hauled metal; full store stops it; one big tick = many small; bad recipes rejected | unit tests |
 | In-engine: an hour of game time at the docked outpost, the smelter turns ore into metal | smoke test |
+| Sector streaming (TD-084): sector data validated; generated belt fields identical per seed and different across seeds, on the belt's orbit, inside their cell, clear of the start; field ids rebuild their field; load inside 100 km, unload beyond 120 km; nearest first; only deltas saved; save restore keeps fields in use, resets the rest; bad rock records rejected | unit tests |
+| In-engine: Godot's RNG ported engine-free (uniform draws exact); at 10 km/s two generated fields load ahead (worker thread + 2 ms/tick budget) and unload behind without a hitch; the start field unloads at the outpost and reloads with its mined rock still cut and a rock cut while unloaded gone; nav screen offers nearby belt fields | smoke test |
 | Mining (TD-073): belt data validated, yields are traded commodities; rock mass = volume × density, make-up deterministic per seed; laser only in Mining mode (weapons safe), 1 MW from Systems, 1.6 kg/s, beam energy leaves the ship, damaged laser slower; cut loads ore/ice with mass, waste stays; depleted rock gone; full hold stops the cut; depletion round trip; ore sells at the outpost; world save v4 and v3 migration | unit tests |
 | In-engine: Scan reads a belt rock's make-up in a second; Mining mode cuts it into the hold (≥ 30 kg ore); dock at the Ores Mining Outpost, sell ore and ice, credits go up | smoke test |
 | Pressure zones (TD-070): Kestrel cockpit + cabin; door flow choked/subsonic and continuous; breach shuts the auto-close door, cockpit holds while the cabin vents; reopened door equalises without overshoot, mass conserved; door held open vents both; per-zone save, older saves share air by volume; bad door data rejected | unit tests |
@@ -103,7 +105,7 @@ Read this first when resuming work in a new session.
 | In-engine: a coarse miner promoted where the model had it (0.000 m), demoted and promoted again with nothing lost, fills its hold with its own laser, flies into Kessin Claim's hangar and sells | smoke test |
 | Agent LOD under roaming: miners cross full/coarse/abstract both ways every 300 s; books audited (one ship per agent, rock mass lost = mass loaded) | `--autoplay=7200 --autoplay-roam` |
 
-Totals: 542 unit checks across 54 sections, 151 smoke checks (2026-12-25).
+Totals: 554 unit checks across 55 sections, 164 smoke checks (2026-12-25).
 
 ## Playtest readiness review (done before Step 3)
 

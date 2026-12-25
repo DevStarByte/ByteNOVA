@@ -124,11 +124,8 @@ public partial class NetSync : Node
         _crew[peer] = avatar;
         _ready.Add(peer);
         GD.Print($"[net] crew {peer} aboard");
-        foreach (var field in MineableFields()) // everything cut so far; changes follow as they happen
-        {
-            var cut = field.Rocks!.CaptureCut();
-            if (cut.Count > 0) RpcId(peer, MethodName.RockCuts, field.FieldId, cut.Keys.ToArray(), cut.Values.ToArray());
-        }
+        foreach (var (fieldId, cut) in Sectors.Map.CaptureCut()) // everything cut so far, loaded or not; changes follow as they happen
+            RpcId(peer, MethodName.RockCuts, fieldId, cut.Keys.ToArray(), cut.Values.ToArray());
     }
 
     [Rpc(MultiplayerApi.RpcMode.AnyPeer, TransferMode = MultiplayerPeer.TransferModeEnum.UnreliableOrdered, TransferChannel = 1)]
@@ -242,19 +239,17 @@ public partial class NetSync : Node
         if (rel.Length() <= NearbyShipRangeM) _effects.Add(new(kind, -1, rel.X, rel.Y, rel.Z, 0f));
     }
 
-    IEnumerable<World.Asteroids.AsteroidField> MineableFields() =>
-        GetTree().GetNodesInGroup(World.Asteroids.AsteroidField.Group).OfType<World.Asteroids.AsteroidField>().Where(f => f.Rocks != null && f.FieldId != "");
+    World.Universe.SectorStreamer Sectors => (World.Universe.SectorStreamer)GetTree().GetFirstNodeInGroup(World.Universe.SectorStreamer.GroupName);
 
     void SendRockChanges()
     {
-        foreach (var field in MineableFields())
+        foreach (var (fieldId, now) in Sectors.Map.CaptureCut())
         {
-            var now = field.Rocks!.CaptureCut();
-            var sent = _sentCuts.TryGetValue(field.FieldId, out var d) ? d : _sentCuts[field.FieldId] = new();
+            var sent = _sentCuts.TryGetValue(fieldId, out var d) ? d : _sentCuts[fieldId] = new();
             var changed = now.Where(kv => !sent.TryGetValue(kv.Key, out double was) || was != kv.Value).ToList();
             if (changed.Count == 0) continue;
             foreach (var (i, kg) in changed) sent[i] = kg;
-            foreach (long peer in _ready) RpcId(peer, MethodName.RockCuts, field.FieldId, changed.Select(c => c.Key).ToArray(), changed.Select(c => c.Value).ToArray());
+            foreach (long peer in _ready) RpcId(peer, MethodName.RockCuts, fieldId, changed.Select(c => c.Key).ToArray(), changed.Select(c => c.Value).ToArray());
         }
     }
 
@@ -355,11 +350,12 @@ public partial class NetSync : Node
     void RockCuts(string fieldId, int[] indices, double[] cutKg)
     {
         if (IsHost || indices.Length != cutKg.Length) return;
-        var field = MineableFields().FirstOrDefault(f => f.FieldId == fieldId);
-        if (field == null) return;
+        // Recorded whether or not the field is loaded here: the client streams its own fields (TD-084).
+        if (Sectors.Field(fieldId) is not { } rocks) return;
+        var node = Sectors.Node(fieldId);
         for (int i = 0; i < indices.Length; i++)
         {
-            try { field.Rocks!.SetCut(indices[i], cutKg[i]); field.RefreshRock(indices[i]); }
+            try { rocks.SetCut(indices[i], cutKg[i]); node?.RefreshRock(indices[i]); }
             catch (InvalidOperationException ex) { GD.PushWarning($"[net] dropped a bad rock record: {ex.Message}"); }
         }
     }

@@ -1090,8 +1090,8 @@ test). Demotion re-plans the current leg from the ship's position with the speed
 it stays on the spot. A ship must be outside loaded space for 10 s before demotion (no flicker at the edge). `SectorUnloaded`
 demotes miners in that field before its nodes go. Interface with sector streaming (TD-084, bytenova-42): streaming owns loading
 by place and never spawns, parks or frees ships; agents own ship lifecycles. `ISectorQuery { IsLoaded, Field, RockPosition,
-SectorLoaded, SectorUnloaded }` is what `SectorStreamer` provides. Until that branch lands, `LocalSectors` answers from the master
-tree's static belt field.
+SectorLoaded, SectorUnloaded }` is implemented by `SectorStreamer` (the director takes it from its group). A coarse miner's
+cuts go through `Field(id)`, so they land in the streamer's delta map whether or not the field is loaded.
 **Miners:** four (economy data `miners`: name, home market, field) work out of Kessin Claim in the Kessin belt. Docked, a miner
 sells its ore and ice (slippage pricing, below) and buys the dock's service from its own credits (repair, then propellant from
 the station's stock, TD-078). Then it flies to the free rock with the best value per kg ÷ (1 + distance / 10 km), holds 100 m
@@ -1137,3 +1137,54 @@ a save without it starts the data's miners fresh.
 - Four pooled ships: a fifth miner in loaded space stays coarse.
 - Food and water still run out at the belt stations: the traders' 8 m³ holds can't carry 15 t/h of food and 24 t/h of water
   over AU trips. That is the existing economy's balance, not changed here.
+
+### TD-084: Sector streaming (2026-12-25)
+Phase 5's last item. The system's asteroid fields come from `Data/Sectors/halden_sectors.json`: hand-placed fields
+(the Kessin start field, unchanged: same rocks, same indices, so saves stay valid) and zones. A zone is a belt on a
+real orbit: a torus around the star (Kessin: 2.6 AU ± 0.04 AU, ± 0.01 AU off the ecliptic). Space is cut into 50 km
+cells; a splitmix hash of (world seed, zone, cell) decides whether a cell holds a field (6 %) and its centre, radius
+(1.5–6 km) and rock count (150–700, so rock density stays the same at any size). A field lies wholly inside its cell
+and never within 60 km of a hand-placed field, which keeps the start's den, patrol route and Kessin Claim clear. A
+generated field's id is its cell (`kessin.7799999.0.1`), so any id rebuilds its field without stored state. All of
+this is engine-free (`Simulation/Universe/Sectors.cs`, `SectorMap`). Rock layouts no longer use the engine: `GodotRng`
+ports Godot's RandomNumberGenerator (PCG32 and its float conversions). The uniform draws (positions, sizes) match
+Godot bit for bit; the normal draws (rotations only) agree within 1e-6, about 2 ulp (float rounding in cos/log).
+**Streaming:** `SectorStreamer` (World/Universe) loads a field when its edge comes within 100 km of the player and
+unloads it only beyond 120 km (hysteresis), nearest first, one field at a time. Its rocks (transforms, hull points,
+obstacles) are prepared on a worker thread (0.1–2 ms). They then go into the scene in budgeted slices: a field adds
+rocks for at most 2 ms of main-thread time per physics tick, so a 600-rock field takes ~75 ticks (1.2 s), well before
+anyone reaches it at sublight. A job finished after the player has moved on is dropped (a long-range jump through the
+belt loads nothing). The field the session starts in is built at once (startup). The Highport debris stays a
+scene-placed field riding its station.
+**Deltas, not fields:** each field's `RockField` lives in the `SectorMap`, not in the node. Unloading keeps it if any rock
+is cut or scanned; an untouched field is forgotten and rebuilt from the seed when needed. The world save stores
+`rocksCut`/`rocksScanned` for every field with deltas, loaded or not (same v6 format, keyed by field id: no version
+bump). Co-op rock updates go to the map, so a client records cuts in fields it hasn't loaded. Wrecks and crates already
+persist by universe position (parking, TD-045; save v6, TD-081) and don't belong to a field.
+**Agent LOD (TD-087, bytenova-2d):** the streamer owns places, the agent director owns ships. The streamer never parks,
+spawns or frees a ship. It offers `IsLoaded(UniversePosition)` (inside the 100 km bubble), `Field(id)` and
+`RockPosition(id, i)` (any field, loaded or not, so coarse NPC miners can cut unloaded rocks through `RockField.Cut`),
+`FieldsNear`, and `SectorLoaded`/`SectorUnloaded(id)`. Loaded is raised once every collider is in; Unloaded is raised
+before anything is freed. A sector is one field.
+Since TD-087 landed, `SectorStreamer` implements its `ISectorQuery` and `AgentDirector` takes the streamer instead of the
+stand-in. Smoke checks: the director asks the streamer; `SectorUnloaded` comes while the field's node and colliders still
+exist; a coarse NPC miner cutting the unloaded start field leaves its cuts in the delta map. The autoplay books audit
+counts rock loss from the delta map (all fields, loaded or not), not from field nodes in the scene. `--autoplay=1800
+--autoplay-roam`: the start field unloaded and reloaded three times, books OK at every report.
+**Navigation:** the nav list (and its cockpit screen) offers the three generated fields nearest the ship within 300 km;
+the drive stops 2 km short of the field's edge.
+Measured (smoke test, flying at 10 km/s across two fields 63 km apart, up to 6 fields loaded at once; three runs):
+both load ahead and unload behind. The worker draws a field in 0.1–0.3 ms; layout, rock state and hulls are all
+made there. Then a 225–350-rock field goes in over 25–66 ticks. Streaming ticks cost 2.2–2.4 ms at the 95th percentile;
+the worst was 2.3–9 ms (a 60 Hz frame is 16.7 ms). The smoke check asks for no tick over a frame and 95 % within
+budget + 1 ms. Outliers are single rocks that stall (no GC ran in an instrumented slow tick; the machine was shared
+with other builds). One earlier run saw a 62 ms tick while the start field reloaded right after three fields were
+freed; that wasn't reproduced after the fix that keeps rock-state creation off the main thread, and it is not
+explained. The 600-rock start field built at once at session start costs ~110–150 ms (startup only). Back at the start field it reloads in ~6 s of game time;
+the mined rock keeps its cut, and a rock cut away while the field was unloaded comes back without a collider.
+**Fix to station life (TD-085), found by this smoke phase:** a far station is switched off by its anchor, which also stopped
+`StationLife` from noticing that the player had left, so a station the player had just undocked from stayed active, with
+its counters staffed, forever. `StationLife` now stands down on `NOTIFICATION_DISABLED`; a smoke check covers it.
+**Shortcut:** zones are tori around the star only (no ring segments around a moving planet yet: they would need
+body-relative cells); fields don't orbit (as before, TD-046); a field's rocks become solid over ~1 s after it appears
+at the 100 km edge; scene-placed station debris isn't streamed or mineable.

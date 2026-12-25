@@ -146,6 +146,11 @@ public partial class FlightSmokeTest : Node
             EvaPhase();
             return;
         }
+        if (_streamPhase)
+        {
+            StreamingPhase();
+            return;
+        }
         if (_miningPhase)
         {
             MiningPhase();
@@ -562,7 +567,7 @@ public partial class FlightSmokeTest : Node
         _miningPhase = true;
         _miningStage = 0;
         _miningStart = _time;
-        var field = GetNode<World.Asteroids.AsteroidField>("../AsteroidField");
+        var field = Belt;
         var obstacles = field.LocalObstacles;
         _miningRock = System.Linq.Enumerable.First(System.Linq.Enumerable.Range(0, obstacles.Count),
             i => obstacles[i].Radius is > 8f and < 30f && obstacles[i].Center.Length() > 600f);
@@ -581,7 +586,7 @@ public partial class FlightSmokeTest : Node
 
     void MiningPhase()
     {
-        var field = GetNode<World.Asteroids.AsteroidField>("../AsteroidField");
+        var field = Belt;
         var miner = GetNode<Gameplay.Ships.MiningLaser>("../MiningLaser");
         var state = _ship.State;
         switch (_miningStage)
@@ -622,14 +627,9 @@ public partial class FlightSmokeTest : Node
                 Check(outpostMarket.Status("smelter") == Simulation.Economy.RecipeStatus.Running && outpostMarket.Stock("metal") - metalAt > 5.9
                       && outpostMarket.Stock("ore") - oreAt < 45 - 11.9,
                       $"an hour on, the outpost's smelter has turned ore into metal (metal {metalAt:F0} → {outpostMarket.Stock("metal"):F0} t, ore {oreAt:F0} → {outpostMarket.Stock("ore"):F0} t)");
-                // Back to the test's start point for the phases that follow.
                 port.Toggle(_ship);
-                GetNode<World.Universe.WorldOrigin>("../WorldOrigin").Recenter(_spawnPosition);
-                _ship.GlobalTransform = Transform3D.Identity;
-                _ship.LinearVelocity = Vector3.Zero;
-                _ship.ResetPhysicsInterpolation();
                 _miningPhase = false;
-                StartAgentPhase();
+                StartStreamingPhase();
                 return;
         }
     }
@@ -734,6 +734,171 @@ public partial class FlightSmokeTest : Node
         }
     }
 
+    World.Universe.SectorStreamer Sectors => GetNode<World.Universe.SectorStreamer>("../SectorStreamer");
+    World.Asteroids.AsteroidField Belt => Sectors.Node("kessin_belt")!;
+
+    bool _streamPhase;
+    int _streamStep;
+    float _streamStart, _streamFlight;
+    double _cutMassKg;
+    int _goneRock;
+    string _fieldA = "", _fieldB = "";
+    readonly System.Collections.Generic.HashSet<string> _streamLoaded = new(), _streamUnloaded = new();
+
+    /// <summary>
+    /// Sector streaming (TD-084): with the start field unloaded (we're at the outpost), fly at 10 km/s across two
+    /// generated belt fields: each loads off the main thread within the tick budget and unloads behind us. Then back at
+    /// the start field, it loads again and the rock we mined is still cut.
+    /// </summary>
+    void StartStreamingPhase()
+    {
+        _streamPhase = true;
+        _streamStep = 0;
+        var sectors = Sectors;
+        var godot = new RandomNumberGenerator { Seed = 1337 };
+        var port = new Simulation.Universe.GodotRng(1337);
+        bool same = true;
+        float normalError = 0f;
+        for (int i = 0; i < 3000; i++)
+            switch (i % 3)
+            {
+                case 0: same &= godot.Randf() == port.Randf(); break;
+                case 1: same &= godot.RandfRange(-1f, 1f) == port.RandfRange(-1f, 1f); break;
+                default: normalError = Mathf.Max(normalError, Mathf.Abs(godot.Randfn() - port.Randfn())); break;
+            }
+        // Positions and sizes come from the uniform draws, so the start field keeps its rocks and saved indices;
+        // the normal draws (rotations only) may differ by float rounding in cos/log.
+        Check(same && normalError < 1e-5f, $"the engine-free RNG draws Godot's numbers: uniform draws exact, normal ones within {normalError:E1}");
+        _streamStart = _time;
+    }
+
+    /// <summary>A tick at the outpost (the streamer unloads what the jump left behind), then the flight.</summary>
+    void StartStreamingFlight()
+    {
+        var sectors = Sectors;
+        _cutMassKg = sectors.Field("kessin_belt")!.Rocks[_miningRock].MassKg;
+        Check(sectors.Node("kessin_belt") == null && sectors.Map.CaptureCut().ContainsKey("kessin_belt") && _cutMassKg < _rockMassBefore,
+              $"at the outpost the start field is unloaded; its cut rock is kept as a delta ({_rockMassBefore - _cutMassKg:F0} kg cut)");
+        // Cut a small rock away entirely while the field is unloaded (as an NPC miner would, through the rock state).
+        var rocks = sectors.Field("kessin_belt")!;
+        _goneRock = System.Linq.Enumerable.MinBy(System.Linq.Enumerable.Range(0, rocks.Rocks.Count), i => rocks.Rocks[i].InitialMassKg);
+        rocks.SetCut(_goneRock, rocks.Rocks[_goneRock].InitialMassKg);
+        // An NPC miner (a scratch one, so the director's own fleet is untouched) works the unloaded field in the coarse
+        // model: its cuts go through the streamer and must land in the delta map.
+        var agents = Agents;
+        Check(ReferenceEquals(agents.Sectors, sectors), "agent LOD asks the sector streamer (no stand-in)");
+        var d = agents.Data.Miners[0];
+        var scratch = new Simulation.Agents.MinerAgent("Scratch miner", d.Home, "kessin_belt", agents.NewShip(), agents.Data.MinerCredits, agents.DockPoint(d.Home), 0);
+        double cutBefore = System.Linq.Enumerable.Sum(sectors.Map.CaptureCut()["kessin_belt"].Values);
+        var fleet = new[] { scratch };
+        for (int i = 0; i < 20_000 && scratch.MinedKg < 50; i++) scratch.Tick(1, agents, fleet);
+        double cutByNpc = System.Linq.Enumerable.Sum(sectors.Map.CaptureCut()["kessin_belt"].Values) - cutBefore;
+        Check(sectors.Node("kessin_belt") == null && scratch.MinedKg >= 50 && cutByNpc >= scratch.MinedKg,
+              $"a coarse NPC miner cuts the unloaded start field: {scratch.MinedKg:F0} kg loaded, {cutByNpc:F0} kg of rock cut, recorded as deltas");
+
+        // Two neighbouring generated fields; fly 8 km above both (rocks lie within a quarter radius of the field plane).
+        var fields = System.Linq.Enumerable.ToList(System.Linq.Enumerable.Where(sectors.Map.FieldsNear(_spawnPosition, 400_000), f => f.Id.Contains('.')));
+        var a = System.Linq.Enumerable.MinBy(fields, f => f.Center.DistanceTo(_spawnPosition))!;
+        var b = System.Linq.Enumerable.MinBy(System.Linq.Enumerable.Where(fields, f => f != a), f => f.Center.DistanceTo(a.Center))!;
+        _fieldA = a.Id;
+        _fieldB = b.Id;
+        var lift = new Simulation.Universe.UniversePosition(0, 8000, 0);
+        var from = a.Center + lift;
+        var span = b.Center - a.Center;
+        var dir = new Vector3(span.X, span.Y, span.Z).Normalized();
+        var lead = new Simulation.Universe.UniversePosition(dir.X * -150_000.0, dir.Y * -150_000.0, dir.Z * -150_000.0);
+        const float speed = 10_000f;
+        _streamFlight = (300_000f + span.Length()) / speed;
+        GetNode<World.Universe.WorldOrigin>("../WorldOrigin").Recenter(from + lead);
+        _ship.GlobalTransform = new Transform3D(Basis.LookingAt(dir, Vector3.Up), Vector3.Zero);
+        _ship.FlightAssist = false;
+        _ship.Command = default;
+        _ship.LinearVelocity = dir * speed;
+        _ship.AngularVelocity = Vector3.Zero;
+        _ship.ResetPhysicsInterpolation();
+        _ship.State.RepairAll();
+        sectors.ResetTiming();
+        sectors.SectorLoaded += OnSectorLoaded;
+        sectors.SectorUnloaded += OnSectorUnloaded;
+        _streamStart = _time;
+        Check(fields.Count >= 2, $"the belt around the start holds generated fields: {_fieldA} and {_fieldB}, {span.Length() / 1000f:F0} km apart ({fields.Count} within 400 km)");
+    }
+
+    void OnSectorLoaded(string id) => _streamLoaded.Add(id);
+    void OnSectorUnloaded(string id)
+    {
+        _streamUnloaded.Add(id);
+        // Agent LOD demotes miners on this event: the field's node and colliders must still be there.
+        if (Sectors.Node(id) is not { } node || !IsInstanceValid(node) || node.IsQueuedForDeletion() || !node.IsInsideTree()) _unloadedTooEarly = true;
+    }
+    bool _unloadedTooEarly;
+
+    void StreamingPhase()
+    {
+        var sectors = Sectors;
+        if (_streamStep == 0)
+        {
+            if (_time < _streamStart + 0.1f) return;
+            StartStreamingFlight();
+            _streamStep = 1;
+            return;
+        }
+        if (_streamStep == 1)
+        {
+            if (_time < _streamStart + _streamFlight) return;
+            sectors.SectorLoaded -= OnSectorLoaded;
+            sectors.SectorUnloaded -= OnSectorUnloaded;
+            var logA = System.Linq.Enumerable.FirstOrDefault(sectors.LoadLog, l => l.Id == _fieldA);
+            var logB = System.Linq.Enumerable.FirstOrDefault(sectors.LoadLog, l => l.Id == _fieldB);
+            Check(_streamLoaded.Contains(_fieldA) && _streamLoaded.Contains(_fieldB) && _streamUnloaded.Contains(_fieldA) && _streamUnloaded.Contains(_fieldB)
+                  && sectors.Node(_fieldA) == null && sectors.Node(_fieldB) == null,
+                  $"flying across at 10 km/s both fields loaded ahead and unloaded behind ({logA.Rocks} and {logB.Rocks} rocks)");
+            Check(!_unloadedTooEarly, "SectorUnloaded is raised while the field's node and colliders still exist (miners are demoted first)");
+            // A hitch is a dropped frame: no streaming tick may cost a whole 60 Hz frame, and nearly all stay within the
+            // budget plus one rock (a single rock can stall on a busy machine).
+            var ticks = System.Linq.Enumerable.ToList(System.Linq.Enumerable.Order(sectors.BuildTicks));
+            double p95 = ticks.Count == 0 ? 0 : ticks[(int)(0.95 * (ticks.Count - 1))];
+            double worst = System.Math.Max(sectors.MaxTickMs, ticks.Count == 0 ? 0 : ticks[^1]);
+            Check(ticks.Count > 0 && worst < 16.7 && p95 < World.Asteroids.AsteroidField.BudgetMs + 1.0 && !_ship.State.Destroyed,
+                  $"no hitch: streaming ticks cost {p95:F2} ms at the 95th percentile, {worst:F2} ms at worst ({ticks.Count} ticks; budget {World.Asteroids.AsteroidField.BudgetMs} ms, a frame 16.7 ms); "
+                  + $"drawn off the main thread in {logA.WorkerMs:F1} / {logB.WorkerMs:F1} ms, put in over {logA.Ticks} / {logB.Ticks} ticks");
+            Check(sectors.Map.Cached <= sectors.Loaded.Count + 2, $"untouched fields are forgotten once unloaded ({sectors.Map.Cached} held, {sectors.Loaded.Count} loaded)");
+            var outpostLife = GetNode<World.Stations.StationLife>("../OresOutpost/Outpost/StationLife");
+            Check(!outpostLife.Active && outpostLife.BodyCount == 0
+                  && !GetNode<Gameplay.Interaction.CounterTerminal>("../OresOutpost/Outpost/Hull/Concourse/ExchangeTerminal").Staffed,
+                  "the outpost we undocked from and left behind stands down (no people drawn, counters unstaffed)");
+            var nav = GetNode<NavigationComputer>("../NavigationComputer");
+            var offered = System.Linq.Enumerable.ToList(System.Linq.Enumerable.Where(nav.Destinations, d => d.Name.StartsWith("Belt field")));
+            Check(offered.Count > 0 && System.Linq.Enumerable.All(offered, d => System.Math.Abs(nav.AimPointFor(d).DistanceTo(d.Fixed) - d.StandoffM) < 1),
+                  $"the nav screen offers the nearest belt fields ({string.Join(", ", System.Linq.Enumerable.Select(offered, d => d.Name))}); the drive would stop 2 km short of each edge");
+            // Back to the test's start point: the start field streams in again.
+            GetNode<World.Universe.WorldOrigin>("../WorldOrigin").Recenter(_spawnPosition);
+            _ship.GlobalTransform = Transform3D.Identity;
+            _ship.LinearVelocity = Vector3.Zero;
+            _ship.FlightAssist = true;
+            _ship.ResetPhysicsInterpolation();
+            _streamStep = 2;
+            _streamStart = _time;
+            return;
+        }
+        if (sectors.Node("kessin_belt") is not { Complete: true } belt)
+        {
+            if (_time < _streamStart + 20f) return;
+            Check(false, "the start field loads again when we return");
+        }
+        else
+        {
+            var rock = belt.Rocks!.Rocks[_miningRock];
+            // (Headless, the renderer doesn't keep instance transforms to read back; the node's applied state is checked.)
+            Check(rock.MassKg == _cutMassKg && belt.Rocks == sectors.Field("kessin_belt") && belt.IsSolid(_miningRock),
+                  $"back at the start field it loads again ({_time - _streamStart:F1} s) and the mined rock stays mined ({rock.InitialMassKg - rock.MassKg:F0} kg cut)");
+            Check(belt.Rocks.Rocks[_goneRock].Depleted && !belt.IsSolid(_goneRock) && belt.LocalObstacles[_goneRock].Radius == 0f && belt.LocalBounds[_goneRock].Radius == 0f,
+                  "a rock cut away while the field was unloaded is gone when it loads (no collider, stops nothing, not drawn)");
+        }
+        _streamPhase = false;
+        StartAgentPhase();
+    }
+
     /// <summary>Out through the dorsal hatch, fly the suit, match the ship, come back in.</summary>
     void StartEvaPhase()
     {
@@ -812,7 +977,7 @@ public partial class FlightSmokeTest : Node
         Check(player.Interior.ToShipLocal(player.GlobalPosition).DistanceTo(walkLocal) < 1e-3f, "the crew inside don't notice the shift (interior proxy untouched)");
 
         // Far away and back: distant things are parked (exact, hidden, frozen) and return exactly where they were.
-        var field = GetNode<Node3D>("../AsteroidField");
+        var field = Belt;
         var enemyRel = _enemy.GlobalPosition - _ship.GlobalPosition;
         var fieldRel = field.GlobalPosition - _ship.GlobalPosition;
         var away = new Vector3(400_000f, 0f, 0f);
@@ -853,7 +1018,8 @@ public partial class FlightSmokeTest : Node
         Check(_ship.State.Drive!.State == Simulation.Ships.LongRangeDrive.DriveState.Cruising && travelled > 5e9,
               $"cruising after the spool: {travelled / 1e9:F1} million km covered in 20 s, at {_ship.State.Drive.SpeedMps / 1e6:F0} Mm/s");
         Check(_ship.GlobalPosition.Length() < origin.ThresholdM + 1f, "the ship stays near the engine origin (the universe moves past it)");
-        Check(origin.IsParked(_enemy!) && origin.IsParked(GetNode<Node3D>("../AsteroidField")), "the belt and its pirates are parked behind us");
+        Check(origin.IsParked(_enemy!) && Sectors.Node("kessin_belt") == null && Sectors.Map.CaptureCut().ContainsKey("kessin_belt"),
+              "the belt field is unloaded behind us (its cut rocks kept) and its pirates are parked");
         var player = GetNode<PlayerCharacter>("../Player");
         var local = player.Interior.ToShipLocal(player.GlobalPosition);
         Check(!_ship.State.Destroyed && Mathf.Abs(local.X) < 1.6f && local.Z > -6f && local.Z < 4.5f, "the crew rides along inside, unharmed");

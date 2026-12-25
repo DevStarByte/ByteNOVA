@@ -73,7 +73,7 @@ public partial class StationLife : Node
         {
             Active = near;
             if (near) { crew.Place(now); crew.SetVisitors(Visits(), place: true); }
-            else foreach (var n in _bodies.Keys.ToList()) Remove(n);
+            else StandDown();
         }
         if (!Active) { foreach (var c in _counters) c.Staffed = false; return; }
 
@@ -92,6 +92,20 @@ public partial class StationLife : Node
             b.Body.Animate(basis.Inverse() * ToG(n.Velocity), activity, (float)delta);
         }
         foreach (var c in _counters) c.Staffed = crew.OnPost(c.Post);
+    }
+
+    /// <summary>Back to the abstract rota: bodies gone, counters unstaffed.</summary>
+    void StandDown()
+    {
+        Active = false;
+        foreach (var n in _bodies.Keys.ToList()) Remove(n);
+        foreach (var c in _counters) c.Staffed = false;
+    }
+
+    // A far station is switched off by its anchor (no more ticks to notice the player left): stand down then.
+    public override void _Notification(int what)
+    {
+        if (what == NotificationDisabled && Active) StandDown();
     }
 
     /// <summary>Whether a named door is open; one shut in front of someone is opened (they press its button).</summary>
