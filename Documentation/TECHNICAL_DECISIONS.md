@@ -975,6 +975,44 @@ Wrecks and crates are host-simulated; clients don't see them yet (co-op's job).
 **Shortcut:** the den's stash isn't saved, nor what a living pirate carries; no deliberate let-go key (only with the
 hold full); no ship scoop and no gravity for crates; no dead reckoning while parked; no HUD prompt for a floating crate.
 
+### TD-085: Station life: concourse, counters, infirmary, quarters, and the people in them (2026-12-25)
+**Place.** `ConcourseBuilder` (child of the station's grid node) builds the rooms behind the hangar as plain boxes in the
+walkable grid, so they are solid and part of the hull (TD-050). A side passage off the hangar corridor leads into a
+33 × 26 m concourse with a 6 m ceiling: three counters along the north wall (commodity exchange, contracts office,
+ship services) with a staff strip behind them, benches, and an arrivals board (the operations display, TD-051). Signs
+over every counter and doorway do the wayfinding. Behind it, under a 3 m ceiling: the infirmary (four beds, the medic's
+desk, the respawn bed of TD-066 moved here from the observation deck, and a clear `BriefingSpot` for the new-game
+briefing), the crew mess (two tables, eight seats) and four two-bed cabins off a hallway. Kessin Claim and the Ores
+outpost share the scene, so they have the same rooms.
+**Counters.** `CounterTerminal` is a `TradeTerminal` whose page is drawn on its own screen in the world (SubViewport on
+a quad, as CockpitMfd does): no overlay. F steps up to it (movement held), keys work the page, F/Esc steps away. Each
+counter does one job (exchange: B/V buy/sell, H buy a ship; contracts: B take, V hand in; services: B full service)
+with the same economy calls as before (TD-055, 078, 080): only the front-end is new. It serves only while its clerk
+stands at their post; otherwise the screen says CLOSED. The operations room's self-service terminal is unchanged.
+**People.** `Simulation/Stations/StationCrew` is engine-free. A layout (`Data/Stations/halden_stations.json`) is a
+graph of named points (some with the way a person there faces, some marked as seats) and straight links, one of them
+through the hangar door; Dijkstra finds routes. Rosters name each person, role (clerk, dock, security, medic), shift
+start and duty (a post, or rounds with a dwell time). The rota is a two-crew 12-hour one, as on offshore platforms:
+shift, meal, an hour off, eight hours' sleep, breakfast, an hour off; the two people of a pair share a bed, seat and
+spot without meeting there. Goals follow game time (`StarSystem` time), so nothing needs saving: no save version
+change. Walkers move at 1.3 m/s, wait at a shut door (`StationLife` opens it, as a person presses its button), and
+wait while the player stands in their way. Docked traders (TD-057) send their captain in 2 minutes after docking: to the
+exchange counter, then a seat; 3 minutes before departure back to the berth, where they board.
+**Near the player only.** `StationLife` runs a station's crew while the player is on its decks or within 2 km. On
+arrival everyone is placed where the rota puts them; leaving, the bodies are freed. Each person gets a body from
+`HumanBodies.Spawn` and a capsule in the grid proxy (off while sitting or lying), so the player bumps into people.
+**Bodies.** `Gameplay/Characters/HumanBody.cs`: `IHumanBody { Node3D Root; Animate(localVelocity, BodyActivity, dt) }`,
+`BodyLook(HeightM, Clothing)`, `HumanBodies.Factory`. Agreed with TD-082 (feat/fp-body): on merge, a ten-line adapter
+wraps its `SuitBody` (Stand/Walk → Stand, Sit → Seated, Work → Stand with Reach ahead at chest height, Sleep → Seated
+for now) and becomes the factory default; the capsule-and-head `PlaceholderBody` goes.
+`--stand=x,y,z,yaw` (diagnostics) now takes an optional yaw.
+Smoke test: Highport alive (17 people), counters staffed, the contracts office used at its screen, an unstaffed counter
+refuses, every route link is clear of walls at chest height (ray in the grid proxy), the respawn bed is in the
+infirmary, and a trader's captain walks in from the berth.
+**Shortcut:** one layout for all three stations; NPCs don't avoid each other (they may overlap) and don't ride the lift
+(nobody goes up to the observation deck); the hangar door is opened, never shut, by NPCs; a visitor is only a ship's
+captain (traders fly single-seat Kestrels); no conversation or reactions; the clerk's absence closes a counter even mid-deal.
+
 ### TD-082: First-person body, one articulated suit body for everyone (2026-12-25)
 `SuitBody` (Gameplay/Player) is a whole human in a spacesuit built from plain primitives on a hand-built set of joint nodes,
 spawnable on its own (`new SuitBody(style)`: feet on the floor, facing -Z; set `Pose`, `Pitch`, `Reach`, `Carry`, call
@@ -994,6 +1032,8 @@ forearm, raised with `RaiseWrist`), `FirstPersonBody.VisorMount` (camera-fixed) 
 `HeightScale` scales the rig; the eye, grips and reach targets stay world-fixed, so other heights still reach the stick.
 Co-op: `ShipSnapshot.CrewEntry` adds stance, pitch, carry, seat (255 = none; TD-086 fills it) and an optional ship-local
 reach target, snapshot format 3; client input carries pitch and crouch; the host's own entry now sends its real yaw.
+Station NPCs (TD-085) now spawn it through `HumanBodies.Factory` (`SuitBody.ForNpc`: clothes colour, height, helmet off for a bare
+head; sit/work/stand mapped onto its poses).
 **Shortcut:** the 1.8 m capsule stays while crouching; the EVA camera turns with the suit, so you don't see your body on
 EVA; the seat transition moves the view, not the capsule along a path (d6's airlock/handover path replaces it); no
-per-finger grip IK; one cockpit layout (Kestrel) for the default seated targets; the seated eye doesn't move with height.
+per-finger grip IK; one cockpit layout (Kestrel) for the default seated targets; the seated eye doesn't move with height; NPCs sleep sitting up and wear the suit's pack (body and suit layers split in TD-088).

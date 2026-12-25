@@ -13,7 +13,7 @@ namespace ByteNOVA.Gameplay.Player;
 /// a distance-driven gait so feet plant, and procedural poses for standing, crouching, seated and floating.
 /// Plain materials (core first, art later).
 /// </summary>
-public sealed partial class SuitBody : Node3D
+public sealed partial class SuitBody : Node3D, Characters.IHumanBody
 {
     public enum Stance : byte { Stand, Crouch, Seated, Float }
     public enum CarryKind : byte { None, Crate, Extinguisher }
@@ -58,6 +58,12 @@ public sealed partial class SuitBody : Node3D
     public Vector3? SeatHandR { get; set; }
     public Vector3? SeatFootL { get; set; }
     public Vector3? SeatFootR { get; set; }
+    /// <summary>Helmet on (spacesuit sealed) or off (bare head: indoors, station crew).</summary>
+    public bool Helmet
+    {
+        get => _helmet.Visible;
+        set { _helmet.Visible = value; _bareHead.Visible = !value; }
+    }
     /// <summary>Overall size: 1 = 1.80 m.</summary>
     public float HeightScale { get => _rig.Scale.X; set => _rig.Scale = Vector3.One * value; }
 
@@ -77,7 +83,7 @@ public sealed partial class SuitBody : Node3D
     Node3D _thighL = null!, _thighR = null!, _shinL = null!, _shinR = null!, _footL = null!, _footR = null!;
     Node3D _elbowL = null!, _elbowR = null!, _kneeL = null!, _kneeR = null!;
     readonly Node3D[] _fingersL = new Node3D[10], _fingersR = new Node3D[10];
-    Node3D _crate = null!, _extinguisher = null!;
+    Node3D _crate = null!, _extinguisher = null!, _helmet = null!, _bareHead = null!;
     StandardMaterial3D _thrusterMat = null!;
     readonly uint _layers;
 
@@ -95,6 +101,30 @@ public sealed partial class SuitBody : Node3D
         Name = "SuitBody";
         AddChild(_rig);
         Build();
+    }
+
+    // ---------------------------------------------------------------- NPC body (TD-085's IHumanBody)
+
+    /// <summary>A station person: their clothes' colour on the suit, no helmet, their height.</summary>
+    public static SuitBody ForNpc(Characters.BodyLook look) => new(new PlayerModel.Style(
+        look.Clothing, look.Clothing.Darkened(0.55f), look.Clothing.Lightened(0.35f), new Color(0.3f, 0.5f, 0.6f), "Npc"))
+    {
+        Name = "Body", Helmet = false, HeightScale = look.HeightM / 1.80f,
+    };
+
+    Node3D Characters.IHumanBody.Root => this;
+
+    void Characters.IHumanBody.Animate(Vector3 localVelocity, Characters.BodyActivity activity, float dt)
+    {
+        Pose = activity is Characters.BodyActivity.Sit or Characters.BodyActivity.Sleep ? Stance.Seated : Stance.Stand; // shortcut: sleeping sits until a lying pose exists
+        bool sitting = Pose == Stance.Seated;
+        SeatHandL = sitting ? new Vector3(-0.16f, 0.62f, -0.30f) : null; // hands in the lap, not on a flight stick
+        SeatHandR = sitting ? new Vector3(0.16f, 0.62f, -0.30f) : null;
+        SeatFootL = sitting ? new Vector3(-0.14f, BodyMath.AnkleHeight, -0.50f) : null;
+        SeatFootR = sitting ? new Vector3(0.14f, BodyMath.AnkleHeight, -0.50f) : null;
+        Reach = activity == Characters.BodyActivity.Work ? new Vector3(0.18f, 1.10f, -0.50f) * HeightScale : null;
+        Pitch = activity == Characters.BodyActivity.Work ? -0.35f : 0f;
+        Animate(dt, localVelocity);
     }
 
     // ---------------------------------------------------------------- animation
@@ -347,13 +377,20 @@ public sealed partial class SuitBody : Node3D
 
         // Head and helmet: in first person only its shadow shows (the camera sits inside it; the visor rim is drawn by the camera).
         _head = Node(_rig, "Head");
-        var helmet = Add(_head, "Helmet", new SphereMesh { Radius = 0.155f, Height = 0.31f, Material = suit }, new(0f, 0.14f, 0.01f));
-        var visorMesh = Add(_head, "Visor", new SphereMesh { Radius = 0.13f, Height = 0.20f, Material = visor }, new(0f, 0.13f, -0.06f));
+        _bareHead = Node(_head, "BareHead");
+        var skin = Mat(new Color(0.70f, 0.54f, 0.42f), 0.7f, 0f);
+        var face = Add(_bareHead, "Skull", new SphereMesh { Radius = 0.098f, Height = 0.23f, Material = skin }, new(0f, 0.12f, -0.01f));
+        var hair = Add(_bareHead, "Hair", new SphereMesh { Radius = 0.103f, Height = 0.13f, IsHemisphere = true, Material = Mat(new Color(0.16f, 0.11f, 0.08f), 0.9f, 0f) }, new(0f, 0.15f, 0.005f));
+        var neck = Add(_bareHead, "Neck", new CylinderMesh { TopRadius = 0.05f, BottomRadius = 0.06f, Height = 0.09f, Material = skin }, new(0f, 0.01f, 0.01f));
+        _bareHead.Visible = false;
+        _helmet = Node(_head, "Helmet");
+        var helmet = Add(_helmet, "Helmet", new SphereMesh { Radius = 0.155f, Height = 0.31f, Material = suit }, new(0f, 0.14f, 0.01f));
+        var visorMesh = Add(_helmet, "Visor", new SphereMesh { Radius = 0.13f, Height = 0.20f, Material = visor }, new(0f, 0.13f, -0.06f));
         visorMesh.Scale = new Vector3(1f, 0.8f, 0.85f);
-        var ridge = Box(_head, "Ridge", trim, new(0.04f, 0.05f, 0.26f), new(0f, 0.28f, 0.02f));
-        var lamp = Box(_head, "Lamp", accent, new(0.04f, 0.025f, 0.03f), new(0.12f, 0.20f, -0.08f));
+        var ridge = Box(_helmet, "Ridge", trim, new(0.04f, 0.05f, 0.26f), new(0f, 0.28f, 0.02f));
+        var lamp = Box(_helmet, "Lamp", accent, new(0.04f, 0.025f, 0.03f), new(0.12f, 0.20f, -0.08f));
         if (FirstPerson)
-            foreach (var m in new[] { helmet, visorMesh, ridge, lamp }) m.CastShadow = GeometryInstance3D.ShadowCastingSetting.ShadowsOnly;
+            foreach (var m in new[] { helmet, visorMesh, ridge, lamp, face, hair, neck }) m.CastShadow = GeometryInstance3D.ShadowCastingSetting.ShadowsOnly;
 
         // Arms
         (_upperArmL, _elbowL, _forearmL, _handL) = BuildArm(-1, suit, trim, rubber, accent);
