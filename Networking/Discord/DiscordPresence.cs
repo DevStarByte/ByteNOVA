@@ -63,7 +63,8 @@ public partial class DiscordPresence : Node
     public override void _Process(double delta)
     {
         if (_client is not { } client) return;
-        client.Invoke(); // events come back on this thread (via CallDeferred)
+        // DiscordRichPresence throws from Invoke while no Discord client is connected; nothing to pump then.
+        try { client.Invoke(); } catch (NullReferenceException) { return; }
         if ((_untilUpdate -= delta) > 0) return;
         _untilUpdate = UpdateEveryS;
         var state = CurrentState(out ulong lobby, out bool host);
