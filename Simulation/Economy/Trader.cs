@@ -152,7 +152,7 @@ public sealed class Trader
                 if (bid < ask * (1 + MinMargin)) continue;
                 double tonnes = Math.Floor(Math.Min(Math.Min(here.Stock(good.Id), Hold.FreeM3 / good.VolumePerTonneM3),
                                                     Math.Min(Account.Credits / (double)ask, RoomAt(there, good.Id))));
-                double profit = (bid - ask) * tonnes;
+                double profit = tonnes >= 1 ? there.SellRevenue(good.Id, tonnes) - here.BuyCost(good.Id, tonnes) : 0; // what the lot really earns
                 if (tonnes >= 1 && profit > bestProfit) (best, bestProfit) = ((good, tonnes, id), profit);
             }
         }

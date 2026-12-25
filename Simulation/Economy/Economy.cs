@@ -208,12 +208,32 @@ public sealed class Market
     GoodDefinition Good(string id) => Definition.Goods.First(g => g.Commodity == id);
     public bool Trades(string id) => _stock.ContainsKey(id);
 
-    public double MidPrice(string id)
+    public double MidPrice(string id) => MidPriceAt(id, Stock(id));
+
+    double MidPriceAt(string id, double stock)
     {
         var good = Good(id);
-        double factor = Math.Pow(good.Target / Math.Max(Stock(id), 1), Elasticity);
+        double factor = Math.Pow(good.Target / Math.Max(stock, 1), Elasticity);
         return _data.Commodity(id).BasePrice * Math.Clamp(factor, 0.3, 3.0);
     }
+
+    /// <summary>Mean mid price while the stock goes from <paramref name="from"/> to <paramref name="to"/> (Simpson's rule, 16 slices).</summary>
+    double MeanMid(string id, double from, double to)
+    {
+        if (Math.Abs(to - from) < 1e-9) return MidPriceAt(id, from);
+        const int n = 16;
+        double h = (to - from) / n, sum = MidPriceAt(id, from) + MidPriceAt(id, to);
+        for (int i = 1; i < n; i++) sum += MidPriceAt(id, from + i * h) * (i % 2 == 1 ? 4 : 2);
+        return sum * h / 3 / (to - from);
+    }
+
+    /// <summary>
+    /// What buying this much costs: each tonne at the price the stock has when it is taken (slippage, TD-087). Charging a whole
+    /// lot at the price before the trade let a full hold of a scarce good pump money between two stations.
+    /// </summary>
+    public long BuyCost(string id, double tonnes) => (long)Math.Ceiling(MeanMid(id, Stock(id), Stock(id) - tonnes) * (1 + Spread) * tonnes);
+    /// <summary>What selling this much pays, each tonne at the price the stock has when it is added.</summary>
+    public long SellRevenue(string id, double tonnes) => (long)Math.Floor(MeanMid(id, Stock(id), Stock(id) + tonnes) * (1 - Spread) * tonnes);
 
     /// <summary>What the station charges per tonne.</summary>
     public long AskPrice(string id) => (long)Math.Ceiling(MidPrice(id) * (1 + Spread));
@@ -275,7 +295,7 @@ public static class Trade
         if (!(tonnes > 0) || !double.IsFinite(tonnes)) return TradeResult.BadAmount;
         if (!market.Trades(good.Id)) return TradeResult.UnknownGood;
         if (market.Stock(good.Id) < tonnes) return TradeResult.NotEnoughStock;
-        long cost = (long)Math.Ceiling(market.AskPrice(good.Id) * tonnes);
+        long cost = market.BuyCost(good.Id, tonnes);
         if (account.Credits < cost) return TradeResult.NotEnoughCredits;
         if (hold.FreeM3 < tonnes * good.VolumePerTonneM3 - 1e-9) return TradeResult.NotEnoughSpace;
         account.Credits -= cost;
@@ -290,7 +310,7 @@ public static class Trade
         if (!market.Trades(good.Id)) return TradeResult.UnknownGood;
         if (hold.Tonnes(good.Id) < tonnes - 1e-9) return TradeResult.NotInHold;
         if (market.Room(good.Id) < tonnes) return TradeResult.StationFull;
-        account.Credits += (long)Math.Floor(market.BidPrice(good.Id) * tonnes);
+        account.Credits += market.SellRevenue(good.Id, tonnes);
         market.Change(good.Id, tonnes);
         hold.Remove(good, tonnes);
         return TradeResult.Ok;

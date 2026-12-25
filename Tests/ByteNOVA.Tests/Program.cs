@@ -1363,7 +1363,8 @@ Section("Economy");
     long ask = highport.AskPrice("food");
     Check(Trade.Buy(highport, ship.Cargo, account, food, 2) == TradeResult.Ok, "buy 2 t of food at Highport");
     long paid = 5000 - account.Credits;
-    Check(paid == 2 * ask && highport.AskPrice("food") >= ask, $"paid {paid} cr at the asking price; taking stock nudges the price up");
+    Check(paid >= 2 * ask && paid <= 2 * highport.AskPrice("food") && highport.AskPrice("food") >= ask,
+          $"paid {paid} cr: each tonne at the price the stock had as it was taken (ask {ask} → {highport.AskPrice("food")} cr/t)");
     Check(Math.Abs(ship.Cargo.Tonnes("food") - 2) < 1e-9 && Math.Abs(ship.Cargo.UsedM3 - 3.2) < 1e-9 && Math.Abs(ship.Mass - dryMass - 2000) < 0.5,
           "2 t of food: 3.2 m³ of the 8 m³ hold, and the ship is 2 t heavier");
     Check(Trade.Buy(highport, ship.Cargo, account, food, 4) == TradeResult.NotEnoughSpace && ship.Cargo.Tonnes("food") == 2, "another 4 t won't fit: nothing changes");
@@ -2245,15 +2246,17 @@ Section("Autonomous economy, a simulated week (TD-087)");
     var dist = new Dictionary<string, UniversePosition> { ["veyra_highport"] = new(1.62e11, 0, 2.2e7), ["ores_outpost"] = new(8.4e10, 1e7, 0), ["kessin_claim"] = w.DockPoint("kessin_claim") };
     var drive = (LongRangeDriveDefinition)catalog.Get("hw_lr1_drive");
     double Trip(string x, string y) => LongRangeDrive.EstimateTripSeconds(drive, dist[x].DistanceTo(dist[y]));
+    var quiet = eco.Markets.ToDictionary(md => md.Id, md => new Market(md, eco)); // the same week with nobody flying
     double maxFactor = 0;
     int fabStarvedSteps = 0, steps = 0;
     var tradesBefore = traders.ToDictionary(t => t.Name, t => t.Account.Credits);
     for (int step = 0; step < 7 * 24 * 60; step++)
     {
         foreach (var market in w.Markets.Values) market.Tick(60);
+        foreach (var market in quiet.Values) market.Tick(60);
         foreach (var t in traders) t.Tick(60, w.Markets, eco, Trip, (x, y) => eco.RaidChance(dist[x], dist[y]));
         foreach (var mn in w.Miners) mn.Tick(60, w, w.Miners);
-        if (step == 2 * 24 * 60) w.Markets["veyra_highport"].SetStock("metal", 0); // a shortage: the metal store runs dry on day 2
+        if (step == 2 * 24 * 60) { w.Markets["veyra_highport"].SetStock("metal", 0); quiet["veyra_highport"].SetStock("metal", 0); } // a shortage: the metal store runs dry on day 2
         foreach (var market in w.Markets.Values)
             foreach (var g in market.Goods) maxFactor = Math.Max(maxFactor, market.MidPrice(g.Commodity) / eco.Commodity(g.Commodity).BasePrice);
         steps++;
@@ -2267,8 +2270,8 @@ Section("Autonomous economy, a simulated week (TD-087)");
     Check(maxFactor <= 3 + 1e-9 && fabStarvedSteps < 4 * 24 * 60 / 4,
           $"prices stay bounded (max {maxFactor:F2}× base) and Highport's fab recovers from the metal shortage (starved {fabStarvedSteps / 60.0:F0} h of the last 4 days)");
     var haulers = traders.Where(t => t.Goods != null).ToList();
-    foreach (var market in w.Markets.Values) foreach (var g in market.Goods) Console.WriteLine($"  {market.Definition.Id} {g.Commodity}: {market.Stock(g.Commodity):F0}/{g.Target} {market.MidPrice(g.Commodity) / eco.Commodity(g.Commodity).BasePrice:F2}x");
-    foreach (var h in haulers) Console.WriteLine($"  {h.Name}: {h.State} at {h.Location} -> {h.Destination} carrying {h.Carrying} {h.Hold.UsedM3:F1} m3, credits {h.Account.Credits}, raided {h.TimesRaided}");
+    int AtLimit(Dictionary<string, Market> ms) => ms.Values.Sum(mk => mk.Goods.Count(g => mk.Stock(g.Commodity) <= 0.5 || mk.Stock(g.Commodity) >= g.Capacity - 0.5));
+    Check(AtLimit(w.Markets) <= AtLimit(quiet), $"goods pinned at empty or full after the week: {AtLimit(w.Markets)} with the agents, {AtLimit(quiet)} without");
     Check(haulers.Count > 0 && haulers.All(h => h.Account.Credits > eco.TraderCredits), $"haulers on metal and electronics turn a profit ({string.Join(", ", haulers.Select(h => h.Account.Credits))})");
 }
 
