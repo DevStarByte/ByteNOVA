@@ -44,7 +44,7 @@ public partial class NetSync : Node
 
     // Client
     readonly List<ShipSnapshot> _snapshots = new();
-    readonly Dictionary<long, Node3D> _crewBodies = new();
+    readonly Dictionary<long, SuitBody> _crewBodies = new();
     readonly Dictionary<int, ShipController> _puppets = new();
     double _clientTime, _timeOffset;
     bool _haveOffset;
@@ -53,6 +53,9 @@ public partial class NetSync : Node
     /// <summary>Client look angles, also used to orient the client's first-person body upright on the deck.</summary>
     public float ClientYaw => _yaw;
     public float ClientPitch => _pitch;
+    /// <summary>Client: crouched (C toggles), sent to the host with the input.</summary>
+    public bool ClientCrouching { get; private set; }
+    float _clientCrouchBlend;
     int _badSnapshots;
     Gameplay.Combat.CombatWorld _combat = null!;
     readonly List<EffectBatch.Effect> _effects = new();
@@ -127,9 +130,9 @@ public partial class NetSync : Node
     }
 
     [Rpc(MultiplayerApi.RpcMode.AnyPeer, TransferMode = MultiplayerPeer.TransferModeEnum.UnreliableOrdered, TransferChannel = 1)]
-    void ClientInput(uint seq, float moveX, float moveZ, float yaw, bool jump)
+    void ClientInput(uint seq, float moveX, float moveZ, float yaw, bool jump, float pitch, bool crouch)
     {
-        if (IsHost && _crew.TryGetValue(Multiplayer.GetRemoteSenderId(), out var avatar)) avatar.SetInput(seq, new Vector2(moveX, moveZ), yaw, jump);
+        if (IsHost && _crew.TryGetValue(Multiplayer.GetRemoteSenderId(), out var avatar)) avatar.SetInput(seq, new Vector2(moveX, moveZ), yaw, jump, pitch, crouch);
     }
 
     [Rpc(MultiplayerApi.RpcMode.AnyPeer, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
@@ -185,12 +188,8 @@ public partial class NetSync : Node
             ZoneAirKg = s.Atmosphere?.Zones.Select(z => z.AirMassKg).ToArray() ?? Array.Empty<float>(),
             DoorOpenFraction = s.Atmosphere?.Doors.Select(d => d.OpenFraction).ToArray() ?? Array.Empty<float>(),
         };
-        if (HostBodyLocal() is { } host) snap.Crew.Add(new ShipSnapshot.CrewEntry(1, host.Local.X, host.Local.Y, host.Local.Z, host.Yaw, true));
-        foreach (var (peer, avatar) in _crew)
-        {
-            var p = avatar.ShipLocal;
-            snap.Crew.Add(new ShipSnapshot.CrewEntry(peer, p.X, p.Y, p.Z, avatar.Yaw, true));
-        }
+        if (HostBodyLocal() is { } host) snap.Crew.Add(HostEntry(host.Local, host.Yaw));
+        foreach (var avatar in _crew.Values) snap.Crew.Add(avatar.ToEntry());
         foreach (var node in GetTree().GetNodesInGroup(Gameplay.Combat.CombatWorld.ShipGroup))
         {
             if (node is not ShipController other || other == _ship || !other.Visible || other.State == null || other.State.Destroyed) continue;
@@ -258,12 +257,23 @@ public partial class NetSync : Node
     }
 
     /// <summary>The host player's body in the shared ship (null when on EVA or on a station's deck).</summary>
+    /// <summary>The host player's crew entry: where, and how their body is posed (seated, crouched, reaching, carrying).</summary>
+    ShipSnapshot.CrewEntry HostEntry(Vector3 local, float yaw)
+    {
+        var body = _player.Body?.Body;
+        var reach = _player.Body?.ReachShipLocal;
+        byte seat = _player.State == PlayerCharacter.Mode.Seated ? (byte)0 : ShipSnapshot.NoSeat;
+        return new ShipSnapshot.CrewEntry(1, local.X, local.Y, local.Z, yaw, true, (byte)(body?.Pose ?? SuitBody.Stance.Stand),
+            _player.State == PlayerCharacter.Mode.OnFoot ? _player.LookPitch : 0f, (byte)(body?.Carry ?? SuitBody.CarryKind.None), seat,
+            reach != null, reach?.X ?? 0f, reach?.Y ?? 0f, reach?.Z ?? 0f);
+    }
+
     (Vector3 Local, float Yaw)? HostBodyLocal()
     {
         if (_player.State == PlayerCharacter.Mode.Seated && _player.Seat is { } seat)
             return (seat.EyeShipLocal.Origin - new Vector3(0f, 0.75f, 0f), 0f);
         if (_player.State == PlayerCharacter.Mode.OnFoot && _player.Interior == _hull)
-            return (_hull.ToShipLocal(_player.GlobalPosition), _player.Rotation.Y);
+            return (_hull.ToShipLocal(_player.GlobalPosition), _player.LookYaw);
         return null;
     }
 
@@ -291,6 +301,7 @@ public partial class NetSync : Node
             _pitch = Math.Clamp(_pitch + (Core.Config.GameSettings.InvertY ? d.Y : -d.Y), -1.5f, 1.5f);
         }
         else if (e.IsActionPressed("interact")) RpcId(1, MethodName.ClientInteract);
+        else if (e.IsActionPressed("crouch")) ClientCrouching = !ClientCrouching;
     }
 
     // ---------------------------------------------------------------- client
@@ -451,13 +462,11 @@ public partial class NetSync : Node
             if (c.PeerId == me) { OwnCrewLocal = local; continue; }
             if (!_crewBodies.TryGetValue(c.PeerId, out var body)) { body = CrewBody.Create(c.PeerId); AddChild(body); _crewBodies[c.PeerId] = body; }
             body.Visible = c.Visible;
-            body.GlobalTransform = shipXform * new Transform3D(new Basis(Vector3.Up, c.Yaw), local);
-            if (body is PlayerModelRig rig)
-            {
-                float speed = (float)(new Vector3(to.X - from.X, 0f, to.Z - from.Z).Length() / span);
-                bool weightless = Latest?.Docked == false && Mathf.Abs(to.Y - from.Y) > 0.0001f && speed < 0.2f;
-                rig.Animate(dt, speed, onFloor: !weightless, weightless: weightless);
-            }
+            body.Pose = (SuitBody.Stance)Math.Min(c.Pose, ShipSnapshot.MaxPose);
+            body.GlobalTransform = CrewBody.Place(body, shipXform, local, c.Yaw);
+            CrewBody.ApplyPose(body, c, shipXform.AffineInverse() * body.GlobalTransform);
+            var velocity = new Basis(Vector3.Up, c.Yaw).Inverse() * ((to - from) / (float)span);
+            body.Animate(dt, velocity, body.Pose != SuitBody.Stance.Float);
         }
         foreach (var gone in _crewBodies.Keys.Where(k => !seen.Contains(k)).ToList()) { _crewBodies[gone].QueueFree(); _crewBodies.Remove(gone); }
     }
@@ -498,7 +507,7 @@ public partial class NetSync : Node
         bool menu = Input.MouseMode != Input.MouseModeEnum.Captured;
         var move = TestMove ?? (menu ? Vector2.Zero : Input.GetVector("move_left", "move_right", "move_forward", "move_back"));
         bool jump = !menu && TestMove == null && Input.IsActionJustPressed("jump");
-        RpcId(1, MethodName.ClientInput, ++_inputSeq, move.X, move.Y, _yaw, jump);
+        RpcId(1, MethodName.ClientInput, ++_inputSeq, move.X, move.Y, _yaw, jump, _pitch, ClientCrouching);
     }
 
     public override void _PhysicsProcess(double delta)
@@ -519,7 +528,9 @@ public partial class NetSync : Node
         DrawTracers();
         if (OwnCrewLocal is not { } local) return;
         var ship = _ship.GetGlobalTransformInterpolated();
-        _eyes.GlobalTransform = ship * new Transform3D(Basis.FromEuler(new Vector3(_pitch, _yaw, 0f)), local + Vector3.Up * 0.75f);
+        _clientCrouchBlend = Mathf.MoveToward(_clientCrouchBlend, ClientCrouching ? 1f : 0f, (float)delta * 4f); // same rate as SuitBody
+        float eyeHeight = 0.75f - PlayerCharacter.CrouchDrop * _clientCrouchBlend;
+        _eyes.GlobalTransform = ship * new Transform3D(Basis.FromEuler(new Vector3(_pitch, _yaw, 0f)), local + Vector3.Up * eyeHeight);
     }
 
     /// <summary>Rounds and missiles from the latest snapshot, carried to the time the view shows.</summary>

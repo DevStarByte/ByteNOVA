@@ -1,6 +1,7 @@
 using System;
 using System.Linq;
 using ByteNOVA.Gameplay.Interaction;
+using ByteNOVA.Gameplay.Player;
 using ByteNOVA.Gameplay.Ships;
 using Godot;
 
@@ -24,13 +25,17 @@ public partial class CrewAvatar : CharacterBody3D
     public float SpawnSide { get; init; }
     public ShipInterior Grid { get; init; } = null!;
     public float Yaw { get; private set; }
+    public float Pitch { get; private set; }
+    public bool Crouching { get; private set; }
+    public SuitBody Body => _body;
 
     Vector2 _move;
     bool _jump;
     uint _lastSeq;
     bool _anyInput;
-    PlayerModelRig _body = null!;
-    float _animMoveSpeed;
+    SuitBody _body = null!;
+    Vector3 _reachShipLocal;
+    float _reachS;
 
     /// <summary>Where the body's centre is in the ship's frame.</summary>
     public Vector3 ShipLocal => Grid.ToShipLocal(GlobalPosition);
@@ -47,15 +52,26 @@ public partial class CrewAvatar : CharacterBody3D
     }
 
     /// <summary>Latest input from the client. Older (reordered) packets are dropped; values are clamped.</summary>
-    public void SetInput(uint seq, Vector2 move, float yaw, bool jump)
+    public void SetInput(uint seq, Vector2 move, float yaw, bool jump, float pitch = 0f, bool crouch = false)
     {
         if (_anyInput && (int)(seq - _lastSeq) <= 0) return;
         _anyInput = true;
         _lastSeq = seq;
-        if (!float.IsFinite(move.X) || !float.IsFinite(move.Y) || !float.IsFinite(yaw)) return;
+        if (!float.IsFinite(move.X) || !float.IsFinite(move.Y) || !float.IsFinite(yaw) || !float.IsFinite(pitch)) return;
         _move = move.LimitLength(1f);
         Yaw = Mathf.Wrap(yaw, -Mathf.Pi, Mathf.Pi);
+        Pitch = Math.Clamp(pitch, -1.5f, 1.5f);
+        Crouching = crouch;
         _jump |= jump;
+    }
+
+    /// <summary>What clients are told about this body (position, look and pose).</summary>
+    public ShipSnapshot.CrewEntry ToEntry()
+    {
+        var p = ShipLocal;
+        bool reach = _reachS > 0f;
+        return new ShipSnapshot.CrewEntry(PeerId, p.X, p.Y, p.Z, Yaw, true, (byte)_body.Pose, Pitch, 0, ShipSnapshot.NoSeat,
+            reach, _reachShipLocal.X, _reachShipLocal.Y, _reachShipLocal.Z);
     }
 
     public override void _PhysicsProcess(double delta)
@@ -65,7 +81,7 @@ public partial class CrewAvatar : CharacterBody3D
         var v = Velocity;
         bool weightless = Grid.BaseGravity < 0.1f;
         MotionMode = weightless ? MotionModeEnum.Floating : MotionModeEnum.Grounded;
-        var wish = new Basis(Vector3.Up, Yaw) * new Vector3(_move.X, 0f, _move.Y) * WalkSpeed;
+        var wish = new Basis(Vector3.Up, Yaw) * new Vector3(_move.X, 0f, _move.Y) * WalkSpeed * (Crouching ? 0.45f : 1f);
         if (weightless) v = v.MoveToward(wish * 0.5f, FloatAcceleration * dt); // shortcut: crew float in the yaw plane only
         else if (IsOnFloor())
         {
@@ -75,13 +91,19 @@ public partial class CrewAvatar : CharacterBody3D
         _jump = false;
         Velocity = v + felt * dt;
         MoveAndSlide();
-        _animMoveSpeed = weightless ? new Vector3(v.X, 0f, v.Z).Length() : _move.Length() * WalkSpeed;
     }
 
     public override void _Process(double delta)
     {
-        _body.GlobalTransform = Grid.Host.GetGlobalTransformInterpolated() * new Transform3D(new Basis(Vector3.Up, Yaw), ShipLocal);
-        _body.Animate((float)delta, _animMoveSpeed, IsOnFloor(), Grid.BaseGravity < 0.1f);
+        float dt = (float)delta;
+        _reachS = MathF.Max(0f, _reachS - dt);
+        bool weightless = Grid.BaseGravity < 0.1f;
+        _body.Pose = weightless ? SuitBody.Stance.Float : Crouching ? SuitBody.Stance.Crouch : SuitBody.Stance.Stand;
+        _body.Pitch = Pitch;
+        var ship = Grid.Host.GetGlobalTransformInterpolated();
+        _body.GlobalTransform = CrewBody.Place(_body, ship, Grid.ToShipLocal(GetGlobalTransformInterpolated().Origin), Yaw);
+        _body.Reach = _reachS > 0f ? _body.GlobalTransform.AffineInverse() * (ship * _reachShipLocal) : null;
+        _body.Animate(dt, new Basis(Vector3.Up, Yaw).Inverse() * Velocity, IsOnFloor() && !weightless);
     }
 
     /// <summary>Opens or shuts the nearest door within reach (the one interaction crew have in this slice).</summary>
@@ -93,81 +115,39 @@ public partial class CrewAvatar : CharacterBody3D
             .Select(d => (Door: d, Distance: (shipInverse * d.GlobalPosition).DistanceTo(here)))
             .Where(d => d.Distance <= DoorReachM).OrderBy(d => d.Distance).Select(d => d.Door).FirstOrDefault();
         door?.Toggle();
+        if (door != null) { _reachShipLocal = shipInverse * door.GlobalPosition; _reachS = 0.6f; } // the hand goes to the door control
         return door != null;
     }
 }
 
-/// <summary>The stand-in body for crew seen by others (procedural spacesuit, no art asset yet).</summary>
+/// <summary>Crew bodies seen by others: the same <see cref="SuitBody"/> the player sees of themself (TD-082).</summary>
 public static class CrewBody
 {
-    /// <summary>Creates a crew model; <paramref name="peerId"/> picks a color variant so crew are distinguishable.</summary>
-    public static PlayerModelRig Create(long peerId = 1) => PlayerModel.Build(PlayerModel.StyleFor(peerId));
-}
+    /// <summary>Capsule centre above the feet, m (the 1.8 m crew/player capsule).</summary>
+    public const float CentreHeight = 0.9f;
 
-/// <summary>Animated rig nodes for a procedural player model.</summary>
-public sealed partial class PlayerModelRig : Node3D
-{
-    public Node3D Hips = null!;
-    public Node3D Torso = null!;
-    public Node3D Head = null!;
-    public Node3D ArmL = null!;
-    public Node3D ArmR = null!;
-    public Node3D LegL = null!;
-    public Node3D LegR = null!;
-    public Node3D Pack = null!;
+    /// <summary>Creates a crew body; <paramref name="peerId"/> picks a colour variant so crew are distinguishable.</summary>
+    public static SuitBody Create(long peerId = 1) => new(PlayerModel.StyleFor(peerId)) { TopLevel = true };
 
-    float _phase;
-    Vector3 _hipsBase;
-    Vector3 _torsoBase;
-    Vector3 _headBase;
-    Vector3 _packBase;
-
-    public void Configure(Node3D hips, Node3D torso, Node3D head, Node3D armL, Node3D armR, Node3D legL, Node3D legR, Node3D pack)
+    /// <summary>World transform for a crew body whose capsule centre is <paramref name="centre"/> (ship-local) facing <paramref name="yaw"/>.</summary>
+    public static Transform3D Place(SuitBody body, Transform3D ship, Vector3 centre, float yaw)
     {
-        Hips = hips; Torso = torso; Head = head; ArmL = armL; ArmR = armR; LegL = legL; LegR = legR; Pack = pack;
-        _hipsBase = Hips.Position; _torsoBase = Torso.Position; _headBase = Head.Position; _packBase = Pack.Position;
+        // Seated entries give the seat eye minus the standing eye height; everyone else the capsule centre.
+        float eyeAbove = body.Pose == SuitBody.Stance.Seated ? 0.75f : body.Eye.Y - CentreHeight;
+        return ship * new Transform3D(new Basis(Vector3.Up, yaw), centre + Vector3.Up * eyeAbove).TranslatedLocal(-body.Eye);
     }
 
-    /// <summary>Drives a simple walk/idle/float animation from movement state (code-driven, no imported clips).</summary>
-    public void Animate(float dt, float moveSpeed, bool onFloor, bool weightless)
+    /// <summary>Applies a replicated crew entry's pose to a body (reach target arrives ship-local).</summary>
+    public static void ApplyPose(SuitBody body, ShipSnapshot.CrewEntry c, Transform3D bodyToShip)
     {
-        float speed = Mathf.Clamp(moveSpeed / 3.2f, 0f, 1f);
-        float walk = onFloor && !weightless ? speed : 0f;
-        float bob = weightless ? 0.02f : (0.01f + walk * 0.035f);
-        float swing = weightless ? 0.15f : walk * 0.7f;
-        float freq = weightless ? 1.2f : (1.8f + walk * 5.5f);
-        _phase += dt * freq * Mathf.Tau;
-
-        float s = Mathf.Sin(_phase);
-        float c = Mathf.Cos(_phase);
-
-        Hips.Position = _hipsBase + new Vector3(0f, Mathf.Abs(s) * bob * 0.3f, 0f);
-        Torso.Position = _torsoBase + new Vector3(0f, Mathf.Abs(s) * bob, 0f);
-        Torso.Rotation = new Vector3(weightless ? -0.08f : walk * 0.06f, 0f, s * walk * 0.04f);
-        Head.Position = _headBase + new Vector3(0f, Mathf.Abs(c) * bob * 0.5f, 0f);
-        Head.Rotation = new Vector3(weightless ? -0.05f : walk * -0.05f, 0f, 0f);
-
-        ArmL.Rotation = new Vector3(s * swing, 0f, 0.08f + (weightless ? 0.15f : 0f));
-        ArmR.Rotation = new Vector3(-s * swing, 0f, -0.08f - (weightless ? 0.15f : 0f));
-        LegL.Rotation = new Vector3(-s * swing * 0.9f, 0f, 0f);
-        LegR.Rotation = new Vector3(s * swing * 0.9f, 0f, 0f);
-
-        // Backpack bobs slightly; in zero-g let limbs drift outward a bit more.
-        Pack.Position = _packBase + new Vector3(0f, Mathf.Abs(s) * bob * 0.4f, weightless ? 0.01f : 0f);
-        if (weightless)
-        {
-            ArmL.Rotation = new Vector3(0.25f + s * 0.08f, 0f, 0.35f);
-            ArmR.Rotation = new Vector3(0.25f - s * 0.08f, 0f, -0.35f);
-            LegL.Rotation = new Vector3(0.10f - c * 0.05f, 0f, 0.06f);
-            LegR.Rotation = new Vector3(-0.05f + c * 0.05f, 0f, -0.06f);
-        }
+        body.Pose = (SuitBody.Stance)Math.Min(c.Pose, ShipSnapshot.MaxPose);
+        body.Pitch = c.Pitch;
+        body.Carry = (SuitBody.CarryKind)Math.Min(c.Carry, ShipSnapshot.MaxCarry);
+        body.Reach = c.HasReach ? bodyToShip.AffineInverse() * new Vector3(c.ReachX, c.ReachY, c.ReachZ) : null;
     }
 }
 
-/// <summary>
-/// Simple procedural player model: a spacesuited figure sized to match the 1.8 m character capsule.
-/// Built from primitives so it works without imported art assets. Supports color variants.
-/// </summary>
+/// <summary>Suit colour variants, one per player so crew are told apart (the body itself is <see cref="SuitBody"/>).</summary>
 public static class PlayerModel
 {
     public readonly record struct Style(Color Suit, Color Trim, Color Accent, Color VisorGlow, string Name);
@@ -186,61 +166,4 @@ public static class PlayerModel
         int index = (int)((ulong)(peerId < 0 ? -peerId : peerId) % (ulong)Styles.Length);
         return Styles[index];
     }
-
-    public static PlayerModelRig Build(Style style)
-    {
-        var root = new PlayerModelRig { Name = $"PlayerModel_{style.Name}", TopLevel = true };
-
-        var suit = new StandardMaterial3D { AlbedoColor = style.Suit, Roughness = 0.55f, Metallic = 0.15f };
-        var trim = new StandardMaterial3D { AlbedoColor = style.Trim, Roughness = 0.7f, Metallic = 0.1f };
-        var accent = new StandardMaterial3D { AlbedoColor = style.Accent, Roughness = 0.6f, Metallic = 0.05f };
-        var visor = new StandardMaterial3D { AlbedoColor = new Color(0.08f, 0.12f, 0.16f), Roughness = 0.1f, Metallic = 0.6f, EmissionEnabled = true, Emission = style.VisorGlow, EmissionEnergyMultiplier = 0.35f };
-
-        // Pivot nodes for animation (positions are local to the model root).
-        var hips = new Node3D { Name = "Hips", Position = new Vector3(0f, -0.18f, 0f) };
-        var torso = new Node3D { Name = "TorsoPivot", Position = new Vector3(0f, 0.02f, 0f) };
-        var head = new Node3D { Name = "HeadPivot", Position = new Vector3(0f, 0.40f, 0f) };
-        var armL = new Node3D { Name = "ArmLPivot", Position = new Vector3(-0.28f, 0.22f, 0f) };
-        var armR = new Node3D { Name = "ArmRPivot", Position = new Vector3(0.28f, 0.22f, 0f) };
-        var legL = new Node3D { Name = "LegLPivot", Position = new Vector3(-0.10f, -0.18f, 0f) };
-        var legR = new Node3D { Name = "LegRPivot", Position = new Vector3(0.10f, -0.18f, 0f) };
-        var pack = new Node3D { Name = "PackPivot", Position = new Vector3(0f, 0.06f, 0.18f) };
-        root.AddChild(hips); root.AddChild(torso); root.AddChild(head);
-        root.AddChild(armL); root.AddChild(armR); root.AddChild(legL); root.AddChild(legR); root.AddChild(pack);
-
-        // Lower body / legs
-        hips.AddChild(Part("Lower", new BoxMesh { Size = new Vector3(0.38f, 0.46f, 0.24f), Material = suit }, new Vector3(0f, -0.10f, 0f)));
-        hips.AddChild(Part("Belt", new BoxMesh { Size = new Vector3(0.44f, 0.08f, 0.28f), Material = accent }, new Vector3(0f, 0.14f, 0f)));
-        legL.AddChild(Part("LegL", new BoxMesh { Size = new Vector3(0.14f, 0.42f, 0.16f), Material = suit }, new Vector3(0f, -0.21f, 0f)));
-        legL.AddChild(Part("BootL", new BoxMesh { Size = new Vector3(0.16f, 0.12f, 0.24f), Material = trim }, new Vector3(0f, -0.46f, 0.03f)));
-        legR.AddChild(Part("LegR", new BoxMesh { Size = new Vector3(0.14f, 0.42f, 0.16f), Material = suit }, new Vector3(0f, -0.21f, 0f)));
-        legR.AddChild(Part("BootR", new BoxMesh { Size = new Vector3(0.16f, 0.12f, 0.24f), Material = trim }, new Vector3(0f, -0.46f, 0.03f)));
-
-        // Torso / gear
-        torso.AddChild(Part("Torso", new BoxMesh { Size = new Vector3(0.42f, 0.48f, 0.26f), Material = suit }, new Vector3(0f, 0.12f, 0f)));
-        torso.AddChild(Part("Shoulders", new BoxMesh { Size = new Vector3(0.56f, 0.14f, 0.26f), Material = trim }, new Vector3(0f, 0.36f, 0f)));
-        torso.AddChild(Part("Badge", new BoxMesh { Size = new Vector3(0.10f, 0.05f, 0.02f), Material = accent }, new Vector3(0f, 0.20f, -0.14f)));
-        pack.AddChild(Part("Pack", new BoxMesh { Size = new Vector3(0.30f, 0.38f, 0.16f), Material = trim }, Vector3.Zero));
-
-        // Arms
-        armL.AddChild(Part("ArmL", new BoxMesh { Size = new Vector3(0.12f, 0.34f, 0.14f), Material = suit }, new Vector3(0f, -0.17f, 0f)));
-        armL.AddChild(Part("GloveL", new BoxMesh { Size = new Vector3(0.13f, 0.10f, 0.15f), Material = trim }, new Vector3(0f, -0.38f, 0f)));
-        armR.AddChild(Part("ArmR", new BoxMesh { Size = new Vector3(0.12f, 0.34f, 0.14f), Material = suit }, new Vector3(0f, -0.17f, 0f)));
-        armR.AddChild(Part("GloveR", new BoxMesh { Size = new Vector3(0.13f, 0.10f, 0.15f), Material = trim }, new Vector3(0f, -0.38f, 0f)));
-
-        // Head
-        head.AddChild(Part("Neck", new CylinderMesh { TopRadius = 0.10f, BottomRadius = 0.12f, Height = 0.08f, Material = trim }, new Vector3(0f, -0.08f, 0f)));
-        head.AddChild(Part("Helmet", new SphereMesh { Radius = 0.20f, Height = 0.40f, Material = suit }, new Vector3(0f, 0.12f, 0f)));
-        head.AddChild(Part("Visor", new BoxMesh { Size = new Vector3(0.26f, 0.14f, 0.10f), Material = visor }, new Vector3(0f, 0.14f, -0.14f)));
-
-        root.Configure(hips, torso, head, armL, armR, legL, legR, pack);
-        return root;
-    }
-
-    static MeshInstance3D Part(string name, Mesh mesh, Vector3 position) => new()
-    {
-        Name = name,
-        Mesh = mesh,
-        Position = position,
-    };
 }

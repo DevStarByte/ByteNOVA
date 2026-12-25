@@ -44,6 +44,15 @@ public partial class PlayerCharacter : CharacterBody3D
     /// <summary>First-person spacesuit drawn from this character's eyes (F2 hides it).</summary>
     public FirstPersonBody? Body { get; private set; }
     public float LookYaw => _yaw;
+    public float LookPitch => _pitch;
+    /// <summary>Crouched (C toggles): eyes lower, slower walk. shortcut: the 1.8 m capsule stays, so crouching gets you under nothing; shrink it when low passages exist.</summary>
+    public bool Crouching { get; private set; }
+    /// <summary>0 standing … 1 fully crouched, eased like the body's own crouch so camera and body stay together.</summary>
+    public float CrouchBlend { get; private set; }
+    /// <summary>Eye height above the body's centre right now (lower while crouched).</summary>
+    public float CurrentEyeHeight => EyeHeight - CrouchDrop * CrouchBlend;
+    /// <summary>How far the eyes drop crouching: the body's standing eye 1.65 m to crouched 1.12 m.</summary>
+    public const float CrouchDrop = 0.53f;
 
     public override void _Ready()
     {
@@ -80,6 +89,7 @@ public partial class PlayerCharacter : CharacterBody3D
                 _freeLook = new Vector2(Math.Clamp(_freeLook.X - delta.X, -2.4f, 2.4f), Math.Clamp(_freeLook.Y + pitchDelta, -1.3f, 1.3f));
             }
         }
+        else if (e.IsActionPressed("crouch") && State == Mode.OnFoot) Crouching = !Crouching;
         else if (e.IsActionPressed("interact"))
         {
             if (State == Mode.Seated) StandUp();
@@ -95,7 +105,8 @@ public partial class PlayerCharacter : CharacterBody3D
         float dt = (float)delta;
 
         var input = InputLocked ? Vector2.Zero : Input.GetVector("move_left", "move_right", "move_forward", "move_back");
-        float speed = Input.IsActionPressed("sprint") ? RunSpeed : WalkSpeed;
+        if (Crouching && Input.IsActionPressed("sprint")) Crouching = false; // sprinting stands you up
+        float speed = Crouching ? WalkSpeed * 0.45f : Input.IsActionPressed("sprint") ? RunSpeed : WalkSpeed;
 
         // Felt acceleration in the grid frame: deck pull (none in space) minus the host's own thrust acceleration.
         var felt = Interior.FeltAcceleration;
@@ -127,6 +138,7 @@ public partial class PlayerCharacter : CharacterBody3D
 
     public override void _Process(double delta)
     {
+        CrouchBlend = Mathf.MoveToward(CrouchBlend, Crouching && State == Mode.OnFoot ? 1f : 0f, (float)delta * 4f); // same rate as SuitBody
         if (State == Mode.Eva) return; // the EVA body places the eyes
         Transform3D view;
         if (State == Mode.Seated && Seat != null)
@@ -139,7 +151,7 @@ public partial class PlayerCharacter : CharacterBody3D
         else
         {
             float bob = IsOnFloor() ? MathF.Sin(_bobPhase * MathF.Tau) * 0.025f : 0f;
-            var eye = Interior.ToShipLocal(GetGlobalTransformInterpolated().Origin) + Vector3.Up * (EyeHeight + bob);
+            var eye = Interior.ToShipLocal(GetGlobalTransformInterpolated().Origin) + Vector3.Up * (CurrentEyeHeight + bob);
             view = new Transform3D(Basis.FromEuler(new Vector3(_pitch, _yaw, 0f)), eye);
         }
         Eyes.GlobalTransform = Interior.Host.GetGlobalTransformInterpolated() * view;
@@ -149,6 +161,7 @@ public partial class PlayerCharacter : CharacterBody3D
     {
         Seat = seat;
         State = Mode.Seated;
+        Crouching = false;
         Focus = null;
         Velocity = Vector3.Zero;
         _freeLook = Vector2.Zero;
@@ -235,7 +248,7 @@ public partial class PlayerCharacter : CharacterBody3D
     Interactable? FindFocus()
     {
         var shipInverse = Interior.Host.GlobalTransform.AffineInverse();
-        var eye = Interior.ToShipLocal(GlobalPosition) + Vector3.Up * EyeHeight;
+        var eye = Interior.ToShipLocal(GlobalPosition) + Vector3.Up * CurrentEyeHeight;
         var look = Basis.FromEuler(new Vector3(_pitch, _yaw, 0f)) * Vector3.Forward;
         Interactable? best = null;
         float bestDot = 0.9f; // within ~25° of the view centre

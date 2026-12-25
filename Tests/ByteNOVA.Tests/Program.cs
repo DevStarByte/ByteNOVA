@@ -1,4 +1,5 @@
 using System.Numerics;
+using ByteNOVA.Gameplay.Player;
 using ByteNOVA.Simulation.Combat;
 using ByteNOVA.Simulation.Economy;
 using ByteNOVA.Simulation.Contracts;
@@ -2103,6 +2104,83 @@ Section("Contracts");
           "accepted contracts survive a world save (v6)");
     var v5 = WorldSave.Serialize(new WorldSaveData()).Replace("\"version\": 6", "\"version\": 5").Replace("\"contracts\": []", "\"x\": 0");
     Check(WorldSave.Deserialize(v5) is { Version: 6, Contracts.Count: 0 }, "a v5 save loads as v6 with no contracts");
+}
+
+Section("First-person body: IK and gait (TD-082)");
+{
+    const float up = BodyMath.Thigh, low = BodyMath.Shin;
+    var hip = new Vector3(0.1f, 0.9f, 0f);
+    bool lengthsHold = true, bendsForward = true;
+    foreach (var target in new[] { new Vector3(0.1f, 0.2f, 0f), new Vector3(0.1f, 0.15f, -0.3f), new Vector3(0.12f, 0.4f, 0.25f), new Vector3(0.3f, 0.5f, -0.4f) })
+    {
+        var knee = BodyMath.SolveJoint(hip, target, up, low, -Vector3.UnitZ);
+        lengthsHold &= MathF.Abs(Vector3.Distance(hip, knee) - up) < 1e-4f && MathF.Abs(Vector3.Distance(knee, target) - low) < 1e-4f;
+        var mid = (hip + target) / 2f;
+        bendsForward &= knee.Z < mid.Z - 0.01f;
+    }
+    Check(lengthsHold, "two-bone IK: thigh and shin keep their lengths for any reachable foot target");
+    Check(bendsForward, "two-bone IK: the knee bends toward the pole (forward), never backward");
+    var far = new Vector3(0.1f, -2f, 0f);
+    var landed = BodyMath.Reachable(hip, far, up, low);
+    var straight = BodyMath.SolveJoint(hip, far, up, low, -Vector3.UnitZ);
+    Check(MathF.Abs(Vector3.Distance(hip, landed) - (up + low)) < 1e-3f && MathF.Abs(straight.X - 0.1f) < 1e-3f && straight.Y < hip.Y,
+          "out of reach the leg straightens toward the target instead of stretching");
+    Check(BodyMath.SolveJoint(hip, hip, up, low, Vector3.UnitZ) is var degenerate && float.IsFinite(degenerate.X + degenerate.Y + degenerate.Z),
+          "a target on the root itself still gives a finite joint");
+
+    bool planted = true, liftOnlyInSwing = true, continuous = true, reachable = true;
+    foreach (float speed in new[] { 0.6f, 1.3f, 3.2f, 5.5f })
+    {
+        float stride = BodyMath.StrideLength(speed), stance = BodyMath.StanceFraction(stride);
+        float prevAlong = BodyMath.Foot(0f, stride, stance, 0.1f).Along;
+        for (int i = 1; i <= 400; i++)
+        {
+            float p0 = (i - 1) / 400f, p1 = i / 400f;
+            var (a0, l0) = BodyMath.Foot(p0, stride, stance, 0.1f);
+            var (a1, l1) = BodyMath.Foot(p1, stride, stance, 0.1f);
+            // The body advances stride·Δphase; a planted foot's place on the deck (body + along) must not move.
+            if (p1 <= stance) planted &= MathF.Abs((p1 * stride + a1) - (p0 * stride + a0)) < 1e-4f && l1 == 0f;
+            else liftOnlyInSwing &= l1 >= 0f;
+            continuous &= MathF.Abs(a1 - prevAlong) < stride * 0.05f;
+            prevAlong = a1;
+        }
+        float half = stride * stance / 2f;
+        float hipAboveAnkle = 0.97f - 0.03f - 0.06f - BodyMath.AnkleHeight;
+        reachable &= MathF.Sqrt(half * half + hipAboveAnkle * hipAboveAnkle) <= up + low + 1e-3f;
+    }
+    Check(planted, "gait: a stance foot stays put on the deck at every speed (no foot sliding)");
+    Check(liftOnlyInSwing, "gait: the foot lifts only in the swing");
+    Check(continuous, "gait: the foot path has no jumps (touch-down and lift-off join up, also across the cycle wrap)");
+    Check(reachable, "gait: the planted foot never goes further from the hip than the leg reaches");
+    Check(BodyMath.StanceFraction(BodyMath.StrideLength(1.3f)) > 0.5f && BodyMath.StanceFraction(BodyMath.StrideLength(5.5f)) < 0.5f,
+          "gait: walking has double support, running has a flight phase");
+    var gait = new BodyMath.Gait();
+    for (int i = 0; i < 30; i++) gait.Advance(1f / 60f, 1.3f);
+    Check(MathF.Abs(gait.Phase - 0.5f * 1.3f / BodyMath.StrideLength(1.3f)) < 1e-4f && gait.Blend > 0.99f,
+          "gait: phase advances by distance walked over stride; the cycle blends fully in while walking");
+    for (int i = 0; i < 60; i++) gait.Advance(1f / 60f, 0f);
+    Check(gait.Blend == 0f, "gait: standing still blends the feet back to rest");
+    Check(BodyMath.WaistLean(0.5f) == 0f && BodyMath.WaistLean(-0.6f) > 0f && BodyMath.WaistLean(-1.5f) == BodyMath.WaistLean(-1.2f),
+          "looking down bends the waist (hips back) so you see your boots; looking up doesn't; it stops at a limit");
+
+    var posed = new ByteNOVA.Networking.Replication.ShipSnapshot();
+    posed.Crew.Add(new(1, 0f, -0.05f, -4.6f, 0f, true, Pose: 2, Pitch: -0.3f, Carry: 2, Seat: 0, HasReach: true, ReachX: 0.4f, ReachY: 0.1f, ReachZ: -5f));
+    posed.Crew.Add(new(7, 1f, 0f, 2f, 1f, true));
+    var round = ByteNOVA.Networking.Replication.ShipSnapshot.Decode(posed.Encode());
+    Check(round.Crew[0] == posed.Crew[0] && round.Crew[1] == posed.Crew[1] && round.Crew[1].Seat == ByteNOVA.Networking.Replication.ShipSnapshot.NoSeat && !round.Crew[1].HasReach,
+          "crew pose round-trips: stance, pitch, what's in hand, seat and reach target (and none for a plain entry)");
+    bool PoseRejects(byte[] d) { try { ByteNOVA.Networking.Replication.ShipSnapshot.Decode(d); return false; } catch (System.IO.InvalidDataException) { return true; } }
+    var single = new ByteNOVA.Networking.Replication.ShipSnapshot();
+    single.Crew.Add(new(9, 0f, 0f, 0f, 0f, true, Pose: 1));
+    var sb = single.Encode();
+    int poseAt = Array.IndexOf(sb, (byte)9) + 8 + 16 + 1; // peer id, x y z yaw, visible
+    var badPose = (byte[])sb.Clone(); badPose[poseAt] = 9;
+    var badCarry = (byte[])sb.Clone(); badCarry[poseAt + 5] = 7;
+    var reaching = new ByteNOVA.Networking.Replication.ShipSnapshot();
+    reaching.Crew.Add(new(9, 0f, 0f, 0f, 0f, true, HasReach: true, ReachX: float.NaN));
+    var withNoReach = (byte[])sb.Clone(); withNoReach[poseAt + 7] = 1; // claims a reach target the bytes don't hold
+    Check(sb[poseAt] == 1 && PoseRejects(badPose) && PoseRejects(badCarry) && PoseRejects(reaching.Encode()) && PoseRejects(withNoReach),
+          "malformed crew poses are rejected: unknown stance or carry, NaN reach target, reach flag without its target");
 }
 
 Console.WriteLine(failures == 0 ? "\nAll tests passed." : $"\n{failures} test(s) failed.");

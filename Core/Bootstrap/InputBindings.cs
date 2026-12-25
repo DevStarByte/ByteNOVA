@@ -12,6 +12,7 @@ public static class InputBindings
     {
         ("W A S D", "Walk"),
         ("Shift (hold)", "Run"),
+        ("C", "Crouch / stand"),
         ("Space", "Jump"),
         ("Mouse", "Look"),
         ("F", "Interact"),
@@ -87,6 +88,7 @@ public static class InputBindings
         Add("move_right", Phys(Key.D));
         Add("jump", Phys(Key.Space));
         Add("sprint", Phys(Key.Shift));
+        Add("crouch", Phys(Key.C));
         Add("interact", Label(Key.F));
         Add("fire_primary", new InputEventMouseButton { ButtonIndex = MouseButton.Left });
         Add("lock_target", Label(Key.T));
