@@ -37,7 +37,7 @@ public partial class NetTestProbe : Node
 
     // client
     Vector3 _ownBefore;
-    float _walkUntil = -1, _sampleClock, _poseUntil = -1;
+    float _walkUntil = -1, _sampleClock, _poseUntil = -1, _waveUntil = -1;
     int _clientFailures;
 
     public override void _Ready()
@@ -74,6 +74,7 @@ public partial class NetTestProbe : Node
             RpcId(1, MethodName.Report, "effects", _sync.MostRoundsSeen > 0 && _sync.EffectsReceived > 0,
                   $"I saw the host's gunfire ({_sync.MostRoundsSeen} rounds in flight at once) and {_sync.EffectsReceived} impact effect(s)");
         else if (what == "pose") _poseUntil = _time + 5f; // watch for the host's crouch to arrive (TD-082)
+        else if (what == "wave") _waveUntil = _time + 4f; // and for the host's wave (TD-094)
         else if (what == "sit" || what == "stand") _sync.SendInteract();
         else if (what == "aim") _sync.TestTurret = (1.2f, 0.3f, true);
         else if (what == "seat")
@@ -200,10 +201,13 @@ public partial class NetTestProbe : Node
                 hp.Wear("eva_rig"); // TD-088: and in the suit the host changed into
                 RpcId(_sync.Crew.Keys.First(), MethodName.Command, "effects");
                 RpcId(_sync.Crew.Keys.First(), MethodName.Command, "pose");
+                var waved = hp.Body!.Emotes.TryPlay(EmoteLibrary.Catalog["wave"]);
+                Check(waved == Simulation.Crew.EmoteBlock.None, $"the host can wave (rules: {waved})");
+                RpcId(_sync.Crew.Keys.First(), MethodName.Command, "wave");
                 Next();
                 return;
             case 4: // the host switches to the Petrel (TD-086): crew come aboard it
-                if (!_reports.Contains("effects") || !_reports.Contains("pose") || !_reports.Contains("helmet")) return;
+                if (!_reports.Contains("effects") || !_reports.Contains("pose") || !_reports.Contains("helmet") || !_reports.Contains("wave")) return;
                 {
                     // The other way round: the client's avatar as the host draws it.
                     var avatarBody = _sync.Crew.Values.First().Body;
@@ -340,6 +344,15 @@ public partial class NetTestProbe : Node
                 RpcId(1, MethodName.Report, "pose", seen, "the host's body is the same SuitBody and I see it crouch in the EV-7 rig it changed into (pose and suit replicated)");
             }
             if (_poseUntil < 0 && _sync.CrewBodies.TryGetValue(1, out var peer)) ReportHelmet(peer);
+        }
+        if (_waveUntil > 0)
+        {
+            bool seen = _sync.CrewBodies.TryGetValue(1, out var waver) && waver.EmotePlaying && waver.Emote?.Id == "wave";
+            if (seen || _time >= _waveUntil)
+            {
+                _waveUntil = -1;
+                RpcId(1, MethodName.Report, "wave", seen, $"I see the host wave (its body plays the replicated emote, {waver?.EmoteElapsed:F2} s in)");
+            }
         }
         if (_walkUntil > 0 && _time >= _walkUntil)
         {

@@ -1479,3 +1479,40 @@ optional, with no version of its own: a save without it starts the data's forces
 - When a raid, rescue or test places a pooled hull itself, the agent adopts that hull's state rather than its own (master
   integration, 039b394).
 - The den has no structure: its "guns" are one extra defender in the strike arithmetic.
+
+### TD-094: Emote wheel (2026-12-25)
+**Emotes are data** (`Data/Emotes/*.json`, validated): which motion the body plays, one-shot duration or loop, blend, upper-body
+or full-body, hands needed, whether it needs a floor or a wall, suit builds that can't do it, and the wheel slot. Twelve:
+- wave, point (at what you look at), salute, thumbs up, shrug, come here, nod, shake head, clap;
+- sit down (on the deck, or on a seat edge 0.35–0.65 m high found behind you);
+- lean on a wall (a raycast finds one ahead or to either side);
+- crossed arms (loop).
+
+`SuitBody` plays them as procedural overlays on its IK pose (`EmotePose`), blending in and out (`EmoteRules.Weight`):
+- hand targets relative to the chest and shoulders, so they follow crouching, height and walking;
+- head nod/shake on the neck, finger curl, a pointing index finger and a raised thumb;
+- sitting moves the hips and feet and lowers the eye, and the first-person camera drops with it;
+- suits limit how high the arms rise (armour 0.16 m, EVA rig 0.22 m above the shoulder line).
+
+**Rules** (`EmoteRules`, unit-tested):
+- No emotes at the controls (pilot or gunner seat); a passenger seat (co-pilot, engineer) allows upper-body ones.
+- Standing still allows anything; a slow walk (≤ 1.3 m/s) only upper-body ones; faster, none.
+- On EVA or weightless, nothing that needs a floor; the pack firing ends any emote.
+- Interacting, getting hurt (hypoxia, the only harm today) and full hands (for hand emotes) block and end them.
+
+**The wheel:**
+- Hold B (rebindable `emote_wheel`). The mouse moves a pointer, not the view; 12 sectors clockwise from the top
+  (`EmoteRules.Sector`, 40 px dead zone).
+- Release plays the pick; Esc cancels; B while an emote plays stops it.
+- No screen HUD: it's drawn on the visor projection, on the wrist screen (raised for you) when the suit has no visor
+  display, else as a ring of labels in front of the chest, in the world. Why a pick didn't play shows on the same surface.
+
+**Co-op:** snapshot format 6 appends the emote id and its host start time to each crew entry. Peers play it in sync and
+resync after a hitch. A client asks the host with a separate RPC (`ClientEmote`). **NPCs:** `IHumanBody.PlayEmote`. The
+briefing medic waves as they reach you, and a clerk nods when you step up to their counter.
+**Shortcut:**
+- Co-op clients don't probe walls or seat edges (no lean; they sit on the floor).
+- Peers see a point or a lean toward the body's front, not at the exact spot (targets aren't replicated).
+- B also switches nav mode in the co-op seat, where both work.
+- In first person a nod or head shake isn't seen by the one doing it (the camera is the eye).
+
