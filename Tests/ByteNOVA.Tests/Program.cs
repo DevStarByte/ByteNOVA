@@ -379,13 +379,56 @@ Section("Save / load v1");
         Check(ShipSave.Load(path, definition, catalog).Destroyed, "load reads the newest save");
         File.WriteAllText(path, "{ corrupted");
         Check(ShipSave.Load(path, definition, catalog).HullIntegrity == s.HullIntegrity, "corrupted save falls back to the backup");
-        Check(Throws(() => ShipSave.Deserialize(json.Replace("\"version\": 1", "\"version\": 99"), definition, catalog)), "unknown save version rejected");
+        File.WriteAllText(path, json.Replace("\"components\": [", "\"components\": null, \"ignored\": ["));
+        Check(ShipSave.Load(path, definition, catalog).HullIntegrity == s.HullIntegrity, "a save with a null component list falls back to the backup");
+        Check(Throws(() => ShipSave.Deserialize(json.Replace($"\"version\": {ShipSave.CurrentVersion}", "\"version\": 99"), definition, catalog)), "unknown save version rejected");
         var otherModel = ShipDefinition.FromJson(File.ReadAllText(Path.Combine(root, "Data/Ships/kestrel_mk1.json")), "k.json");
         otherModel.Id = "some_other_ship";
         Check(Throws(() => ShipSave.Deserialize(json, otherModel, catalog)), "save for a different ship model rejected");
         Check(Throws(() => ShipSave.Deserialize(json.Replace("\"slot\": \"cargo\"", "\"slot\": \"nope\""), definition, catalog)), "save with an unknown slot rejected");
         Check(Throws(() => ShipSave.Deserialize(json.Replace($"\"propellant\": {s.Propellant.ToString(System.Globalization.CultureInfo.InvariantCulture)}", "\"propellant\": \"NaN\""), definition, catalog)),
               "save with non-numeric values rejected");
+    }
+    finally { if (Directory.Exists(dir)) Directory.Delete(dir, recursive: true); }
+}
+
+Section("Save / load v2");
+{
+    var dir = Path.Combine(Path.GetTempPath(), "bytenova-tests-v2-" + Guid.NewGuid().ToString("N"));
+    try
+    {
+        var s = NewShip(); var b = new Body();
+        Fly(s, b, forward, false, 20f);
+        s.Position = new Vector3(1.6e11f, 0f, 2.2e7f);
+        s.Rotation = Quaternion.CreateFromYawPitchRoll(0.1f, 0.2f, 0.3f);
+        s.LinearVelocity = new Vector3(100f, 0f, -50f);
+        s.AngularVelocity = new Vector3(0f, 0.01f, 0f);
+
+        var json = ShipSave.Serialize(s);
+        var r = ShipSave.Deserialize(json, definition, catalog);
+        Check(r.Position == s.Position && r.Rotation == s.Rotation && r.LinearVelocity == s.LinearVelocity && r.AngularVelocity == s.AngularVelocity,
+              "v2 round trip keeps pose and velocity");
+        Check(ShipSave.Serialize(r) == json, "v2 re-serialising a loaded save gives identical JSON");
+
+        // v1 save without pose/velocity loads defaults
+        var v1Json = System.Text.RegularExpressions.Regex.Replace(json, @",\s*""(position|rotation|linearVelocity|angularVelocity)"":\s*\[[^\]]*\]", "")
+                                                .Replace($"\"version\": {ShipSave.CurrentVersion}", "\"version\": 1");
+        var v1Loaded = ShipSave.Deserialize(v1Json, definition, catalog);
+        Check(v1Loaded.Position == Vector3.Zero && v1Loaded.Rotation == Quaternion.Identity
+              && v1Loaded.LinearVelocity == Vector3.Zero && v1Loaded.AngularVelocity == Vector3.Zero,
+              "v1 save without pose/velocity loads defaults");
+
+        // Invalid array lengths are rejected
+        Check(Throws(() => ShipSave.Deserialize(System.Text.RegularExpressions.Regex.Replace(json, "\"position\":\\s*\\[[^\\]]*\\]", "\"position\": [1, 2]"), definition, catalog)),
+              "position with wrong length rejected");
+        Check(Throws(() => ShipSave.Deserialize(System.Text.RegularExpressions.Regex.Replace(json, "\"rotation\":\\s*\\[[^\\]]*\\]", "\"rotation\": [1, 2, 3]"), definition, catalog)),
+              "rotation with wrong length rejected");
+        Check(ShipSave.Deserialize(json.Replace("\"position\": [", "\"position\": null, \"ignored\": ["), definition, catalog).Position == Vector3.Zero,
+              "a null pose array loads as the default");
+        Check(Throws(() => ShipSave.Deserialize(json.Replace("\"weapons\": [", "\"weapons\": null, \"ignored\": ["), definition, catalog)),
+              "a null weapon list is rejected cleanly");
+        Check(Throws(() => ShipSave.Deserialize(json.Replace("\"breaches\": [", "\"breaches\": null, \"ignored\": ["), definition, catalog)),
+              "a null breach list is rejected cleanly");
     }
     finally { if (Directory.Exists(dir)) Directory.Delete(dir, recursive: true); }
 }
@@ -1415,6 +1458,28 @@ Section("World save");
     Check(Throws(() => WorldSave.Deserialize(wrong)), "unknown save version rejected");
     var nan = WorldSave.Serialize(save).Replace("\"timeS\": 5400", "\"timeS\": -1");
     Check(Throws(() => WorldSave.Deserialize(nan)), "invalid numbers rejected");
+    string good = WorldSave.Serialize(save);
+    Check(Throws(() => WorldSave.Deserialize(good.Replace("\"cargo\": {", "\"cargo\": null, \"ignored\": {"))), "a null cargo record is rejected cleanly");
+    Check(Throws(() => WorldSave.Deserialize(good.Replace("\"traders\": [", "\"traders\": null, \"ignored\": ["))), "a null trader list is rejected cleanly");
+    Check(Throws(() => WorldSave.Deserialize(good.Replace("\"shipJson\": \"", "\"shipJson\": null, \"ignored\": \""))), "a null shipJson is rejected cleanly");
+    Check(Throws(() => WorldSave.Deserialize(good.Replace("\"rocksCut\": {", "\"rocksCut\": null, \"ignored\": {"))), "a null rocksCut map is rejected cleanly");
+    Check(Throws(() => WorldSave.Deserialize(good.Replace("\"rocksScanned\": {", "\"rocksScanned\": null, \"ignored\": {"))), "a null rocksScanned map is rejected cleanly");
+    Check(Throws(() => WorldSave.Deserialize(good.Replace("\"location\": \"", "\"location\": null, \"ignored\": \""))), "a null trader location is rejected cleanly");
+    var badContract = WorldSave.Serialize(new WorldSaveData
+    {
+        TimeS = 10, ShipJson = ShipSave.Serialize(ship),
+        Contracts = new() { new ByteNOVA.Simulation.Contracts.Contract { Kind = ByteNOVA.Simulation.Contracts.ContractKind.Delivery, Amount = 2, Target = null!, Issuer = "halden_authority", Station = "veyra_highport" } },
+    });
+    Check(Throws(() => WorldSave.Deserialize(badContract)), "a contract without a target is rejected cleanly");
+    var worldPath = Path.Combine(Path.GetTempPath(), "bytenova-world-load-" + Guid.NewGuid().ToString("N") + ".json");
+    try
+    {
+        ShipSave.WriteAtomic(worldPath, good);
+        ShipSave.WriteAtomic(worldPath, good);
+        File.WriteAllText(worldPath, good.Replace("\"cargo\": {", "\"cargo\": null, \"ignored\": {"));
+        Check(WorldSave.Load(worldPath).TimeS == save.TimeS, "a damaged world save falls back to the backup instead of crashing");
+    }
+    finally { foreach (var f in new[] { worldPath, worldPath + ".bak", worldPath + ".tmp" }) if (File.Exists(f)) File.Delete(f); }
 }
 
 
@@ -1465,7 +1530,7 @@ Section("Player fleet");
     long afterBuy = wallet.Credits;
     mine.Tick(150, markets, eco, (_, _) => 150);
     Check(wallet.Credits > 10000, $"and its sale pays the player back with profit ({wallet.Credits - 10000:+0} cr)");
-    var save = new WorldSaveData();
+    var save = new WorldSaveData { ShipJson = ShipSave.Serialize(NewShip()) };
     WorldSave.CaptureEconomy(save, markets, new[] { mine }, wallet, new CargoHold(8));
     var back = WorldSave.Deserialize(WorldSave.Serialize(save));
     Check(back.Traders.Single().PlayerOwned, "the save remembers which traders are the player's");
@@ -1492,7 +1557,7 @@ Section("Revival after death (TD-066)");
     Check(Revival.Decide("kessin_claim", markets, new[] { independent }, eco).FleetShip == null, "someone else's ship is never taken");
 
     // Older saves, written the way their versions wrote them.
-    var current = WorldSave.Serialize(new WorldSaveData { DockedAt = "ores_outpost" });
+    var current = WorldSave.Serialize(new WorldSaveData { ShipJson = AnyShip.Json, DockedAt = "ores_outpost" });
     string Old(int version, string wrecks = "[]") => current.Replace("\"version\": 6", $"\"version\": {version}").Replace("\"lastDockedAt\": null,", "")
         .Replace("\"derelicts\": []", version >= 3 ? $"\"lastDockedAt\": \"kessin_claim\", \"wrecks\": {wrecks}" : "\"x\": 0");
     var v2 = WorldSave.Deserialize(Old(2));
@@ -1547,7 +1612,7 @@ Section("Salvage and boarding (TD-075)");
     Check(tradersAfter < 0 && rep.Standing("halden_authority") < 0 && rep.Standing("traders") == tradersAfter,
           $"robbing a trader costs standing with traders ({tradersAfter}) and the Authority; robbing pirates or your own wreck doesn't");
 
-    var save = new WorldSaveData { Derelicts = { new() { Position = new[] { 1.6e11, 0, 2.2e7 }, Velocity = new[] { 2f, 0, 0 }, Cargo = { ["food"] = 0.7 } } } };
+    var save = new WorldSaveData { ShipJson = AnyShip.Json, Derelicts = { new() { Position = new[] { 1.6e11, 0, 2.2e7 }, Velocity = new[] { 2f, 0, 0 }, Cargo = { ["food"] = 0.7 } } } };
     var back = WorldSave.Deserialize(WorldSave.Serialize(save));
     Check(back.Derelicts.Single() is { } dd && dd.Velocity[0] == 2f && dd.Cargo["food"] == 0.7, "a derelict's drift and cargo survive a save");
     Check(Throws(() => WorldSave.Deserialize(WorldSave.Serialize(save).Replace("\"food\": 0.7", "\"food\": -1"))), "negative derelict cargo is rejected");
@@ -1578,14 +1643,14 @@ Section("AI wrecks, pirate loot, floating crates (TD-081)");
           "the next pirate loads the stolen goods first, as much as fits; the rest stays in the den");
 
     var save = new WorldSaveData
-    {
+    { ShipJson = AnyShip.Json,
         Derelicts = { new() { Faction = "pirates", AgeS = 120, Cargo = { ["food"] = 1 } } },
         Crates = { new() { Position = new[] { 1.0, 2, 3 }, Velocity = new[] { 0.5f, 0, 0 }, Good = "food", Tonnes = 0.5 } },
     };
     var back = WorldSave.Deserialize(WorldSave.Serialize(save));
     Check(back.Derelicts.Single() is { Faction: "pirates", AgeS: 120 } && back.Crates.Single() is { Good: "food", Tonnes: 0.5 } c && c.Velocity[0] == 0.5f,
           "AI wrecks (faction, age) and floating crates survive a save");
-    var v5 = WorldSave.Deserialize(WorldSave.Serialize(new WorldSaveData { Derelicts = { new() } }).Replace("\"version\": 6", "\"version\": 5")
+    var v5 = WorldSave.Deserialize(WorldSave.Serialize(new WorldSaveData { ShipJson = AnyShip.Json, Derelicts = { new() } }).Replace("\"version\": 6", "\"version\": 5")
         .Replace("\"crates\": []", "\"x\": 0").Replace("\"faction\": \"player\",", ""));
     Check(v5.Version == 6 && v5.Crates.Count == 0 && v5.Derelicts.Single().Faction == Reputation.Player, "a v5 save migrates: its wrecks were the player's, no crates");
     Check(Throws(() => WorldSave.Deserialize(WorldSave.Serialize(save).Replace("\"tonnes\": 0.5", "\"tonnes\": 0"))), "an empty crate is rejected");
@@ -1619,12 +1684,12 @@ Section("Factions and reputation");
     for (int i = 0; i < 50; i++) rep.PlayerDestroyed("traders", 10 + i);
     Check(rep.Standing("traders") == Reputation.Min && rep.Standing("halden_authority") == Reputation.Min, "standing is clamped at -100");
 
-    var save = new WorldSaveData { Standings = rep.Capture() };
+    var save = new WorldSaveData { ShipJson = AnyShip.Json, Standings = rep.Capture() };
     var back = WorldSave.Deserialize(WorldSave.Serialize(save));
     var rep2 = new Reputation(data);
     rep2.Restore(back.Standings);
     Check(data.Factions.All(f => rep2.Standing(f.Id) == rep.Standing(f.Id)), "standings survive a world save round trip");
-    var v1 = WorldSave.Serialize(new WorldSaveData()).Replace("\"version\": 6", "\"version\": 1").Replace("\"standings\": {}", "\"x\": 0");
+    var v1 = WorldSave.Serialize(new WorldSaveData { ShipJson = AnyShip.Json }).Replace("\"version\": 6", "\"version\": 1").Replace("\"standings\": {}", "\"x\": 0");
     var migrated = WorldSave.Deserialize(v1);
     var rep3 = new Reputation(data);
     rep3.Restore(migrated.Standings);
@@ -1716,12 +1781,12 @@ Section("Mining (TD-073)");
     Check(Trade.Sell(markets["ores_outpost"], hold, account, eco.Commodity("ore"), ore) == TradeResult.Ok && account.Credits > 0 && hold.Tonnes("ore") < 1e-9,
           $"the mined ore sells at the Ores Mining Outpost ({ore * 1000:F0} kg for {account.Credits} cr)");
 
-    var world = new WorldSaveData { RocksCut = { ["kessin_belt"] = saved }, RocksScanned = { ["kessin_belt"] = new() { 0, 1 } } };
+    var world = new WorldSaveData { ShipJson = AnyShip.Json, RocksCut = { ["kessin_belt"] = saved }, RocksScanned = { ["kessin_belt"] = new() { 0, 1 } } };
     var worldBack = WorldSave.Deserialize(WorldSave.Serialize(world));
     Check(worldBack.Version == WorldSave.CurrentVersion && worldBack.RocksCut["kessin_belt"].Count == 3 && Math.Abs(worldBack.RocksCut["kessin_belt"][0] - saved[0]) < 1e-9
           && worldBack.RocksScanned["kessin_belt"].SequenceEqual(new[] { 0, 1 }),
           "the world save keeps cut and scanned rocks");
-    var v3 = WorldSave.Serialize(new WorldSaveData()).Replace("\"version\": 6", "\"version\": 3").Replace("\"rocksCut\": {}", "\"x\": 0");
+    var v3 = WorldSave.Serialize(new WorldSaveData { ShipJson = AnyShip.Json }).Replace("\"version\": 6", "\"version\": 3").Replace("\"rocksCut\": {}", "\"x\": 0");
     var fromV3 = WorldSave.Deserialize(v3);
     Check(fromV3.Version == WorldSave.CurrentVersion && fromV3.RocksCut.Count == 0, "a v3 save migrates up the chain with untouched rocks");
 }
@@ -1806,6 +1871,12 @@ Section("Co-op snapshots (TD-077)");
     Check(Rejects(bytes[..^3]) && Rejects(bytes.Concat(new byte[] { 1 }).ToArray()) && Rejects(nan) && Rejects(Array.Empty<byte>())
           && Rejects(new byte[] { 99 }) && Rejects(crowd.Encode()),
           "malformed snapshots are rejected: truncated, trailing bytes, NaN, empty, unknown format, too many entries");
+    var textSnap = new ByteNOVA.Networking.Replication.ShipSnapshot();
+    textSnap.Ships.Add(new(1, 0, 0, 0, 0, 0, 0, 1, "a", "b"));
+    var textBytes = textSnap.Encode();
+    int lenAt = System.Array.LastIndexOf(textBytes, (byte)'a') - 1;
+    Check(Rejects(textBytes[..lenAt].Concat(new byte[] { 0xff, 0xff, 0xff, 0xff, 0xff }).Concat(textBytes[(lenAt + 1)..]).ToArray()),
+          "a malformed 7-bit string length is rejected as InvalidDataException");
     var fx = new List<ByteNOVA.Networking.Replication.EffectBatch.Effect> { new(ByteNOVA.Networking.Replication.EffectBatch.Kind.HullHit, -1, 1f, 0f, -2f, 30f), new(ByteNOVA.Networking.Replication.EffectBatch.Kind.RockHit, -1, 100f, 0f, 0f, 0f) };
     var fxBytes = ByteNOVA.Networking.Replication.EffectBatch.Encode(fx);
     bool FxRejects(byte[] d) { try { ByteNOVA.Networking.Replication.EffectBatch.Decode(d); return false; } catch (System.IO.InvalidDataException) { return true; } }
@@ -2025,12 +2096,12 @@ Section("Contracts");
     Check(book.Offers.All(o => o.UntilS > 8000 + ContractBook.BountyS + 1), "the board is renewed each period");
 
     var held = book.Accept(book.Offers.First().Id, 16000)!;
-    var save = new WorldSaveData { Contracts = book.Capture() };
+    var save = new WorldSaveData { ShipJson = AnyShip.Json, Contracts = book.Capture() };
     var back = WorldSave.Deserialize(WorldSave.Serialize(save));
     var restored = new ContractBook(); restored.Restore(back.Contracts);
     Check(restored.Active.Single() is { } r && r.Id == held.Id && r.Reward == held.Reward && r.UntilS == held.UntilS && r.Kind == held.Kind,
           "accepted contracts survive a world save (v6)");
-    var v5 = WorldSave.Serialize(new WorldSaveData()).Replace("\"version\": 6", "\"version\": 5").Replace("\"contracts\": []", "\"x\": 0");
+    var v5 = WorldSave.Serialize(new WorldSaveData { ShipJson = AnyShip.Json }).Replace("\"version\": 6", "\"version\": 5").Replace("\"contracts\": []", "\"x\": 0");
     Check(WorldSave.Deserialize(v5) is { Version: 6, Contracts.Count: 0 }, "a v5 save loads as v6 with no contracts");
 }
 
@@ -2052,3 +2123,5 @@ static bool Throws(Action action)
 }
 
 sealed class Body { public Vector3 V, W; }
+// A world save needs a ship record; tests that are not about the ship only need valid JSON there.
+static class AnyShip { public const string Json = "{}"; }

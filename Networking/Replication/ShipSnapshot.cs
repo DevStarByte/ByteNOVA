@@ -130,6 +130,7 @@ public sealed class ShipSnapshot
             return s;
         }
         catch (EndOfStreamException) { throw new InvalidDataException("Truncated snapshot"); }
+        catch (FormatException) { throw new InvalidDataException("Malformed text in snapshot"); }
     }
 
     static string Text(BinaryReader r)
