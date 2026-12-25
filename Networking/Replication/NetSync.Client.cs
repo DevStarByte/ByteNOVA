@@ -83,7 +83,9 @@ public partial class NetSync
         catch (InvalidDataException ex) { if (_badSnapshots++ < 3) GD.PushWarning($"[net] dropped a bad snapshot: {ex.Message}"); return; }
         double target = snap.HostTimeS - _clientTime;
         if (!_haveOffset || Math.Abs(target - _timeOffset) > 0.5) { _timeOffset = target; _haveOffset = true; }
-        else _timeOffset += (target - _timeOffset) * 0.05; // follow the host's clock gently (no jitter from packet timing)
+        // Follow the host's clock fast enough when the two peers' physics clocks drift apart under load,
+        // so the render time stays inside the snapshot buffer (extrapolation covers a late snapshot).
+        else _timeOffset += (target - _timeOffset) * 0.25;
         int at = _snapshots.FindLastIndex(x => x.HostTimeS < snap.HostTimeS) + 1;
         if (at < _snapshots.Count && _snapshots[at].HostTimeS == snap.HostTimeS) return;
         _snapshots.Insert(at, snap);
@@ -139,7 +141,7 @@ public partial class NetSync
         var root = GetParent();
         foreach (var name in new[] { "EconomyWorld", "TrafficController", "PatrolRotation", "CombatWorld", "ProjectileTracers",
                                      "CockpitShake", "CockpitAudio", "PlayerRespawn", "ShipQuickSave",
-                                     "DebugShipDamage", "PilotSuit", "NavigationComputer" })
+                                     "DebugShipDamage", "PilotSuit", "NavigationComputer", "AgentDirector" })
             if (root.GetNodeOrNull(name) is { } node) node.ProcessMode = ProcessModeEnum.Disabled;
         foreach (var node in GetTree().GetNodesInGroup(Gameplay.Combat.CombatWorld.ShipGroup))
             if (node is ShipController other && other != _ship && Swap?.Hulls.Contains(other) != true) other.QueueFree(); // the host's ships come as puppets
@@ -468,6 +470,7 @@ public partial class NetSync
                 body.GlobalTransform = new Transform3D(new Basis(new Quaternion(c.Qx, c.Qy, c.Qz, c.Qw).Normalized()), WorldOrigin.ToWorld(centre + N(local)) + (CentreVelocity(sa, sb) + (to - from) / (float)span) * carry).TranslatedLocal(new Vector3(0f, 0.65f, 0f) - body.Eye);
             else body.GlobalTransform = CrewBody.Place(body, deck, local, c.Yaw);
             CrewBody.ApplyPose(body, c, deck.AffineInverse() * body.GlobalTransform);
+            CrewBody.MatchEmote(body, c, sa.HostTimeS + span * t);
             body.Animate(dt, new Basis(Vector3.Up, c.Yaw).Inverse() * ((to - from) / (float)span), body.Pose != SuitBody.Stance.Float);
         }
         foreach (var gone in _crewBodies.Keys.Where(k => !seen.Contains(k)).ToList()) { _crewBodies[gone].QueueFree(); _crewBodies.Remove(gone); }

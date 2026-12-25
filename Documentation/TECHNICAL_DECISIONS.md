@@ -1015,7 +1015,7 @@ captain (traders fly single-seat Kestrels); no conversation or reactions; the cl
 
 
 ### TD-090: Discord Rich Presence and joining from Discord (2026-12-25)
-**Library: DiscordRichPresence 1.6 (Lachee, MIT)**, over the local Discord IPC socket. It builds for net9.0 and runs on
+**Library: DiscordRichPresence 1.5.0.51 (Lachee, MIT)**, over the local Discord IPC socket. It builds for net9.0 and runs on
 net10 on Linux; it finds the socket under `$XDG_RUNTIME_DIR` (plus Flatpak and Snap paths), reconnects with backoff
 on its own, and registers the `discord-<appid>://` launch handler (a `.desktop` file and `xdg-mime` on Linux). The
 application id lives in `GameSettings.DiscordAppId`.
@@ -1033,7 +1033,8 @@ host also sets a join secret `bytenova:1:<lobby id>`.
 - `ACTIVITY_JOIN_REQUEST` ("Ask to join"): answered automatically, yes only when hosting with room; no screen popup
   (no screen HUD rule); Discord's own UI covers it.
 - Discord starts the game for a joiner through the registered launch command (the export, or the editor binary with
-  `--path` when run from source), then delivers the join event once the game connects.
+  `--path` when run from source), then delivers the join event once the game connects. A run from source keeps a
+  launcher script or export that is already registered (Linux), so dev runs don't break the player's Join.
 **Failure:** setup (registration, connection) runs off the main thread; Discord missing or closed is silent and the
 library keeps retrying. Never started in headless runs (unit, smoke and net tests) or with `--no-discord`.
 **App icon:** `Assets/Branding/icon.svg` (original wedge ship over a planet's limb), PNGs at 1024 and 512, the 512 set
@@ -1046,6 +1047,28 @@ secret ignored and a request declined when solo.
 - Only the host hands out the join secret; crew show the party without one.
 - A Discord join while hosting ends your own session first (it's an explicit choice in Discord).
 - Discord's invite/ask-to-join buttons may need the app's Rich Presence invites enabled in the Developer Portal.
+- The library keeps only the first frame of a socket read. Vesktop never merged frames (0 of 20 back-to-back pairs), so
+  there is no workaround; replace the pipe client if a real client ever does.
+**Clients (checked 2026-12-25):**
+- Vesktop 1.7.2 forwards IPC to Discord's own RPC server (no arRPC). Live: the join events can be subscribed, and a
+  hand-built activity with the game's party and join secret came back joinable (flag JOIN). It can't start a closed game
+  (from the client's code): the joiner starts ByteNOVA by hand within about 2 minutes of clicking Join.
+- Standalone arRPC 3.7.0 (from its source) has no join events: presence only.
+- Not tested yet: the official client, and sending and accepting an invite between two accounts. "Your message could not
+  be delivered" is also Discord's fallback for unmapped send errors; the reason is the `code` in the failed request.
+
+### TD-099: Boot splash and loading screen (2026-12-25)
+**Splash:** `Assets/Branding/splash.svg` (original art; wordmark drawn as paths, no font) rendered to `splash.png`. Set as
+`application/boot_splash` with stretch disabled; the art fades to `bg_color`, so any aspect ratio shows no edge.
+**Loading screen:** `LoadingScreen` (Presentation/Menus) covers menu starts only: Play, hosting, joining. Travel in the
+world never shows it, and test modes that boot straight into the world skip it.
+- The scene is read (`LoadThreadedRequest`) and instantiated on worker threads. Reading is only about 0.3 s of the load,
+  so the bar counts finished stages: read 30%, assembled 60%, entering 70%, waiting for the host 90%, running 100%.
+- Co-op prepares the world while Steam connects; it enters once hosting or connected. A client keeps the screen until the
+  first snapshot is applied. The host may load longer than the client, so the client repeats its hello every 2 s until then.
+- A failed load or session returns to the menu with a message and frees the prepared world.
+**Limit:** entering the tree runs every node's `_Ready` on the main thread, one long frame with the screen up (2.3 s on a
+heavily loaded machine). The cost is spread over about 45 nodes that look each other up, so it can't be sliced simply.
 
 ### TD-082: First-person body, one articulated suit body for everyone (2026-12-25)
 `SuitBody` (Gameplay/Player) is a whole human in a spacesuit built from plain primitives on a hand-built set of joint nodes,
@@ -1344,6 +1367,177 @@ and fires it, then takes the co-pilot seat and sets power).
 - Captains only fly Kestrels.
 - AI ships don't man their seats with bodies.
 - The scene's interior inertia still uses the uniform-box approximation.
+**Follow-up (2026-12-25):**
+- After the merges, a load while flying the Petrel restores the AI miners' Kestrel saves by their own model, as
+  warships already were.
+- The airlock flow belongs to TD-083 (resume1, feat/boarding-2): outer-hatch state, unpowered operation and the
+  walk-through handover. Its airlock checks leave `--multicrew-test` until that lands.
+- `ShipController.ForgetMotion` marks a scripted placement as not a crash.
+**Open, found by the AI-crew check (not Petrel-specific):**
+1. AI homes are star-frame points. Near Veyra the local frame rides with the planet (TD-049), so a fixed home recedes
+   at about 30 km/s and leashes the pilot. The test pins it.
+2. An AI-flown ship within about 30 km of Highport took collisions reported against the station body ("Highport")
+   while 30 km from it, right after a scripted placement. A ship sitting still there doesn't. Suspect the station's
+   kinematic body or the origin shift. The test flies 300 km out.
+
+
+### TD-088: Character creator and suits as data (2026-12-25)
+**Body and suit are two layers** of the one `SuitBody`: the body (`CharacterProfile`: height 1.55-2.00 m, build, head shape,
+skin tone, hair, hair colour) and the suit worn over it (`SuitDefinition` from `Data/Suits/*.json`). `Shape` and `Dress` rebuild
+only their layer over the permanent bones. Height scales the rig, and the seated eye drops for shorter people. Build widens
+the frame and thickens the limbs. A suit without a helmet shows the bare head.
+**Suits carry real figures**, validated on load (a trust boundary for saves too):
+- mass, which slows walking once it passes a tenth of body mass, never below 60 %;
+- oxygen for a 75 kg wearer, scaled by metabolic mass (mass^0.75) for the real body, which feeds `SuitOxygen`;
+- pack thrust and Δv, where the gas is a fixed impulse, so acceleration = thrust / (wearer + suit) and Δv falls with mass, which feeds
+  `ManeuveringPack` (now per-wearer `WearerMassKg`);
+- armour;
+- helmet, visor display and wrist device, which gate TD-089's visor projection and wrist screen;
+- look (light, heavy, armored, or none for clothing);
+- price and where it's sold.
+
+Three player suits: FS-2 flight suit (starter), EV-7 work rig (long EVA, slow on foot) and CA-4 armour (no wrist device).
+The NPC station coverall is the clothing station people wear (helmet off, a face of their own). NPC sleepers now lie down
+(`Stance.Lie`).
+**Creator:** New game in the main menu opens it: a live 3D preview (own World3D, drag to turn, helmet toggle) beside the
+choices, with the starter suit's figures for this body. Start keeps the character in user://character.json (`PlayerProfile`).
+Play goes straight in as the last character.
+**Changing and buying:** a `SuitLocker` (Kestrel, at its locker; Highport, beside the rack) changes you into your next owned suit
+on a 3 s hold, with that suit's full tank. The Highport `SuitOutfitter` stands each suit on a mannequin with an in-world card of
+its figures for your body; a 1.2 s hold buys it (`SuitShop.Buy`, credits from the economy account).
+**Saves and co-op:** world save v7 adds `character` (incl. `suitId`, `ownedSuits`); a v6 save migrates to the default character
+in the starter suit. Snapshot format 4 appends the suit id and body to each crew entry (validated), and a client sends its
+character with its hello, so peers see the same person in the same suit.
+**Shortcut:**
+- Nothing hurts the body directly yet (only hypoxia), so `armor` has no reader. Wire it into the first personal damage model.
+- One wardrobe shared by all lockers, with no per-locker inventory.
+- Temperature and radiation tolerance are left out until something models them.
+- The 1.8 m capsule doesn't follow height.
+- Suiting up takes 3 s, not minutes.
+
+
+
+### TD-091: Factions at war on the agent detail levels (2026-12-25)
+**Every pirate and patrol is an agent.** `Simulation/Agents/FactionWorld` keeps each armed faction's forces, defined in the
+faction data `forces`: doctrine (authority or pirates), start and maximum ships, ship cost, yard time, starting treasury,
+income, upkeep per ship, home, and the authority's patrol beat. Each ship is a `WarshipAgent` with its own `ShipState`.
+Coarse and abstract, it flies analytic legs between the points of its task: the beat, a loop round its hunting zone, its home,
+the den it strikes. Legs beyond 100 km are long-range drive jumps timed by the drive; jumping ships are out of combat and are
+not promoted. At full detail, in the streaming bubble, an agent takes a pooled hull of its faction: the scene's pirate and
+patrol ships, now `AiPilot.Managed`. It is placed where the model has it and flown by the normal AI pilot with the faction's
+orders (home, route). Demotion re-plans from the ship's spot and speed, with 10 s hysteresis, and never mid-jump; a demoted
+patrol at its Highport post (TD-071 rotation) keeps holding there. The old special cases are gone: managed ships no longer
+respawn from thin air, and parking no longer stands in for distance (an agent out of the bubble is in the model, not frozen).
+**Strategy, hourly and deterministic:**
+- *Money and ships:* each faction is paid: taxes for the authority, a fence for the pirates' stash at 40 % of base value, plus a
+  little smuggling. It pays upkeep per ship and orders a new ship when it can pay and has room. The yard delivers it half a day
+  later.
+- *Raid heat:* each zone has a heat that halves every 12 h. The authority spreads its patrols over the zones that have seen
+  raids, hottest first, and escorts traffic through a hot zone.
+- *Strikes:* the authority strikes the den when it has at least one ship more, there has been enough heat, and the data says it
+  fights the pirates.
+- *Pirates:* they hunt in the zone patrols cover least, lie low when outgunned by two or after a strike, and go hunting again
+  when their chest runs short of a day's upkeep. A strike is fought in exchanges until half the pirates are gone, then the
+  rest scatter. Pirates rebuild from loot.
+- *Losses are real:* a ship lost leaves its faction until a new one is paid for. Destroyed in play, it is the killer's kill
+  and its wreck keeps its cargo (TD-081). Lost out of sight, its cargo is booked as lost. Diplomacy stays in the faction
+  data's hostility and standings (TD-065).
+**Raids are encounters:**
+- Out of sight, a trader's, hauler's or miner's trip through a raid zone meets the pirates hunting there: more raiders make it
+  likelier, patrols in the zone make it less likely, and an escort cuts it to a third and fights (a raider may die, the
+  escort may die, the raid may be beaten off).
+- Where the player is, raids stay physical (TD-062), against the same agents' hulls. A pirate shot down there is the faction's
+  loss.
+- Traders weigh the risk: a lot's value is revenue × (1 − risk) − cost, and they never stake more than credits × (1 − 2 ×
+  risk). With nothing worth carrying they fly on empty to the market with the best next cargo, instead of idling at a
+  dangerous station.
+**Bugs fixed on the way (found by the month test):**
+- `Trader` ignored `Trade.Buy`'s result and flew empty when slippage (TD-087) made a lot dearer than planned. It now plans
+  tonnage at the real cost and departs only after a good buy.
+- Kessin Claim's ore store sat at capacity (made, never used), so miners could not sell and shuttled full holds. Its ore now
+  comes only from the NPC miners, with bulk exports of 10 t/h, and a miner that can't sell waits docked.
+- A second raid zone, Claim outbound lanes (10 % per pass), gives pirates somewhere to shift to.
+**Visible without a HUD:** station operations boards show patrol and pirate strength (STRIKE ON THE DEN, QUIET) and the latest
+faction news: raids, escorts beating raiders off, strikes, losses, new ships. Maydays stay on comms. The Authority's bounty is
+sized by the pirates' strength: none when they have no ships, at most as many ships as they fly, paid ×(0.5 + 0.25 × ships).
+**Save:** `factions` in the world save (forces, treasuries, yards, heat, news, every warship with its ship save). It is
+optional, with no version of its own: a save without it starts the data's forces.
+**Proof:**
+- Unit tests, a simulated month with markets, 9 traders, 4 miners and both forces: books balance every hour (start + built −
+  lost = flying, never above the maximum). Stolen = fenced + stash + loaded into pirate ships, exactly. Pirates range 0–4
+  ships, flying 708 of 720 h; the authority 1–6. 37 raids, 3 beaten off by escorts, 2 strikes. Every trader solvent, every
+  miner working. The same month twice ends identically, and a mid-month save carries on exactly.
+- Smoke test: every pirate and patrol is an agent with one pooled hull each. A pirate demoted and promoted again lands 0.000 m
+  from the model. A pirate shot down near us is the pirates' loss, its hull returns to the pool, and nothing respawns.
+- `--autoplay --autoplay-roam` audits the faction books in every report: balanced forces, one hull per full agent, stolen
+  cargo accounted for.
+**Shortcut / not done:**
+- Traders keep TD-057/059 (an abstract trip, physical legs at a station near the player). Their trips are drive cruises, out
+  of physics by design (TD-071).
+- Escorts are abstract: no escort ship flies beside a departing trader near the player.
+- Warships don't burn propellant in the model (faction refits, TD-078).
+- When a raid, rescue or test places a pooled hull itself, the agent adopts that hull's state rather than its own (master
+  integration, 039b394).
+- The den has no structure: its "guns" are one extra defender in the strike arithmetic.
+
+### TD-094: Emote wheel (2026-12-25)
+**Emotes are data** (`Data/Emotes/*.json`, validated): which motion the body plays, one-shot duration or loop, blend, upper-body
+or full-body, hands needed, whether it needs a floor or a wall, suit builds that can't do it, and the wheel slot. Twelve:
+- wave, point (at what you look at), salute, thumbs up, shrug, come here, nod, shake head, clap;
+- sit down (on the deck, or on a seat edge 0.35–0.65 m high found behind you);
+- lean on a wall (a raycast finds one ahead or to either side);
+- crossed arms (loop).
+
+`SuitBody` plays them as procedural overlays on its IK pose (`EmotePose`), blending in and out (`EmoteRules.Weight`):
+- hand targets relative to the chest and shoulders, so they follow crouching, height and walking;
+- head nod/shake on the neck, finger curl, a pointing index finger and a raised thumb;
+- sitting moves the hips and feet and lowers the eye, and the first-person camera drops with it;
+- suits limit how high the arms rise (armour 0.16 m, EVA rig 0.22 m above the shoulder line).
+
+**Rules** (`EmoteRules`, unit-tested):
+- No emotes at the controls (pilot or gunner seat); a passenger seat (co-pilot, engineer) allows upper-body ones.
+- Standing still allows anything; a slow walk (≤ 1.3 m/s) only upper-body ones; faster, none.
+- On EVA or weightless, nothing that needs a floor; the pack firing ends any emote.
+- Interacting, getting hurt (hypoxia, the only harm today) and full hands (for hand emotes) block and end them.
+
+**The wheel:**
+- Hold B (rebindable `emote_wheel`). The mouse moves a pointer, not the view; 12 sectors clockwise from the top
+  (`EmoteRules.Sector`, 40 px dead zone).
+- Release plays the pick; Esc cancels; B while an emote plays stops it.
+- No screen HUD: it's drawn on the visor projection, on the wrist screen (raised for you) when the suit has no visor
+  display, else as a ring of labels in front of the chest, in the world. Why a pick didn't play shows on the same surface.
+
+**Co-op:** snapshot format 6 appends the emote id and its host start time to each crew entry. Peers play it in sync and
+resync after a hitch. A client asks the host with a separate RPC (`ClientEmote`). **NPCs:** `IHumanBody.PlayEmote`. The
+briefing medic waves as they reach you, and a clerk nods when you step up to their counter.
+**Shortcut:**
+- Co-op clients don't probe walls or seat edges (no lean; they sit on the floor).
+- Peers see a point or a lean toward the body's front, not at the exact spot (targets aren't replicated).
+- B also switches nav mode in the co-op seat, where both work.
+- In first person a nod or head shake isn't seen by the one doing it (the camera is the eye).
+
+
+### TD-096: Highport station detail (2026-12-25)
+`Scenes/Stations/Highport.tscn` is generated only by `Tools/highport_scene.py` (its external material references
+`m_hull`, `m_panel`, `m_deck` are fixed and the scene is regenerated from the script, never edited by hand).
+All gameplay node names, places and sizes stay as before (TD-050, TD-051, TD-085), and every existing mesh keeps
+its name and place.
+**Exterior (plain, original designs; no textures):** the hangar/tower/concourse hull skin gets two docking rings
+(an aft ring on the concourse block with hub, spokes, four berth arms, clamps, guide lights and a crown radiator;
+an equatorial ring under the hangar with hub, spokes, berths and belly struts), outboard roof solar wings and raised
+wing-roof solar banks, roof/wing/edge radiator banks, antenna masts, dishes, sensor domes, whips and a dipole
+array, lit window strips on the hangar sides, wing west/south faces, tower sides and below the observation bay,
+plus side pipe runs, valves, thruster pods, belly tanks, mouth booms and floodlights.
+**Interior detail:** hangar catwalks, railings, ladders, wall panels and vents, ceiling trusses and trays, span
+pipes, flush pad/taxi markings, drain grates, cargo racks and wall tanks; corridor/passage light strips,
+handrails, ceiling pipes and lamps; ops room racks, overhead lockers, ceiling trusses, lift hazard frame and
+corrected ceiling light height; observation deck benches, wall panels, ceiling beams, sidestrip lights and window
+sill glow; concourse overhead trusses, cable trays and light coves; diegetic `Label3D` signs.
+**Self-checks in the generator:** the outer skin still stays out of all walkable spaces, the hangar approach and
+the observation window view, and a new ray check at chest height (y 1.3) proves no hull or trim box blocks any
+hub layout route link. The C# smoke test still checks the same routes in-engine.
+**Trade-off:** detail meshes are convex collision shapes under `Hull` (1640 hull meshes, 553 sub-resources), so
+startup cost is higher; flat materials only, static detail, no animated ring rotation or window lighting.
 
 ### TD-092: Friends fly their own ships in co-op (2026-12-25)
 **Whose ship.** A client signs for a ship by holding interact at the yard kiosk, walks to it and flies it; the host simulates

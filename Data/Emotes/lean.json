@@ -1,0 +1,12 @@
+{
+  "id": "lean",
+  "name": "Lean on the wall",
+  "motion": "lean",
+  "slot": 10,
+  "loop": true,
+  "upperBody": false,
+  "hands": 1,
+  "needsFloor": true,
+  "needsWall": true,
+  "blendS": 0.6
+}

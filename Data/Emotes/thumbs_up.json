@@ -1,0 +1,8 @@
+{
+  "id": "thumbs_up",
+  "name": "Thumbs up",
+  "motion": "thumbs_up",
+  "slot": 3,
+  "durationS": 1.8,
+  "hands": 1
+}

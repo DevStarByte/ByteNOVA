@@ -14,6 +14,8 @@ public interface IHumanBody
     Node3D Root { get; }
     /// <summary>Every frame, after the caller has set <see cref="Root"/>'s transform.</summary>
     void Animate(Vector3 localVelocity, BodyActivity activity, float dt);
+    /// <summary>Plays an emote by id once (a wave, a nod; TD-094). Unknown ids are ignored.</summary>
+    void PlayEmote(string id);
 }
 
 public static class HumanBodies
@@ -42,6 +44,8 @@ public sealed class PlaceholderBody : IHumanBody
             Position = new Vector3(0f, h * 0.92f, -0.02f),
         });
     }
+
+    public void PlayEmote(string id) { } // the placeholder has no arms to wave with
 
     public void Animate(Vector3 localVelocity, BodyActivity activity, float dt) => _pose.Transform = activity switch
     {

@@ -37,7 +37,7 @@ public partial class NetTestProbe : Node
 
     // client
     Vector3 _ownBefore;
-    float _sitAt = -1, _walkUntil = -1, _sampleClock, _poseUntil = -1;
+    float _sitAt = -1, _walkUntil = -1, _sampleClock, _poseUntil = -1, _waveUntil = -1;
     int _clientFailures;
 
     public override void _Ready()
@@ -74,6 +74,7 @@ public partial class NetTestProbe : Node
             RpcId(1, MethodName.Report, "effects", _sync.MostRoundsSeen > 0 && _sync.EffectsReceived > 0,
                   $"I saw the host's gunfire ({_sync.MostRoundsSeen} rounds in flight at once) and {_sync.EffectsReceived} impact effect(s)");
         else if (what == "pose") _poseUntil = _time + 5f; // watch for the host's crouch to arrive (TD-082)
+        else if (what == "wave") _waveUntil = _time + 4f; // and for the host's wave (TD-094)
         else if (what == "stand") _sync.SendPress("interact");
         else if (what == "sit") _sitAt = _time + 0.6f; // once the body's new place has reached us
         else if (what == "aim") _sync.TestTurret = (1.2f, 0.3f, true);
@@ -95,6 +96,23 @@ public partial class NetTestProbe : Node
             NetSession.Current?.End(null, toMenu: false);
             GetTree().Quit(code);
         }
+    }
+
+    /// <summary>
+    /// Client: the host's body as this client draws it: its helmet fully rendered (not shadow-only, on a layer the camera sees),
+    /// and nothing of the peer's on the first-person layer (that layer is the local wearer's own body, rim and visor).
+    /// </summary>
+    void ReportHelmet(SuitBody peer)
+    {
+        var cam = GetViewport().GetCamera3D();
+        uint seenLayers = cam?.CullMask ?? 1u;
+        var meshes = peer.FindChildren("*", "MeshInstance3D", true, false).OfType<MeshInstance3D>().ToList();
+        var helmet = meshes.Where(m => m.GetParent()?.Name == "Helmet").ToList();
+        bool helmetDrawn = helmet.Count > 0 && helmet.All(m => m.IsVisibleInTree() && m.CastShadow != GeometryInstance3D.ShadowCastingSetting.ShadowsOnly && (m.Layers & seenLayers) != 0);
+        var stray = meshes.Where(m => (m.Layers & FirstPersonBody.ViewLayer) != 0).Select(m => m.GetPath().ToString()).ToList();
+        foreach (var m in helmet) GD.Print($"[net-test] peer helmet part {m.Name}: visible {m.IsVisibleInTree()}, shadow {m.CastShadow}, layers {m.Layers:X}");
+        RpcId(1, MethodName.Report, "helmet", helmetDrawn && stray.Count == 0,
+              $"the host's helmet is drawn ({helmet.Count} parts, visible, not shadow-only, on a layer my camera renders) and none of its parts are on the first-person layer{(stray.Count > 0 ? $" (stray: {string.Join(", ", stray.Take(3))})" : "")}");
     }
 
     [Rpc(MultiplayerApi.RpcMode.AnyPeer, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
@@ -180,13 +198,29 @@ public partial class NetTestProbe : Node
                 _combat.SetFiring(_ship, false);
                 Check(moved > 1f && hostMoved < 0.01f, $"client input moves only its own body (crew moved {moved:F2} m, host's player {hostMoved:F3} m on {hp.Interior.Host.Name}'s deck)");
                 hp.Crouching = true; // TD-082: the client must see the host's body crouch
+                if (!hp.Profile.OwnedSuits.Contains("eva_rig")) hp.Profile.OwnedSuits.Add("eva_rig");
+                hp.Wear("eva_rig"); // TD-088: and in the suit the host changed into
                 RpcId(_sync.Crew.Keys.First(), MethodName.Command, "effects");
                 RpcId(_sync.Crew.Keys.First(), MethodName.Command, "pose");
+                var waved = hp.Body!.Emotes.TryPlay(EmoteLibrary.Catalog["wave"]);
+                Check(waved == Simulation.Crew.EmoteBlock.None, $"the host can wave (rules: {waved})");
+                RpcId(_sync.Crew.Keys.First(), MethodName.Command, "wave");
                 Next();
                 return;
             case 4: // the host switches to the Petrel (TD-086): crew come aboard it
-                if (!_reports.Contains("effects") || !_reports.Contains("pose")) return;
+                if (!_reports.Contains("effects") || !_reports.Contains("pose") || !_reports.Contains("helmet") || !_reports.Contains("wave")) return;
+                {
+                    // The other way round: the client's avatar as the host draws it.
+                    var avatarBody = _sync.Crew.Values.First().Body;
+                    var parts = avatarBody.FindChildren("*", "MeshInstance3D", true, false).OfType<MeshInstance3D>().ToList();
+                    var shell = parts.Where(m => m.GetParent()?.Name == "Helmet").ToList();
+                    uint mask = GetViewport().GetCamera3D()?.CullMask ?? 1u;
+                    Check(shell.Count > 0 && shell.All(m => m.IsVisibleInTree() && m.CastShadow != GeometryInstance3D.ShadowCastingSetting.ShadowsOnly && (m.Layers & mask) != 0)
+                          && parts.All(m => (m.Layers & FirstPersonBody.ViewLayer) == 0),
+                          $"the client's helmet is drawn on the host too ({shell.Count} parts) and none of the avatar is on the first-person layer");
+                }
                 GetNode<PlayerCharacter>("../Player").Crouching = false;
+                GetNode<PlayerCharacter>("../Player").Wear(Simulation.Crew.SuitCatalog.StarterSuit);
                 var swap = GetNode<PlayerShipSwap>("../ShipSwap");
                 _petrel = swap.Hull("petrel_gs1")!;
                 _petrel.GlobalTransform = _ship.GlobalTransform;
@@ -312,11 +346,21 @@ public partial class NetTestProbe : Node
         }
         if (_poseUntil > 0)
         {
-            bool seen = _sync.CrewBodies.TryGetValue(1, out var hostBody) && hostBody.Pose == SuitBody.Stance.Crouch;
+            bool seen = _sync.CrewBodies.TryGetValue(1, out var hostBody) && hostBody.Pose == SuitBody.Stance.Crouch && hostBody.Suit.Id == "eva_rig";
             if (seen || _time >= _poseUntil)
             {
                 _poseUntil = -1;
-                RpcId(1, MethodName.Report, "pose", seen, "the host's body is the same SuitBody and I see it crouch (pose replicated)");
+                RpcId(1, MethodName.Report, "pose", seen, "the host's body is the same SuitBody and I see it crouch in the EV-7 rig it changed into (pose and suit replicated)");
+            }
+            if (_poseUntil < 0 && _sync.CrewBodies.TryGetValue(1, out var peer)) ReportHelmet(peer);
+        }
+        if (_waveUntil > 0)
+        {
+            bool seen = _sync.CrewBodies.TryGetValue(1, out var waver) && waver.EmotePlaying && waver.Emote?.Id == "wave";
+            if (seen || _time >= _waveUntil)
+            {
+                _waveUntil = -1;
+                RpcId(1, MethodName.Report, "wave", seen, $"I see the host wave (its body plays the replicated emote, {waver?.EmoteElapsed:F2} s in)");
             }
         }
         if (_walkUntil > 0 && _time >= _walkUntil)

@@ -68,7 +68,7 @@ public partial class PlayerCharacter : CharacterBody3D
     /// <summary>0 standing … 1 fully crouched, eased like the body's own crouch so camera and body stay together.</summary>
     public float CrouchBlend { get; private set; }
     /// <summary>Eye height above the body's centre right now (lower while crouched).</summary>
-    public float CurrentEyeHeight => EyeAboveCentre(HeightScale, CrouchBlend);
+    public float CurrentEyeHeight => EyeAboveCentre(HeightScale, CrouchBlend) - (Body?.Body?.EmoteEyeDrop ?? 0f); // sitting on the deck (TD-094)
     /// <summary>Body size from the character (1 = 1.80 m).</summary>
     public float HeightScale => Profile.HeightM / 1.80f;
 

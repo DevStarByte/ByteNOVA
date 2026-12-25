@@ -68,6 +68,43 @@ public sealed partial class SuitBody : Node3D, Characters.IHumanBody
         set { _helmetWanted = value; _helmet.Visible = value && Suit.Helmet; _bareHead.Visible = !_helmet.Visible; }
     }
     bool _helmetWanted = true;
+    // ---------------------------------------------------------------- emotes (TD-094)
+    EmoteDefinition? _emote;
+    float _emoteT, _emoteW, _stopW, _eyeDrop, _headNod, _headYaw;
+    bool _emoteStopping;
+
+    /// <summary>The emote playing or blending out, if any.</summary>
+    public EmoteDefinition? Emote => _emote;
+    /// <summary>Seconds since the emote started.</summary>
+    public float EmoteElapsed => _emoteT;
+    /// <summary>Playing and not yet ending (a one-shot that has played out, or a stopped one blending out, is not).</summary>
+    public bool EmotePlaying => _emote != null && !_emoteStopping && !EmoteRules.Finished(_emote, _emoteT);
+    /// <summary>How far an emote lowers the eye right now, m (sitting down): the camera follows in first person.</summary>
+    public float EmoteEyeDrop => _eyeDrop * HeightScale;
+    /// <summary>Body-local point the emote refers to: where to point, the wall contact to lean on.</summary>
+    public Vector3? EmoteTarget { get; set; }
+    /// <summary>Body-local height to sit at (a seat edge's top); null sits on the floor.</summary>
+    public float? EmoteSeatY { get; set; }
+
+    /// <summary>Starts an emote, <paramref name="elapsed"/> s in (peers join one already playing in sync).</summary>
+    public void PlayEmote(EmoteDefinition emote, float elapsed = 0f)
+    {
+        _emote = emote;
+        _emoteT = MathF.Max(0f, elapsed);
+        _emoteStopping = false;
+    }
+
+    /// <summary>Ends the emote, blending out from wherever it is.</summary>
+    public void StopEmote()
+    {
+        if (_emote == null || _emoteStopping) return;
+        _emoteStopping = true;
+        _stopW = _emoteW;
+    }
+
+    /// <summary>How high the arms can lift above the shoulder line in this suit: hard armour and a big EVA rig limit it.</summary>
+    float MaxHandRise => Suit.Build switch { "armored" => 0.16f, "heavy" => 0.22f, _ => 0.42f };
+
     /// <summary>Overall size: 1 = 1.80 m.</summary>
     public float HeightScale { get => _heightScale; set { _heightScale = value; _rig.Scale = Vector3.One * value; } }
     float _heightScale = 1f;
@@ -75,7 +112,7 @@ public sealed partial class SuitBody : Node3D, Characters.IHumanBody
     /// <summary>The (smoothed) eye point for the current stance, body-local, before height scaling.</summary>
     public Vector3 Eye => EyeRig * HeightScale;
     /// <summary>The eye in the rig's own (1.80 m) frame; everything is posed in this frame, then scaled.</summary>
-    Vector3 EyeRig => Pose == Stance.Seated ? EyeSeated : EyeStand.Lerp(EyeCrouch, _crouch);
+    Vector3 EyeRig => (Pose == Stance.Seated ? EyeSeated : EyeStand.Lerp(EyeCrouch, _crouch)) - Vector3.Up * _eyeDrop;
     /// <summary>A point given in the body's frame (world-sized, e.g. a grip or a panel) in the rig's 1.80 m frame.</summary>
     Vector3 ToRig(Vector3 bodyLocal) => bodyLocal / HeightScale;
 
@@ -138,6 +175,11 @@ public sealed partial class SuitBody : Node3D, Characters.IHumanBody
 
     Node3D Characters.IHumanBody.Root => this;
 
+    void Characters.IHumanBody.PlayEmote(string id)
+    {
+        if (EmoteLibrary.Catalog.Find(id) is { } e) PlayEmote(e);
+    }
+
     void Characters.IHumanBody.Animate(Vector3 localVelocity, Characters.BodyActivity activity, float dt)
     {
         Pose = activity switch { Characters.BodyActivity.Sit => Stance.Seated, Characters.BodyActivity.Sleep => Stance.Lie, _ => Stance.Stand };
@@ -166,8 +208,10 @@ public sealed partial class SuitBody : Node3D, Characters.IHumanBody
         _reach = Mathf.MoveToward(_reach, Reach != null ? 1f : 0f, dt * 5f);
         _wrist = Mathf.MoveToward(_wrist, RaiseWrist && Carry == CarryKind.None && Pose != Stance.Seated ? 1f : 0f, dt * 4f);
         if (Reach is { } r) _reachTarget = ToRig(r);
+        AdvanceEmote(dt);
 
         var j = Pose == Stance.Seated ? Seated() : Standing(localVelocity, speed);
+        if (_emote != null && _emoteW > 0f && Pose != Stance.Lie) j = EmotePose(j, _emoteW);
         // Lying (asleep in a bunk): the standing pose at rest, laid on its back along +Z (head toward +Z), on a mattress 0.6 m up.
         _rig.Transform = Pose == Stance.Lie
             ? new Transform3D(new Basis(Vector3.Right, Mathf.Pi / 2f).Scaled(Vector3.One * HeightScale), new Vector3(0f, 0.6f, -0.85f * HeightScale))
@@ -181,6 +225,7 @@ public sealed partial class SuitBody : Node3D, Characters.IHumanBody
         public Vector3 Pelvis, Chest, ShoulderL, ShoulderR, HipL, HipR, HandL, HandR, AnkleL, AnkleR;
         public Vector3 ElbowPoleL, ElbowPoleR, KneePole;
         public float GripL, GripR, ToeL, ToeR;
+        public float IndexOutR, ThumbOutR; // a pointing index finger, a thumb up (0..1)
     }
 
     Joints Standing(Vector3 velocity, float speed)
@@ -299,11 +344,11 @@ public sealed partial class SuitBody : Node3D, Characters.IHumanBody
         var torso = Bone(j.Chest, j.Pelvis, Vector3.Back);
         _torso.Transform = new Transform3D(torso, j.Chest);
         _pelvis.Transform = new Transform3D(torso, j.Pelvis);
-        _head.Transform = new Transform3D(Basis.FromEuler(new Vector3(Pitch, 0f, 0f)), NeckFor(EyeRig, Pitch));
+        _head.Transform = new Transform3D(Basis.FromEuler(new Vector3(Pitch + _headNod, _headYaw, 0f)), NeckFor(EyeRig, Pitch));
 
         // Raising the wrist twists the left forearm so the display on its back turns to face the eyes.
-        Arm(j.ShoulderL, j.HandL, j.ElbowPoleL, j.GripL, -1f, EyeRig, _wrist * _wrist * (3f - 2f * _wrist), _upperArmL, _elbowL, _forearmL, _handL, _fingersL);
-        Arm(j.ShoulderR, j.HandR, j.ElbowPoleR, j.GripR, 1f, EyeRig, 0f, _upperArmR, _elbowR, _forearmR, _handR, _fingersR);
+        Arm(j.ShoulderL, j.HandL, j.ElbowPoleL, j.GripL, -1f, EyeRig, _wrist * _wrist * (3f - 2f * _wrist), _upperArmL, _elbowL, _forearmL, _handL, _fingersL, 0f, 0f);
+        Arm(j.ShoulderR, j.HandR, j.ElbowPoleR, j.GripR, 1f, EyeRig, 0f, _upperArmR, _elbowR, _forearmR, _handR, _fingersR, j.IndexOutR, j.ThumbOutR);
         Leg(j.HipL, j.AnkleL, j.KneePole, j.ToeL, _thighL, _kneeL, _shinL, _footL);
         Leg(j.HipR, j.AnkleR, j.KneePole, j.ToeR, _thighR, _kneeR, _shinR, _footR);
 
@@ -314,7 +359,7 @@ public sealed partial class SuitBody : Node3D, Characters.IHumanBody
     }
 
     static void Arm(Vector3 shoulder, Vector3 hand, Vector3 pole, float grip, float side, Vector3 faceToward, float face,
-                    Node3D upper, Node3D elbowNode, Node3D fore, Node3D handNode, Node3D[] fingers)
+                    Node3D upper, Node3D elbowNode, Node3D fore, Node3D handNode, Node3D[] fingers, float indexOut, float thumbOut)
     {
         var wrist = ToGodot(BodyMath.Reachable(ToNum(shoulder), ToNum(hand), BodyMath.UpperArm, BodyMath.Forearm));
         var elbow = ToGodot(BodyMath.SolveJoint(ToNum(shoulder), ToNum(wrist), BodyMath.UpperArm, BodyMath.Forearm, ToNum(pole)));
@@ -334,9 +379,10 @@ public sealed partial class SuitBody : Node3D, Characters.IHumanBody
         // The hand continues the forearm: fingers down local -Y, index toward local -Z, palm facing side·X (the midline).
         handNode.Transform = new Transform3D(foreBasis, wrist);
         float curl = Mathf.Lerp(0.15f, 1.35f, grip);
-        for (int i = 0; i < 8; i++) fingers[i].Rotation = new Vector3(0f, 0f, side * curl * (i % 2 == 0 ? 0.8f : 1.1f));
-        fingers[8].Rotation = new Vector3(-0.5f - curl * 0.3f, 0f, side * curl * 0.4f);
-        fingers[9].Rotation = new Vector3(0f, 0f, side * curl * 0.6f);
+        for (int i = 0; i < 8; i++)
+            fingers[i].Rotation = new Vector3(0f, 0f, side * curl * (i % 2 == 0 ? 0.8f : 1.1f) * (i < 2 ? 1f - indexOut : 1f)); // 0,1: the index
+        fingers[8].Rotation = new Vector3((-0.5f - curl * 0.3f) * (1f - thumbOut) - 1.2f * thumbOut, 0f, side * curl * 0.4f * (1f - thumbOut));
+        fingers[9].Rotation = new Vector3(0f, 0f, side * curl * 0.6f * (1f - thumbOut));
     }
 
     static void Leg(Vector3 hip, Vector3 ankle, Vector3 pole, float toe, Node3D thigh, Node3D kneeNode, Node3D shin, Node3D foot)
@@ -357,6 +403,106 @@ public sealed partial class SuitBody : Node3D, Characters.IHumanBody
 
     /// <summary>Top of the neck for an eye point and head pitch: the eye is where the camera is, the neck follows.</summary>
     static Vector3 NeckFor(Vector3 eye, float pitch) => eye - Basis.FromEuler(new Vector3(pitch, 0f, 0f)) * EyeFromNeck;
+
+    // ---------------------------------------------------------------- emote motions (TD-094)
+
+    void AdvanceEmote(float dt)
+    {
+        if (_emote is not { } e) { _emoteW = _eyeDrop = _headNod = _headYaw = 0f; return; }
+        _emoteT += dt;
+        if (_emoteStopping) _emoteW = _stopW = MathF.Max(0f, _stopW - dt / e.BlendS);
+        else _emoteW = EmoteRules.Weight(e, _emoteT);
+        if ((_emoteStopping && _emoteW <= 0f) || EmoteRules.Finished(e, _emoteT)) { _emote = null; _emoteW = _eyeDrop = _headNod = _headYaw = 0f; return; }
+        // Sitting lowers the whole body: the eye drops by as much as the hips do (the camera follows in first person).
+        _eyeDrop = e.Motion == "sit" ? _emoteW * (StandingPelvisY - SitPelvisY) : 0f;
+        _headNod = e.Motion == "nod" ? -0.24f * MathF.Max(0f, MathF.Sin(_emoteT * 7f)) * _emoteW : 0f;
+        _headYaw = e.Motion == "head_shake" ? 0.38f * MathF.Sin(_emoteT * 8f) * _emoteW : 0f;
+    }
+
+    /// <summary>Hips on the floor (0.20 m) or on a seat edge.</summary>
+    float SitPelvisY => EmoteSeatY is { } y ? Math.Clamp(ToRig(new Vector3(0f, y, 0f)).Y + 0.10f, 0.20f, 0.75f) : 0.20f;
+
+    /// <summary>
+    /// Blends the emote's targets over the base pose by <paramref name="w"/>. Positions are in the rig's 1.80 m frame, relative
+    /// to the chest and shoulders, so they follow crouching, height and walking; hands can't rise above what the suit allows.
+    /// </summary>
+    Joints EmotePose(Joints j, float w)
+    {
+        var e = _emote!;
+        float t = _emoteT;
+        var c = j.Chest;
+        float top = c.Y + MaxHandRise;
+        Vector3 Cap(Vector3 v) => v with { Y = MathF.Min(v.Y, top) };
+        void HandR(Vector3 at, Vector3 pole, float grip) { j.HandR = j.HandR.Lerp(Cap(at), w); j.ElbowPoleR = j.ElbowPoleR.Lerp(pole, w); j.GripR = Mathf.Lerp(j.GripR, grip, w); }
+        void HandL(Vector3 at, Vector3 pole, float grip) { j.HandL = j.HandL.Lerp(Cap(at), w); j.ElbowPoleL = j.ElbowPoleL.Lerp(pole, w); j.GripL = Mathf.Lerp(j.GripL, grip, w); }
+        var target = EmoteTarget is { } p ? ToRig(p) : c + new Vector3(0f, 0f, -3f);
+        switch (e.Motion)
+        {
+            case "wave":
+                HandR(c + new Vector3(0.26f + 0.07f * MathF.Sin(t * 9f), 0.30f, -0.34f), new Vector3(1f, -0.5f, 0.4f), 0.05f); // forward enough to see at the edge of your view
+                break;
+            case "point":
+                var dir = (target - j.ShoulderR).Normalized();
+                HandR(j.ShoulderR + dir * 0.56f, new Vector3(1f, -1f, 0.3f), 1f);
+                j.IndexOutR = w;
+                break;
+            case "salute":
+                HandR(EyeRig + new Vector3(0.14f, 0.04f, -0.07f), new Vector3(1f, 0f, 0.2f), 0f);
+                break;
+            case "thumbs_up":
+                HandR(c + new Vector3(0.16f, -0.12f, -0.40f), new Vector3(1f, -1f, 0.2f), 1f);
+                j.ThumbOutR = w;
+                break;
+            case "shrug":
+                j.ShoulderL += new Vector3(0f, 0.05f * w, 0f);
+                j.ShoulderR += new Vector3(0f, 0.05f * w, 0f);
+                HandL(j.ShoulderL + new Vector3(-0.22f, -0.38f, -0.22f), new Vector3(-1f, -0.6f, 0.2f), 0.05f);
+                HandR(j.ShoulderR + new Vector3(0.22f, -0.38f, -0.22f), new Vector3(1f, -0.6f, 0.2f), 0.05f);
+                break;
+            case "beckon":
+                HandR(c + new Vector3(0.14f, -0.12f, -0.42f), new Vector3(1f, -1f, 0.2f), 0.3f + 0.5f * (0.5f + 0.5f * MathF.Sin(t * 8f)));
+                break;
+            case "clap":
+                float gap = 0.025f + 0.06f * MathF.Abs(MathF.Sin(t * 6.5f));
+                HandL(c + new Vector3(-gap, -0.16f, -0.36f), new Vector3(-1f, -1f, 0.3f), 0.05f);
+                HandR(c + new Vector3(gap, -0.16f, -0.36f), new Vector3(1f, -1f, 0.3f), 0.05f);
+                break;
+            case "cross_arms":
+                HandL(c + new Vector3(0.13f, -0.20f, -0.15f), new Vector3(-1f, -1f, 0f), 0.6f);
+                HandR(c + new Vector3(-0.13f, -0.16f, -0.17f), new Vector3(1f, -1f, 0f), 0.6f);
+                break;
+            case "sit":
+            {
+                bool edge = EmoteSeatY != null;
+                var pelvis = new Vector3(0f, SitPelvisY, 0.05f);
+                j.Pelvis = j.Pelvis.Lerp(pelvis, w);
+                j.HipL = j.Pelvis + new Vector3(-0.10f * _width, -0.06f, 0f);
+                j.HipR = j.Pelvis + new Vector3(0.10f * _width, -0.06f, 0f);
+                float footZ = edge ? -0.32f : -0.46f;
+                j.AnkleL = j.AnkleL.Lerp(new Vector3(-0.15f, BodyMath.AnkleHeight, footZ), w);
+                j.AnkleR = j.AnkleR.Lerp(new Vector3(0.15f, BodyMath.AnkleHeight, footZ), w);
+                j.KneePole = j.KneePole.Lerp(new Vector3(0f, 1f, -1f), w);
+                var knee = pelvis.Y + (edge ? 0.06f : 0.32f);
+                HandL(new Vector3(-0.17f, knee, footZ + 0.14f), new Vector3(-1f, -0.3f, 0.6f), 0.4f);
+                HandR(new Vector3(0.17f, knee, footZ + 0.14f), new Vector3(1f, -0.3f, 0.6f), 0.4f);
+                break;
+            }
+            case "lean":
+            {
+                float side = target.X >= 0f ? 1f : -1f;
+                var wall = target with { Y = Math.Clamp(target.Y, c.Y - 0.35f, c.Y) };
+                if (side > 0f) HandR(wall, new Vector3(1f, -1f, 0.5f), 0.1f);
+                else HandL(wall, new Vector3(-1f, -1f, 0.5f), 0.1f);
+                j.Pelvis += new Vector3(-side * 0.06f * w, 0f, 0f); // hips out, away from the wall
+                j.HipL = j.Pelvis + new Vector3(-0.10f * _width, -0.06f, 0f);
+                j.HipR = j.Pelvis + new Vector3(0.10f * _width, -0.06f, 0f);
+                j.AnkleL = j.AnkleL.Lerp(new Vector3(0.05f, BodyMath.AnkleHeight, -0.10f), w); // ankles crossed
+                j.AnkleR = j.AnkleR.Lerp(new Vector3(0.02f, BodyMath.AnkleHeight, 0.05f), w);
+                break;
+            }
+        }
+        return j;
+    }
 
     /// <summary>A bone frame at <paramref name="from"/> whose local -Y points at <paramref name="to"/>; local +Z follows <paramref name="hint"/>.</summary>
     static Basis Bone(Vector3 from, Vector3 to, Vector3 hint)
@@ -541,17 +687,21 @@ public sealed partial class SuitBody : Node3D, Characters.IHumanBody
         _helmet = Node(_head, "Helmet");
         if (def.Helmet)
         {
-            var visorMat = Mat(new Color(0.05f, 0.08f, 0.11f), 0.08f, 0.6f);
-            visorMat.EmissionEnabled = true; visorMat.Emission = C(def.VisorColor); visorMat.EmissionEnergyMultiplier = 0.3f;
+            // Dark glass with a faint tint of its display; a bright glowing visor read as "a circle, no helmet" in a dark cabin.
+            var visorMat = Mat(new Color(0.04f, 0.06f, 0.08f), 0.05f, 0.7f);
+            visorMat.EmissionEnabled = true; visorMat.Emission = C(def.VisorColor); visorMat.EmissionEnergyMultiplier = 0.06f;
+            // The shell keeps a touch of self-light so the helmet's outline reads in a dim cabin, like the suit's own colours.
+            var shellMat = (StandardMaterial3D)(armored ? trim : suit).Duplicate();
+            shellMat.EmissionEnabled = true; shellMat.Emission = shellMat.AlbedoColor; shellMat.EmissionEnergyMultiplier = 0.12f;
             float hr = heavy ? 0.17f : 0.155f;
             var parts = new List<MeshInstance3D>
             {
-                Add(_helmet, "Shell", new SphereMesh { Radius = hr, Height = hr * 2f, Material = armored ? trim : suit }, new(0f, 0.14f, 0.01f)),
+                Add(_helmet, "Shell", new SphereMesh { Radius = hr, Height = hr * 2f, Material = shellMat }, new(0f, 0.14f, 0.01f)),
                 Add(_helmet, "Visor", new SphereMesh { Radius = hr - 0.025f, Height = 0.20f, Material = visorMat }, new(0f, 0.13f, -0.06f)),
                 Box(_helmet, "Ridge", trim, new(0.04f, 0.05f, hr * 1.7f), new(0f, 0.14f + hr - 0.01f, 0.02f)),
                 Box(_helmet, "Lamp", accent, new(0.04f, 0.025f, 0.03f), new(hr * 0.78f, 0.20f, -0.08f)),
             };
-            parts[1].Scale = new Vector3(1f, armored ? 0.55f : 0.8f, 0.85f); // an armoured helmet has a visor slit
+            parts[1].Scale = new Vector3(1.04f, armored ? 0.5f : 0.68f, 0.9f); // a face band set into the shell; an armoured helmet has a slit
             if (armored) parts.Add(Box(_helmet, "Brow", trim, new(0.26f, 0.04f, 0.06f), new(0f, 0.21f, -0.12f)));
             if (FirstPerson) foreach (var m in parts) m.CastShadow = GeometryInstance3D.ShadowCastingSetting.ShadowsOnly;
         }

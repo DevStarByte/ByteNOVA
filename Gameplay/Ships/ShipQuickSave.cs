@@ -111,15 +111,16 @@ public partial class ShipQuickSave : Node
             var station = save.DockedAt is { } id ? Economy.Station(id) : null;
             var port = station?.FindChildren("*", "", true, false).OfType<DockingPort>().FirstOrDefault();
             if (station != null && port == null) throw new InvalidOperationException($"Saved station '{save.DockedAt}' has no docking port");
-            var minerShips = save.Miners.Select(m => ShipSave.Deserialize(m.ShipJson, Ship.State.Definition, Ship.Catalog)).ToList();
+            ShipState AnyModel(string json) // an AI ship's save, by its own model (a miner flies a Kestrel whatever the player flies)
+            {
+                string model = ShipSave.DefinitionIdOf(json);
+                var refShip = swap?.Hulls.FirstOrDefault(h => h.State.Definition.Id == model) ?? Ship;
+                return ShipSave.Deserialize(json, refShip.State.Definition, refShip.Catalog);
+            }
+            var minerShips = save.Miners.Select(m => AnyModel(m.ShipJson)).ToList();
             Sectors.Map.Validate(save.RocksCut); // check the rock records against the fields first
             var warships = (save.Factions?.Forces.SelectMany(f => f.Ships) ?? Enumerable.Empty<Simulation.Agents.WarshipSave>())
-                .ToDictionary(w => w.Id, w =>
-                {
-                    string model = ShipSave.DefinitionIdOf(w.ShipJson);
-                    var refShip = swap?.Hulls.FirstOrDefault(h => h.State.Definition.Id == model) ?? Ship;
-                    return ShipSave.Deserialize(w.ShipJson, refShip.State.Definition, refShip.Catalog);
-                });
+                .ToDictionary(w => w.Id, w => AnyModel(w.ShipJson));
             Ship.DockedAt?.Toggle(Ship);
             swap?.Board(hull); // retargets this node's Ship too
             Ship.ReplaceState(state);

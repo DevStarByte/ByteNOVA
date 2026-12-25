@@ -54,6 +54,7 @@ public partial class RemotePlayer : Node
     public uint AckSeq { get; private set; }
     bool _any;
 
+    public SuitBody Body => _body;
     public PilotSeat? Seat => Player.Seat;
     /// <summary>The body's centre in the frame of the grid it is on.</summary>
     public Vector3 ShipLocal => Seat != null ? Seat.EyeShipLocal.Origin - new Vector3(0f, 0.75f, 0f) : Player.Interior.ToShipLocal(Player.GlobalPosition);

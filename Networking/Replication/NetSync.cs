@@ -125,10 +125,16 @@ public partial class NetSync : Node
         else
         {
             ConfigureClientScene();
+            // Diagnostics: --net-yaw=deg starts the client looking that way (render the host's body from the client).
+            if (OS.GetCmdlineUserArgs().FirstOrDefault(x => x.StartsWith("--net-yaw=")) is { } yawArg && float.TryParse(yawArg[10..], System.Globalization.CultureInfo.InvariantCulture, out float yawDeg))
+                _player.SetLook(Mathf.DegToRad(yawDeg), 0f);
             // Who we are goes with the hello, so the host dresses our crew body right from the start (TD-088).
-            RpcId(1, MethodName.ClientReady, System.Text.Json.JsonSerializer.Serialize(PlayerProfile.Current, Simulation.Ships.DataJson.Options));
+            SendHello();
         }
     }
+
+    double _sinceHello;
+    void SendHello() => RpcId(1, MethodName.ClientReady, System.Text.Json.JsonSerializer.Serialize(PlayerProfile.Current, Simulation.Ships.DataJson.Options));
 
     // ---------------------------------------------------------------- references: what snapshots measure places from
 
@@ -191,6 +197,17 @@ public partial class NetSync : Node
         if (!IsHost || !_crew.TryGetValue(Multiplayer.GetRemoteSenderId(), out var who)) return;
         try { foreach (var frame in InputPacket.Decode(data)) who.Receive(frame); }
         catch (InvalidDataException) { } // a broken or hostile client's packet: ignored
+    }
+
+    /// <summary>Client: play (or with "" stop) an emote; the host plays it on our crew body for everyone (TD-094).</summary>
+    public void SendEmote(string id) => RpcId(1, MethodName.ClientEmote, id);
+
+    [Rpc(MultiplayerApi.RpcMode.AnyPeer, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
+    void ClientEmote(string id)
+    {
+        if (!IsHost || !_crew.TryGetValue(Multiplayer.GetRemoteSenderId(), out var avatar)) return;
+        if (EmoteLibrary.Catalog.Find(id) is { } emote) avatar.Body.PlayEmote(emote); // the client checked its own rules; an unknown id is ignored
+        else avatar.Body.StopEmote();
     }
 
     /// <summary>A client pressed a key (index into <see cref="InputPacket.Presses"/>) in input frame <paramref name="seq"/>.</summary>
@@ -269,7 +286,7 @@ public partial class NetSync : Node
             LockId = s.Sensors.LockTargetId is { } target && _combat.ShipById(target) is { } locked ? ShipId(locked) : 0,
             LockStatus = (byte)s.Sensors.LockStatus, LockProgress = s.Sensors.LockProgress,
         };
-        foreach (var (player, entry) in _crew.Values.Select(c => (c.Player, c.ToEntry())).Prepend((_player, HostEntry())))
+        foreach (var (player, entry) in _crew.Values.Select(c => (c.Player, CrewBody.WithEmote(c.ToEntry(), c.Body, _hostTime))).Prepend((_player, _player.Body?.Body is { } hostBody ? CrewBody.WithEmote(HostEntry(), hostBody, _hostTime) : HostEntry())))
             if (Placed(player, entry, ship, vessel, reference) is { } placed) snap.Crew.Add(placed);
         // The nearest first: what doesn't fit the packet is left out from the end.
         foreach (var other in GetTree().GetNodesInGroup(Gameplay.Combat.CombatWorld.ShipGroup).OfType<ShipController>()
@@ -438,7 +455,12 @@ public partial class NetSync : Node
         if (!Live) return; // the session ended (the scene is about to go)
         _line.Flush();
         if (IsHost) HostTick(delta);
-        else ClientPhysics(delta);
+        else
+        {
+            // The host may still be loading its world and miss the first hello; it ignores repeats once we're aboard.
+            if (_snapshots.Count == 0 && (_sinceHello += delta) >= 2) { _sinceHello = 0; SendHello(); }
+            ClientPhysics(delta);
+        }
     }
 
     public override void _Process(double delta)

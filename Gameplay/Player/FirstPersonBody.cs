@@ -46,6 +46,14 @@ public partial class FirstPersonBody : Node3D
     ExtinguisherStation[] _extinguishers = Array.Empty<ExtinguisherStation>();
     float _tapReach;
     Interactable? _reachFor;
+    NetSync? _sync;
+
+    /// <summary>NetSync is added by GameBootstrap after the scene's children are ready, so resolve it lazily.</summary>
+    public NetSync? Sync => _sync ??= GetParent().GetParent()?.GetNodeOrNull<NetSync>("NetSync");
+    /// <summary>The body's velocity in its own frame last frame, m/s (emote rules: walking ends most emotes).</summary>
+    public Vector3 LastLocalVelocity { get; private set; }
+    /// <summary>The emote wheel and what plays on this body (TD-094).</summary>
+    public EmoteController Emotes { get; private set; } = null!;
 
     public override void _Ready()
     {
@@ -55,6 +63,8 @@ public partial class FirstPersonBody : Node3D
         AddChild(Body);
         Player.OutfitChanged += Redress;
         BuildRim();
+        Emotes = new EmoteController { Name = "Emotes", Fp = this };
+        AddChild(Emotes);
         VisorMount = new Node3D { Name = "VisorMount", Position = new Vector3(0f, 0f, -0.09f) };
         AddChild(VisorMount);
         EnableViewLayerOnLights();
@@ -112,7 +122,8 @@ public partial class FirstPersonBody : Node3D
 
         Body.GlobalTransform = EyeFrame(mode).TranslatedLocal(-Body.Eye);
         UpdateReach(dt, mode);
-        Body.Animate(dt, LocalVelocity(mode), mode != PlayerCharacter.Mode.OnFoot || Player.IsOnFloor());
+        LastLocalVelocity = LocalVelocity(mode);
+        Body.Animate(dt, LastLocalVelocity, mode != PlayerCharacter.Mode.OnFoot || Player.IsOnFloor());
     }
 
     /// <summary>The un-bobbed eye point, upright on the deck (yaw only), in world space.</summary>

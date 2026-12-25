@@ -106,6 +106,13 @@ public partial class ShipController : RigidBody3D
         ProcessMode = ProcessModeEnum.Inherit; // a reset brings the ship back into play (pooled/parked hulls are re-enabled)
     }
 
+    /// <summary>After a placement (a test or a scripted move), the jump in pose and velocity is not a crash.</summary>
+    public void ForgetMotion()
+    {
+        _expectedVelocity = LinearVelocity;
+        _touched = false;
+    }
+
     public override void _PhysicsProcess(double delta)
     {
         if (NetPuppet) return;
