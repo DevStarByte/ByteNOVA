@@ -167,6 +167,11 @@ public partial class FlightSmokeTest : Node
             AgentPhase();
             return;
         }
+        if (_warPhase)
+        {
+            WarPhase();
+            return;
+        }
         if (_firePhase)
         {
             FirePhase();
@@ -775,6 +780,55 @@ public partial class FlightSmokeTest : Node
                 Check(_npc.Phase == Simulation.Agents.MinerAgent.MinerPhase.Docked && agents.PilotOf(_npc) == null && _npc.Hold.UsedM3 < 1e-6 && _npc.Account.Credits > System.Math.Max(_npcCredits, Agents.Data.MinerCredits),
                       $"flew into Kessin Claim's hangar, sold its load ({_npc.Account.Credits} cr) and left physics");
                 _agentPhase = false;
+                StartWarPhase();
+                return;
+        }
+    }
+
+    // Warships on the agent model (TD-091).
+    bool _warPhase;
+    int _warStage;
+    float _warStart;
+    Simulation.Agents.WarshipAgent _warship = null!;
+    int _warPromotions, _piratesLost;
+
+    void StartWarPhase()
+    {
+        _warPhase = true;
+        _warStage = 0;
+        _warStart = _time;
+        var agents = Agents;
+        var war = agents.Factions!;
+        Check(war.Forces.Values.All(f => f.BooksBalance) && war.Ships.Any(agents.IsBound) && agents.WarPool.Count(p => p.Bound) == war.Ships.Count(agents.IsBound),
+              $"every pirate and patrol is a faction agent ({war.Authority!.Ships.Count} patrols, {war.Pirates!.Ships.Count} pirates); the ones near us fly pooled hulls, one each");
+        _warship = war.Ships.First(s => agents.IsBound(s) && s.Faction == "pirates");
+        var ship = _warship.Ship;
+        agents.DemoteWarship(_warship, Simulation.Agents.AgentLevel.Coarse);
+        _warPromotions = agents.WarPromotions;
+        Check(!agents.IsBound(_warship) && ReferenceEquals(ship, _warship.Ship), $"{_warship.Id} demoted: the model flies it from its spot, same ship state");
+    }
+
+    void WarPhase()
+    {
+        var agents = Agents;
+        var war = agents.Factions!;
+        switch (_warStage)
+        {
+            case 0: // still in loaded space: promoted again where the model has it
+                if (agents.WarPromotions == _warPromotions) { if (_time > _warStart + 5f) { Check(false, "the warship was never promoted again"); _warPhase = false; StartEvaPhase(); } return; }
+                Check(agents.IsBound(_warship) && agents.LastPromotionErrorM < 0.5, $"and promoted again on a pooled hull {agents.LastPromotionErrorM:F3} m from where the model had it");
+                _piratesLost = war.Pirates!.Lost;
+                var pilot = agents.PilotOf(_warship)!;
+                pilot.Ship.State.ApplyDamage(pilot.Ship.State.ShieldCharge + 1e6f); // shot down near us
+                _warStage = 1;
+                _warStart = _time;
+                return;
+            default:
+                if (_time < _warStart + 3f) return;
+                bool gone = !war.Ships.Contains(_warship) && war.Pirates!.Lost == _piratesLost + 1 && war.Forces.Values.All(f => f.BooksBalance);
+                bool hullIdle = agents.WarPool.Where(p => !p.Bound).All(p => !p.Ship.Visible);
+                Check(gone && hullIdle, $"destroyed in play: a loss for the pirates ({war.Pirates!.Ships.Count} left, books balance), its hull back in the pool, no replacement from thin air");
+                _warPhase = false;
                 StartEvaPhase();
                 return;
         }
