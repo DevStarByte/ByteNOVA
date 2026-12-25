@@ -1415,3 +1415,67 @@ character with its hello, so peers see the same person in the same suit.
 - The 1.8 m capsule doesn't follow height.
 - Suiting up takes 3 s, not minutes.
 
+
+
+### TD-091: Factions at war on the agent detail levels (2026-12-25)
+**Every pirate and patrol is an agent.** `Simulation/Agents/FactionWorld` keeps each armed faction's forces, defined in the
+faction data `forces`: doctrine (authority or pirates), start and maximum ships, ship cost, yard time, starting treasury,
+income, upkeep per ship, home, and the authority's patrol beat. Each ship is a `WarshipAgent` with its own `ShipState`.
+Coarse and abstract, it flies analytic legs between the points of its task: the beat, a loop round its hunting zone, its home,
+the den it strikes. Legs beyond 100 km are long-range drive jumps timed by the drive; jumping ships are out of combat and are
+not promoted. At full detail, in the streaming bubble, an agent takes a pooled hull of its faction: the scene's pirate and
+patrol ships, now `AiPilot.Managed`. It is placed where the model has it and flown by the normal AI pilot with the faction's
+orders (home, route). Demotion re-plans from the ship's spot and speed, with 10 s hysteresis, and never mid-jump; a demoted
+patrol at its Highport post (TD-071 rotation) keeps holding there. The old special cases are gone: managed ships no longer
+respawn from thin air, and parking no longer stands in for distance (an agent out of the bubble is in the model, not frozen).
+**Strategy, hourly and deterministic:**
+- *Money and ships:* each faction is paid: taxes for the authority, a fence for the pirates' stash at 40 % of base value, plus a
+  little smuggling. It pays upkeep per ship and orders a new ship when it can pay and has room. The yard delivers it half a day
+  later.
+- *Raid heat:* each zone has a heat that halves every 12 h. The authority spreads its patrols over the zones that have seen
+  raids, hottest first, and escorts traffic through a hot zone.
+- *Strikes:* the authority strikes the den when it has at least one ship more, there has been enough heat, and the data says it
+  fights the pirates.
+- *Pirates:* they hunt in the zone patrols cover least, lie low when outgunned by two or after a strike, and go hunting again
+  when their chest runs short of a day's upkeep. A strike is fought in exchanges until half the pirates are gone, then the
+  rest scatter. Pirates rebuild from loot.
+- *Losses are real:* a ship lost leaves its faction until a new one is paid for. Destroyed in play, it is the killer's kill
+  and its wreck keeps its cargo (TD-081). Lost out of sight, its cargo is booked as lost. Diplomacy stays in the faction
+  data's hostility and standings (TD-065).
+**Raids are encounters:**
+- Out of sight, a trader's, hauler's or miner's trip through a raid zone meets the pirates hunting there: more raiders make it
+  likelier, patrols in the zone make it less likely, and an escort cuts it to a third and fights (a raider may die, the
+  escort may die, the raid may be beaten off).
+- Where the player is, raids stay physical (TD-062), against the same agents' hulls. A pirate shot down there is the faction's
+  loss.
+- Traders weigh the risk: a lot's value is revenue × (1 − risk) − cost, and they never stake more than credits × (1 − 2 ×
+  risk). With nothing worth carrying they fly on empty to the market with the best next cargo, instead of idling at a
+  dangerous station.
+**Bugs fixed on the way (found by the month test):**
+- `Trader` ignored `Trade.Buy`'s result and flew empty when slippage (TD-087) made a lot dearer than planned. It now plans
+  tonnage at the real cost and departs only after a good buy.
+- Kessin Claim's ore store sat at capacity (made, never used), so miners could not sell and shuttled full holds. Its ore now
+  comes only from the NPC miners, with bulk exports of 10 t/h, and a miner that can't sell waits docked.
+- A second raid zone, Claim outbound lanes (10 % per pass), gives pirates somewhere to shift to.
+**Visible without a HUD:** station operations boards show patrol and pirate strength (STRIKE ON THE DEN, QUIET) and the latest
+faction news: raids, escorts beating raiders off, strikes, losses, new ships. Maydays stay on comms. The Authority's bounty is
+sized by the pirates' strength: none when they have no ships, at most as many ships as they fly, paid ×(0.5 + 0.25 × ships).
+**Save:** `factions` in the world save (forces, treasuries, yards, heat, news, every warship with its ship save). It is
+optional, with no version of its own: a save without it starts the data's forces.
+**Proof:**
+- Unit tests, a simulated month with markets, 9 traders, 4 miners and both forces: books balance every hour (start + built −
+  lost = flying, never above the maximum). Stolen = fenced + stash + loaded into pirate ships, exactly. Pirates range 0–4
+  ships, flying 708 of 720 h; the authority 1–6. 37 raids, 3 beaten off by escorts, 2 strikes. Every trader solvent, every
+  miner working. The same month twice ends identically, and a mid-month save carries on exactly.
+- Smoke test: every pirate and patrol is an agent with one pooled hull each. A pirate demoted and promoted again lands 0.000 m
+  from the model. A pirate shot down near us is the pirates' loss, its hull returns to the pool, and nothing respawns.
+- `--autoplay --autoplay-roam` audits the faction books in every report: balanced forces, one hull per full agent, stolen
+  cargo accounted for.
+**Shortcut / not done:**
+- Traders keep TD-057/059 (an abstract trip, physical legs at a station near the player). Their trips are drive cruises, out
+  of physics by design (TD-071).
+- Escorts are abstract: no escort ship flies beside a departing trader near the player.
+- Warships don't burn propellant in the model (faction refits, TD-078).
+- When a raid, rescue or test places a pooled hull itself, the agent adopts that hull's state rather than its own (master
+  integration, 039b394).
+- The den has no structure: its "guns" are one extra defender in the strike arithmetic.

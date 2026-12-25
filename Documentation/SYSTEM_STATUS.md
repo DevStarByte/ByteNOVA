@@ -112,8 +112,10 @@ Read this first when resuming work in a new session.
 
 | Multi-crew ship (TD-086): Petrel GS-1 mass/thrust/power sized from its parts (74.4 t dry, 2.1 g, 5.2 MW reactor short of 5.42 MW full load); six pressure zones, five doors, cycling airlock (pump to reserve, interlock, vent < 5 kPa, refill); turret slew, limits, short way round, fires along itself; station roles; shipyard purchase; AI closed loop; AI gunner rule; snapshot seats/turrets | unit tests |
 | In-engine: buy the Petrel at Highport's kiosk (Kestrel joins the fleet, cargo moves, systems retargeted); board; stand in all six compartments; doors seal doorways; pilot flies, co-pilot sets power but can't fly, engineer sets power but can't lock; lift to the turret; gunner's turret trains and hits a target, view and head turn with it, reflector sight lit; access panels reach all 24 components; save/load keeps the Petrel; an AI pilot and gunner fly and fight it | `--multicrew-test` |
+| Factions at war (TD-091): a simulated month: books balance hourly, stolen cargo fully accounted, pirates 0–4 and authority 1–6 ships, raids, escorts, strikes, solvent traders; deterministic; mid-month save round trip | unit tests |
+| In-engine (TD-091): every pirate and patrol is an agent on a pooled hull; demote/promote in place (0.000 m); a pirate shot down is the faction's loss, no respawn | smoke test |
 
-Totals: 620 unit checks across 60 sections, 164 smoke checks, 38 multi-crew checks, 16 briefing checks (2026-12-25).
+Totals: 620 unit checks across 60 sections, 187 smoke checks, 38 multi-crew checks, 16 briefing checks (2026-12-25).
 
 ## Playtest readiness review (done before Step 3)
 
