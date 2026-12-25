@@ -15,6 +15,9 @@ public static class GameSettings
     public const float MaxLookSensitivity = 2.0f;
     public const float DefaultLookSensitivity = 1.0f;
 
+    /// <summary>Discord application (Rich Presence, invites; TD-090). Its art assets are uploaded under this app.</summary>
+    public const string DiscordAppId = "1586023305259917356";
+
     /// <summary>Multiplier applied on top of each controller's own look sensitivity.</summary>
     public static float LookSensitivity { get; private set; } = DefaultLookSensitivity;
     public static bool InvertY { get; private set; }

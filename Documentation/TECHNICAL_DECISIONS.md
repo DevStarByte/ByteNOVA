@@ -1013,3 +1013,36 @@ infirmary, and a trader's captain walks in from the berth.
 (nobody goes up to the observation deck); the hangar door is opened, never shut, by NPCs; a visitor is only a ship's
 captain (traders fly single-seat Kestrels); no conversation or reactions; the clerk's absence closes a counter even mid-deal.
 
+
+### TD-090: Discord Rich Presence and joining from Discord (2026-12-25)
+**Library: DiscordRichPresence 1.6 (Lachee, MIT)**, over the local Discord IPC socket. It builds for net9.0 and runs on
+net10 on Linux; it finds the socket under `$XDG_RUNTIME_DIR` (plus Flatpak and Snap paths), reconnects with backoff
+on its own, and registers the `discord-<appid>://` launch handler (a `.desktop` file and `xdg-mime` on Linux). The
+application id lives in `GameSettings.DiscordAppId`.
+**What Discord shows** (`DiscordPresence` autoload, refreshed every 5 s, identical presences skipped):
+- details from the game state: "In the main menu", "Docked at <station>", "Flying near <place>", "On EVA near
+  <place>", "Aboard ship near <place>" (crew); the place is the nav computer's nearest destination;
+- state "Solo" or "In co-op: crew n/4" (Steam lobby member count); elapsed time since launch;
+- art keys the user uploads to the Discord app: large `logo`, small `docked` / `flying` / `eva` / `coop` (co-op wins in
+  a session), with a tooltip. Sources in `Assets/Branding/discord/`.
+**Joining:** while in a Steam lobby the presence carries a party (id derived from the lobby by hash, size, max 4). The
+host also sets a join secret `bytenova:1:<lobby id>`.
+- `ACTIVITY_JOIN`: the secret is a trust boundary: decoding wants our prefix and version, digits only, and a Steam id of
+  the chat type in the public universe; your own current lobby is ignored. Then it starts the same Steam join as
+  `--steam-join`, whose transport checks the lobby is ByteNOVA, the protocol and that you aren't its owner.
+- `ACTIVITY_JOIN_REQUEST` ("Ask to join"): answered automatically, yes only when hosting with room; no screen popup
+  (no screen HUD rule); Discord's own UI covers it.
+- Discord starts the game for a joiner through the registered launch command (the export, or the editor binary with
+  `--path` when run from source), then delivers the join event once the game connects.
+**Failure:** setup (registration, connection) runs off the main thread; Discord missing or closed is silent and the
+library keeps retrying. Never started in headless runs (unit, smoke and net tests) or with `--no-discord`.
+**App icon:** `Assets/Branding/icon.svg` (original wedge ship over a planet's limb), PNGs at 1024 and 512, the 512 set
+as `application/config/icon`.
+**Proof:** unit tests for secrets, the request rule and texts. A live run against a stand-in IPC server (the real
+Discord client wasn't running) showed the handshake, both subscriptions, the docked presence with its art, a foreign
+secret ignored and a request declined when solo.
+**Shortcuts:**
+- A crew member's place is the ship's nearest destination ("Aboard ship"), not docked or EVA (crew can't use the hatch).
+- Only the host hands out the join secret; crew show the party without one.
+- A Discord join while hosting ends your own session first (it's an explicit choice in Discord).
+- Discord's invite/ask-to-join buttons may need the app's Rich Presence invites enabled in the Developer Portal.
