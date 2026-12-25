@@ -157,30 +157,25 @@ public partial class Airlock : Interactable
         SetOuter(true);
     }
 
-    /// <summary>The vessel as a moving frame at the start of this physics step (for <see cref="Handover"/> with an EVA body).</summary>
-    public Handover.Frame Frame => FrameOf(Ship, fromServer: true);
+    /// <summary>The vessel as a moving frame (for <see cref="Handover"/>).</summary>
+    public Handover.Frame Frame => FrameOf(Ship);
 
-    /// <summary>The doorstep in world space at the start of this physics step (the instant an EVA body is at before it moves).</summary>
-    public Vector3 OuterPointNow => ServerTransform(Ship) * OuterOffset;
+    /// <summary>The doorstep in world space.</summary>
+    public Vector3 OuterPointNow => Ship.GlobalTransform * OuterOffset;
 
     /// <summary>
-    /// A grid's host as a moving frame: a ship or wreck body, or a station (moving with its orbit). With
-    /// <paramref name="fromServer"/> a body's pose is read from the physics server: during the physics callbacks that is
-    /// still the start of the step, the instant an EVA body is at before it moves (node transforms of bodies sync at
-    /// different points of the step, and in orbit a step is ~270 m). Between two grids both use their nodes.
+    /// A grid's host as a moving frame: a ship or wreck body, or a station (moving with its orbit). During the physics
+    /// callbacks a body's node pose is the start of the step (measured: plain and custom-integrated bodies alike), the
+    /// instant an EVA body is at before <c>MoveAndSlide</c> moves it on; pair them so (in orbit a step is ~270 m).
     /// </summary>
-    public static Handover.Frame FrameOf(Node3D host, bool fromServer = false)
+    public static Handover.Frame FrameOf(Node3D host)
     {
-        var t = fromServer && host is RigidBody3D ? ServerTransform(host) : host.GlobalTransform;
+        var t = host.GlobalTransform;
         var q = t.Basis.Orthonormalized().GetRotationQuaternion();
         var (v, w) = host is RigidBody3D body ? (body.LinearVelocity, body.AngularVelocity) : (Vector3.Zero, Vector3.Zero);
         if (host is not RigidBody3D && FindAnchor(host) is { } anchor) v = anchor.RelativeVelocity;
         return new Handover.Frame(ToN(t.Origin), new System.Numerics.Quaternion(q.X, q.Y, q.Z, q.W), ToN(v), ToN(w));
     }
-
-    static Transform3D ServerTransform(Node3D host) => host is RigidBody3D body
-        ? (Transform3D)PhysicsServer3D.BodyGetState(body.GetRid(), PhysicsServer3D.BodyState.Transform)
-        : host.GlobalTransform;
 
     static World.Stations.OrbitalAnchor? FindAnchor(Node node)
     {
@@ -232,11 +227,24 @@ public partial class Airlock : Interactable
         if (Ramp != null || OpeningSize.X <= 0f || Ship.GetNodeOrNull<ShipInterior>("Hull") is not { } grid) return;
         var station = port.StationGrid;
         var toStation = station.Host.GlobalTransform.AffineInverse() * port.GlobalTransform; // the ship sits exactly on the pad
-        var sill = toStation * (OpeningCenter + Vector3.Down * (OpeningSize.Y / 2f));
-        var outward = toStation.Basis * OpeningNormal.Normalized();
+        var space = GetWorld3D().DirectSpaceState;
+        // Out of the doorway the walk first follows the ship's own walkable top (the Kestrel's hull, aft of its pod) to its
+        // edge; the ramp goes down from there.
+        var normal = OpeningNormal.Normalized();
+        var outShip = new Vector3(normal.X, 0f, normal.Z).Normalized();
+        var edge = OpeningCenter + Vector3.Down * (OpeningSize.Y / 2f);
+        for (float d = 0.3f; d < 8f; d += 0.05f)
+        {
+            var at = OpeningCenter + Vector3.Down * (OpeningSize.Y / 2f) + outShip * d;
+            var top = space.IntersectRay(PhysicsRayQueryParameters3D.Create(grid.ToProxy(at + Vector3.Up * 0.4f), grid.ToProxy(at + Vector3.Down * 0.6f), ShipInterior.GridLayer));
+            if (top.Count == 0) break;
+            edge = new Vector3(at.X, grid.ToShipLocal((Vector3)top["position"]).Y, at.Z);
+        }
+        var sill = toStation * (edge + Vector3.Up * 0.02f); // a hair above the walkway's edge: no lip to catch a foot walking up
+        var outward = toStation.Basis * outShip;
         outward = new Vector3(outward.X, 0f, outward.Z).Normalized();
         var probe = sill + outward * 1.5f;
-        var hit = GetWorld3D().DirectSpaceState.IntersectRay(PhysicsRayQueryParameters3D.Create(
+        var hit = space.IntersectRay(PhysicsRayQueryParameters3D.Create(
             station.ToProxy(probe + Vector3.Up * 0.2f), station.ToProxy(probe + Vector3.Down * 20f), ShipInterior.GridLayer));
         if (hit.Count == 0) return; // nothing below to stand on: no ramp
         float deckY = station.ToShipLocal((Vector3)hit["position"]).Y;

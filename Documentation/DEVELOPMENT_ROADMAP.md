@@ -52,8 +52,9 @@ reaching for what you use, carried things in hand, floating on EVA; the same bod
 Done (2026-12-25): walk inside boarded ships and wrecks (own grid, gravity only with power, real air, cargo from the
 real hold); bail out of a doomed ship on EVA, the suit beacon calls a patrol pickup (TD-083). Interior gravity decided:
 artificial plating on the Essential bus.
-Remaining: no teleporting at hatches (a cycling airlock chamber, physical doors, seamless grid handover; shared with
-TD-086's Petrel), a ramp/ladder down to hangar decks.
+Done (2026-12-26): no teleporting at hatches: physical outer hatches, a ladder up into the Kestrel's dorsal airlock pod,
+walk out into EVA and float back in with the same position and velocity, a ramp down to the hangar deck when docked;
+the same Airlock component serves the Petrel and wrecks (TD-083).
 **Deliverable:** survive a damaged ship from the inside.
 
 ## 🟡 Phase 5: Universe foundation

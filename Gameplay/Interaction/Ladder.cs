@@ -26,6 +26,9 @@ public partial class Ladder : Node3D
             AddChild(new MeshInstance3D { Mesh = new BoxMesh { Size = new Vector3(0.44f, 0.03f, 0.03f) }, Position = new Vector3(0f, y, back), MaterialOverride = steel });
     }
 
+    /// <summary>Near the top: a body centred this high (its host's frame) has its feet about level with the floor above, so walking carries it off.</summary>
+    public bool AtTop(Vector3 hostLocal) => (Transform.AffineInverse() * hostLocal).Y > Size.Y / 2f - 1.3f;
+
     /// <summary>Does this ladder's box hold a body centred at <paramref name="hostLocal"/> (its host's frame)?</summary>
     public bool Holds(Vector3 hostLocal)
     {

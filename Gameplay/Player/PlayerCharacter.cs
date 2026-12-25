@@ -176,7 +176,7 @@ public partial class PlayerCharacter : CharacterBody3D
         if (ladder != null)
         {
             // On a ladder: forward climbs, back climbs down; the hands hold you, so no fall. Forward also carries you off the top.
-            var off = new Basis(Vector3.Up, _yaw) * new Vector3(input.X, 0f, input.Y) * (WalkSpeed * 0.3f);
+            var off = ladder.AtTop(local) && input.Y < 0f ? new Basis(Vector3.Up, _yaw) * new Vector3(input.X, 0f, input.Y) * (WalkSpeed * 0.3f) : Vector3.Zero; // hands on the rungs until the top
             Velocity = new Vector3(off.X, -input.Y * Interaction.Ladder.ClimbSpeed, off.Z);
             MoveAndSlide();
             CrossThresholds();
@@ -277,7 +277,7 @@ public partial class PlayerCharacter : CharacterBody3D
     public void BeginEva(Airlock hatch)
     {
         if (State != Mode.OnFoot) return;
-        var frame = Airlock.FrameOf(Interior.Host, fromServer: true);
+        var frame = Airlock.FrameOf(Interior.Host);
         var (p, v) = Handover.ToWorld(frame, ToN(Interior.ToShipLocal(GlobalPosition)), ToN(Velocity));
         var rotation = new Quaternion(frame.Rotation.X, frame.Rotation.Y, frame.Rotation.Z, frame.Rotation.W);
         var facing = new Basis(rotation) * Basis.FromEuler(new Vector3(_pitch, _yaw, 0f));
