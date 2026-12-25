@@ -25,8 +25,6 @@ public partial class PlayerCharacter : CharacterBody3D
     /// <summary>How quickly you can change speed when weightless, m/s².</summary>
     [Export] public float FloatAcceleration { get; set; } = 2.5f;
     [Export] public float LookSensitivity { get; set; } = 0.0025f;
-    /// <summary>Eye height above the body's centre (capsule 1.8 m tall → eyes at ~1.65 m).</summary>
-    [Export] public float EyeHeight { get; set; } = 0.75f;
     [Export] public float InteractRange { get; set; } = 1.8f;
 
     public Mode State { get; private set; } = Mode.OnFoot;
@@ -50,7 +48,42 @@ public partial class PlayerCharacter : CharacterBody3D
     /// <summary>0 standing … 1 fully crouched, eased like the body's own crouch so camera and body stay together.</summary>
     public float CrouchBlend { get; private set; }
     /// <summary>Eye height above the body's centre right now (lower while crouched).</summary>
-    public float CurrentEyeHeight => EyeHeight - CrouchDrop * CrouchBlend;
+    public float CurrentEyeHeight => EyeAboveCentre(HeightScale, CrouchBlend);
+    /// <summary>Body size from the character (1 = 1.80 m).</summary>
+    public float HeightScale => Profile.HeightM / 1.80f;
+
+    /// <summary>Eye height above the 1.8 m capsule's centre for a body of this size, crouched by <paramref name="crouch"/> (0..1).</summary>
+    public static float EyeAboveCentre(float heightScale, float crouch) =>
+        SuitBody.EyeStand.Y * heightScale - Networking.Replication.CrewBody.CentreHeight - CrouchDrop * heightScale * crouch;
+
+    /// <summary>Who the player is and what they wear (TD-088). The world save's character replaces it on load.</summary>
+    public Simulation.Crew.CharacterProfile Profile { get; private set; } = null!;
+    /// <summary>The suit worn now.</summary>
+    public Simulation.Crew.SuitDefinition Suit => SuitLibrary.PlayerSuitOr(Profile.SuitId);
+    /// <summary>Raised when the suit or the body changes (the body redresses, oxygen and pack follow).</summary>
+    public event Action? OutfitChanged;
+    float _suitSpeed = 1f;
+
+    /// <summary>Changes into an owned suit (at a locker). Returns false for a suit the player doesn't own.</summary>
+    public bool Wear(string suitId)
+    {
+        if (!Profile.OwnedSuits.Contains(suitId) || SuitLibrary.Catalog.Find(suitId) is not { NpcOnly: false }) return false;
+        Profile.SuitId = suitId;
+        SetProfile(Profile);
+        return true;
+    }
+
+    /// <summary>Becomes this character (start of play, a loaded world save, a bought suit).</summary>
+    public void SetProfile(Simulation.Crew.CharacterProfile profile)
+    {
+        Profile = profile.Sanitized(SuitLibrary.Catalog);
+        PlayerProfile.Current = Profile;
+        _suitSpeed = Suit.WalkSpeedFactorFor(Profile.BodyMassKg);
+        OutfitChanged?.Invoke();
+    }
+
+    /// <summary>The seated eye for this body: shorter people sit with their eyes lower (the seat pan stays where it is).</summary>
+    public Transform3D SeatedEyeShipLocal => Seat!.EyeShipLocal.TranslatedLocal(Vector3.Down * SuitBody.EyeSeated.Y * (1f - HeightScale));
     /// <summary>Diagnostics: walk input that replaces the keys (rendered walking views).</summary>
     public Vector2? DebugMove { get; set; }
 
@@ -77,6 +110,7 @@ public partial class PlayerCharacter : CharacterBody3D
     public override void _Ready()
     {
         OwnShip = Interior.Ship!;
+        SetProfile(PlayerProfile.Current);
         CollisionLayer = ShipInterior.CharacterLayer;
         CollisionMask = ShipInterior.GridLayer;
         Eyes.PhysicsInterpolationMode = PhysicsInterpolationModeEnum.Off; // placed every frame from interpolated transforms
@@ -126,7 +160,7 @@ public partial class PlayerCharacter : CharacterBody3D
 
         var input = DebugMove ?? (InputLocked ? Vector2.Zero : Input.GetVector("move_left", "move_right", "move_forward", "move_back"));
         if (Crouching && Input.IsActionPressed("sprint")) Crouching = false; // sprinting stands you up
-        float speed = Crouching ? WalkSpeed * 0.45f : Input.IsActionPressed("sprint") ? RunSpeed : WalkSpeed;
+        float speed = (Crouching ? WalkSpeed * 0.45f : Input.IsActionPressed("sprint") ? RunSpeed : WalkSpeed) * _suitSpeed; // a heavy suit slows you
 
         // Felt acceleration in the grid frame: deck pull (none in space) minus the host's own thrust acceleration.
         var felt = Interior.FeltAcceleration;
@@ -165,7 +199,7 @@ public partial class PlayerCharacter : CharacterBody3D
         {
             if (!Input.IsActionPressed("free_look") && !_holdFreeLook)
                 _freeLook = _freeLook.Lerp(Vector2.Zero, 1f - MathF.Exp(-8f * (float)delta));
-            var eye = Seat.EyeShipLocal;
+            var eye = SeatedEyeShipLocal;
             view = new Transform3D(eye.Basis * Basis.FromEuler(new Vector3(_freeLook.Y, _freeLook.X, 0f)), eye.Origin);
         }
         else
@@ -179,7 +213,7 @@ public partial class PlayerCharacter : CharacterBody3D
         {
             _moveT = MathF.Min(1f, _moveT + (float)delta / SeatMoveS);
             float t = _moveT * _moveT * (3f - 2f * _moveT);
-            var upright = State == Mode.Seated && Seat != null ? Seat.EyeShipLocal.Basis : new Basis(Vector3.Up, _yaw);
+            var upright = State == Mode.Seated && Seat != null ? SeatedEyeShipLocal.Basis : new Basis(Vector3.Up, _yaw);
             var origin = _moveFrom.Origin.Lerp(view.Origin, t);
             view = new Transform3D(new Basis(_moveFrom.Basis.GetRotationQuaternion().Slerp(view.Basis.GetRotationQuaternion(), t)), origin);
             TransitionEyeShipLocal = new Transform3D(upright, origin);

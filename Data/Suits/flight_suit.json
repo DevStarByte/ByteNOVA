@@ -1,0 +1,20 @@
+{
+  "id": "flight_suit",
+  "name": "Halden FS-2 flight suit",
+  "description": "Light pressure suit for pilots: a soft suit, a bubble helmet and a small cold-gas pack for short trips outside.",
+  "massKg": 9,
+  "oxygenS": 600,
+  "packThrustN": 150,
+  "packDeltaVMps": 30,
+  "armor": 0.05,
+  "helmet": true,
+  "visorDisplay": true,
+  "wristDevice": true,
+  "build": "light",
+  "suitColor": [0.80, 0.82, 0.86],
+  "trimColor": [0.16, 0.22, 0.30],
+  "accentColor": [0.25, 0.70, 0.95],
+  "visorColor": [0.25, 0.70, 0.95],
+  "price": 1800,
+  "soldAt": ["veyra_highport"]
+}

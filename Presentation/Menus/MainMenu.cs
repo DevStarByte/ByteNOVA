@@ -4,6 +4,7 @@ using ByteNOVA.Core.Config;
 using ByteNOVA.Networking;
 using ByteNOVA.Networking.Steam;
 using ByteNOVA.Networking.Transports;
+using ByteNOVA.Gameplay.Player;
 using Godot;
 
 namespace ByteNOVA.Presentation.Menus;
@@ -17,6 +18,7 @@ public partial class MainMenu : Control
     Control _main = null!;
     Control _settings = null!;
     Control _join = null!;
+    CharacterCreator _creator = null!;
     VBoxContainer _lobbies = null!;
     Label _message = null!;
     static bool _commandLineHandled;
@@ -71,11 +73,24 @@ public partial class MainMenu : Control
         _column.AddChild(_main);
         _column.AddChild(_settings);
         _column.AddChild(_join);
+        _creator = new CharacterCreator { Visible = false };
+        _creator.Back += () => ShowMain();
+        _creator.Started += () => GetTree().ChangeSceneToFile("res://Scenes/Main.tscn");
+        _column.AddChild(_creator);
         _message.Text = NetSession.PendingMessage ?? "";
         NetSession.PendingMessage = null;
         if (OS.GetCmdlineUserArgs().Contains("--steam-selftest")) AddChild(new Core.Diagnostics.SteamSelfTest());
         ShowMain();
         Sunrise();
+        if (OS.GetCmdlineUserArgs().Contains("--creator")) // diagnostics: open the creator and save a picture of it
+        {
+            ShowCreator();
+            GetTree().CreateTimer(2.5).Timeout += () =>
+            {
+                var path = ProjectSettings.GlobalizePath("user://creator_view.png");
+                if (GetViewport().GetTexture().GetImage().SavePng(path) == Error.Ok) GD.Print($"Creator snapshot: {path}");
+            };
+        }
     }
 
     // --- Backdrop: Veyra (where the game starts) as a crescent, lit by Halden, rendered with the game's own shaders.
@@ -169,7 +184,10 @@ public partial class MainMenu : Control
 
         _message = new Label { ThemeTypeVariation = "Caption", AutowrapMode = TextServer.AutowrapMode.WordSmart, CustomMinimumSize = new Vector2(540, 0) };
         box.AddChild(_message);
-        _play = MenuItem("Play", () => GetTree().ChangeSceneToFile("res://Scenes/Main.tscn"));
+        // A new game starts in the character creator; Play goes straight in as the character made last (TD-088).
+        _play = MenuItem(PlayerProfile.Exists ? $"Play as {PlayerProfile.Current.Name}" : "Play",
+                         () => { if (PlayerProfile.Exists) GetTree().ChangeSceneToFile("res://Scenes/Main.tscn"); else ShowCreator(); });
+        box.AddChild(MenuItem("New game", ShowCreator));
         box.AddChild(_play);
         box.AddChild(MenuItem("Host co-op (Steam)", HostSteam));
         box.AddChild(MenuItem("Join co-op (Steam)", ShowJoin));
@@ -194,8 +212,16 @@ public partial class MainMenu : Control
         return box;
     }
 
+    void ShowCreator()
+    {
+        _main.Visible = _settings.Visible = _join.Visible = false;
+        _creator.Visible = true;
+        _creator.FirstFocus.CallDeferred(Control.MethodName.GrabFocus);
+    }
+
     void ShowMain(Button? focus = null)
     {
+        _creator.Visible = false;
         _main.Visible = true;
         _settings.Visible = false;
         _join.Visible = false;
@@ -204,6 +230,7 @@ public partial class MainMenu : Control
 
     void ShowSettings()
     {
+        _creator.Visible = false;
         _join.Visible = false;
         _main.Visible = false;
         _settings.Visible = true;
@@ -243,6 +270,7 @@ public partial class MainMenu : Control
 
     void ShowJoin()
     {
+        _creator.Visible = false;
         _main.Visible = false;
         _settings.Visible = false;
         _join.Visible = true;

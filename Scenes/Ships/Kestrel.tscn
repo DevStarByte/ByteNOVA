@@ -1,4 +1,4 @@
-[gd_scene load_steps=144 format=3]
+[gd_scene load_steps=145 format=3]
 
 [ext_resource type="Script" path="res://Gameplay/Ships/ShipController.cs" id="1_ctrl"]
 [ext_resource type="Script" path="res://Gameplay/Ships/ShipInterior.cs" id="2_interior"]
@@ -14,6 +14,7 @@
 [ext_resource type="Script" path="res://Gameplay/Interaction/Door.cs" id="10_door"]
 [ext_resource type="Script" path="res://Gameplay/Interaction/ExtinguisherStation.cs" id="11_extinguisher"]
 [ext_resource type="Script" path="res://Gameplay/Ships/CabinFires.cs" id="12_fires"]
+[ext_resource type="Script" path="res://Gameplay/Interaction/SuitLocker.cs" id="td088_locker"]
 
 [sub_resource type="StandardMaterial3D" id="glass_mat"]
 transparency = 1
@@ -1653,3 +1654,7 @@ Size = Vector3(0.9, 1.9, 0.05)
 SlideAxis = Vector3(1, 0, 0)
 Ship = NodePath("..")
 PressureDoorId = "cockpit_door"
+
+[node name="SuitLocker" type="Node3D" parent="."]
+position = Vector3(-1.2, 0.1, -2.6)
+script = ExtResource("td088_locker")

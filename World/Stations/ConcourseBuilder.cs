@@ -53,6 +53,9 @@ public partial class ConcourseBuilder : Node3D
             AddChild(terminal);
             Sign(sign, new(x, 3.4f, -58.25f), 180f); // read from the concourse (south of the wall)
         }
+        // Suit outfitter along the east wall (TD-088): mannequins with their cards, and a locker to change in.
+        AddChild(new SuitOutfitter { Name = "SuitOutfitter", Port = Port, Position = new(-7.3f, 0f, -75f), RotationDegrees = new(0f, 90f, 0f) });
+        Sign("SUIT OUTFITTER", new(-6.85f, 3.4f, -75f), 270f);
         Box("Bench1", new(-31.3f, 0f, -76.3f), new(-28.7f, 0.45f, -75.7f), _soft);
         Box("Bench2", new(-17.3f, 0f, -76.3f), new(-14.7f, 0.45f, -75.7f), _soft);
         var board = new OperationsDisplay { Name = "ArrivalsBoard", Port = Port, Position = new(-39.75f, 2.6f, -69.5f), RotationDegrees = new(0f, 90f, 0f),

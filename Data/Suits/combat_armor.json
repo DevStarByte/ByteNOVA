@@ -1,0 +1,20 @@
+{
+  "id": "combat_armor",
+  "name": "Authority CA-4 boarding armour",
+  "description": "Armoured pressure suit for boarding and security: hard plates over a pressure layer, a mid-sized pack, no wrist device.",
+  "massKg": 27,
+  "oxygenS": 900,
+  "packThrustN": 240,
+  "packDeltaVMps": 40,
+  "armor": 0.55,
+  "helmet": true,
+  "visorDisplay": true,
+  "wristDevice": false,
+  "build": "armored",
+  "suitColor": [0.32, 0.36, 0.40],
+  "trimColor": [0.12, 0.13, 0.15],
+  "accentColor": [0.90, 0.30, 0.30],
+  "visorColor": [0.95, 0.35, 0.35],
+  "price": 22000,
+  "soldAt": ["veyra_highport"]
+}

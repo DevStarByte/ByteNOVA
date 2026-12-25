@@ -28,6 +28,8 @@ public partial class CrewAvatar : CharacterBody3D
     public float Pitch { get; private set; }
     public bool Crouching { get; private set; }
     public SuitBody Body => _body;
+    /// <summary>Who this crew member is (sent by their client on boarding, sanitized).</summary>
+    public Simulation.Crew.CharacterProfile Profile { get; init; } = new();
 
     Vector2 _move;
     bool _jump;
@@ -47,7 +49,7 @@ public partial class CrewAvatar : CharacterBody3D
         AddChild(new CollisionShape3D { Shape = new CapsuleShape3D { Radius = 0.3f, Height = 1.8f } });
         var spawn = (Grid.SpawnPoint?.Position ?? Vector3.Zero) + new Vector3(SpawnSide, 0f, 0f); // beside the host's spawn, not inside them
         GlobalPosition = Grid.ToProxy(spawn + Vector3.Up * 0.95f);
-        _body = CrewBody.Create(PeerId);
+        _body = CrewBody.Create(Profile);
         AddChild(_body);
     }
 
@@ -71,7 +73,7 @@ public partial class CrewAvatar : CharacterBody3D
         var p = ShipLocal;
         bool reach = _reachS > 0f;
         return new ShipSnapshot.CrewEntry(PeerId, p.X, p.Y, p.Z, Yaw, true, (byte)_body.Pose, Pitch, 0, ShipSnapshot.NoSeat,
-            reach, _reachShipLocal.X, _reachShipLocal.Y, _reachShipLocal.Z);
+            reach, _reachShipLocal.X, _reachShipLocal.Y, _reachShipLocal.Z).WithLook(Profile);
     }
 
     public override void _PhysicsProcess(double delta)
@@ -126,8 +128,20 @@ public static class CrewBody
     /// <summary>Capsule centre above the feet, m (the 1.8 m crew/player capsule).</summary>
     public const float CentreHeight = 0.9f;
 
-    /// <summary>Creates a crew body; <paramref name="peerId"/> picks a colour variant so crew are distinguishable.</summary>
-    public static SuitBody Create(long peerId = 1) => new(PlayerModel.StyleFor(peerId)) { TopLevel = true };
+    /// <summary>Creates a crew body for this character in their own suit (an unknown suit id draws the starter suit).</summary>
+    public static SuitBody Create(Simulation.Crew.CharacterProfile who) =>
+        new(SuitLibrary.PlayerSuitOr(who.SuitId), who) { TopLevel = true };
+
+    /// <summary>Redresses a body when a crew entry says they changed suits or look (rare: compare first).</summary>
+    public static void Match(SuitBody body, ShipSnapshot.CrewEntry c)
+    {
+        var who = c.Look();
+        if (body.Suit.Id != SuitLibrary.PlayerSuitOr(c.SuitId).Id) body.Dress(SuitLibrary.PlayerSuitOr(c.SuitId));
+        var now = body.Who;
+        if (now.HeightM != who.HeightM || MathF.Abs(now.Build - who.Build) > 0.003f || now.HeadShape != who.HeadShape || now.SkinTone != who.SkinTone
+            || now.HairStyle != who.HairStyle || now.HairColor != who.HairColor)
+            body.Shape(who);
+    }
 
     /// <summary>World transform for a crew body whose capsule centre is <paramref name="centre"/> (ship-local) facing <paramref name="yaw"/>.</summary>
     public static Transform3D Place(SuitBody body, Transform3D ship, Vector3 centre, float yaw)
@@ -144,26 +158,5 @@ public static class CrewBody
         body.Pitch = c.Pitch;
         body.Carry = (SuitBody.CarryKind)Math.Min(c.Carry, ShipSnapshot.MaxCarry);
         body.Reach = c.HasReach ? bodyToShip.AffineInverse() * new Vector3(c.ReachX, c.ReachY, c.ReachZ) : null;
-    }
-}
-
-/// <summary>Suit colour variants, one per player so crew are told apart (the body itself is <see cref="SuitBody"/>).</summary>
-public static class PlayerModel
-{
-    public readonly record struct Style(Color Suit, Color Trim, Color Accent, Color VisorGlow, string Name);
-
-    public static readonly Style[] Styles =
-    {
-        new(new Color(0.82f, 0.83f, 0.84f), new Color(0.18f, 0.20f, 0.24f), new Color(0.90f, 0.45f, 0.12f), new Color(0.20f, 0.55f, 0.80f), "Standard"),
-        new(new Color(0.78f, 0.80f, 0.86f), new Color(0.16f, 0.22f, 0.30f), new Color(0.25f, 0.70f, 0.95f), new Color(0.25f, 0.70f, 0.95f), "Pilot"),
-        new(new Color(0.86f, 0.80f, 0.72f), new Color(0.30f, 0.24f, 0.18f), new Color(0.95f, 0.72f, 0.20f), new Color(0.95f, 0.72f, 0.30f), "Engineer"),
-        new(new Color(0.74f, 0.82f, 0.76f), new Color(0.18f, 0.28f, 0.22f), new Color(0.35f, 0.85f, 0.55f), new Color(0.35f, 0.85f, 0.60f), "Medic"),
-        new(new Color(0.70f, 0.72f, 0.76f), new Color(0.22f, 0.18f, 0.20f), new Color(0.90f, 0.30f, 0.30f), new Color(0.95f, 0.35f, 0.35f), "Security"),
-    };
-
-    public static Style StyleFor(long peerId)
-    {
-        int index = (int)((ulong)(peerId < 0 ? -peerId : peerId) % (ulong)Styles.Length);
-        return Styles[index];
     }
 }

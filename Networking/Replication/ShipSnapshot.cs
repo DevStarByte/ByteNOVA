@@ -12,7 +12,7 @@ namespace ByteNOVA.Networking.Replication;
 /// </summary>
 public sealed class ShipSnapshot
 {
-    public const byte FormatVersion = 3;
+    public const byte FormatVersion = 4;
     public const int MaxEntries = 256;
 
     public double HostTimeS { get; set; }
@@ -53,10 +53,27 @@ public sealed class ShipSnapshot
     /// Someone aboard: ship-local position of the body's centre, look yaw, and whether to draw them; plus how the body is posed
     /// (TD-082): <see cref="Pose"/> 0 stand, 1 crouch, 2 seated, 3 floating; head pitch; what is in the hands (0 none, 1 crate,
     /// 2 extinguisher); which crew seat (0 pilot … , <see cref="NoSeat"/> none); and where a hand reaches (ship-local) if it does.
+    /// Then who they are (TD-088, format 4): the suit worn and their body (height, build 0–255, head, skin, hair, hair colour).
     /// </summary>
     public readonly record struct CrewEntry(long PeerId, float X, float Y, float Z, float Yaw, bool Visible,
-        byte Pose = 0, float Pitch = 0f, byte Carry = 0, byte Seat = NoSeat, bool HasReach = false, float ReachX = 0f, float ReachY = 0f, float ReachZ = 0f);
-    public const byte NoSeat = 255, MaxPose = 3, MaxCarry = 2;
+        byte Pose = 0, float Pitch = 0f, byte Carry = 0, byte Seat = NoSeat, bool HasReach = false, float ReachX = 0f, float ReachY = 0f, float ReachZ = 0f,
+        string SuitId = Simulation.Crew.SuitCatalog.StarterSuit, float HeightM = 1.78f, byte Build = 102, byte Head = 0, byte Skin = 3, byte Hair = 2, byte HairColor = 1)
+    {
+        /// <summary>The same entry carrying this character's look and suit.</summary>
+        public CrewEntry WithLook(Simulation.Crew.CharacterProfile p) => this with
+        {
+            SuitId = p.SuitId, HeightM = p.HeightM, Build = (byte)Math.Round(Math.Clamp(p.Build, 0f, 1f) * 255f),
+            Head = (byte)p.HeadShape, Skin = (byte)p.SkinTone, Hair = (byte)p.HairStyle, HairColor = (byte)p.HairColor,
+        };
+
+        /// <summary>The character this entry describes (appearance and worn suit only).</summary>
+        public Simulation.Crew.CharacterProfile Look() => new()
+        {
+            SuitId = SuitId, OwnedSuits = new() { SuitId }, HeightM = HeightM, Build = Build / 255f,
+            HeadShape = Head, SkinTone = Skin, HairStyle = Hair, HairColor = HairColor,
+        };
+    }
+    public const byte NoSeat = 255, MaxPose = 4, MaxCarry = 2;
     /// <summary>Another ship near the shared one, by a host-assigned id.</summary>
     public readonly record struct ShipEntry(int NetId, double X, double Y, double Z, float Qx, float Qy, float Qz, float Qw, string Scene = "", string Definition = "");
 
@@ -82,6 +99,7 @@ public sealed class ShipSnapshot
             w.Write(c.PeerId); w.Write(c.X); w.Write(c.Y); w.Write(c.Z); w.Write(c.Yaw); w.Write(c.Visible);
             w.Write(c.Pose); w.Write(c.Pitch); w.Write(c.Carry); w.Write(c.Seat); w.Write(c.HasReach);
             if (c.HasReach) { w.Write(c.ReachX); w.Write(c.ReachY); w.Write(c.ReachZ); }
+            w.Write(c.SuitId); w.Write(c.HeightM); w.Write(c.Build); w.Write(c.Head); w.Write(c.Skin); w.Write(c.Hair); w.Write(c.HairColor);
         }
         w.Write((ushort)Ships.Count);
         foreach (var s in Ships) { w.Write(s.NetId); w.Write(s.X); w.Write(s.Y); w.Write(s.Z); w.Write(s.Qx); w.Write(s.Qy); w.Write(s.Qz); w.Write(s.Qw); w.Write(s.Scene); w.Write(s.Definition); }
@@ -125,6 +143,11 @@ public sealed class ShipSnapshot
                                       r.ReadByte(), Finite(r.ReadSingle()), r.ReadByte(), r.ReadByte(), r.ReadBoolean());
                 if (c.Pose > MaxPose || c.Carry > MaxCarry) throw new InvalidDataException("Unknown crew pose in snapshot");
                 if (c.HasReach) c = c with { ReachX = Finite(r.ReadSingle()), ReachY = Finite(r.ReadSingle()), ReachZ = Finite(r.ReadSingle()) };
+                c = c with { SuitId = Text(r), HeightM = Finite(r.ReadSingle()), Build = r.ReadByte(), Head = r.ReadByte(), Skin = r.ReadByte(), Hair = r.ReadByte(), HairColor = r.ReadByte() };
+                if (c.HeightM < Simulation.Crew.CharacterProfile.MinHeightM || c.HeightM > Simulation.Crew.CharacterProfile.MaxHeightM
+                    || c.Head >= Simulation.Crew.CharacterProfile.HeadShapes || c.Skin >= Simulation.Crew.CharacterProfile.SkinTones
+                    || c.Hair >= Simulation.Crew.CharacterProfile.HairStyles || c.HairColor >= Simulation.Crew.CharacterProfile.HairColors)
+                    throw new InvalidDataException("Crew appearance out of range in snapshot");
                 s.Crew.Add(c);
             }
             int ships = r.ReadUInt16();

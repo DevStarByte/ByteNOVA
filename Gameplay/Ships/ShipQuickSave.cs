@@ -10,7 +10,7 @@ using Godot;
 namespace ByteNOVA.Gameplay.Ships;
 
 /// <summary>
-/// F5 saves the world, F6 loads it (world save v4, TD-060/065/066/075): game time, credits and cargo, every market and trader,
+/// F5 saves the world, F6 loads it (world save v7, the character and their suits since TD-088; TD-060/065/066/075): game time, credits and cargo, every market and trader,
 /// the ship's systems, the player's faction standings, where the ship is (universe position, rotation, velocity) or the
 /// station it's docked at, the station the player last docked at (where they wake after dying) and the wrecks they left
 /// (drifting, with their cargo).
@@ -48,6 +48,7 @@ public partial class ShipQuickSave : Node
                 Rotation = new[] { q.X, q.Y, q.Z, q.W },
                 Velocity = new[] { Ship.LinearVelocity.X, Ship.LinearVelocity.Y, Ship.LinearVelocity.Z },
                 DockedAt = Ship.DockedAt?.Station?.MarketId,
+                Character = Player.Profile,
                 LastDockedAt = Respawn.LastDockedAt,
                 Derelicts = Respawn.Wrecks.Select(w =>
                 {
@@ -109,6 +110,7 @@ public partial class ShipQuickSave : Node
             Economy.PrepareFleet(save);
             WorldSave.RestoreEconomy(save, Economy.Data, Economy.Markets, Economy.Traders, Economy.Account, Ship.State.Cargo);
             Reputation.Restore(save.Standings);
+            Player.SetProfile(save.Character); // who you were and what you wore
             Economy.Contracts.Restore(save.Contracts);
             foreach (var field in fields)
             {

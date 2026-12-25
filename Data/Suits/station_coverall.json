@@ -1,0 +1,21 @@
+{
+  "id": "station_coverall",
+  "name": "Station coverall",
+  "description": "What station people wear inside: a work coverall, no helmet, no pack.",
+  "massKg": 1.5,
+  "oxygenS": 0,
+  "packThrustN": 0,
+  "packDeltaVMps": 0,
+  "armor": 0,
+  "helmet": false,
+  "visorDisplay": false,
+  "wristDevice": false,
+  "build": "none",
+  "suitColor": [0.5, 0.5, 0.5],
+  "trimColor": [0.2, 0.2, 0.22],
+  "accentColor": [0.8, 0.8, 0.8],
+  "visorColor": [0.3, 0.5, 0.6],
+  "price": 0,
+  "soldAt": [],
+  "npcOnly": true
+}

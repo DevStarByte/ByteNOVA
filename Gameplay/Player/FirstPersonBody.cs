@@ -32,8 +32,12 @@ public partial class FirstPersonBody : Node3D
     /// projection stays put in the visor whatever the head does. Children render on the first-person layer if given it.
     /// </summary>
     public Node3D VisorMount { get; private set; } = null!;
-    /// <summary>The helmet is always closed for now (suits without one come with TD-088).</summary>
-    public bool HelmetOn => true;
+    /// <summary>The worn suit has a sealed helmet (every player suit does today).</summary>
+    public bool HelmetOn => Player.Suit.Helmet;
+    /// <summary>The helmet projects onto its visor (TD-089 draws its projection only then).</summary>
+    public bool VisorDisplay => Player.Suit.VisorDisplay;
+    /// <summary>The suit has a wrist device (TD-089's wrist screen).</summary>
+    public bool WristDevice => Player.Suit.WristDevice;
     /// <summary>Raise or lower the left wrist to read its display (<see cref="SuitBody.WristMount"/>).</summary>
     public void RaiseWrist(bool up) => Body.RaiseWrist = up;
 
@@ -52,8 +56,9 @@ public partial class FirstPersonBody : Node3D
     {
         ProcessPriority = 10; // after PlayerCharacter / EvaController place the eyes
         _eyes = (Camera3D)GetParent();
-        Body = new SuitBody(PlayerModel.StyleFor(Multiplayer.GetUniqueId()), firstPerson: true, layers: ViewLayer) { TopLevel = true };
+        Body = new SuitBody(Player.Suit, Player.Profile, firstPerson: true, layers: ViewLayer) { TopLevel = true };
         AddChild(Body);
+        Player.OutfitChanged += Redress;
         BuildRim();
         VisorMount = new Node3D { Name = "VisorMount", Position = new Vector3(0f, 0f, -0.09f) };
         AddChild(VisorMount);
@@ -62,7 +67,18 @@ public partial class FirstPersonBody : Node3D
         _extinguishers = Player.OwnShip.FindChildren("*", "", true, false).OfType<ExtinguisherStation>().ToArray();
     }
 
-    public override void _ExitTree() => GetTree().NodeAdded -= OnNodeAdded;
+    public override void _ExitTree()
+    {
+        GetTree().NodeAdded -= OnNodeAdded;
+        Player.OutfitChanged -= Redress;
+    }
+
+    /// <summary>Changed suits (locker) or became another character (a loaded save): redress and reshape the body.</summary>
+    void Redress()
+    {
+        Body.Shape(Player.Profile);
+        Body.Dress(Player.Suit);
+    }
 
     public override void _UnhandledInput(InputEvent e)
     {
@@ -118,7 +134,7 @@ public partial class FirstPersonBody : Node3D
         if (Player.TransitionEyeShipLocal is { } moving) // sitting down / standing up: the body follows the moving head
             return Player.Interior.Host.GetGlobalTransformInterpolated() * moving;
         if (mode == PlayerCharacter.Mode.Seated && Player.Seat != null)
-            return Player.Interior.Host.GetGlobalTransformInterpolated() * Player.Seat.EyeShipLocal;
+            return Player.Interior.Host.GetGlobalTransformInterpolated() * Player.SeatedEyeShipLocal;
         if (mode == PlayerCharacter.Mode.Eva)
             return Player.Eva.GetGlobalTransformInterpolated().TranslatedLocal(new Vector3(0f, 0.65f, 0f));
         var host = Player.Interior.Host.GetGlobalTransformInterpolated();

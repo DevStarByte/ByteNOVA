@@ -1456,7 +1456,7 @@ Section("World save");
         foreach (var (ms, ts) in new[] { (markets, traders), (markets2, traders2) }) { foreach (var m in ms.Values) m.Tick(60); foreach (var t in ts) t.Tick(60, ms, eco, (_, _) => 150); }
     Check(traders.Zip(traders2).All(p => p.First.Account.Credits == p.Second.Account.Credits && p.First.Location == p.Second.Location),
           "a loaded world carries on exactly as the saved one would have");
-    var wrong = WorldSave.Serialize(save).Replace("\"version\": 6", "\"version\": 99");
+    var wrong = WorldSave.Serialize(save).Replace($"\"version\": {WorldSave.CurrentVersion}", "\"version\": 99");
     Check(Throws(() => WorldSave.Deserialize(wrong)), "unknown save version rejected");
     var nan = WorldSave.Serialize(save).Replace("\"timeS\": 5400", "\"timeS\": -1");
     Check(Throws(() => WorldSave.Deserialize(nan)), "invalid numbers rejected");
@@ -1560,7 +1560,7 @@ Section("Revival after death (TD-066)");
 
     // Older saves, written the way their versions wrote them.
     var current = WorldSave.Serialize(new WorldSaveData { ShipJson = AnyShip.Json, DockedAt = "ores_outpost" });
-    string Old(int version, string wrecks = "[]") => current.Replace("\"version\": 6", $"\"version\": {version}").Replace("\"lastDockedAt\": null,", "")
+    string Old(int version, string wrecks = "[]") => current.Replace($"\"version\": {WorldSave.CurrentVersion}", $"\"version\": {version}").Replace("\"lastDockedAt\": null,", "")
         .Replace("\"derelicts\": []", version >= 3 ? $"\"lastDockedAt\": \"kessin_claim\", \"wrecks\": {wrecks}" : "\"x\": 0");
     var v2 = WorldSave.Deserialize(Old(2));
     var v1 = WorldSave.Deserialize(Old(1));
@@ -1652,9 +1652,9 @@ Section("AI wrecks, pirate loot, floating crates (TD-081)");
     var back = WorldSave.Deserialize(WorldSave.Serialize(save));
     Check(back.Derelicts.Single() is { Faction: "pirates", AgeS: 120 } && back.Crates.Single() is { Good: "food", Tonnes: 0.5 } c && c.Velocity[0] == 0.5f,
           "AI wrecks (faction, age) and floating crates survive a save");
-    var v5 = WorldSave.Deserialize(WorldSave.Serialize(new WorldSaveData { ShipJson = AnyShip.Json, Derelicts = { new() } }).Replace("\"version\": 6", "\"version\": 5")
+    var v5 = WorldSave.Deserialize(WorldSave.Serialize(new WorldSaveData { ShipJson = AnyShip.Json, Derelicts = { new() } }).Replace($"\"version\": {WorldSave.CurrentVersion}", "\"version\": 5")
         .Replace("\"crates\": []", "\"x\": 0").Replace("\"faction\": \"player\",", ""));
-    Check(v5.Version == 6 && v5.Crates.Count == 0 && v5.Derelicts.Single().Faction == Reputation.Player, "a v5 save migrates: its wrecks were the player's, no crates");
+    Check(v5.Version == WorldSave.CurrentVersion && v5.Crates.Count == 0 && v5.Derelicts.Single().Faction == Reputation.Player, "a v5 save migrates: its wrecks were the player's, no crates");
     Check(Throws(() => WorldSave.Deserialize(WorldSave.Serialize(save).Replace("\"tonnes\": 0.5", "\"tonnes\": 0"))), "an empty crate is rejected");
 }
 
@@ -1691,7 +1691,7 @@ Section("Factions and reputation");
     var rep2 = new Reputation(data);
     rep2.Restore(back.Standings);
     Check(data.Factions.All(f => rep2.Standing(f.Id) == rep.Standing(f.Id)), "standings survive a world save round trip");
-    var v1 = WorldSave.Serialize(new WorldSaveData { ShipJson = AnyShip.Json }).Replace("\"version\": 6", "\"version\": 1").Replace("\"standings\": {}", "\"x\": 0");
+    var v1 = WorldSave.Serialize(new WorldSaveData { ShipJson = AnyShip.Json }).Replace($"\"version\": {WorldSave.CurrentVersion}", "\"version\": 1").Replace("\"standings\": {}", "\"x\": 0");
     var migrated = WorldSave.Deserialize(v1);
     var rep3 = new Reputation(data);
     rep3.Restore(migrated.Standings);
@@ -1788,7 +1788,7 @@ Section("Mining (TD-073)");
     Check(worldBack.Version == WorldSave.CurrentVersion && worldBack.RocksCut["kessin_belt"].Count == 3 && Math.Abs(worldBack.RocksCut["kessin_belt"][0] - saved[0]) < 1e-9
           && worldBack.RocksScanned["kessin_belt"].SequenceEqual(new[] { 0, 1 }),
           "the world save keeps cut and scanned rocks");
-    var v3 = WorldSave.Serialize(new WorldSaveData { ShipJson = AnyShip.Json }).Replace("\"version\": 6", "\"version\": 3").Replace("\"rocksCut\": {}", "\"x\": 0");
+    var v3 = WorldSave.Serialize(new WorldSaveData { ShipJson = AnyShip.Json }).Replace($"\"version\": {WorldSave.CurrentVersion}", "\"version\": 3").Replace("\"rocksCut\": {}", "\"x\": 0");
     var fromV3 = WorldSave.Deserialize(v3);
     Check(fromV3.Version == WorldSave.CurrentVersion && fromV3.RocksCut.Count == 0, "a v3 save migrates up the chain with untouched rocks");
 }
@@ -2103,8 +2103,8 @@ Section("Contracts");
     var restored = new ContractBook(); restored.Restore(back.Contracts);
     Check(restored.Active.Single() is { } r && r.Id == held.Id && r.Reward == held.Reward && r.UntilS == held.UntilS && r.Kind == held.Kind,
           "accepted contracts survive a world save (v6)");
-    var v5 = WorldSave.Serialize(new WorldSaveData { ShipJson = AnyShip.Json }).Replace("\"version\": 6", "\"version\": 5").Replace("\"contracts\": []", "\"x\": 0");
-    Check(WorldSave.Deserialize(v5) is { Version: 6, Contracts.Count: 0 }, "a v5 save loads as v6 with no contracts");
+    var v5 = WorldSave.Serialize(new WorldSaveData { ShipJson = AnyShip.Json }).Replace($"\"version\": {WorldSave.CurrentVersion}", "\"version\": 5").Replace("\"contracts\": []", "\"x\": 0");
+    Check(WorldSave.Deserialize(v5) is { Version: WorldSave.CurrentVersion, Contracts.Count: 0 }, "a v5 save loads as current with no contracts");
 }
 
 Section("Station life: routes and rotas (TD-085)");
@@ -2257,7 +2257,7 @@ Section("First-person body: IK and gait (TD-082)");
             prevAlong = a1;
         }
         float half = stride * stance / 2f;
-        float hipAboveAnkle = 0.97f - 0.03f - 0.06f - BodyMath.AnkleHeight;
+        float hipAboveAnkle = 1.015f - 0.05f - 0.03f - 0.06f - BodyMath.AnkleHeight; // SuitBody: standing pelvis, walking drop, bob, hip joint
         reachable &= MathF.Sqrt(half * half + hipAboveAnkle * hipAboveAnkle) <= up + low + 1e-3f;
     }
     Check(planted, "gait: a stance foot stays put on the deck at every speed (no foot sliding)");

@@ -89,6 +89,7 @@ public partial class FlightSmokeTest : Node
         {
             _burnSpeed = -_ship.LocalVelocity.Z;
             Check(_burnSpeed > 40f, $"2 s forward burn reaches {_burnSpeed:F1} m/s forward");
+            SuitChange();
             Check(_ship.LocalAngularVelocity.X > 0.3f, $"pitch command produces pitch rate {_ship.LocalAngularVelocity.X:F2} rad/s");
             float burned = _ship.State.Definition.PropellantCapacityKg - _ship.State.Propellant;
             Check(burned > 0f, $"propellant consumed ({burned:F2} kg)");
@@ -413,6 +414,25 @@ public partial class FlightSmokeTest : Node
 
     static System.Numerics.Vector3 ToN(Vector3 v) => new(v.X, v.Y, v.Z);
 
+    /// <summary>TD-088: the Kestrel's suit locker changes you into an owned suit; oxygen, walking and the body follow; back again.</summary>
+    void SuitChange()
+    {
+        var player = GetNode<PlayerCharacter>("../Player");
+        var locker = _ship.GetNode<Gameplay.Interaction.SuitLocker>("SuitLocker");
+        var suit = GetNode<PilotSuit>("../PilotSuit");
+        float o2Before = suit.Oxygen.CapacityS;
+        if (!player.Profile.OwnedSuits.Contains("eva_rig")) player.Profile.OwnedSuits.Add("eva_rig");
+        // Each full hold changes into the next owned suit; at most one round through the wardrobe reaches the rig.
+        for (int round = 0; round < player.Profile.OwnedSuits.Count && player.Suit.Id != "eva_rig"; round++)
+            for (float t = 0f; t < Gameplay.Interaction.SuitLocker.ChangeS + 0.1f; t += 0.05f) locker.Hold(player, 0.05f);
+        suit.Call("_PhysicsProcess", 0.0);
+        Check(player.Suit.Id == "eva_rig" && player.Body!.Body.Suit.Id == "eva_rig" && suit.Oxygen.CapacityS > o2Before * 3f,
+              $"suit locker: holding F changes into the EV-7 work rig (oxygen {o2Before / 60f:F0} → {suit.Oxygen.CapacityS / 60f:F0} min, walking {player.Suit.WalkSpeedFactorFor(player.Profile.BodyMassKg):P0}, the body redressed)");
+        player.Wear(Simulation.Crew.SuitCatalog.StarterSuit);
+        player.Profile.OwnedSuits.Remove("eva_rig");
+        suit.Call("_PhysicsProcess", 0.0);
+    }
+
     void Check(bool ok, string what)
     {
         GD.Print($"{(ok ? "PASS" : "FAIL")}  {what}");
@@ -657,8 +677,9 @@ public partial class FlightSmokeTest : Node
             _evaStep = 1;
             float gained = (eva.Velocity - _evaStartVelocity).Length();
             float spent = eva.Pack.DeltaVCapacityMps - eva.Pack.RemainingDeltaV;
-            Check(Mathf.Abs(gained - 2.4f) < 0.1f && Mathf.Abs(spent - 2.4f) < 0.1f,
-                  $"suit thrusters: 2 s at 1.2 m/s² → +{gained:F2} m/s (Δv spent {spent:F2}; {rel:F2} m/s relative to the spinning ship, ω {_ship.AngularVelocity.Length():F3} rad/s)");
+            float expect = 2f * eva.Pack.AccelerationMps2; // the worn suit's pack for this wearer (TD-088)
+            Check(Mathf.Abs(gained - expect) < 0.1f && Mathf.Abs(spent - expect) < 0.1f,
+                  $"suit thrusters ({player.Suit.Name}): 2 s at {eva.Pack.AccelerationMps2:F2} m/s² → +{gained:F2} m/s (Δv spent {spent:F2}; {rel:F2} m/s relative to the spinning ship, ω {_ship.AngularVelocity.Length():F3} rad/s)");
             Check(GetNode<PilotSuit>("../PilotSuit").Oxygen.OnSuitSupply, "in vacuum the pilot breathes suit oxygen");
             eva.Command = Vector3.Zero;
             eva.MatchShip = true;

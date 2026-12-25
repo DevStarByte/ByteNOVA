@@ -106,20 +106,21 @@ public partial class NetSync : Node
         else
         {
             ConfigureClientScene();
-            RpcId(1, MethodName.ClientReady);
+            // Who we are goes with the hello, so the host dresses our crew body right from the start (TD-088).
+            RpcId(1, MethodName.ClientReady, System.Text.Json.JsonSerializer.Serialize(PlayerProfile.Current, Simulation.Ships.DataJson.Options));
         }
     }
 
     // ---------------------------------------------------------------- host
 
     [Rpc(MultiplayerApi.RpcMode.AnyPeer, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
-    void ClientReady()
+    void ClientReady(string profileJson)
     {
         if (!IsHost) return;
         long peer = Multiplayer.GetRemoteSenderId();
         if (peer <= 1 || _crew.ContainsKey(peer)) return;
         float side = (_crew.Count % 2 == 0 ? 0.8f : -0.8f);
-        var avatar = new CrewAvatar { Name = $"Crew{peer}", PeerId = peer, Grid = _hull, SpawnSide = side };
+        var avatar = new CrewAvatar { Name = $"Crew{peer}", PeerId = peer, Grid = _hull, SpawnSide = side, Profile = PeerProfile(profileJson) };
         AddChild(avatar);
         _crew[peer] = avatar;
         _ready.Add(peer);
@@ -259,6 +260,17 @@ public partial class NetSync : Node
     }
 
     /// <summary>The host player's body in the shared ship (null when on EVA or on a station's deck).</summary>
+    /// <summary>A peer's character from its hello: size-limited, parsed, sanitized; anything wrong gives a default character.</summary>
+    static Simulation.Crew.CharacterProfile PeerProfile(string json)
+    {
+        if (json is not { Length: > 0 and <= 4096 }) return new Simulation.Crew.CharacterProfile();
+        try
+        {
+            return (System.Text.Json.JsonSerializer.Deserialize<Simulation.Crew.CharacterProfile>(json, Simulation.Ships.DataJson.Options) ?? new()).Sanitized(SuitLibrary.Catalog);
+        }
+        catch (System.Text.Json.JsonException) { return new Simulation.Crew.CharacterProfile(); }
+    }
+
     /// <summary>The host player's crew entry: where, and how their body is posed (seated, crouched, reaching, carrying).</summary>
     ShipSnapshot.CrewEntry HostEntry(Vector3 local, float yaw)
     {
@@ -267,13 +279,13 @@ public partial class NetSync : Node
         byte seat = _player.State == PlayerCharacter.Mode.Seated ? (byte)0 : ShipSnapshot.NoSeat;
         return new ShipSnapshot.CrewEntry(1, local.X, local.Y, local.Z, yaw, true, (byte)(body?.Pose ?? SuitBody.Stance.Stand),
             _player.State == PlayerCharacter.Mode.OnFoot ? _player.LookPitch : 0f, (byte)(body?.Carry ?? SuitBody.CarryKind.None), seat,
-            reach != null, reach?.X ?? 0f, reach?.Y ?? 0f, reach?.Z ?? 0f);
+            reach != null, reach?.X ?? 0f, reach?.Y ?? 0f, reach?.Z ?? 0f).WithLook(_player.Profile);
     }
 
     (Vector3 Local, float Yaw)? HostBodyLocal()
     {
-        if (_player.State == PlayerCharacter.Mode.Seated && _player.Seat is { } seat)
-            return (seat.EyeShipLocal.Origin - new Vector3(0f, 0.75f, 0f), 0f);
+        if (_player.State == PlayerCharacter.Mode.Seated && _player.Seat != null)
+            return (_player.SeatedEyeShipLocal.Origin - new Vector3(0f, 0.75f, 0f), 0f);
         if (_player.State == PlayerCharacter.Mode.OnFoot && _player.Interior == _hull)
             return (_hull.ToShipLocal(_player.GlobalPosition), _player.LookYaw);
         return null;
@@ -462,7 +474,8 @@ public partial class NetSync : Node
             var from = sa.Crew.FirstOrDefault(p => p.PeerId == c.PeerId) is { PeerId: not 0 } prev ? new Vector3(prev.X, prev.Y, prev.Z) : to;
             var local = from.Lerp(to, t);
             if (c.PeerId == me) { OwnCrewLocal = local; continue; }
-            if (!_crewBodies.TryGetValue(c.PeerId, out var body)) { body = CrewBody.Create(c.PeerId); AddChild(body); _crewBodies[c.PeerId] = body; }
+            if (!_crewBodies.TryGetValue(c.PeerId, out var body)) { body = CrewBody.Create(c.Look()); AddChild(body); _crewBodies[c.PeerId] = body; }
+            else CrewBody.Match(body, c);
             body.Visible = c.Visible;
             body.Pose = (SuitBody.Stance)Math.Min(c.Pose, ShipSnapshot.MaxPose);
             body.GlobalTransform = CrewBody.Place(body, shipXform, local, c.Yaw);
@@ -531,7 +544,7 @@ public partial class NetSync : Node
         if (OwnCrewLocal is not { } local) return;
         var ship = _ship.GetGlobalTransformInterpolated();
         _clientCrouchBlend = Mathf.MoveToward(_clientCrouchBlend, ClientCrouching ? 1f : 0f, (float)delta * 4f); // same rate as SuitBody
-        float eyeHeight = 0.75f - PlayerCharacter.CrouchDrop * _clientCrouchBlend;
+        float eyeHeight = PlayerCharacter.EyeAboveCentre(PlayerProfile.Current.HeightM / 1.80f, _clientCrouchBlend);
         _eyes.GlobalTransform = ship * new Transform3D(Basis.FromEuler(new Vector3(_pitch, _yaw, 0f)), local + Vector3.Up * eyeHeight);
     }
 
