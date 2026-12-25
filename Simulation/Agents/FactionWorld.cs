@@ -224,6 +224,8 @@ public sealed class FactionForces
 public interface IFactionHost
 {
     ShipState NewShip();
+    /// <summary>A fresh warship for a faction's fleet; defaults to the host's standard ship.</summary>
+    ShipState NewWarship(string faction) => NewShip();
     /// <summary>The pirates' den stash (TD-081): raids fill it, the fence and new ships empty it.</summary>
     CargoHold PirateStash { get; }
     /// <summary>The long-range drive's trip time for a distance, s (TD-071).</summary>
@@ -298,7 +300,7 @@ public sealed class FactionWorld
 
     WarshipAgent NewAgent(FactionForces forces, UniversePosition at)
     {
-        var ship = _host.NewShip();
+        var ship = _host.NewWarship(forces.Id);
         if (forces.Definition.Doctrine == "pirates") // sets out with the stash (TD-081)
         {
             double before = _host.PirateStash.Goods.Sum(_host.PirateStash.Tonnes);

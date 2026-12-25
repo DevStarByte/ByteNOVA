@@ -199,6 +199,19 @@ public partial class AgentDirector : Node, IMinerWorld
         return new ShipState(reference.State.Definition, reference.Catalog);
     }
 
+    readonly System.Collections.Generic.Dictionary<string, int> _warshipModels = new();
+
+    /// <summary>A faction's ships take the models of its pool hulls in turn (a Kestrel patrol, a Petrel patrol, ...).</summary>
+    public ShipState NewWarship(string faction)
+    {
+        var hulls = WarPool.Where(p => p.Ship.Faction == faction).Select(p => p.Ship).ToList();
+        if (hulls.Count == 0) return NewShip();
+        int n = _warshipModels.GetValueOrDefault(faction);
+        _warshipModels[faction] = n + 1;
+        var hull = hulls[n % hulls.Count];
+        return new ShipState(hull.State.Definition, hull.Catalog);
+    }
+
     // Saves
 
     /// <summary>Every miner as it is now; physical ones from where their ship is.</summary>

@@ -92,7 +92,8 @@ public partial class AgentDirector : IFactionHost
     bool BindWarship(WarshipAgent agent)
     {
         var here = WorldOrigin.ToWorld(agent.Position);
-        var pilot = WarPool.Where(p => !p.Bound && p.Ship.Faction == agent.Faction).OrderBy(p => p.Ship.GlobalPosition.DistanceTo(here)).FirstOrDefault();
+        var pilot = WarPool.Where(p => !p.Bound && p.Ship.Faction == agent.Faction && p.Ship.State.Definition.Id == agent.Ship.Definition.Id)
+            .OrderBy(p => p.Ship.GlobalPosition.DistanceTo(here)).FirstOrDefault();
         if (pilot == null) return false;
         Origin.Release(pilot.Ship);
         var v = agent.Velocity;

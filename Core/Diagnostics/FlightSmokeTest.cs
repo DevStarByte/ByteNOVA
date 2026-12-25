@@ -974,7 +974,8 @@ public partial class FlightSmokeTest : Node
             float gained = (eva.Velocity - _evaStartVelocity).Length();
             float spent = eva.Pack.DeltaVCapacityMps - eva.Pack.RemainingDeltaV;
             float expect = 2f * eva.Pack.AccelerationMps2; // the worn suit's pack for this wearer (TD-088)
-            Check(Mathf.Abs(gained - expect) < 0.1f && Mathf.Abs(spent - expect) < 0.1f,
+            float tick = eva.Pack.AccelerationMps2 * (float)GetPhysicsProcessDeltaTime(); // the EVA body may miss the first tick
+            Check(Mathf.Abs(gained - expect) < 0.1f + tick && Mathf.Abs(spent - expect) < 0.1f + tick,
                   $"suit thrusters ({player.Suit.Name}): 2 s at {eva.Pack.AccelerationMps2:F2} m/s² → +{gained:F2} m/s (Δv spent {spent:F2}; {rel:F2} m/s relative to the spinning ship, ω {_ship.AngularVelocity.Length():F3} rad/s)");
             Check(GetNode<PilotSuit>("../PilotSuit").Oxygen.OnSuitSupply, "in vacuum the pilot breathes suit oxygen");
             eva.Command = Vector3.Zero;

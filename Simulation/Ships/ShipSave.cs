@@ -91,6 +91,10 @@ public static class ShipSave
     public const int CurrentVersion = 2;
     static readonly JsonSerializerOptions WriteOptions = new(DataJson.Options) { WriteIndented = true };
 
+    /// <summary>The model a saved ship state is for (for choosing the definition to load it with).</summary>
+    public static string DefinitionIdOf(string json) =>
+        (JsonSerializer.Deserialize<ShipSaveData>(json, DataJson.Options) ?? throw new InvalidOperationException("Empty ship save")).DefinitionId;
+
     public static string Serialize(ShipState ship) => JsonSerializer.Serialize(new ShipSaveData
     {
         Version = CurrentVersion,

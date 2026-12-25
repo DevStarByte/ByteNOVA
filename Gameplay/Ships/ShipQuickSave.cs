@@ -110,7 +110,12 @@ public partial class ShipQuickSave : Node
             var minerShips = save.Miners.Select(m => ShipSave.Deserialize(m.ShipJson, Ship.State.Definition, Ship.Catalog)).ToList();
             Sectors.Map.Validate(save.RocksCut); // check the rock records against the fields first
             var warships = (save.Factions?.Forces.SelectMany(f => f.Ships) ?? Enumerable.Empty<Simulation.Agents.WarshipSave>())
-                .ToDictionary(w => w.Id, w => ShipSave.Deserialize(w.ShipJson, Ship.State.Definition, Ship.Catalog));
+                .ToDictionary(w => w.Id, w =>
+                {
+                    string model = ShipSave.DefinitionIdOf(w.ShipJson);
+                    var refShip = swap?.Hulls.FirstOrDefault(h => h.State.Definition.Id == model) ?? Ship;
+                    return ShipSave.Deserialize(w.ShipJson, refShip.State.Definition, refShip.Catalog);
+                });
             Ship.DockedAt?.Toggle(Ship);
             swap?.Board(hull); // retargets this node's Ship too
             Ship.ReplaceState(state);
