@@ -1617,3 +1617,32 @@ host will read the current input, and a frame applied a tick early or late is ta
 - The smoke test on this branch had two failed fire checks and a streaming hitch; not rerun on the final code.
 **Shortcuts:** clients can't use the trade terminal, don't see wrecks and have no cockpit audio or shake; bounties and
 contracts for clients are partial.
+
+### TD-101: Real release builds instead of running from the editor (2026-12-25)
+**`export_presets.cfg`** defines two release presets: `Linux` (x86_64) and `Windows` (x86_64, `Windows Desktop`), both
+using the Godot 4.8 Mono export templates and `export_filter="all_resources"` with `include_filter="Data/*.json,Data/*/*.json"`
+(TD-006: JSON is not a Godot resource, so the `Data` folder needs the non-resource filter; every `Data/**/*.json` is
+checked in the exported pack by the build script). `ByteNOVA.sln` was added because Godot 4.8 refuses to export a C#
+project without a solution file (Debug, ExportDebug and ExportRelease configurations).
+**Output layout:** Godot writes `<game>.pck`, the executable and `data_ByteNOVA_<platform>_x86_64/` (the .NET publish
+output). The C# assemblies and native libraries live in that data folder: `ByteNOVA.dll`, `Steamworks.NET.dll` (the
+right runtime variant per platform), `DiscordRPC.dll`, and the Valve library (`libsteam_api.so` on Linux,
+`steam_api64.dll` on Windows) next to the assembly where `SteamService`'s DllImport resolver and `Steamworks.NET`
+find them. **`ByteNOVA.csproj` native-library conditions** now select a Valve library only for a matching
+`RuntimeIdentifier` or when no RID is set on its own OS: before, a Windows export on a Linux host pulled in
+`libsteam_api.so` too.
+**`Tools/build_release.sh`** imports the project, exports both presets into `build/linux` and `build/windows` (both
+ignored in `.gitignore`), copies `steam_appid.txt` and the icon next to each executable, checks that the DLLs,
+the matching Valve library and all `Data` files are present, and fails if the other platform's Valve library is found.
+When the Mono export templates are missing it prints the expected folder and both ways to install them (editor menu or
+`.tpz` download).
+**Icon:** `Assets/Branding/icon.ico` (generated from `icon_512.png`, sizes 16–256) is the Windows exe icon; Linux uses
+the project icon (`Assets/Branding/icon_512.png`); `icon.png` is also copied next to both executables. No upload or
+signing is done.
+**Proof:** `./Tools/build_release.sh` completes for both platforms; the Linux export runs on the desktop display,
+shows the main menu (frame captured with `--write-movie`), and `--steam-selftest` loads `libsteam_api.so` and reaches
+`SteamAPI_Init`, failing only because the Steam client is not running on this machine. The Windows build is exported
+and checked on disk but was not started on Windows.
+**Trade-off:** the export logs show a harmless editor-start autoload warning while the C# assembly is not yet built;
+the exported game starts without it.
+

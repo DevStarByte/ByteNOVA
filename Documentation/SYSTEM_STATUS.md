@@ -119,6 +119,8 @@ Read this first when resuming work in a new session.
 | Factions at war (TD-091): a simulated month: books balance hourly, stolen cargo fully accounted, pirates 0–4 and authority 1–6 ships, raids, escorts, strikes, solvent traders; deterministic; mid-month save round trip | unit tests |
 | In-engine (TD-091): every pirate and patrol is an agent on a pooled hull; demote/promote in place (0.000 m); a pirate shot down is the faction's loss, no respawn | smoke test |
 
+| Release builds (TD-101): `export_presets.cfg` presets Linux x86_64 and Windows x86_64; `Tools/build_release.sh` builds both into `build/linux` and `build/windows` with Steamworks.NET and its native library, DiscordRPC.dll, `steam_appid.txt` and the icon next to the executable and the Data folder in the pack | script run; Linux export started, menu frame captured, `--steam-selftest` reached SteamAPI init (Steam client not running); Windows export checked on disk only |
+
 Totals: 620 unit checks across 60 sections, 187 smoke checks, 38 multi-crew checks, 16 briefing checks (2026-12-25).
 
 ## Playtest readiness review (done before Step 3)
@@ -146,7 +148,8 @@ counts as a collision). Judge the rest with a human play-test.
 - Audio was not listened to (headless/movie runs); cues are generated and wired but their mix is unverified.
 - Shield ripple shader and cockpit shake not visually confirmed (ripple builds and receives hit params; shake is code-reviewed only).
 - Movie captures under the tiling window manager crop the HUD (the window is taller than the capture), so the telemetry panel isn't in the frames; the code path was confirmed by instrumentation.
-- Windows build/export.
+- Windows release build runs on Windows (TD-101 exports it and checks its files on disk, but has not started it there).
+- Steam self-test from the exported Linux build with the Steam client running (TD-101: init is reached, Steam was not running).
 
 ## Known limitations
 

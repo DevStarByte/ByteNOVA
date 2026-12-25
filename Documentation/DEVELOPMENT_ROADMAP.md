@@ -135,4 +135,5 @@ ships drawn with their own scene and definition (TD-079). Client-owned ships are
 - Immersion (2026-12-25, TD-089): no screen-space HUD. Visor projection, canopy HUD glass, caution strip and master
   caution, wrist device, terminals on their own screens; an optional one-time briefing in the world.
 - Persistence: versioned saves, migrations, atomic writes, backups. First slice in Phase 3 (ship component state).
+- Release builds (2026-12-25, TD-101): `export_presets.cfg` for Linux x86_64 and Windows x86_64, `Tools/build_release.sh` builds both into `build/` with Steamworks.NET/native Steam library, DiscordRPC, `steam_appid.txt`, icon and Data folder.
 - Profiling before optimisation.
