@@ -40,6 +40,14 @@ public sealed class ShipState
     /// <summary>Fires aboard (TD-072); null without a pressurised cabin (nothing to burn in).</summary>
     public ShipFires? Fires { get; }
     public float ExtinguisherAgentKg { get; private set; }
+    /// <summary>World-space position of the ship's origin (added with save v2).</summary>
+    public Vector3 Position { get; set; }
+    /// <summary>World-space orientation of the ship (added with save v2).</summary>
+    public Quaternion Rotation { get; set; } = Quaternion.Identity;
+    /// <summary>World-space linear velocity (added with save v2).</summary>
+    public Vector3 LinearVelocity { get; set; }
+    /// <summary>World-space angular velocity in radians per second (added with save v2).</summary>
+    public Vector3 AngularVelocity { get; set; }
 
     /// <summary>One hit taking this share of a powered component's integrity sets it alight (shorted, arcing).</summary>
     public const float HeavyHitFraction = 0.3f;
