@@ -47,6 +47,7 @@ public partial class MiningLaser : Node3D
 
     public override void _PhysicsProcess(double delta)
     {
+        if (!IsInstanceValid(Ship)) { Aimed = null; _dwelling = null; _beam.Visible = false; LoadedKgPerS = 0; return; } // its ship was freed (co-op view)
         float dt = (float)delta;
         var state = Ship.State;
         LoadedKgPerS = 0;
