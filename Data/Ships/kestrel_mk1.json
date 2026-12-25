@@ -19,7 +19,7 @@
   "extinguisherAgentKg": 4,
   "weaponConvergenceM": 500,
   "cabin": {
-    "volumeM3": 60,
+    "volumeM3": 67.4,
     "min": [
       -1.55,
       -0.95,
@@ -32,10 +32,15 @@
     ],
     "zones": [
       { "id": "cockpit", "name": "Cockpit", "volumeM3": 11, "min": [-1.55, -0.95, -5.35], "max": [1.55, 1.05, -3.5] },
-      { "id": "cabin", "name": "Cabin", "volumeM3": 49, "min": [-1.55, -0.95, -3.5], "max": [1.55, 1.05, 4.45] }
+      { "id": "cabin", "name": "Cabin", "volumeM3": 49, "min": [-1.55, -0.95, -3.5], "max": [1.55, 1.05, 4.45] },
+      { "id": "airlock", "name": "Airlock", "volumeM3": 7.4, "min": [-0.9, 1.05, 2.5], "max": [0.9, 4.0, 4.3] }
     ],
     "doors": [
-      { "id": "cockpit_door", "zones": ["cockpit", "cabin"], "areaM2": 1.71, "openS": 1.2, "autoClose": true, "open": true }
+      { "id": "cockpit_door", "zones": ["cockpit", "cabin"], "areaM2": 1.71, "openS": 1.2, "autoClose": true, "open": true },
+      { "id": "airlock_inner", "zones": ["cabin", "airlock"], "areaM2": 0.64, "openS": 1.2, "autoClose": true, "open": false }
+    ],
+    "airlocks": [
+      { "id": "dorsal_airlock", "zone": "airlock", "innerDoor": "airlock_inner", "pumpKgPerS": 0.45, "ventBelowPa": 5000, "repressKgPerS": 1.0 }
     ]
   },
   "assist": {

@@ -212,7 +212,7 @@ public partial class GameBootstrap : Node3D
     void StartEva()
     {
         var player = GetNode<Gameplay.Player.PlayerCharacter>("Player");
-        player.OwnShip.GetNode<Gameplay.Interaction.Airlock>("DorsalHatch").Interact(player);
+        player.PlaceOutside(player.OwnShip.GetNode<Gameplay.Interaction.Airlock>("DorsalHatch")); // start-up placement
     }
 
     void OpenBreach()

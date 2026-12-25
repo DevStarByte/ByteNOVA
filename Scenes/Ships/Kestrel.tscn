@@ -1,4 +1,4 @@
-[gd_scene load_steps=151 format=3]
+[gd_scene load_steps=164 format=3]
 
 [ext_resource type="Script" path="res://Gameplay/Ships/ShipController.cs" id="1_ctrl"]
 [ext_resource type="Script" path="res://Gameplay/Ships/ShipInterior.cs" id="2_interior"]
@@ -15,6 +15,8 @@
 [ext_resource type="Script" path="res://Gameplay/Interaction/ExtinguisherStation.cs" id="11_extinguisher"]
 [ext_resource type="Script" path="res://Gameplay/Ships/CabinFires.cs" id="12_fires"]
 [ext_resource type="Script" path="res://Gameplay/Interaction/CargoAccess.cs" id="13_cargo"]
+[ext_resource type="Script" path="res://Gameplay/Interaction/AirlockPanel.cs" id="14_airlock_panel"]
+[ext_resource type="Script" path="res://Gameplay/Interaction/Ladder.cs" id="15_ladder"]
 [ext_resource type="Script" path="res://Gameplay/Interaction/SuitLocker.cs" id="td088_locker"]
 [ext_resource type="Script" path="res://Presentation/Diegetic/CanopyHud.cs" id="20_hud"]
 [ext_resource type="Script" path="res://Presentation/Cockpit/MasterCaution.cs" id="21_caution"]
@@ -674,6 +676,49 @@ bottom_radius = 0.07
 height = 0.45
 radial_segments = 12
 
+[sub_resource type="BoxMesh" id="ceil_fwd"]
+material = ExtResource("m_panel")
+size = Vector3(4.5, 0.3, 7.15)
+
+[sub_resource type="BoxMesh" id="ceil_aft"]
+material = ExtResource("m_panel")
+size = Vector3(4.5, 0.3, 2.15)
+
+[sub_resource type="BoxMesh" id="ceil_side"]
+material = ExtResource("m_panel")
+size = Vector3(1.8, 0.3, 0.9)
+
+[sub_resource type="BoxMesh" id="pod_floor_fa"]
+material = SubResource("paint_mat")
+size = Vector3(1.8, 0.04, 0.5)
+
+[sub_resource type="BoxMesh" id="pod_floor_side"]
+material = SubResource("paint_mat")
+size = Vector3(0.5, 0.04, 0.8)
+
+[sub_resource type="BoxMesh" id="pod_roof"]
+material = SubResource("paint_mat")
+size = Vector3(1.9, 0.06, 1.9)
+
+[sub_resource type="BoxMesh" id="pod_wall_fa"]
+material = SubResource("paint_mat")
+size = Vector3(1.8, 2.26, 0.05)
+
+[sub_resource type="BoxMesh" id="pod_wall_side"]
+material = SubResource("paint_mat")
+size = Vector3(0.05, 2.26, 1.8)
+
+[sub_resource type="BoxMesh" id="pod_wall_l_part"]
+material = SubResource("paint_mat")
+size = Vector3(0.45, 2.26, 0.05)
+
+[sub_resource type="BoxMesh" id="pod_wall_l_top"]
+material = SubResource("paint_mat")
+size = Vector3(0.9, 0.33, 0.05)
+
+[sub_resource type="BoxShape3D" id="pod_shape"]
+size = Vector3(1.9, 2.3, 1.9)
+
 [node name="Kestrel" type="RigidBody3D"]
 can_sleep = false
 gravity_scale = 0.0
@@ -686,6 +731,10 @@ script = ExtResource("1_ctrl")
 position = Vector3(0, 0.05, 0.15)
 shape = SubResource("hull_shape")
 
+[node name="PodCollision" type="CollisionShape3D" parent="."]
+position = Vector3(0, 2.85, 3.4)
+shape = SubResource("pod_shape")
+
 [node name="Hull" type="Node3D" parent="." node_paths=PackedStringArray("SpawnPoint")]
 script = ExtResource("2_interior")
 SpawnPoint = NodePath("SpawnPoint")
@@ -694,9 +743,21 @@ SpawnPoint = NodePath("SpawnPoint")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -1.25, 0)
 mesh = SubResource("floor_mesh")
 
-[node name="Ceiling" type="MeshInstance3D" parent="Hull"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.35, 0.9)
-mesh = SubResource("ceiling_mesh")
+[node name="CeilingFwd" type="MeshInstance3D" parent="Hull"]
+position = Vector3(0, 1.35, -0.625)
+mesh = SubResource("ceil_fwd")
+
+[node name="CeilingAft" type="MeshInstance3D" parent="Hull"]
+position = Vector3(0, 1.35, 4.925)
+mesh = SubResource("ceil_aft")
+
+[node name="CeilingHatchL" type="MeshInstance3D" parent="Hull"]
+position = Vector3(-1.35, 1.35, 3.4)
+mesh = SubResource("ceil_side")
+
+[node name="CeilingHatchR" type="MeshInstance3D" parent="Hull"]
+position = Vector3(1.35, 1.35, 3.4)
+mesh = SubResource("ceil_side")
 
 [node name="WallL" type="MeshInstance3D" parent="Hull"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.925, 0.1, 0.9)
@@ -790,9 +851,49 @@ mesh = SubResource("d4")
 position = Vector3(1.15, 1.59, 3.375)
 mesh = SubResource("d4")
 
-[node name="HatchCoaming" type="MeshInstance3D" parent="Hull/Exterior"]
-position = Vector3(0, 1.6, 3.4)
-mesh = SubResource("d5")
+[node name="PodFloorFwd" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(0, 1.7, 2.75)
+mesh = SubResource("pod_floor_fa")
+
+[node name="PodFloorAft" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(0, 1.7, 4.05)
+mesh = SubResource("pod_floor_fa")
+
+[node name="PodFloorL" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(-0.65, 1.7, 3.4)
+mesh = SubResource("pod_floor_side")
+
+[node name="PodFloorR" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(0.65, 1.7, 3.4)
+mesh = SubResource("pod_floor_side")
+
+[node name="PodRoof" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(0, 3.98, 3.4)
+mesh = SubResource("pod_roof")
+
+[node name="PodWallFwd" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(0, 2.85, 2.475)
+mesh = SubResource("pod_wall_fa")
+
+[node name="PodWallL" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(-0.925, 2.85, 3.4)
+mesh = SubResource("pod_wall_side")
+
+[node name="PodWallR" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(0.925, 2.85, 3.4)
+mesh = SubResource("pod_wall_side")
+
+[node name="PodWallAftL" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(-0.675, 2.85, 4.325)
+mesh = SubResource("pod_wall_l_part")
+
+[node name="PodWallAftR" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(0.675, 2.85, 4.325)
+mesh = SubResource("pod_wall_l_part")
+
+[node name="PodWallAftTop" type="MeshInstance3D" parent="Hull/Exterior"]
+position = Vector3(0, 3.815, 4.325)
+mesh = SubResource("pod_wall_l_top")
 
 [node name="VentralPlate0" type="MeshInstance3D" parent="Hull/Exterior"]
 position = Vector3(0, -1.55, -4.275)
@@ -1519,10 +1620,6 @@ mesh = SubResource("d87")
 position = Vector3(0.83, -0.33, -2.5)
 mesh = SubResource("d88")
 
-[node name="HatchRing" type="MeshInstance3D" parent="Hull/Interior"]
-position = Vector3(0, 1.17, 3.4)
-mesh = SubResource("d89")
-
 [node name="GrabHandleL" type="MeshInstance3D" parent="Hull/Interior"]
 position = Vector3(-0.75, 1.1, 3.4)
 mesh = SubResource("d90")
@@ -1669,19 +1766,42 @@ Ship = NodePath("..")
 Extinguisher = NodePath("../ExtinguisherStation")
 
 [node name="DorsalHatch" type="Node3D" parent="." node_paths=PackedStringArray("Ship")]
-position = Vector3(0, 1.15, 3.4)
+position = Vector3(0.6, 2.55, 4.22)
 script = ExtResource("9_airlock")
 Ship = NodePath("..")
-OuterOffset = Vector3(0, 2.6, 3.4)
+OuterOffset = Vector3(0, 2.7, 5.05)
 InnerStandPoint = Vector3(0, -1, 3.4)
+AirlockId = "dorsal_airlock"
+OpeningCenter = Vector3(0, 2.7, 4.33)
+OpeningNormal = Vector3(0, 0, 1)
+OpeningSize = Vector2(0.9, 1.9)
 
-[node name="HatchInner" type="MeshInstance3D" parent="."]
-position = Vector3(0, 1.18, 3.4)
-mesh = SubResource("hatch_mesh")
+[node name="AirlockInnerDoor" type="Node3D" parent="." node_paths=PackedStringArray("Grid", "Ship")]
+position = Vector3(0, 1.7, 3.4)
+script = ExtResource("10_door")
+Grid = NodePath("../Hull")
+Size = Vector3(0.8, 0.06, 0.8)
+SlideAxis = Vector3(1, 0, 0)
+Ship = NodePath("..")
+PressureDoorId = "airlock_inner"
 
-[node name="HatchOuter" type="MeshInstance3D" parent="."]
-position = Vector3(0, 1.52, 3.4)
-mesh = SubResource("hatch_mesh")
+[node name="AirlockLadder" type="Node3D" parent="."]
+position = Vector3(0, 0.95, 3.4)
+script = ExtResource("15_ladder")
+Size = Vector3(0.8, 3.9, 0.8)
+
+[node name="AirlockPanel" type="Node3D" parent="." node_paths=PackedStringArray("Ship")]
+position = Vector3(0.88, 2.6, 3.0)
+rotation = Vector3(0, -1.5708, 0)
+script = ExtResource("14_airlock_panel")
+Ship = NodePath("..")
+AirlockId = "dorsal_airlock"
+
+[node name="AirlockPanelCabin" type="Node3D" parent="." node_paths=PackedStringArray("Ship")]
+position = Vector3(0.55, 0.2, 2.9)
+script = ExtResource("14_airlock_panel")
+Ship = NodePath("..")
+AirlockId = "dorsal_airlock"
 
 [node name="CockpitDoor" type="Node3D" parent="." node_paths=PackedStringArray("Grid", "Ship")]
 position = Vector3(0, -0.05, -3.43)

@@ -7,7 +7,9 @@ namespace ByteNOVA.Simulation.Ships;
 /// outer hatch to space. Out: the inner door shuts and locks, a pump draws the chamber's air back into the reserve down
 /// to <see cref="AirlockDefinition.VentBelowPa"/>, the rest vents, and only then may the outer hatch open. In: the
 /// outer hatch is shut, air from the reserve fills the chamber to nominal pressure and the inner door unlocks.
-/// The pump and fill run on essential power.
+/// The pump and fill run on essential power. Without any (a dead ship) the manual valves still work (TD-083): pumping down
+/// vents the chamber's air overboard at once, and cycling in unlocks the inner door so the chamber fills through it.
+/// The outer hatch is a real door: it opens only at vacuum, and the chamber refills only once it is shut again.
 /// </summary>
 public sealed class AirlockCycle
 {
@@ -31,6 +33,16 @@ public sealed class AirlockCycle
 
     /// <summary>The outer hatch may open: the chamber is at vacuum.</summary>
     public bool OuterOpenable => State == Phase.Vacuum;
+    /// <summary>The outer hatch stands open.</summary>
+    public bool OuterOpen { get; private set; }
+
+    /// <summary>
+    /// Opens the outer hatch. False unless the chamber is at vacuum, or (<paramref name="outsidePressurised"/>, docked in a
+    /// pressurised hangar) still at pressure: then there is nothing to cycle against.
+    /// </summary>
+    public bool OpenOuter(bool outsidePressurised = false) => OuterOpen = OuterOpenable || outsidePressurised && State == Phase.Pressurised;
+
+    public void CloseOuter() => OuterOpen = false;
 
     /// <summary>Starts cycling out (inner door shuts and locks). False unless pressurised.</summary>
     public bool CycleOut()
@@ -42,10 +54,10 @@ public sealed class AirlockCycle
         return true;
     }
 
-    /// <summary>Starts cycling in from vacuum (refill). False unless at vacuum.</summary>
+    /// <summary>Starts cycling in from vacuum (refill). False unless at vacuum with the outer hatch shut.</summary>
     public bool CycleIn()
     {
-        if (State != Phase.Vacuum) return false;
+        if (State != Phase.Vacuum || OuterOpen) return false;
         State = Phase.Repressurising;
         return true;
     }
@@ -59,11 +71,17 @@ public sealed class AirlockCycle
         {
             case Phase.PumpingDown:
                 if (InnerDoor.OpenFraction > 0f) return; // still closing
-                if (Zone.PressurePa > Definition.VentBelowPa) { _air.PumpToReserve(Zone, Definition.PumpKgPerS * power * dt); return; }
+                if (Zone.PressurePa > Definition.VentBelowPa && power > 0f) { _air.PumpToReserve(Zone, Definition.PumpKgPerS * power * dt); return; }
                 _air.Vent(Zone); // the last few kPa go overboard
                 State = Phase.Vacuum;
                 break;
             case Phase.Repressurising:
+                if (power <= 0f) // manual: unlocked, the chamber fills from the cabin through the inner door
+                {
+                    InnerDoor.Locked = false;
+                    State = Phase.Pressurised;
+                    break;
+                }
                 _air.FillFromReserve(Zone, Definition.RepressKgPerS * power * dt);
                 if (Zone.AirMassKg < Zone.NominalMassKg * 0.999f) return; // filling (an empty reserve holds it here, door locked)
                 InnerDoor.Locked = false;

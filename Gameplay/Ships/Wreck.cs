@@ -59,7 +59,12 @@ public partial class Wreck : RigidBody3D
         foreach (var shape in ship.GetChildren().OfType<CollisionShape3D>())
             wreck.AddChild(new CollisionShape3D { Shape = shape.Shape, Transform = shape.Transform });
         foreach (var hatch in ship.GetChildren().OfType<Airlock>())
-            wreck.AddChild(new Airlock { Ship = wreck, Transform = hatch.Transform, OuterOffset = hatch.OuterOffset, InnerStandPoint = hatch.InnerStandPoint });
+            wreck.AddChild(new Airlock
+            {
+                Ship = wreck, Transform = hatch.Transform, OuterOffset = hatch.OuterOffset, InnerStandPoint = hatch.InnerStandPoint,
+                OpeningCenter = hatch.OpeningCenter, OpeningNormal = hatch.OpeningNormal, OpeningSize = hatch.OpeningSize,
+                StartsOpen = true, // a hulk's hatches stand open (blown or forced): float straight in
+            });
         foreach (var bay in ship.GetChildren().OfType<CargoAccess>())
             wreck.AddChild(new CargoAccess { Ship = wreck, Transform = bay.Transform });
         return wreck;

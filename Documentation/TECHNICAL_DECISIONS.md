@@ -912,6 +912,15 @@ removes its body; the host ending (or the connection failing) sends clients to t
 - Overlay invites need the game started through Steam.
 
 
+**Fix (2026-12-25):** the client's render clock followed the host clock with a slow 0.05 filter and clamped to the
+newest snapshot; under load the two peers' physics clocks drift apart, the render time passed the newest snapshot and
+the ship froze (282-460 m behind the host). `ShipSnapshot.Along` now carries the position on from the last two
+snapshots for up to 0.25 s when a snapshot is late, and `NetSync` follows the host clock faster so the render time
+stays inside the buffer. On a client `AgentDirector` is now disabled with the other authority systems: its
+`MinerPilot`s kept `MiningLaser`s pointing at the NPC ships the client frees, which threw `ObjectDisposedException`
+every frame; `MiningLaser` also stops cleanly if its ship is freed. `--net-test` passes three times in a row (worst
+error 0.000-0.001 m).
+
 ### TD-079: Co-op slice 2: crew see the fight (2026-12-21)
 **What crew now see:** everything the host's world shows near the shared ship.
 - *Snapshot (format v2, so the lobby's protocol tag changes and older builds are refused):*
@@ -1290,11 +1299,53 @@ is left as a derelict.
 transforms at different points of the physics step, and in orbit a step is ~270 m.
 **No save change:** wrecks rebuild their interior from the ship on load. A quick-save while shipless saves a lost ship's
 state (shortcut below).
-**Shortcuts:** hatches still teleport the body between grid and space (next slice: a cycling airlock, physical doors and a
-seamless handover, shared with TD-086). The suit beacon state shows nowhere in-world yet (a visor or wrist display is
-TD-082's). A spinning wreck's centrifugal pull is ignored. The rescuer's approach doesn't avoid rocks inside 2 km. Past
-2 km it flies on its own assist, which near a planet but far from a station frame may not keep up with an orbiting
-person. Saving while shipless isn't blocked. The smoke test skips the patrol's flight home.
+**Shortcuts:** the suit beacon state shows nowhere in-world yet (a visor or wrist display is TD-082's). A spinning wreck's
+centrifugal pull is ignored. The rescuer's approach doesn't avoid rocks inside 2 km. Past 2 km it flies on its own
+assist, which near a planet but far from a station frame may not keep up with an orbiting person. Saving while shipless
+isn't blocked. The smoke test skips the patrol's flight home.
+
+### TD-083, slice 2: airlocks without teleporting (2026-12-26)
+**Rule:** a body never jumps between frames. Hatches, docked decks and EVA are crossed on foot or adrift, continuously.
+- **One component** (`Airlock`, a child of any vessel; the Petrel's generator sets it too). Exports: the clear opening
+  (`OpeningCenter`, `OpeningNormal`, `OpeningSize`), the doorstep outside (`OuterOffset`), the cycling airlock it closes
+  (`AirlockId`). It draws the outer hatch as a sliding panel with a collider in the vessel's grid, so a shut hatch
+  blocks the doorway. F on it inside, or at its doorstep outside, opens or shuts it. A cycling airlock (TD-086's
+  `AirlockCycle`) now owns the outer hatch's state: it opens only at vacuum (docked in a pressurised hangar there is
+  nothing to cycle against), and the chamber refills only once it is shut. Without power the valves work by hand:
+  pumping down vents the chamber at once, and cycling in unlocks the inner door so the chamber fills through it.
+  Wreck hatches stand open.
+- **Threshold** (`Doorway`, engine-free). A body on the grid more than 0.9 m out past the opening's plane, within its
+  frame, has stepped out: it goes onto EVA. An EVA body within 0.6 m of the plane, inside the frame, of an open hatch
+  has come in: it goes onto the grid. The 0.3 m gap stops flip-flopping. Out past the plane there is no deck plating
+  (weightless in space; docked, the station's pull). Hull collision stays simple boxes, because the hand-off happens in
+  the doorway just outside them.
+- **Continuity** (`Handover`): grid-local position and velocity ↔ world, through the host's pose, velocity and spin.
+  Unit-tested round trips at a 4 km/s, turning ship. Bodies sync their node transforms at different points of the
+  physics step, and in orbit a step is ~270 m. So against an EVA body (which `MoveAndSlide` moves at once) a vessel's
+  pose is read from the physics server: during the callbacks that is still the start of the step, where the EVA body
+  is before it moves (`Airlock.FrameOf`). Docked, ship and station grids are joined through the pad's fixed
+  transform (`RampInfo.ShipToStation`), never through two node poses.
+- **Kestrel:** a dorsal airlock pod over the aft cabin (1.8 × 1.8 × 2.3 m, its own 7.4 m³ zone). A ladder (`Ladder`, a
+  climb box: forward up, back down, carried off at the top) goes from the cabin up a shaft through the ceiling. A floor
+  hatch (pressure door `airlock_inner`) is flush with the pod floor, so you stand on it once it's shut. The outer hatch
+  is in the pod's aft face, 0.9 × 1.9 m.
+- **Docked:** the hatch lets down a ramp. It follows the vessel's own walkable top outward from the doorway (probed
+  in the ship's grid: the Kestrel's hull aft of the pod) to its edge, then descends at 30° to the deck found below in
+  the station's grid. Colliders go in both grids. Walking down, a body under 1.05 m above the deck is on the station's
+  grid; walking up, over 1.25 m it is on the ship's. The boarding gantry is a sign now.
+- **Rescue:** the rescuer cycles out, opens its hatch and holds its doorway 0.45 m out at the drifting person, who
+  floats in.
+**Also fixed:** cabin fire points and breach patches are now kept on the physics tick (they lagged a render frame, which
+was the smoke test's flaky fire phase).
+**Proof:** unit tests: airlock outer-hatch rules, unpowered manual cycle, handover round trips (grid ↔ world ↔
+station), doorway thresholds. Smoke walk-throughs: cabin → ladder → pod → cycle → out into EVA → thrust → float back
+in → cycle in → ladder down; docked at Highport: cabin → pod → hull top → ramp → deck, and back up. A per-tick monitor
+checks the body never moves more than 0.35 m in one tick across any handover (a step is ~0.7 m).
+**Shortcuts:** placements remain for start-up options, respawn, loading and test setup (`PlaceOutside`, `MoveToGrid`,
+`BoardingGantry.BoardNow`), and for the rescue's set-down at its berth. Seats ease the view but not the capsule
+(TD-082). A docked ship's hangar counts as at pressure (TD-093's cycling bays may refine that). No step-climbing, so
+ramps and ladders carry all height changes. Co-op crew still use only doors (not hatches or ramps).
+
 
 ### TD-086: The first multi-crew ship: Petrel GS-1, crew stations, turret, cycling airlock (2026-12-25)
 **Ship.** The Petrel GS-1 (Halden Orbital Works, corvette-class gunship/light freighter, crew of four) is an original

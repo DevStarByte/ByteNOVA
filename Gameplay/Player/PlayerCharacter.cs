@@ -1,4 +1,6 @@
 using System;
+using System.Linq;
+using ByteNOVA.Simulation.Crew;
 using ByteNOVA.Gameplay.Interaction;
 using ByteNOVA.Gameplay.Ships;
 using Godot;
@@ -191,11 +193,25 @@ public partial class PlayerCharacter : CharacterBody3D
         if (Crouching && Controls.Held("sprint")) Crouching = false; // sprinting stands you up
         float speed = (Crouching ? WalkSpeed * 0.45f : Controls.Held("sprint") ? RunSpeed : WalkSpeed) * _suitSpeed; // a heavy suit slows you
 
-        // Felt acceleration in the grid frame: deck pull (none in space) minus the host's own thrust acceleration.
-        var felt = Interior.FeltAcceleration;
+        // Felt acceleration in the grid frame: deck pull (none in space) minus the host's own thrust acceleration. Out of the
+        // hull through a hatch there is no plating (TD-083): weightless in space, the station's pull when docked.
+        var local = Interior.ToShipLocal(GlobalPosition);
+        float g = GravityAt(local);
+        var felt = Interior.FeltAcceleration + Vector3.Down * (g - Interior.BaseGravity);
         var v = Velocity;
-        bool weightless = Interior.BaseGravity < 0.1f;
-        MotionMode = weightless ? MotionModeEnum.Floating : MotionModeEnum.Grounded;
+        bool weightless = g < 0.1f;
+        var ladder = weightless ? null : LadderAt(local);
+        MotionMode = weightless || ladder != null ? MotionModeEnum.Floating : MotionModeEnum.Grounded;
+        if (ladder != null)
+        {
+            // On a ladder: forward climbs, back climbs down; the hands hold you, so no fall. Forward also carries you off the top.
+            var off = ladder.AtTop(local) && input.Y < 0f ? new Basis(Vector3.Up, _yaw) * new Vector3(input.X, 0f, input.Y) * (WalkSpeed * 0.3f) : Vector3.Zero; // hands on the rungs until the top
+            Velocity = new Vector3(off.X, -input.Y * Interaction.Ladder.ClimbSpeed, off.Z);
+            MoveAndSlide();
+            CrossThresholds();
+            Focus = FindFocus();
+            return;
+        }
         if (weightless)
         {
             // Zero g: move in 3D where you look (suit micro-thrusters / pushing off), gently; thrust still throws you aft.
@@ -214,6 +230,7 @@ public partial class PlayerCharacter : CharacterBody3D
         }
         Velocity = v + felt * dt;
         MoveAndSlide();
+        if (CrossThresholds()) return;
 
         Focus = FindFocus();
         if (Focus != null && !InputLocked && Controls.Held("interact") && !Networking.NetSession.IsClient) Focus.Hold(this, dt);
@@ -284,15 +301,21 @@ public partial class PlayerCharacter : CharacterBody3D
         if (HasShip) FlightInput.Ship = OwnShip;
     }
 
-    /// <summary>Out through a hatch: the body leaves the ship's interior and floats in world space with the ship's velocity.</summary>
+    /// <summary>
+    /// Out through a hatch (TD-083): the body leaves the vessel's grid where it stands and floats on in world space with the
+    /// same position, velocity and view. No snap: called when it has walked out past the open hatch's doorstep.
+    /// </summary>
     public void BeginEva(Airlock hatch)
     {
         if (State != Mode.OnFoot) return;
-        var ship = hatch.Ship;
-        var outside = ship.GlobalTransform * hatch.OuterOffset;
-        var facing = ship.GlobalBasis * Basis.FromEuler(new Vector3(_pitch, _yaw, 0f));
-        var velocity = ship.LinearVelocity + ship.AngularVelocity.Cross(outside - ship.GlobalPosition);
-        Float(ship, new Transform3D(facing.Orthonormalized(), outside), velocity);
+        var frame = Airlock.FrameOf(Interior.Host);
+        var (p, v) = Handover.ToWorld(frame, ToN(Interior.ToShipLocal(GlobalPosition)), ToN(Velocity));
+        var rotation = new Quaternion(frame.Rotation.X, frame.Rotation.Y, frame.Rotation.Z, frame.Rotation.W);
+        var facing = new Basis(rotation) * Basis.FromEuler(new Vector3(_pitch, _yaw, 0f));
+        State = Mode.Eva;
+        Focus = null;
+        Velocity = Vector3.Zero;
+        Eva.Begin(hatch.Ship, new Transform3D(facing.Orthonormalized(), ToG(p)), ToG(v));
     }
 
     /// <summary>In the suit, outside, at this place in the world.</summary>
@@ -321,20 +344,98 @@ public partial class PlayerCharacter : CharacterBody3D
         (_yaw, _pitch) = (yaw, pitch);
     }
 
-    /// <summary>In through a hatch: back on the deck inside, facing the way the head was looking (yaw only).</summary>
-    public void EndEva(Airlock hatch)
+    /// <summary>
+    /// In through a hatch (TD-083): the body floating into the open doorway goes onto the vessel's grid at the same position
+    /// and velocity, facing the way the head was looking (yaw only).
+    /// </summary>
+    /// <param name="at">The EVA body's world position at the start of this physics step (before it moved).</param>
+    public void EndEva(Airlock hatch, Vector3 at)
     {
         if (State != Mode.Eva) return;
-        var lookShip = hatch.Ship.GlobalBasis.Inverse() * (Eva.GlobalBasis * Vector3.Forward);
+        var host = hatch.Ship;
+        var (p, v) = Handover.ToLocal(hatch.Frame, ToN(at), ToN(Eva.Velocity));
+        var lookShip = host.GlobalBasis.Inverse() * (Eva.GlobalBasis * Vector3.Forward);
         _yaw = MathF.Atan2(-lookShip.X, -lookShip.Z);
-        _pitch = 0f;
-        Eva.End();
-        Interior = hatch.Ship.GetNode<ShipInterior>("Hull");
-        GlobalPosition = Interior.ToProxy(hatch.InnerStandPoint + Vector3.Up * 0.95f);
-        ResetPhysicsInterpolation();
-        Velocity = Vector3.Zero;
+        _pitch = Math.Clamp(MathF.Asin(Math.Clamp(lookShip.Normalized().Y, -1f, 1f)), -1.5f, 1.5f);
+        Eva.End(keepCrate: true);
+        Interior = host.GetNode<ShipInterior>("Hull");
+        GlobalPosition = Interior.ToProxy(ToG(p));
+        ResetPhysicsInterpolation(); // the proxy moved, the view (from the host) did not
+        Velocity = ToG(v);
         State = Mode.OnFoot;
     }
+
+    /// <summary>Diagnostics and start-up only: put the body outside a hatch, at its doorstep, drifting with the vessel.</summary>
+    public void PlaceOutside(Airlock hatch)
+    {
+        if (State == Mode.Seated) StandUp();
+        if (State != Mode.OnFoot) return;
+        var ship = hatch.Ship;
+        var outside = hatch.OuterWorldPoint;
+        var facing = ship.GlobalBasis * Basis.FromEuler(new Vector3(_pitch, _yaw, 0f));
+        State = Mode.Eva;
+        Focus = null;
+        Velocity = Vector3.Zero;
+        Eva.Begin(ship, new Transform3D(facing.Orthonormalized(), outside), ship.LinearVelocity + ship.AngularVelocity.Cross(outside - ship.GlobalPosition));
+    }
+
+    /// <summary>
+    /// The body has crossed somewhere on foot (TD-083): out past an open hatch's doorstep into space, or between a docked
+    /// ship's grid and the station deck on its ramp. True if it changed frame this tick.
+    /// </summary>
+    bool CrossThresholds()
+    {
+        var local = Interior.ToShipLocal(GlobalPosition);
+        if (Interior.Host is RigidBody3D vessel)
+        {
+            foreach (var hatch in vessel.GetChildren().OfType<Airlock>())
+            {
+                if (hatch.Ramp is { } ramp)
+                {
+                    if (ramp.Over(ramp.ShipToStation * local, out float above) && above < Airlock.OnDeckBelow) { HandTo(ramp.Station, ramp.ShipToStation); return true; }
+                }
+                else if (hatch.OuterOpen && hatch.Doorway.SteppedOut(ToN(local)) && (vessel as ShipController)?.DockedAt == null) { BeginEva(hatch); return true; }
+            }
+            return false;
+        }
+        foreach (var node in GetTree().GetNodesInGroup(DockingPort.Group))
+            if (node is DockingPort { Docked: { } ship } port && port.StationGrid == Interior)
+                foreach (var hatch in ship.GetChildren().OfType<Airlock>())
+                    if (hatch.Ramp is { } ramp && ramp.Over(local, out float above) && above > Airlock.OnRampAbove) { HandTo(ship.GetNode<ShipInterior>("Hull"), ramp.ShipToStation.AffineInverse()); return true; }
+        return false;
+    }
+
+    /// <summary>
+    /// Onto another grid where the body stands (a docked ship's ramp and the deck): <paramref name="toGrid"/> takes this
+    /// grid's local frame to the other's. Both rest on one another, so position, velocity and view carry straight across.
+    /// </summary>
+    void HandTo(ShipInterior grid, Transform3D toGrid)
+    {
+        var look = toGrid.Basis * (new Basis(Vector3.Up, _yaw) * Vector3.Forward);
+        _yaw = MathF.Atan2(-look.X, -look.Z);
+        var local = toGrid * Interior.ToShipLocal(GlobalPosition);
+        Velocity = toGrid.Basis * Velocity;
+        Interior = grid;
+        GlobalPosition = grid.ToProxy(local);
+        ResetPhysicsInterpolation();
+        Focus = null;
+    }
+
+    /// <summary>Deck pull where the body is: the grid's own inside the hull, none out through a hatch (the station's when docked).</summary>
+    float GravityAt(Vector3 local)
+    {
+        if (Interior.Host is not RigidBody3D vessel) return Interior.BaseGravity;
+        foreach (var hatch in vessel.GetChildren().OfType<Airlock>())
+            if (hatch.Doorway.Outside(ToN(local)))
+                return (vessel as ShipController)?.DockedAt?.StationGrid.BaseGravity ?? 0f;
+        return Interior.BaseGravity;
+    }
+
+    Interaction.Ladder? LadderAt(Vector3 local) =>
+        Interior.Host.GetChildren().OfType<Interaction.Ladder>().FirstOrDefault(l => l.Holds(local));
+
+    static System.Numerics.Vector3 ToN(Vector3 v) => new(v.X, v.Y, v.Z);
+    static Vector3 ToG(System.Numerics.Vector3 v) => new(v.X, v.Y, v.Z);
 
     /// <summary>Back aboard without a hatch (the ship respawned while the player was outside): spawn point.</summary>
     public void ReturnAboard()
