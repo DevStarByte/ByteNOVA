@@ -18,6 +18,7 @@ namespace ByteNOVA.Simulation.Ships;
 [JsonDerivedType(typeof(SensorDefinition), "sensor")]
 [JsonDerivedType(typeof(CargoDefinition), "cargo")]
 [JsonDerivedType(typeof(HardpointDefinition), "hardpoint")]
+[JsonDerivedType(typeof(TurretDefinition), "turret")]
 [JsonDerivedType(typeof(CapacitorDefinition), "capacitor")]
 [JsonDerivedType(typeof(WeaponDefinition), "weapon")]
 [JsonDerivedType(typeof(MissileRackDefinition), "missile_rack")]
@@ -313,7 +314,7 @@ public sealed class CargoDefinition : ComponentDefinition
 }
 
 /// <summary>Weapon mount point. Weapons themselves arrive with combat (roadmap Phase 3).</summary>
-public sealed class HardpointDefinition : ComponentDefinition
+public class HardpointDefinition : ComponentDefinition
 {
     public int Size { get; set; }
 
@@ -321,6 +322,29 @@ public sealed class HardpointDefinition : ComponentDefinition
     {
         base.Validate(check);
         if (Size < 1) throw new InvalidOperationException($"{check.Source}: 'size' must be >= 1 (was {Size})");
+    }
+}
+
+/// <summary>
+/// A powered weapon mount that trains its weapon in yaw and pitch (TD-086): slews at <see cref="SlewRateDegPerS"/>
+/// (scaled by its health and the Systems power tier) within its pitch and yaw limits. Aimed by a gunner at its seat
+/// (or an AI gunner); see <see cref="TurretState"/>.
+/// </summary>
+public sealed class TurretDefinition : HardpointDefinition
+{
+    public float SlewRateDegPerS { get; set; }
+    public float MinPitchDeg { get; set; }
+    public float MaxPitchDeg { get; set; }
+    /// <summary>Yaw travel each side of straight ahead; 180 = all the way round.</summary>
+    public float YawLimitDeg { get; set; } = 180f;
+
+    public override void Validate(Check check)
+    {
+        base.Validate(check);
+        check.Positive(SlewRateDegPerS, "slewRateDegPerS");
+        if (!(MinPitchDeg >= -90f && MinPitchDeg < MaxPitchDeg && MaxPitchDeg <= 90f))
+            throw new InvalidOperationException($"{check.Source}: turret needs -90 <= minPitchDeg < maxPitchDeg <= 90");
+        if (!(YawLimitDeg > 0f && YawLimitDeg <= 180f)) throw new InvalidOperationException($"{check.Source}: 'yawLimitDeg' must be in (0, 180]");
     }
 }
 

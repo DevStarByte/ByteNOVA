@@ -89,6 +89,9 @@ public sealed class CabinZone
         to.SmokeKg += smoke;
     }
 
+    /// <summary>An airlock chamber mid-cycle (TD-086): life support leaves it alone; its pump and fill do the work.</summary>
+    public bool Cycling { get; internal set; }
+
     /// <summary>Distance from a point to this zone's box (0 inside).</summary>
     internal float DistanceTo(Vector3 p) => Vector3.Distance(p, Vector3.Clamp(p, Min, Max));
 }
@@ -104,8 +107,11 @@ public sealed class CabinDoor
     public float OpenSeconds { get; }
     /// <summary>Shuts itself when a zone it joins is holed (see TD-070).</summary>
     public bool AutoClose { get; }
-    /// <summary>Commanded state: the panel moves toward it.</summary>
-    public bool Open { get; set; }
+    /// <summary>Commanded state: the panel moves toward it. A locked door can't be opened (it can still be shut).</summary>
+    public bool Open { get => _open; set => _open = value && !Locked; }
+    bool _open;
+    /// <summary>Interlocked shut (an airlock's inner door while the chamber is cycling, TD-086).</summary>
+    public bool Locked { get; internal set; }
     /// <summary>0 shut, 1 fully open; the flow area is <see cref="AreaM2"/> times this.</summary>
     public float OpenFraction { get; internal set; }
     /// <summary>Air moving through it last tick, kg/s (positive: from A to B).</summary>
@@ -278,10 +284,11 @@ public sealed class CabinAtmosphere
         }
         if (refillKgPerS > 0f && float.IsFinite(refillKgPerS))
         {
-            float volume = VolumeM3;
+            float volume = _zones.Sum(z => z.Cycling ? 0f : z.VolumeM3);
             foreach (var z in _zones) // a vent in every compartment, sized by volume
             {
                 if (volume <= 0f) break;
+                if (z.Cycling) continue; // an airlock chamber mid-cycle has its own pump and fill
                 float share = refillKgPerS * dt * z.VolumeM3 / volume;
                 float added = MathF.Min(MathF.Min(share, ReserveKg), MathF.Max(0f, z.NominalMassKg - z.AirMassKg));
                 z.AirMassKg += added;
@@ -298,6 +305,32 @@ public sealed class CabinAtmosphere
                 }
             }
         }
+    }
+
+    public CabinZone? Zone(string id) => _zones.FirstOrDefault(z => z.Id == id);
+
+    /// <summary>A pump draws up to <paramref name="kg"/> of a zone's air back into the reserve (scrubbed); returns what it moved.</summary>
+    public float PumpToReserve(CabinZone zone, float kg)
+    {
+        if (!(kg > 0f) || !float.IsFinite(kg) || zone.AirMassKg <= 0f) return 0f;
+        float moved = MathF.Min(kg, zone.AirMassKg);
+        zone.Scale(1f - moved / zone.AirMassKg);
+        ReserveKg += moved;
+        return moved;
+    }
+
+    /// <summary>Dumps a zone's remaining air overboard (an airlock's last few kPa).</summary>
+    public void Vent(CabinZone zone) => zone.Scale(0f);
+
+    /// <summary>Fills a zone from the reserve with up to <paramref name="kg"/> of fresh air, never past nominal; returns what it added.</summary>
+    public float FillFromReserve(CabinZone zone, float kg)
+    {
+        if (!(kg > 0f) || !float.IsFinite(kg)) return 0f;
+        float added = MathF.Min(MathF.Min(kg, ReserveKg), MathF.Max(0f, zone.NominalMassKg - zone.AirMassKg));
+        zone.AirMassKg += added;
+        zone.OxygenKg += added * OxygenMassFraction;
+        ReserveKg -= added;
+        return added;
     }
 
     /// <summary>A flame in <paramref name="zone"/> turns <paramref name="oxygenKg"/> of its oxygen and <paramref name="fuelKg"/> of fuel into combustion products.</summary>

@@ -8,8 +8,11 @@ public sealed class WeaponState
     public ComponentState Component { get; }
     public ComponentState Hardpoint { get; }
     public WeaponDefinition Definition => (WeaponDefinition)Component.Definition;
-    /// <summary>Ship-local muzzle position.</summary>
-    public Vector3 Muzzle { get; }
+    /// <summary>Ship-local muzzle position (on a turret, where the turret has carried it).</summary>
+    public Vector3 Muzzle => Turret?.Carry(_mount) ?? _mount;
+    readonly Vector3 _mount;
+    /// <summary>The turret this weapon is on (its gunner fires it), or null for a fixed gun the pilot fires (TD-086).</summary>
+    public TurretState? Turret { get; internal set; }
     public int Ammo { get; internal set; }
     public float Cooldown { get; internal set; }
     /// <summary>Fire group (1 or 2); see <see cref="ShipState.WeaponGroup"/>.</summary>
@@ -19,7 +22,7 @@ public sealed class WeaponState
     {
         Component = component;
         Hardpoint = hardpoint;
-        Muzzle = muzzle;
+        _mount = muzzle;
         Group = group;
         Ammo = Definition.AmmoCapacity;
     }
