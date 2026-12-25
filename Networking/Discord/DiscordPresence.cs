@@ -54,6 +54,8 @@ public partial class DiscordPresence : Node
     /// <summary>What Discord runs to start the game for a joiner: the export, or the editor binary with this project.</summary>
     static string LaunchCommand()
     {
+        // A launcher script (e.g. one that sets the Steam app id) can name itself as the command to register.
+        if (System.Environment.GetEnvironmentVariable("BYTENOVA_LAUNCH") is { Length: > 0 } custom) return $"\"{custom}\"";
         string exe = OS.GetExecutablePath();
         return OS.HasFeature("template") ? $"\"{exe}\"" : $"\"{exe}\" --path \"{ProjectSettings.GlobalizePath("res://").TrimEnd('/')}\"";
     }
