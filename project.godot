@@ -17,6 +17,7 @@ config/icon="res://Assets/Branding/icon_512.png"
 
 [autoload]
 
+DiscordPresence="*res://Networking/Discord/DiscordPresence.cs"
 
 [display]
 

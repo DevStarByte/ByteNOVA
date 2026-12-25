@@ -2187,6 +2187,36 @@ Section("Station life: routes and rotas (TD-085)");
     Check(Throws(() => ByteNOVA.Simulation.Stations.StationsData.FromJson(bad.Replace("\"nodes\": {", "\"nodes\": {\"island\": [500, 0, 500],"), "bad")), "a point no route reaches is rejected");
 }
 
+Section("Discord presence and join secret (TD-090)");
+{
+    const ulong lobby = 109775241021923456; // universe 1, chat type 8: a Steam lobby id
+    Check(ByteNOVA.Networking.Discord.DiscordRules.IsSteamLobbyId(lobby), "test lobby id has Steam's lobby shape");
+    string secret = ByteNOVA.Networking.Discord.DiscordRules.EncodeJoinSecret(lobby);
+    Check(ByteNOVA.Networking.Discord.DiscordRules.TryDecodeJoinSecret(secret, out ulong back) && back == lobby, "join secret round-trips the lobby id");
+    Check(secret.Length <= 128, "join secret fits Discord's 128-byte limit");
+    foreach (var bad in new string?[] { null, "", "bytenova:1:", "bytenova:1:-5", "bytenova:1: 109775241021923456", "bytenova:1:1e9",
+                                        "bytenova:1:999999999999999999999", "bytenova:2:109775241021923456", "otherGame:109775241021923456",
+                                        "bytenova:1:76561197960287930" /* a user id, not a lobby */, "bytenova:1:109775241021923456x" })
+        Check(!ByteNOVA.Networking.Discord.DiscordRules.TryDecodeJoinSecret(bad, out _), $"rejected join secret: {bad ?? "null"}");
+    string party = ByteNOVA.Networking.Discord.DiscordRules.PartyId(lobby);
+    Check(party.StartsWith("bn-") && !party.Contains(lobby.ToString()) && party == ByteNOVA.Networking.Discord.DiscordRules.PartyId(lobby), "party id is stable and hides the lobby id");
+    Check(ByteNOVA.Networking.Discord.DiscordRules.AcceptJoinRequest(2, 4) && !ByteNOVA.Networking.Discord.DiscordRules.AcceptJoinRequest(4, 4)
+          && !ByteNOVA.Networking.Discord.DiscordRules.AcceptJoinRequest(0, 4), "ask to join: accepted only with room in a session");
+
+    (string, string) T(ByteNOVA.Networking.Discord.PresenceActivity a, string? place, int crew = 0, int max = 0) =>
+        ByteNOVA.Networking.Discord.DiscordRules.Text(new(a, place, crew, max));
+    Check(T(ByteNOVA.Networking.Discord.PresenceActivity.Docked, "Veyra Highport") == ("Docked at Veyra Highport", "Solo"), "docked text");
+    Check(T(ByteNOVA.Networking.Discord.PresenceActivity.Flying, "Kessin belt field", 2, 4) == ("Flying near Kessin belt field", "In co-op: crew 2/4"), "flying in co-op text");
+    Check(T(ByteNOVA.Networking.Discord.PresenceActivity.Eva, null) == ("On EVA", "Solo"), "EVA with no place known");
+    Check(T(ByteNOVA.Networking.Discord.PresenceActivity.Menu, null) == ("In the main menu", ""), "menu text");
+    var D = ByteNOVA.Networking.Discord.DiscordRules.SmallImage;
+    Check(D(new(ByteNOVA.Networking.Discord.PresenceActivity.Docked, "Veyra Highport"))?.Key == "docked"
+          && D(new(ByteNOVA.Networking.Discord.PresenceActivity.Flying, null))?.Key == "flying"
+          && D(new(ByteNOVA.Networking.Discord.PresenceActivity.Eva, null))?.Key == "eva"
+          && D(new(ByteNOVA.Networking.Discord.PresenceActivity.Eva, null, 2, 4))?.Key == "coop"
+          && D(new(ByteNOVA.Networking.Discord.PresenceActivity.Menu, null)) == null, "small image by state, co-op wins");
+}
+
 Console.WriteLine(failures == 0 ? "\nAll tests passed." : $"\n{failures} test(s) failed.");
 return failures == 0 ? 0 : 1;
 
