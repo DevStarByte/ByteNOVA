@@ -1015,7 +1015,7 @@ captain (traders fly single-seat Kestrels); no conversation or reactions; the cl
 
 
 ### TD-090: Discord Rich Presence and joining from Discord (2026-12-25)
-**Library: DiscordRichPresence 1.6 (Lachee, MIT)**, over the local Discord IPC socket. It builds for net9.0 and runs on
+**Library: DiscordRichPresence 1.5.0.51 (Lachee, MIT)**, over the local Discord IPC socket. It builds for net9.0 and runs on
 net10 on Linux; it finds the socket under `$XDG_RUNTIME_DIR` (plus Flatpak and Snap paths), reconnects with backoff
 on its own, and registers the `discord-<appid>://` launch handler (a `.desktop` file and `xdg-mime` on Linux). The
 application id lives in `GameSettings.DiscordAppId`.
@@ -1033,7 +1033,8 @@ host also sets a join secret `bytenova:1:<lobby id>`.
 - `ACTIVITY_JOIN_REQUEST` ("Ask to join"): answered automatically, yes only when hosting with room; no screen popup
   (no screen HUD rule); Discord's own UI covers it.
 - Discord starts the game for a joiner through the registered launch command (the export, or the editor binary with
-  `--path` when run from source), then delivers the join event once the game connects.
+  `--path` when run from source), then delivers the join event once the game connects. A run from source keeps a
+  launcher script or export that is already registered (Linux), so dev runs don't break the player's Join.
 **Failure:** setup (registration, connection) runs off the main thread; Discord missing or closed is silent and the
 library keeps retrying. Never started in headless runs (unit, smoke and net tests) or with `--no-discord`.
 **App icon:** `Assets/Branding/icon.svg` (original wedge ship over a planet's limb), PNGs at 1024 and 512, the 512 set
@@ -1046,6 +1047,15 @@ secret ignored and a request declined when solo.
 - Only the host hands out the join secret; crew show the party without one.
 - A Discord join while hosting ends your own session first (it's an explicit choice in Discord).
 - Discord's invite/ask-to-join buttons may need the app's Rich Presence invites enabled in the Developer Portal.
+- The library keeps only the first frame of a socket read. Vesktop never merged frames (0 of 20 back-to-back pairs), so
+  there is no workaround; replace the pipe client if a real client ever does.
+**Clients (checked 2026-12-25):**
+- Vesktop 1.7.2 forwards IPC to Discord's own RPC server (no arRPC). Live: the join events can be subscribed, and a
+  hand-built activity with the game's party and join secret came back joinable (flag JOIN). It can't start a closed game
+  (from the client's code): the joiner starts ByteNOVA by hand within about 2 minutes of clicking Join.
+- Standalone arRPC 3.7.0 (from its source) has no join events: presence only.
+- Not tested yet: the official client, and sending and accepting an invite between two accounts. "Your message could not
+  be delivered" is also Discord's fallback for unmapped send errors; the reason is the `code` in the failed request.
 
 ### TD-082: First-person body, one articulated suit body for everyone (2026-12-25)
 `SuitBody` (Gameplay/Player) is a whole human in a spacesuit built from plain primitives on a hand-built set of joint nodes,
