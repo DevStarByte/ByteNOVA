@@ -44,12 +44,15 @@ public partial class NetSync : Node
 
     // Client
     readonly List<ShipSnapshot> _snapshots = new();
-    readonly Dictionary<long, MeshInstance3D> _crewBodies = new();
+    readonly Dictionary<long, Node3D> _crewBodies = new();
     readonly Dictionary<int, ShipController> _puppets = new();
     double _clientTime, _timeOffset;
     bool _haveOffset;
     uint _inputSeq;
     float _yaw, _pitch;
+    /// <summary>Client look angles, also used to orient the client's first-person body upright on the deck.</summary>
+    public float ClientYaw => _yaw;
+    public float ClientPitch => _pitch;
     int _badSnapshots;
     Gameplay.Combat.CombatWorld _combat = null!;
     readonly List<EffectBatch.Effect> _effects = new();
@@ -437,6 +440,8 @@ public partial class NetSync : Node
         long me = Multiplayer.GetUniqueId();
         var seen = new HashSet<long>();
         var shipXform = _ship.GlobalTransform;
+        float dt = (float)GetProcessDeltaTime();
+        double span = Math.Max(0.001, sb.HostTimeS - sa.HostTimeS);
         foreach (var c in sb.Crew)
         {
             seen.Add(c.PeerId);
@@ -444,9 +449,15 @@ public partial class NetSync : Node
             var from = sa.Crew.FirstOrDefault(p => p.PeerId == c.PeerId) is { PeerId: not 0 } prev ? new Vector3(prev.X, prev.Y, prev.Z) : to;
             var local = from.Lerp(to, t);
             if (c.PeerId == me) { OwnCrewLocal = local; continue; }
-            if (!_crewBodies.TryGetValue(c.PeerId, out var body)) { body = CrewBody.Create(); AddChild(body); _crewBodies[c.PeerId] = body; }
+            if (!_crewBodies.TryGetValue(c.PeerId, out var body)) { body = CrewBody.Create(c.PeerId); AddChild(body); _crewBodies[c.PeerId] = body; }
             body.Visible = c.Visible;
             body.GlobalTransform = shipXform * new Transform3D(new Basis(Vector3.Up, c.Yaw), local);
+            if (body is PlayerModelRig rig)
+            {
+                float speed = (float)(new Vector3(to.X - from.X, 0f, to.Z - from.Z).Length() / span);
+                bool weightless = Latest?.Docked == false && Mathf.Abs(to.Y - from.Y) > 0.0001f && speed < 0.2f;
+                rig.Animate(dt, speed, onFloor: !weightless, weightless: weightless);
+            }
         }
         foreach (var gone in _crewBodies.Keys.Where(k => !seen.Contains(k)).ToList()) { _crewBodies[gone].QueueFree(); _crewBodies.Remove(gone); }
     }

@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Numerics;
 using System.Text.Json;
 
 namespace ByteNOVA.Simulation.Ships;
@@ -20,6 +21,14 @@ public sealed class ShipSaveData
     public PowerMode PowerMode { get; set; }
     /// <summary>Added with TD-068: the pilot's serve order, by tier. Absent = the <see cref="PowerMode"/> preset's order.</summary>
     public PowerTier[]? PowerOrder { get; set; }
+    /// <summary>Added with v2: ship-local pose and velocity. Absent in v1 = zero position, identity rotation, zero velocity.</summary>
+    public float[]? Position { get; set; }
+    /// <summary>Added with v2: quaternion (x, y, z, w).</summary>
+    public float[]? Rotation { get; set; }
+    /// <summary>Added with v2: linear velocity in world units per second.</summary>
+    public float[]? LinearVelocity { get; set; }
+    /// <summary>Added with v2: angular velocity in radians per second.</summary>
+    public float[]? AngularVelocity { get; set; }
     public List<ComponentSave> Components { get; set; } = new();
     public List<WeaponSave> Weapons { get; set; } = new();
     /// <summary>Added after v1 shipped: missiles left per rack and decoys per dispenser, by slot. Absent = factory-full.</summary>
@@ -75,10 +84,11 @@ public sealed class ShipSaveData
 /// <summary>
 /// Versioned JSON save/load of ship state with atomic writes and a backup fallback.
 /// Saves ship-system state only; world pose, velocity, projectiles and sensor locks are not persisted (v1).
+/// v2 adds pose/velocity so a universe save can restore the ship's transform and motion.
 /// </summary>
 public static class ShipSave
 {
-    public const int CurrentVersion = 1;
+    public const int CurrentVersion = 2;
     static readonly JsonSerializerOptions WriteOptions = new(DataJson.Options) { WriteIndented = true };
 
     public static string Serialize(ShipState ship) => JsonSerializer.Serialize(new ShipSaveData
@@ -92,6 +102,10 @@ public static class ShipSave
         TemperatureK = ship.Thermal.Temperature,
         PowerMode = ship.PowerMode ?? PowerMode.Balanced, // a custom order is in PowerOrder; this is for older builds
         PowerOrder = ship.PowerOrder.ToArray(),
+        Position = new[] { ship.Position.X, ship.Position.Y, ship.Position.Z },
+        Rotation = new[] { ship.Rotation.X, ship.Rotation.Y, ship.Rotation.Z, ship.Rotation.W },
+        LinearVelocity = new[] { ship.LinearVelocity.X, ship.LinearVelocity.Y, ship.LinearVelocity.Z },
+        AngularVelocity = new[] { ship.AngularVelocity.X, ship.AngularVelocity.Y, ship.AngularVelocity.Z },
         Components = ship.Components.Select(c => new ShipSaveData.ComponentSave { Slot = c.Slot, Integrity = c.Integrity }).ToList(),
         Weapons = ship.Weapons.Select(w => new ShipSaveData.WeaponSave { Slot = w.Component.Slot, Ammo = w.Ammo, Cooldown = w.Cooldown }).ToList(),
         Ordnance = ship.MissileRacks.Select(r => (r.Component.Slot, r.Missiles))
@@ -115,13 +129,23 @@ public static class ShipSave
     public static ShipState Deserialize(string json, ShipDefinition definition, ComponentCatalog catalog)
     {
         var data = JsonSerializer.Deserialize<ShipSaveData>(json, DataJson.Options) ?? throw new InvalidOperationException("Empty ship save");
-        // Migration point: upgrade older versions here before applying. v1 is the first format.
-        if (data.Version != CurrentVersion)
-            throw new InvalidOperationException($"Unsupported ship save version {data.Version} (expected {CurrentVersion})");
+        // Migration point: upgrade older versions here before applying. v1 is the first format; v2 adds pose/velocity.
+        if (data.Version < 1 || data.Version > CurrentVersion)
+            throw new InvalidOperationException($"Unsupported ship save version {data.Version} (expected 1-{CurrentVersion})");
         if (data.DefinitionId != definition.Id)
             throw new InvalidOperationException($"Save is for ship '{data.DefinitionId}', not '{definition.Id}'");
+        if (data.Components is null || data.Weapons is null ||
+            data.Components.Any(c => c is null) || data.Weapons.Any(w => w is null) ||
+            data.Cabin is { Breaches: null } || data.Cabin?.Breaches.Any(b => b is null) == true ||
+            data.Fires?.Any(f => f is null) == true)
+            throw new InvalidOperationException("Ship save has a missing or invalid record");
         if (!AllFinite(data))
             throw new InvalidOperationException("Ship save contains non-finite numbers");
+
+        if (data.Position is { } p && p.Length != 3) throw new InvalidOperationException("Ship save position must have 3 components");
+        if (data.Rotation is { } r && r.Length != 4) throw new InvalidOperationException("Ship save rotation must have 4 components");
+        if (data.LinearVelocity is { } v && v.Length != 3) throw new InvalidOperationException("Ship save linear velocity must have 3 components");
+        if (data.AngularVelocity is { } a && a.Length != 3) throw new InvalidOperationException("Ship save angular velocity must have 3 components");
 
         var ship = new ShipState(definition, catalog);
         foreach (var saved in data.Components)
@@ -173,6 +197,13 @@ public static class ShipSave
         ship.RestoreFires(data.ExtinguisherAgentKg ?? ship.Definition.ExtinguisherAgentKg,
                           (data.Fires ?? new()).Select(f => (f.Slot, f.Intensity, f.FuelKg)));
         ship.Restore(data.HullIntegrity, data.ShieldCharge, data.CapacitorCharge, data.Propellant, data.TemperatureK);
+
+        // v2 pose/velocity; v1 saves leave these at their defaults (zero position, identity rotation, zero velocity).
+        if (data.Position is { Length: 3 } pos) ship.Position = new Vector3(pos[0], pos[1], pos[2]);
+        if (data.Rotation is { Length: 4 } rot) ship.Rotation = new Quaternion(rot[0], rot[1], rot[2], rot[3]);
+        if (data.LinearVelocity is { Length: 3 } lin) ship.LinearVelocity = new Vector3(lin[0], lin[1], lin[2]);
+        if (data.AngularVelocity is { Length: 3 } ang) ship.AngularVelocity = new Vector3(ang[0], ang[1], ang[2]);
+
         return ship;
     }
 
@@ -216,5 +247,9 @@ public static class ShipSave
     static bool AllFinite(ShipSaveData d) =>
         float.IsFinite(d.HullIntegrity) && float.IsFinite(d.ShieldCharge) && float.IsFinite(d.CapacitorCharge) &&
         float.IsFinite(d.Propellant) && float.IsFinite(d.TemperatureK) &&
-        d.Components.All(c => float.IsFinite(c.Integrity)) && d.Weapons.All(w => float.IsFinite(w.Cooldown));
+        d.Components.All(c => float.IsFinite(c.Integrity)) && d.Weapons.All(w => float.IsFinite(w.Cooldown)) &&
+        (d.Position ?? Array.Empty<float>()).All(float.IsFinite) &&
+        (d.Rotation ?? Array.Empty<float>()).All(float.IsFinite) &&
+        (d.LinearVelocity ?? Array.Empty<float>()).All(float.IsFinite) &&
+        (d.AngularVelocity ?? Array.Empty<float>()).All(float.IsFinite);
 }

@@ -584,7 +584,7 @@ public partial class FlightSmokeTest : Node
             case 0:
                 if (_time < _miningStart + 1.5f) return;
                 Check(miner.Aimed?.Index == _miningRock && field.Rocks!.Scanned.Contains(_miningRock),
-                      $"a second on the nose and the scan reads the rock's make-up (ore {field.Rocks.Rocks[_miningRock].Fractions["ore"]:P0}, water {field.Rocks.Rocks[_miningRock].Fractions["water"]:P0})");
+                      $"a second on the nose and the scan reads the rock's make-up (ore {field.Rocks!.Rocks[_miningRock].Fractions["ore"]:P0}, water {field.Rocks!.Rocks[_miningRock].Fractions["water"]:P0})");
                 state.SetMode(Simulation.Ships.ShipMode.Mining);
                 _miningStage = 1;
                 _miningStart = _time;

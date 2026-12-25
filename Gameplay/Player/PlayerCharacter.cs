@@ -41,6 +41,9 @@ public partial class PlayerCharacter : CharacterBody3D
     bool _savedAssist = true;
     /// <summary>The player's own ship (where the session starts; seats, hatches and controls belong to it).</summary>
     public ShipController OwnShip { get; private set; } = null!;
+    /// <summary>First-person spacesuit drawn from this character's eyes (F2 hides it).</summary>
+    public FirstPersonBody? Body { get; private set; }
+    public float LookYaw => _yaw;
 
     public override void _Ready()
     {
@@ -48,7 +51,10 @@ public partial class PlayerCharacter : CharacterBody3D
         CollisionLayer = ShipInterior.CharacterLayer;
         CollisionMask = ShipInterior.GridLayer;
         Eyes.PhysicsInterpolationMode = PhysicsInterpolationModeEnum.Off; // placed every frame from interpolated transforms
+        Eyes.CullMask = 1u | FirstPersonBody.ViewLayer; // only this camera sees the player's own body
         Eyes.MakeCurrent();
+        Body = new FirstPersonBody { Name = "FirstPersonBody", Player = this };
+        Eyes.AddChild(Body);
         var spawn = Interior.SpawnPoint?.Position ?? Vector3.Zero;
         GlobalPosition = Interior.ToProxy(spawn + Vector3.Up * 0.95f);
         ResetPhysicsInterpolation();

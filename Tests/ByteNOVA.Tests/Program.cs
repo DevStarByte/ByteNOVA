@@ -379,7 +379,9 @@ Section("Save / load v1");
         Check(ShipSave.Load(path, definition, catalog).Destroyed, "load reads the newest save");
         File.WriteAllText(path, "{ corrupted");
         Check(ShipSave.Load(path, definition, catalog).HullIntegrity == s.HullIntegrity, "corrupted save falls back to the backup");
-        Check(Throws(() => ShipSave.Deserialize(json.Replace("\"version\": 1", "\"version\": 99"), definition, catalog)), "unknown save version rejected");
+        File.WriteAllText(path, json.Replace("\"components\": [", "\"components\": null, \"ignored\": ["));
+        Check(ShipSave.Load(path, definition, catalog).HullIntegrity == s.HullIntegrity, "a save with a null component list falls back to the backup");
+        Check(Throws(() => ShipSave.Deserialize(json.Replace($"\"version\": {ShipSave.CurrentVersion}", "\"version\": 99"), definition, catalog)), "unknown save version rejected");
         var otherModel = ShipDefinition.FromJson(File.ReadAllText(Path.Combine(root, "Data/Ships/kestrel_mk1.json")), "k.json");
         otherModel.Id = "some_other_ship";
         Check(Throws(() => ShipSave.Deserialize(json, otherModel, catalog)), "save for a different ship model rejected");
@@ -397,7 +399,7 @@ Section("Save / load v2");
     {
         var s = NewShip(); var b = new Body();
         Fly(s, b, forward, false, 20f);
-        s.Position = new Vector3(1.6e11, 0, 2.2e7);
+        s.Position = new Vector3(1.6e11f, 0f, 2.2e7f);
         s.Rotation = Quaternion.CreateFromYawPitchRoll(0.1f, 0.2f, 0.3f);
         s.LinearVelocity = new Vector3(100f, 0f, -50f);
         s.AngularVelocity = new Vector3(0f, 0.01f, 0f);
@@ -409,17 +411,24 @@ Section("Save / load v2");
         Check(ShipSave.Serialize(r) == json, "v2 re-serialising a loaded save gives identical JSON");
 
         // v1 save without pose/velocity loads defaults
-        var v1Json = System.Text.RegularExpressions.Regex.Replace(json, @",\s*""(position|rotation|linearVelocity|angularVelocity)"":\s*\[[^\]]*\]", "");
+        var v1Json = System.Text.RegularExpressions.Regex.Replace(json, @",\s*""(position|rotation|linearVelocity|angularVelocity)"":\s*\[[^\]]*\]", "")
+                                                .Replace($"\"version\": {ShipSave.CurrentVersion}", "\"version\": 1");
         var v1Loaded = ShipSave.Deserialize(v1Json, definition, catalog);
         Check(v1Loaded.Position == Vector3.Zero && v1Loaded.Rotation == Quaternion.Identity
               && v1Loaded.LinearVelocity == Vector3.Zero && v1Loaded.AngularVelocity == Vector3.Zero,
               "v1 save without pose/velocity loads defaults");
 
         // Invalid array lengths are rejected
-        Check(Throws(() => ShipSave.Deserialize(json.Replace("\"position\": [1.6e11, 0, 2.2e7]", "\"position\": [1, 2]"), definition, catalog)),
+        Check(Throws(() => ShipSave.Deserialize(System.Text.RegularExpressions.Regex.Replace(json, "\"position\":\\s*\\[[^\\]]*\\]", "\"position\": [1, 2]"), definition, catalog)),
               "position with wrong length rejected");
-        Check(Throws(() => ShipSave.Deserialize(json.Replace("\"rotation\": [0.1, 0.2, 0.3, 1]", "\"rotation\": [0.1, 0.2, 0.3]"), definition, catalog)),
+        Check(Throws(() => ShipSave.Deserialize(System.Text.RegularExpressions.Regex.Replace(json, "\"rotation\":\\s*\\[[^\\]]*\\]", "\"rotation\": [1, 2, 3]"), definition, catalog)),
               "rotation with wrong length rejected");
+        Check(ShipSave.Deserialize(json.Replace("\"position\": [", "\"position\": null, \"ignored\": ["), definition, catalog).Position == Vector3.Zero,
+              "a null pose array loads as the default");
+        Check(Throws(() => ShipSave.Deserialize(json.Replace("\"weapons\": [", "\"weapons\": null, \"ignored\": ["), definition, catalog)),
+              "a null weapon list is rejected cleanly");
+        Check(Throws(() => ShipSave.Deserialize(json.Replace("\"breaches\": [", "\"breaches\": null, \"ignored\": ["), definition, catalog)),
+              "a null breach list is rejected cleanly");
     }
     finally { if (Directory.Exists(dir)) Directory.Delete(dir, recursive: true); }
 }
@@ -1449,6 +1458,28 @@ Section("World save");
     Check(Throws(() => WorldSave.Deserialize(wrong)), "unknown save version rejected");
     var nan = WorldSave.Serialize(save).Replace("\"timeS\": 5400", "\"timeS\": -1");
     Check(Throws(() => WorldSave.Deserialize(nan)), "invalid numbers rejected");
+    string good = WorldSave.Serialize(save);
+    Check(Throws(() => WorldSave.Deserialize(good.Replace("\"cargo\": {", "\"cargo\": null, \"ignored\": {"))), "a null cargo record is rejected cleanly");
+    Check(Throws(() => WorldSave.Deserialize(good.Replace("\"traders\": [", "\"traders\": null, \"ignored\": ["))), "a null trader list is rejected cleanly");
+    Check(Throws(() => WorldSave.Deserialize(good.Replace("\"shipJson\": \"", "\"shipJson\": null, \"ignored\": \""))), "a null shipJson is rejected cleanly");
+    Check(Throws(() => WorldSave.Deserialize(good.Replace("\"rocksCut\": {", "\"rocksCut\": null, \"ignored\": {"))), "a null rocksCut map is rejected cleanly");
+    Check(Throws(() => WorldSave.Deserialize(good.Replace("\"rocksScanned\": {", "\"rocksScanned\": null, \"ignored\": {"))), "a null rocksScanned map is rejected cleanly");
+    Check(Throws(() => WorldSave.Deserialize(good.Replace("\"location\": \"", "\"location\": null, \"ignored\": \""))), "a null trader location is rejected cleanly");
+    var badContract = WorldSave.Serialize(new WorldSaveData
+    {
+        TimeS = 10, ShipJson = ShipSave.Serialize(ship),
+        Contracts = new() { new ByteNOVA.Simulation.Contracts.Contract { Kind = ByteNOVA.Simulation.Contracts.ContractKind.Delivery, Amount = 2, Target = null!, Issuer = "halden_authority", Station = "veyra_highport" } },
+    });
+    Check(Throws(() => WorldSave.Deserialize(badContract)), "a contract without a target is rejected cleanly");
+    var worldPath = Path.Combine(Path.GetTempPath(), "bytenova-world-load-" + Guid.NewGuid().ToString("N") + ".json");
+    try
+    {
+        ShipSave.WriteAtomic(worldPath, good);
+        ShipSave.WriteAtomic(worldPath, good);
+        File.WriteAllText(worldPath, good.Replace("\"cargo\": {", "\"cargo\": null, \"ignored\": {"));
+        Check(WorldSave.Load(worldPath).TimeS == save.TimeS, "a damaged world save falls back to the backup instead of crashing");
+    }
+    finally { foreach (var f in new[] { worldPath, worldPath + ".bak", worldPath + ".tmp" }) if (File.Exists(f)) File.Delete(f); }
 }
 
 
@@ -1840,6 +1871,12 @@ Section("Co-op snapshots (TD-077)");
     Check(Rejects(bytes[..^3]) && Rejects(bytes.Concat(new byte[] { 1 }).ToArray()) && Rejects(nan) && Rejects(Array.Empty<byte>())
           && Rejects(new byte[] { 99 }) && Rejects(crowd.Encode()),
           "malformed snapshots are rejected: truncated, trailing bytes, NaN, empty, unknown format, too many entries");
+    var textSnap = new ByteNOVA.Networking.Replication.ShipSnapshot();
+    textSnap.Ships.Add(new(1, 0, 0, 0, 0, 0, 0, 1, "a", "b"));
+    var textBytes = textSnap.Encode();
+    int lenAt = System.Array.LastIndexOf(textBytes, (byte)'a') - 1;
+    Check(Rejects(textBytes[..lenAt].Concat(new byte[] { 0xff, 0xff, 0xff, 0xff, 0xff }).Concat(textBytes[(lenAt + 1)..]).ToArray()),
+          "a malformed 7-bit string length is rejected as InvalidDataException");
     var fx = new List<ByteNOVA.Networking.Replication.EffectBatch.Effect> { new(ByteNOVA.Networking.Replication.EffectBatch.Kind.HullHit, -1, 1f, 0f, -2f, 30f), new(ByteNOVA.Networking.Replication.EffectBatch.Kind.RockHit, -1, 100f, 0f, 0f, 0f) };
     var fxBytes = ByteNOVA.Networking.Replication.EffectBatch.Encode(fx);
     bool FxRejects(byte[] d) { try { ByteNOVA.Networking.Replication.EffectBatch.Decode(d); return false; } catch (System.IO.InvalidDataException) { return true; } }

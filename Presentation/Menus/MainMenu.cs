@@ -39,7 +39,7 @@ public partial class MainMenu : Control
         if (!_commandLineHandled && StartFromCommandLine()) return;
         if (ShouldBootDirectly())
         {
-            GetTree().ChangeSceneToFile("res://Scenes/Main.tscn");
+            Callable.From(() => GetTree().ChangeSceneToFile("res://Scenes/Main.tscn")).CallDeferred(); // not inside _Ready
             return;
         }
 
