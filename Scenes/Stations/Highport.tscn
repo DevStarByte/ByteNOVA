@@ -9,6 +9,8 @@
 [ext_resource type="Script" path="res://Gameplay/Interaction/ElevatorButton.cs" id="7_button"]
 [ext_resource type="Script" path="res://World/Stations/OperationsDisplay.cs" id="8_ops"]
 [ext_resource type="Script" path="res://Gameplay/Interaction/TradeTerminal.cs" id="9_trade"]
+[ext_resource type="Script" path="res://World/Stations/ConcourseBuilder.cs" id="10_concourse"]
+[ext_resource type="Script" path="res://World/Stations/StationLife.cs" id="11_life"]
 
 [sub_resource type="StandardMaterial3D" id="station_mat"]
 albedo_color = Color(0.42, 0.44, 0.46, 1)
@@ -71,7 +73,11 @@ size = Vector3(4, 0.4, 16)
 
 [sub_resource type="BoxMesh" id="m10"]
 material = SubResource("station_mat")
-size = Vector3(0.4, 3.5, 16)
+size = Vector3(0.4, 3.5, 6)
+
+[sub_resource type="BoxMesh" id="m10b"]
+material = SubResource("station_mat")
+size = Vector3(0.4, 3.5, 7)
 
 [sub_resource type="BoxMesh" id="m11"]
 material = SubResource("station_mat")
@@ -236,8 +242,12 @@ position = Vector3(0, 3.7, -65)
 mesh = SubResource("m9")
 
 [node name="CorWallL" type="MeshInstance3D" parent="Hull"]
-position = Vector3(-2.2, 1.75, -65)
+position = Vector3(-2.2, 1.75, -60)
 mesh = SubResource("m10")
+
+[node name="CorWallL2" type="MeshInstance3D" parent="Hull"]
+position = Vector3(-2.2, 1.75, -69.5)
+mesh = SubResource("m10b")
 
 [node name="CorWallR" type="MeshInstance3D" parent="Hull"]
 position = Vector3(2.2, 1.75, -65)
@@ -437,4 +447,12 @@ light_energy = 1.5
 omni_range = 14.0
 
 [node name="Infirmary" type="Marker3D" parent="Hull"]
-position = Vector3(-4, 10, -82)
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -17.25, 0, -97.2)
+
+[node name="Concourse" type="Node3D" parent="Hull" node_paths=PackedStringArray("Port")]
+script = ExtResource("10_concourse")
+Port = NodePath("../../DockingPort")
+
+[node name="StationLife" type="Node" parent="." node_paths=PackedStringArray("Grid")]
+script = ExtResource("11_life")
+Grid = NodePath("../Hull")

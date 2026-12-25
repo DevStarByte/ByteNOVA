@@ -36,6 +36,7 @@ public partial class TradePanel : Control
         _terminal = terminal;
         _player = player;
         player.InputLocked = true;
+        _jobs = terminal.Desk == TradeTerminal.DeskKind.Contracts;
         _message = terminal.Port.Docked == player.OwnShip ? "" : "Dock your ship at this station to load or unload cargo.";
         QueueRedraw();
     }
@@ -54,6 +55,7 @@ public partial class TradePanel : Control
         var market = _terminal.Market;
         var goods = market?.Goods.ToList();
         double tonnes = key.ShiftPressed ? 5 : 1;
+        if (!Allowed(_terminal.Desk, key.PhysicalKeycode)) return;
         if (_jobs && JobKey(key.PhysicalKeycode)) { GetViewport().SetInputAsHandled(); QueueRedraw(); return; }
         switch (key.PhysicalKeycode)
         {
@@ -70,6 +72,15 @@ public partial class TradePanel : Control
         GetViewport().SetInputAsHandled();
         QueueRedraw();
     }
+
+    /// <summary>A staffed counter does its one job (TD-085): the exchange trades, the contracts office runs the board, services serve.</summary>
+    static bool Allowed(TradeTerminal.DeskKind desk, Key key) => desk switch
+    {
+        TradeTerminal.DeskKind.Exchange => key is not (Key.J or Key.R),
+        TradeTerminal.DeskKind.Contracts => key != Key.J,
+        TradeTerminal.DeskKind.Services => key is Key.R or Key.F or Key.Escape,
+        _ => true,
+    };
 
     void Do(bool buy, double tonnes)
     {
@@ -180,7 +191,12 @@ public partial class TradePanel : Control
         y += 8f;
         Line(_message, Warn);
         Line($"FLEET {eco.Fleet.Count()} ship(s)   H: buy a Kestrel and hire a captain to trade for you ({eco.Data.FleetShipPrice:N0} cr)", Dim);
-        Line("UP/DOWN pick   B buy 1 t   V sell 1 t   SHIFT ×5   R service   J jobs   F / ESC close", Dim);
+        Line(_terminal.Desk switch
+        {
+            TradeTerminal.DeskKind.Exchange => "UP/DOWN pick   B buy 1 t   V sell 1 t   SHIFT ×5   H buy a ship   F / ESC close",
+            TradeTerminal.DeskKind.Services => "R service   F / ESC close",
+            _ => "UP/DOWN pick   B buy 1 t   V sell 1 t   SHIFT ×5   R service   J jobs   F / ESC close",
+        }, Dim);
     }
 
     void DrawJobs(World.Economy.EconomyWorld eco, System.Action<string, Color> line)
@@ -198,6 +214,7 @@ public partial class TradePanel : Control
         line("ACCEPTED", Primary);
         foreach (var c in eco.Contracts.Active) line($"  {c.Describe(eco.Data),-52}{c.Reward,9:N0} cr  {Left(c.UntilS)} left", Dim);
         line(_message, Warn);
-        line("UP/DOWN pick   A accept   D hand in deliveries here   J trade   F / ESC close", Dim);
+        line(_terminal?.Desk == TradeTerminal.DeskKind.Contracts ? "UP/DOWN pick   A accept   D hand in deliveries here   F / ESC close"
+                                                                  : "UP/DOWN pick   A accept   D hand in deliveries here   J trade   F / ESC close", Dim);
     }
 }

@@ -1,0 +1,1156 @@
+{
+ "layouts": [
+  {
+   "id": "hub",
+   "nodes": {
+    "h_door": [
+     0,
+     0,
+     -53.5
+    ],
+    "h_sw": [
+     -11,
+     0,
+     -45
+    ],
+    "h_padw": [
+     -11,
+     0,
+     -25
+    ],
+    "h_se": [
+     11,
+     0,
+     -45
+    ],
+    "h_pade": [
+     11,
+     0,
+     -35
+    ],
+    "h_berth": [
+     -18,
+     0,
+     -46
+    ],
+    "h_crates": [
+     -19.5,
+     0,
+     -51
+    ],
+    "c_hangar": [
+     0,
+     0,
+     -58.5
+    ],
+    "c_mid": [
+     0,
+     0,
+     -64.5
+    ],
+    "c_ops": [
+     0,
+     0,
+     -71
+    ],
+    "o_in": [
+     0,
+     0,
+     -76
+    ],
+    "o_console": [
+     -4.5,
+     0,
+     -77,
+     90
+    ],
+    "k_east": [
+     -9,
+     0,
+     -64.5
+    ],
+    "k_sec": [
+     -9.5,
+     0,
+     -68
+    ],
+    "k_center": [
+     -22,
+     0,
+     -70
+    ],
+    "f1": [
+     -11.2,
+     0,
+     -62.8
+    ],
+    "f_ex": [
+     -14,
+     0,
+     -62.8,
+     0
+    ],
+    "f2": [
+     -19.2,
+     0,
+     -62.8
+    ],
+    "f_ct": [
+     -22,
+     0,
+     -62.8,
+     0
+    ],
+    "f3": [
+     -27.2,
+     0,
+     -62.8
+    ],
+    "f_sv": [
+     -30,
+     0,
+     -62.8,
+     0
+    ],
+    "s1": [
+     -11.2,
+     0,
+     -59.5
+    ],
+    "s_ex": [
+     -14,
+     0,
+     -59.5,
+     180
+    ],
+    "s2": [
+     -19.2,
+     0,
+     -59.5
+    ],
+    "s_ct": [
+     -22,
+     0,
+     -59.5,
+     180
+    ],
+    "s3": [
+     -27.2,
+     0,
+     -59.5
+    ],
+    "s_sv": [
+     -30,
+     0,
+     -59.5,
+     180
+    ],
+    "v_ex": [
+     -15.3,
+     0,
+     -62.6,
+     0
+    ],
+    "b1a": [
+     -30.7,
+     0,
+     -75.4,
+     180
+    ],
+    "b1b": [
+     -29.3,
+     0,
+     -75.4,
+     180
+    ],
+    "b2a": [
+     -16.7,
+     0,
+     -75.4,
+     180
+    ],
+    "b2b": [
+     -15.3,
+     0,
+     -75.4,
+     180
+    ],
+    "k_board1": [
+     -37,
+     0,
+     -68,
+     90
+    ],
+    "k_board2": [
+     -37,
+     0,
+     -71,
+     90
+    ],
+    "k_sw": [
+     -38.8,
+     0,
+     -81
+    ],
+    "k_sm": [
+     -26.5,
+     0,
+     -81
+    ],
+    "k_si": [
+     -14,
+     0,
+     -81
+    ],
+    "q_h1": [
+     -38.8,
+     0,
+     -86.15
+    ],
+    "q_c1": [
+     -35.5,
+     0,
+     -86.15
+    ],
+    "q_b1a": [
+     -33.8,
+     0,
+     -84.75,
+     90
+    ],
+    "q_b1b": [
+     -33.8,
+     0,
+     -87.55,
+     90
+    ],
+    "q_h2": [
+     -38.8,
+     0,
+     -90.05
+    ],
+    "q_c2": [
+     -35.5,
+     0,
+     -90.05
+    ],
+    "q_b2a": [
+     -33.8,
+     0,
+     -88.65,
+     90
+    ],
+    "q_b2b": [
+     -33.8,
+     0,
+     -91.45,
+     90
+    ],
+    "q_h3": [
+     -38.8,
+     0,
+     -93.95
+    ],
+    "q_c3": [
+     -35.5,
+     0,
+     -93.95
+    ],
+    "q_b3a": [
+     -33.8,
+     0,
+     -92.55,
+     90
+    ],
+    "q_b3b": [
+     -33.8,
+     0,
+     -95.35,
+     90
+    ],
+    "q_h4": [
+     -38.8,
+     0,
+     -97.85
+    ],
+    "q_c4": [
+     -35.5,
+     0,
+     -97.85
+    ],
+    "q_b4a": [
+     -33.8,
+     0,
+     -96.45,
+     90
+    ],
+    "q_b4b": [
+     -33.8,
+     0,
+     -99.25,
+     90
+    ],
+    "m_in": [
+     -26.5,
+     0,
+     -86.5
+    ],
+    "t1n1": [
+     -27.3,
+     0,
+     -88,
+     0
+    ],
+    "t1n2": [
+     -25.7,
+     0,
+     -88,
+     0
+    ],
+    "t1s1": [
+     -27.3,
+     0,
+     -90,
+     180
+    ],
+    "t1s2": [
+     -25.7,
+     0,
+     -90,
+     180
+    ],
+    "t2n1": [
+     -27.3,
+     0,
+     -94,
+     0
+    ],
+    "t2n2": [
+     -25.7,
+     0,
+     -94,
+     0
+    ],
+    "t2s1": [
+     -27.3,
+     0,
+     -96,
+     180
+    ],
+    "t2s2": [
+     -25.7,
+     0,
+     -96,
+     180
+    ],
+    "m_side1": [
+     -29.8,
+     0,
+     -89
+    ],
+    "m_side2": [
+     -29.8,
+     0,
+     -95
+    ],
+    "i_in": [
+     -14,
+     0,
+     -86.5
+    ],
+    "i_medic": [
+     -10.5,
+     0,
+     -87.8,
+     180
+    ],
+    "i_ward": [
+     -14,
+     0,
+     -95
+    ],
+    "i_bed1": [
+     -17.25,
+     0,
+     -97.6
+    ],
+    "i_bed3": [
+     -12.25,
+     0,
+     -97.6
+    ]
+   },
+   "links": [
+    [
+     "h_door",
+     "h_sw"
+    ],
+    [
+     "h_door",
+     "h_se"
+    ],
+    [
+     "h_sw",
+     "h_padw"
+    ],
+    [
+     "h_se",
+     "h_pade"
+    ],
+    [
+     "h_sw",
+     "h_berth"
+    ],
+    [
+     "h_berth",
+     "h_crates"
+    ],
+    [
+     "h_door",
+     "h_berth"
+    ],
+    [
+     "h_door",
+     "c_hangar",
+     "HangarDoor"
+    ],
+    [
+     "c_hangar",
+     "c_mid"
+    ],
+    [
+     "c_mid",
+     "c_ops"
+    ],
+    [
+     "c_ops",
+     "o_in"
+    ],
+    [
+     "o_in",
+     "o_console"
+    ],
+    [
+     "c_mid",
+     "k_east"
+    ],
+    [
+     "k_east",
+     "k_sec"
+    ],
+    [
+     "k_east",
+     "k_center"
+    ],
+    [
+     "f1",
+     "f_ex"
+    ],
+    [
+     "f_ex",
+     "f2"
+    ],
+    [
+     "f2",
+     "f_ct"
+    ],
+    [
+     "f_ct",
+     "f3"
+    ],
+    [
+     "f3",
+     "f_sv"
+    ],
+    [
+     "s1",
+     "s_ex"
+    ],
+    [
+     "s_ex",
+     "s2"
+    ],
+    [
+     "s2",
+     "s_ct"
+    ],
+    [
+     "s_ct",
+     "s3"
+    ],
+    [
+     "s3",
+     "s_sv"
+    ],
+    [
+     "k_east",
+     "f1"
+    ],
+    [
+     "f1",
+     "s1"
+    ],
+    [
+     "f_ct",
+     "k_center"
+    ],
+    [
+     "f_ex",
+     "v_ex"
+    ],
+    [
+     "k_center",
+     "b1a"
+    ],
+    [
+     "k_center",
+     "b1b"
+    ],
+    [
+     "k_center",
+     "b2a"
+    ],
+    [
+     "k_center",
+     "b2b"
+    ],
+    [
+     "k_center",
+     "k_board1"
+    ],
+    [
+     "k_center",
+     "k_board2"
+    ],
+    [
+     "k_center",
+     "k_sm"
+    ],
+    [
+     "k_center",
+     "k_si"
+    ],
+    [
+     "k_sm",
+     "k_sw"
+    ],
+    [
+     "k_si",
+     "k_sm"
+    ],
+    [
+     "k_sec",
+     "k_si"
+    ],
+    [
+     "k_sw",
+     "q_h1"
+    ],
+    [
+     "q_h1",
+     "q_c1"
+    ],
+    [
+     "q_c1",
+     "q_b1a"
+    ],
+    [
+     "q_c1",
+     "q_b1b"
+    ],
+    [
+     "q_h1",
+     "q_h2"
+    ],
+    [
+     "q_h2",
+     "q_c2"
+    ],
+    [
+     "q_c2",
+     "q_b2a"
+    ],
+    [
+     "q_c2",
+     "q_b2b"
+    ],
+    [
+     "q_h2",
+     "q_h3"
+    ],
+    [
+     "q_h3",
+     "q_c3"
+    ],
+    [
+     "q_c3",
+     "q_b3a"
+    ],
+    [
+     "q_c3",
+     "q_b3b"
+    ],
+    [
+     "q_h3",
+     "q_h4"
+    ],
+    [
+     "q_h4",
+     "q_c4"
+    ],
+    [
+     "q_c4",
+     "q_b4a"
+    ],
+    [
+     "q_c4",
+     "q_b4b"
+    ],
+    [
+     "k_sm",
+     "m_in"
+    ],
+    [
+     "m_in",
+     "t1n1"
+    ],
+    [
+     "m_in",
+     "t1n2"
+    ],
+    [
+     "m_in",
+     "m_side1"
+    ],
+    [
+     "m_side1",
+     "t1s1"
+    ],
+    [
+     "t1s1",
+     "t1s2"
+    ],
+    [
+     "m_side1",
+     "m_side2"
+    ],
+    [
+     "m_side2",
+     "t2n1"
+    ],
+    [
+     "t2n1",
+     "t2n2"
+    ],
+    [
+     "m_side2",
+     "t2s1"
+    ],
+    [
+     "t2s1",
+     "t2s2"
+    ],
+    [
+     "k_si",
+     "i_in"
+    ],
+    [
+     "i_in",
+     "i_medic"
+    ],
+    [
+     "i_in",
+     "i_ward"
+    ],
+    [
+     "i_ward",
+     "i_bed1"
+    ],
+    [
+     "i_ward",
+     "i_bed3"
+    ]
+   ],
+   "seats": [
+    "b1a",
+    "b1b",
+    "b2a",
+    "b2b",
+    "t1n1",
+    "t1n2",
+    "t1s1",
+    "t1s2",
+    "t2n1",
+    "t2n2",
+    "t2s1",
+    "t2s2"
+   ]
+  }
+ ],
+ "stations": [
+  {
+   "market": "veyra_highport",
+   "layout": "hub",
+   "berth": "h_berth",
+   "visitorSpots": [
+    "v_ex",
+    "t2s2",
+    "k_center"
+   ],
+   "staff": [
+    {
+     "name": "Ines Varga",
+     "role": "clerk",
+     "shiftStart": 6,
+     "duty": [
+      "s_ex"
+     ],
+     "dwellS": 600,
+     "bed": "q_b1a",
+     "seat": "t1n1",
+     "leisure": "b1a"
+    },
+    {
+     "name": "Tomas Okafor",
+     "role": "clerk",
+     "shiftStart": 18,
+     "duty": [
+      "s_ex"
+     ],
+     "dwellS": 600,
+     "bed": "q_b1a",
+     "seat": "t1n1",
+     "leisure": "b1a"
+    },
+    {
+     "name": "Mira Holt",
+     "role": "clerk",
+     "shiftStart": 6,
+     "duty": [
+      "s_ct"
+     ],
+     "dwellS": 600,
+     "bed": "q_b1b",
+     "seat": "t1n2",
+     "leisure": "b1b"
+    },
+    {
+     "name": "Dev Sandoval",
+     "role": "clerk",
+     "shiftStart": 18,
+     "duty": [
+      "s_ct"
+     ],
+     "dwellS": 600,
+     "bed": "q_b1b",
+     "seat": "t1n2",
+     "leisure": "b1b"
+    },
+    {
+     "name": "Lena Brandt",
+     "role": "clerk",
+     "shiftStart": 6,
+     "duty": [
+      "s_sv"
+     ],
+     "dwellS": 600,
+     "bed": "q_b2a",
+     "seat": "t1s1",
+     "leisure": "b2a"
+    },
+    {
+     "name": "Yusuf Kaya",
+     "role": "clerk",
+     "shiftStart": 18,
+     "duty": [
+      "s_sv"
+     ],
+     "dwellS": 600,
+     "bed": "q_b2a",
+     "seat": "t1s1",
+     "leisure": "b2a"
+    },
+    {
+     "name": "Rafael Ortiz",
+     "role": "dock",
+     "shiftStart": 6,
+     "duty": [
+      "h_padw",
+      "h_crates",
+      "h_pade",
+      "h_berth"
+     ],
+     "dwellS": 300,
+     "bed": "q_b2b",
+     "seat": "t1s2",
+     "leisure": "b2b"
+    },
+    {
+     "name": "Kenji Mori",
+     "role": "dock",
+     "shiftStart": 18,
+     "duty": [
+      "h_padw",
+      "h_crates",
+      "h_pade",
+      "h_berth"
+     ],
+     "dwellS": 300,
+     "bed": "q_b2b",
+     "seat": "t1s2",
+     "leisure": "b2b"
+    },
+    {
+     "name": "Sana Iqbal",
+     "role": "dock",
+     "shiftStart": 6,
+     "duty": [
+      "h_pade",
+      "h_berth",
+      "h_padw",
+      "h_crates"
+     ],
+     "dwellS": 300,
+     "bed": "q_b3a",
+     "seat": "t2n1",
+     "leisure": "k_board1"
+    },
+    {
+     "name": "Piet de Wit",
+     "role": "dock",
+     "shiftStart": 18,
+     "duty": [
+      "h_pade",
+      "h_berth",
+      "h_padw",
+      "h_crates"
+     ],
+     "dwellS": 300,
+     "bed": "q_b3a",
+     "seat": "t2n1",
+     "leisure": "k_board1"
+    },
+    {
+     "name": "Oleg Marsh",
+     "role": "security",
+     "shiftStart": 6,
+     "duty": [
+      "k_sec",
+      "f_ex",
+      "f_sv",
+      "k_center",
+      "k_sw",
+      "k_si",
+      "c_ops",
+      "h_sw"
+     ],
+     "dwellS": 120,
+     "bed": "q_b3b",
+     "seat": "t2n2",
+     "leisure": "k_board2"
+    },
+    {
+     "name": "Hana Ruiz",
+     "role": "security",
+     "shiftStart": 18,
+     "duty": [
+      "k_sec",
+      "f_ex",
+      "f_sv",
+      "k_center",
+      "k_sw",
+      "k_si",
+      "c_ops",
+      "h_sw"
+     ],
+     "dwellS": 120,
+     "bed": "q_b3b",
+     "seat": "t2n2",
+     "leisure": "k_board2"
+    },
+    {
+     "name": "Ana Sorell",
+     "role": "medic",
+     "shiftStart": 6,
+     "duty": [
+      "i_medic",
+      "i_ward",
+      "i_medic",
+      "i_bed1",
+      "i_medic",
+      "i_bed3"
+     ],
+     "dwellS": 300,
+     "bed": "q_b4a",
+     "seat": "t2s1",
+     "leisure": "o_console"
+    },
+    {
+     "name": "Felix Amari",
+     "role": "medic",
+     "shiftStart": 18,
+     "duty": [
+      "i_medic",
+      "i_ward",
+      "i_medic",
+      "i_bed1",
+      "i_medic",
+      "i_bed3"
+     ],
+     "dwellS": 300,
+     "bed": "q_b4a",
+     "seat": "t2s1",
+     "leisure": "o_console"
+    }
+   ]
+  },
+  {
+   "market": "ores_outpost",
+   "layout": "hub",
+   "berth": "h_berth",
+   "visitorSpots": [
+    "v_ex",
+    "t2s2",
+    "k_center"
+   ],
+   "staff": [
+    {
+     "name": "Bruno Kett",
+     "role": "clerk",
+     "shiftStart": 6,
+     "duty": [
+      "s_ex"
+     ],
+     "dwellS": 600,
+     "bed": "q_b1a",
+     "seat": "t1n1",
+     "leisure": "b1a"
+    },
+    {
+     "name": "Aiko Lund",
+     "role": "clerk",
+     "shiftStart": 18,
+     "duty": [
+      "s_ex"
+     ],
+     "dwellS": 600,
+     "bed": "q_b1a",
+     "seat": "t1n1",
+     "leisure": "b1a"
+    },
+    {
+     "name": "Marta Cole",
+     "role": "clerk",
+     "shiftStart": 6,
+     "duty": [
+      "s_sv"
+     ],
+     "dwellS": 600,
+     "bed": "q_b1b",
+     "seat": "t1n2",
+     "leisure": "b1b"
+    },
+    {
+     "name": "Ivo Rask",
+     "role": "clerk",
+     "shiftStart": 18,
+     "duty": [
+      "s_sv"
+     ],
+     "dwellS": 600,
+     "bed": "q_b1b",
+     "seat": "t1n2",
+     "leisure": "b1b"
+    },
+    {
+     "name": "Gus Ferrand",
+     "role": "dock",
+     "shiftStart": 6,
+     "duty": [
+      "h_padw",
+      "h_crates",
+      "h_pade",
+      "h_berth"
+     ],
+     "dwellS": 300,
+     "bed": "q_b2a",
+     "seat": "t1s1",
+     "leisure": "b2a"
+    },
+    {
+     "name": "Nell Odum",
+     "role": "dock",
+     "shiftStart": 18,
+     "duty": [
+      "h_padw",
+      "h_crates",
+      "h_pade",
+      "h_berth"
+     ],
+     "dwellS": 300,
+     "bed": "q_b2a",
+     "seat": "t1s1",
+     "leisure": "b2a"
+    },
+    {
+     "name": "Ruth Ilves",
+     "role": "medic",
+     "shiftStart": 6,
+     "duty": [
+      "i_medic",
+      "i_ward",
+      "i_medic",
+      "i_bed1",
+      "i_medic",
+      "i_bed3"
+     ],
+     "dwellS": 300,
+     "bed": "q_b2b",
+     "seat": "t1s2",
+     "leisure": "b2b"
+    },
+    {
+     "name": "Omar Sefu",
+     "role": "medic",
+     "shiftStart": 18,
+     "duty": [
+      "i_medic",
+      "i_ward",
+      "i_medic",
+      "i_bed1",
+      "i_medic",
+      "i_bed3"
+     ],
+     "dwellS": 300,
+     "bed": "q_b2b",
+     "seat": "t1s2",
+     "leisure": "b2b"
+    }
+   ]
+  },
+  {
+   "market": "kessin_claim",
+   "layout": "hub",
+   "berth": "h_berth",
+   "visitorSpots": [
+    "v_ex",
+    "t2s2",
+    "k_center"
+   ],
+   "staff": [
+    {
+     "name": "Dara Voss",
+     "role": "clerk",
+     "shiftStart": 6,
+     "duty": [
+      "s_ex"
+     ],
+     "dwellS": 600,
+     "bed": "q_b1a",
+     "seat": "t1n1",
+     "leisure": "b1a"
+    },
+    {
+     "name": "Lio Brandt",
+     "role": "clerk",
+     "shiftStart": 18,
+     "duty": [
+      "s_ex"
+     ],
+     "dwellS": 600,
+     "bed": "q_b1a",
+     "seat": "t1n1",
+     "leisure": "b1a"
+    },
+    {
+     "name": "Teo Malik",
+     "role": "clerk",
+     "shiftStart": 6,
+     "duty": [
+      "s_sv"
+     ],
+     "dwellS": 600,
+     "bed": "q_b1b",
+     "seat": "t1n2",
+     "leisure": "b1b"
+    },
+    {
+     "name": "Jun Park",
+     "role": "clerk",
+     "shiftStart": 18,
+     "duty": [
+      "s_sv"
+     ],
+     "dwellS": 600,
+     "bed": "q_b1b",
+     "seat": "t1n2",
+     "leisure": "b1b"
+    },
+    {
+     "name": "Kas Morrow",
+     "role": "dock",
+     "shiftStart": 6,
+     "duty": [
+      "h_padw",
+      "h_crates",
+      "h_pade",
+      "h_berth"
+     ],
+     "dwellS": 300,
+     "bed": "q_b2a",
+     "seat": "t1s1",
+     "leisure": "b2a"
+    },
+    {
+     "name": "Edda Fenn",
+     "role": "dock",
+     "shiftStart": 18,
+     "duty": [
+      "h_padw",
+      "h_crates",
+      "h_pade",
+      "h_berth"
+     ],
+     "dwellS": 300,
+     "bed": "q_b2a",
+     "seat": "t1s1",
+     "leisure": "b2a"
+    },
+    {
+     "name": "Vera Halm",
+     "role": "medic",
+     "shiftStart": 6,
+     "duty": [
+      "i_medic",
+      "i_ward",
+      "i_medic",
+      "i_bed1",
+      "i_medic",
+      "i_bed3"
+     ],
+     "dwellS": 300,
+     "bed": "q_b2b",
+     "seat": "t1s2",
+     "leisure": "b2b"
+    },
+    {
+     "name": "Sami Rook",
+     "role": "medic",
+     "shiftStart": 18,
+     "duty": [
+      "i_medic",
+      "i_ward",
+      "i_medic",
+      "i_bed1",
+      "i_medic",
+      "i_bed3"
+     ],
+     "dwellS": 300,
+     "bed": "q_b2b",
+     "seat": "t1s2",
+     "leisure": "b2b"
+    }
+   ]
+  }
+ ]
+}
