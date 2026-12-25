@@ -68,7 +68,7 @@ public partial class VisorDisplay : Node
         _time += dt;
         _hitPip = MathF.Max(0f, _hitPip - dt);
         _killText = MathF.Max(0f, _killText - dt);
-        _glass.Visible = _mounts.HelmetOn;
+        _glass.Visible = _mounts.HelmetOn && (Player.Body?.VisorDisplay ?? true); // TD-088: suits differ in their helmet systems
         // The glass fills the eye's field of view at its distance, so the page maps onto what you see.
         var size = GetViewport().GetVisibleRect().Size;
         float d = MathF.Max(0.06f, -(Player.Eyes.GlobalTransform.AffineInverse() * _glass.GlobalPosition).Z); // the mount's distance ahead of the eyes

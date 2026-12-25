@@ -43,7 +43,12 @@ screens and in the prices. Near you, a raid is live: a trader leaving the claim 
 MAYDAY (top of the HUD); the pirates come for it. Destroy them before they spend 20 s alongside and the trader
 escapes with its cargo. A rescue pays 1,500 cr, and stations pay 750 cr for every pirate you destroy. With 24,000 cr, press H at a trade terminal to buy a
 second Kestrel with a captain who trades for you with your credits (60 cr/h pay); its profits and raid losses are yours. Near a planet or moon its gravity pulls on you (the HUD GRAVITY line shows altitude and g); flight assist holds you in
-place, with it off you fall or orbit; hitting the surface destroys the ship. N picks a destination (the belt field, Ores, Veyra, Tull, Aurax, Veyra Highport), J engages the long-range drive (1.5 AU takes about
+place, with it off you fall or orbit; hitting the surface destroys the ship. You can land on the rocky worlds: Ores,
+Veyra and Tull each have a surface site with a landing pad, a walkable base and a trade terminal, and each makes
+different goods (Ores Minehead smelts ore, Veyra Downs grows food, Tull Cryoworks makes propellant). N picks a
+destination (the belt field, Ores, Veyra, Tull, Aurax, Veyra Highport and the surface sites), J engages the long-range
+drive (1.5 AU takes about 2.5 minutes; J again drops out). For a surface site the drive stops 600 m above the pad:
+fly down, slow below 4 m/s and hold K to land; leave the seat and use the hatch to walk the base, and K again launches.
 2.5 minutes; J again drops out). R launches a guided missile at the locked target, X drops a decoy (a missile homing on you shows MISSILE and chirps;
 drop a few decoys), T to lock the target nearest the nose (diamonds = lead markers: amber guns, blue plasma), F5/F6 save/load the world (time, credits, cargo, markets, traders, your ship and where it is).
 M mutes audio. Hits show shield ripples/sparks, a hit-confirm pip on the reticle and cockpit shake; warnings blink top centre.

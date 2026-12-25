@@ -14,7 +14,10 @@
       "playerStanding": 0,
       "markets": [
         "veyra_highport",
-        "ores_outpost"
+        "ores_outpost",
+        "ores_surface",
+        "veyra_down",
+        "tull_ice"
       ],
       "hostileTo": [
         "pirates"

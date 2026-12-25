@@ -1344,3 +1344,38 @@ and fires it, then takes the co-pilot seat and sets power).
 - Captains only fly Kestrels.
 - AI ships don't man their seats with bodies.
 - The scene's interior inertia still uses the uniform-box approximation.
+
+### TD-088: Character creator and suits as data (2026-12-25)
+**Body and suit are two layers** of the one `SuitBody`: the body (`CharacterProfile`: height 1.55-2.00 m, build, head shape,
+skin tone, hair, hair colour) and the suit worn over it (`SuitDefinition` from `Data/Suits/*.json`). `Shape` and `Dress` rebuild
+only their layer over the permanent bones. Height scales the rig, and the seated eye drops for shorter people. Build widens
+the frame and thickens the limbs. A suit without a helmet shows the bare head.
+**Suits carry real figures**, validated on load (a trust boundary for saves too):
+- mass, which slows walking once it passes a tenth of body mass, never below 60 %;
+- oxygen for a 75 kg wearer, scaled by metabolic mass (mass^0.75) for the real body, which feeds `SuitOxygen`;
+- pack thrust and Δv, where the gas is a fixed impulse, so acceleration = thrust / (wearer + suit) and Δv falls with mass, which feeds
+  `ManeuveringPack` (now per-wearer `WearerMassKg`);
+- armour;
+- helmet, visor display and wrist device, which gate TD-089's visor projection and wrist screen;
+- look (light, heavy, armored, or none for clothing);
+- price and where it's sold.
+
+Three player suits: FS-2 flight suit (starter), EV-7 work rig (long EVA, slow on foot) and CA-4 armour (no wrist device).
+The NPC station coverall is the clothing station people wear (helmet off, a face of their own). NPC sleepers now lie down
+(`Stance.Lie`).
+**Creator:** New game in the main menu opens it: a live 3D preview (own World3D, drag to turn, helmet toggle) beside the
+choices, with the starter suit's figures for this body. Start keeps the character in user://character.json (`PlayerProfile`).
+Play goes straight in as the last character.
+**Changing and buying:** a `SuitLocker` (Kestrel, at its locker; Highport, beside the rack) changes you into your next owned suit
+on a 3 s hold, with that suit's full tank. The Highport `SuitOutfitter` stands each suit on a mannequin with an in-world card of
+its figures for your body; a 1.2 s hold buys it (`SuitShop.Buy`, credits from the economy account).
+**Saves and co-op:** world save v7 adds `character` (incl. `suitId`, `ownedSuits`); a v6 save migrates to the default character
+in the starter suit. Snapshot format 4 appends the suit id and body to each crew entry (validated), and a client sends its
+character with its hello, so peers see the same person in the same suit.
+**Shortcut:**
+- Nothing hurts the body directly yet (only hypoxia), so `armor` has no reader. Wire it into the first personal damage model.
+- One wardrobe shared by all lockers, with no per-locker inventory.
+- Temperature and radiation tolerance are left out until something models them.
+- The 1.8 m capsule doesn't follow height.
+- Suiting up takes 3 s, not minutes.
+
