@@ -102,7 +102,7 @@ public partial class PlayerCharacter : CharacterBody3D
             float vertical = InputLocked ? 0f : (Input.IsActionPressed("jump") ? 1f : 0f) - (Input.IsActionPressed("thrust_down") ? 1f : 0f);
             var wish3 = Basis.FromEuler(new Vector3(_pitch, _yaw, 0f)) * new Vector3(input.X, vertical, input.Y);
             if (wish3.LengthSquared() > 1f) wish3 = wish3.Normalized();
-            v = v.MoveToward(wish3 * speed * 0.5f, FloatAcceleration * dt);
+            v = v.MoveToward(wish3 * speed * 0.5f, FloatAcceleration * Eva.Pack.Unloaded * dt); // a carried crate's inertia (TD-083)
         }
         else if (IsOnFloor())
         {

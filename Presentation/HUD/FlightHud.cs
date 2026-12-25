@@ -110,6 +110,15 @@ public partial class FlightHud : Control
                 float width = _font.GetStringSize(prompt, fontSize: FontSize + 2).X;
                 DrawString(_font, center + new Vector2(-width / 2f, 48f), prompt, fontSize: FontSize + 2, modulate: Primary);
             }
+            var eva = Player.Eva;
+            if (eva.Carried != null || eva.Notice != "")
+                DrawBlock(new Vector2(24, 24), new (string, Color)[]
+                {
+                    (eva.Carried is { } c ? $"CARRYING  {c.Tonnes:0.000} t {c.Good.ToUpperInvariant()}" : "", Warn),
+                    (eva.Notice, Dim),
+                    (Player.Interior.BaseGravity < 0.1f ? "WEIGHTLESS" : "", Dim),
+                });
+            DrawBeacon(center);
             if (_showHelp) DrawHelp(InputBindings.OnFootHelp);
             return;
         }
@@ -323,22 +332,17 @@ public partial class FlightHud : Control
             (eva.Notice, Dim),
         };
         DrawBlock(new Vector2(24, 24), lines);
-        string? salvagePrompt = eva.NearHatch is { } own && eva.Carried is { } held
-            ? (own.Ship.State.Cargo.FreeM3 > 0 ? $"[F]  Stow the {held.Good} in the hold" : $"[F]  Hold full: let go of the {held.Good}")
-            : eva.NearSalvage is { } salvage
-                ? eva.Carried == null ? $"[F]  Take a crate from the {salvage.Label}" + (salvage.Faction != Simulation.Factions.Reputation.Player ? "  (theft)" : "") : "Hands full"
-                : null;
-        if (salvagePrompt != null)
+        string? prompt = eva.NearHatch is not { } hatch ? null
+            : eva.Carried is { } held
+                ? !eva.NearOwnHatch ? "Hands full: the hatch needs both"
+                : Ship.State.Cargo.FreeM3 > 0 ? $"[F]  Stow the {held.Good} in the hold" : $"[F]  Hold full: let go of the {held.Good}"
+            : $"[F]  {(eva.NearOwnHatch ? "Enter" : "Board")} the {hatch.Label(Ship)} through the hatch";
+        if (prompt != null)
         {
-            float width = _font.GetStringSize(salvagePrompt, fontSize: FontSize + 2).X;
-            DrawString(_font, center + new Vector2(-width / 2f, 48f), salvagePrompt, fontSize: FontSize + 2, modulate: Primary);
-        }
-        else if (eva.NearHatch is { } hatch)
-        {
-            string prompt = $"[F]  Enter the {hatch.Ship.State.Definition.Model} through the hatch";
             float width = _font.GetStringSize(prompt, fontSize: FontSize + 2).X;
             DrawString(_font, center + new Vector2(-width / 2f, 48f), prompt, fontSize: FontSize + 2, modulate: Primary);
         }
+        DrawBeacon(center);
         // Hatch marker: where to go to get back in.
         if (GetViewport().GetCamera3D() is { } camera && eva.Ship != null)
             foreach (var node in GetTree().GetNodesInGroup(Gameplay.Interaction.Airlock.Group))
@@ -347,11 +351,24 @@ public partial class FlightHud : Control
         if (_showHelp) DrawHelp(InputBindings.EvaHelp);
     }
 
+    /// <summary>The suit's distress beacon (TD-083): who is coming, and how far off.</summary>
+    void DrawBeacon(Vector2 center)
+    {
+        if (!Respawn.BeaconOn) return;
+        string text = Respawn.Rescuer is { } r
+            ? $"DISTRESS BEACON  —  {r.Ship.Name} INBOUND, {r.Ship.GlobalPosition.DistanceTo(Player.Eva.Active ? Player.Eva.GlobalPosition : Player.Interior.Host.GlobalPosition) / 1000f:0.0} km"
+            : "DISTRESS BEACON  —  NO ANSWER";
+        float width = _font.GetStringSize(text, fontSize: FontSize).X;
+        DrawString(_font, center + new Vector2(-width / 2f, 84f), text, fontSize: FontSize, modulate: Respawn.Rescuer != null ? Primary : Warn);
+    }
+
     /// <summary>Blinking master-caution line, top centre: what is wrong with our ship right now.</summary>
     void DrawWarnings(Vector2 center)
     {
+        if (Respawn.ShipLost) return; // nothing to warn about: the ship is gone
         var s = Ship.State;
         var warnings = new System.Collections.Generic.List<(string, Color)>();
+        if (Simulation.Crew.Evacuation.Doomed(s) is { } doom) warnings.Add(($"ABANDON SHIP: {doom}", Danger));
         if (s.ShieldCapacity > 0f && s.ShieldCharge <= 0f) warnings.Add(("SHIELDS DOWN", Danger));
         else if (s.ShieldCapacity > 0f && s.ShieldCharge < 0.25f * s.ShieldCapacity) warnings.Add(("SHIELDS LOW", Warn));
         if (s.Brownout) warnings.Add(("POWER BROWNOUT", Warn));

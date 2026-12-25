@@ -181,6 +181,11 @@ public sealed class ShipState
     /// <summary>Engages the long-range drive toward a point this far away. Only in Nav mode.</summary>
     public bool EngageDrive(double distanceM) => Mode == ShipMode.Nav && Drive?.Engage(distanceM) == true;
     public float HullHealth => HullIntegrity / Definition.Hull.Integrity;
+    /// <summary>
+    /// Deck gravity the crew feel now, m/s² (TD-083): the plating runs on the Essential bus, so it fades with that tier's
+    /// supply and is gone in a dead or destroyed ship (weightless).
+    /// </summary>
+    public float InteriorGravity => Destroyed || Power.Supply <= 0f ? 0f : Definition.InteriorGravity * Power.TierSatisfaction(PowerTier.Essential);
     public Vector3 MountPosition(string slot) => _mountPositions[slot];
     SensorDefinition? Sensor => Components.FirstOrDefault(c => c.Definition is SensorDefinition && !c.Destroyed)?.Definition as SensorDefinition;
 

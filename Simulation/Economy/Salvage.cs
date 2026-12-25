@@ -7,8 +7,8 @@ namespace ByteNOVA.Simulation.Economy;
 public readonly record struct Crate(string Good, double Tonnes);
 
 /// <summary>
-/// Salvage and boarding (TD-075): cargo is taken from a wreck or an adrift ship one crate at a time, by a suited person
-/// at its hatch, and stowed at the hatch of their own ship.
+/// Salvage and boarding (TD-075, TD-083): cargo is taken from a wreck's or an adrift ship's hold one crate at a time, by a
+/// person who went in through its hatch, and stowed at the hatch (or the hold) of their own ship.
 /// </summary>
 public static class Salvage
 {
@@ -20,12 +20,22 @@ public static class Salvage
         s.Destroyed || !s.Components.Any(c => c.Definition is EngineDefinition && !c.Destroyed)
                     || !s.Components.Any(c => c.Definition is ReactorDefinition && !c.Destroyed);
 
-    /// <summary>Takes one crate of the most plentiful good; null if the hold is empty.</summary>
-    public static Crate? TakeCrate(CargoHold from, EconomyData data)
+    /// <summary>What one person lifts and carries under weight, N (about 25 kg at 1 g).</summary>
+    public const double LiftLimitN = 250;
+
+    /// <summary>
+    /// The most one person carries by hand at deck gravity <paramref name="gravity"/> (m/s², TD-083): a 0.5 t crate weightless,
+    /// only what they can lift under weight.
+    /// </summary>
+    public static double CrateTonnesAt(double gravity) =>
+        !(gravity > 0) ? CrateTonnes : System.Math.Min(CrateTonnes, LiftLimitN / gravity / 1000);
+
+    /// <summary>Takes one crate (at most <paramref name="maxTonnes"/>) of the most plentiful good; null if the hold is empty.</summary>
+    public static Crate? TakeCrate(CargoHold from, EconomyData data, double maxTonnes = CrateTonnes)
     {
         var good = from.Goods.OrderByDescending(from.Tonnes).ThenBy(g => g).FirstOrDefault();
         if (good == null) return null;
-        double tonnes = System.Math.Min(CrateTonnes, from.Tonnes(good));
+        double tonnes = System.Math.Min(maxTonnes, from.Tonnes(good));
         from.Remove(data.Commodity(good), tonnes);
         return new Crate(good, tonnes);
     }
