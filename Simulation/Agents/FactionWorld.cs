@@ -75,6 +75,8 @@ public sealed class WarshipAgent
     public double LegElapsed { get; private set; }
     int _waypoint;
     IReadOnlyList<UniversePosition> _beat = Array.Empty<UniversePosition>();
+    /// <summary>The patrol beat being flown (empty for other tasks).</summary>
+    public IReadOnlyList<UniversePosition> Beat => _beat;
 
     public WarshipAgent(string id, string faction, ShipState ship, UniversePosition at)
     {

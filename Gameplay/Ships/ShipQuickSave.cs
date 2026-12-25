@@ -76,6 +76,7 @@ public partial class ShipQuickSave : Node
             save.Standings = Reputation.Capture();
             save.Contracts = Economy.Contracts.Capture();
             save.Miners = Agents?.Capture() ?? new();
+            save.Factions = Agents?.CaptureFactions();
             foreach (var field in MineableFields())
             {
                 save.RocksCut[field.FieldId] = field.Rocks!.CaptureCut();
@@ -104,6 +105,8 @@ public partial class ShipQuickSave : Node
             var port = station?.FindChildren("*", "", true, false).OfType<DockingPort>().FirstOrDefault();
             if (station != null && port == null) throw new InvalidOperationException($"Saved station '{save.DockedAt}' has no docking port");
             var minerShips = save.Miners.Select(m => ShipSave.Deserialize(m.ShipJson, Ship.State.Definition, Ship.Catalog)).ToList();
+            var warships = (save.Factions?.Forces.SelectMany(f => f.Ships) ?? Enumerable.Empty<Simulation.Agents.WarshipSave>())
+                .ToDictionary(w => w.Id, w => ShipSave.Deserialize(w.ShipJson, Ship.State.Definition, Ship.Catalog));
             var fields = MineableFields().ToList();
             foreach (var field in fields) // check the rock records against a scratch copy first
                 new Simulation.Mining.RockField(field.Rocks!.Belt, field.Seed, field.Rocks.Rocks.Select(r => r.InitialMassKg / field.Rocks.Belt.DensityKgPerM3).ToList())
@@ -121,6 +124,7 @@ public partial class ShipQuickSave : Node
                 field.RefreshAll();
             }
             Agents?.Restore(save.Miners, minerShips); // after the rocks: miners pick up their cut where it is
+            if (save.Factions != null) Agents?.RestoreFactions(save.Factions, warships);
             System.SetTime(save.TimeS);
             Respawn.LastDockedAt = save.LastDockedAt;
             Respawn.ClearWrecks();

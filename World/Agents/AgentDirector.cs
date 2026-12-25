@@ -72,11 +72,13 @@ public partial class AgentDirector : Node, IMinerWorld
             _miners.Add(miner);
             _owed[miner] = 0;
         }
+        SpawnFactions();
     }
 
     public override void _PhysicsProcess(double delta)
     {
         if (!(delta > 0)) return;
+        _warOwed += delta;
         foreach (var m in _miners)
             if (m.Level != AgentLevel.Full) _owed[m] += delta; // physical ships live in real time; the rest are owed it
         _lodClock += delta;
@@ -85,6 +87,7 @@ public partial class AgentDirector : Node, IMinerWorld
         {
             _lodClock = Math.Min(_lodClock - 1, 1);
             Classify(delta);
+            WarSecond();
         }
         foreach (var m in _miners)
         {
@@ -184,7 +187,11 @@ public partial class AgentDirector : Node, IMinerWorld
         return station.UniversePos + new System.Numerics.Vector3(offset.X, offset.Y, offset.Z);
     }
 
-    public void Stolen(string good, double tonnes) => Economy.PirateStash.Add(Data.Commodity(good), tonnes);
+    public void Stolen(string good, double tonnes)
+    {
+        Economy.PirateStash.Add(Data.Commodity(good), tonnes);
+        Factions?.Stolen(tonnes);
+    }
 
     public ShipState NewShip()
     {

@@ -41,6 +41,15 @@ public partial class OperationsDisplay : Label3D
         if (GetTree().GetFirstNodeInGroup(Economy.EconomyWorld.Group) is Economy.EconomyWorld world)
             foreach (var t in world.Traders.Where(t => t.LastRaidedRoute?.Split('>').Contains(anchor.MarketId) == true))
                 text += $"\n{t.Name.ToUpperInvariant(),-18} RAIDED   {t.LastRaidedRoute!.Replace(">", " to ")} ({t.TimesRaided}x)";
+        // The belt's war on the station board (TD-091): fleet strength and the latest news, as traffic control hears it.
+        if (GetTree().GetFirstNodeInGroup(Agents.AgentDirector.Group) is Agents.AgentDirector { Factions: { } war })
+        {
+            var a = war.Authority; var p = war.Pirates;
+            text += $"\n\nSECURITY   {a?.Ships.Count ?? 0} AUTHORITY PATROLS{(a?.Posture == Simulation.Agents.Posture.Strike ? " (STRIKE ON THE DEN)" : "")}  ·  " +
+                    $"{p?.Ships.Count ?? 0} PIRATE SHIPS{(p?.Posture == Simulation.Agents.Posture.LieLow ? " (QUIET)" : "")}";
+            foreach (var (at, line) in war.News.TakeLast(3).Reverse())
+                text += $"\nT+{(int)(at / 3600):D2}h  {line}";
+        }
         // NPC miners working out of this station (TD-087): where each is and how full, as the claim's own traffic control sees it.
         if (GetTree().GetFirstNodeInGroup(Agents.AgentDirector.Group) is Agents.AgentDirector agents && agents.Miners.Any(m => m.Home == anchor.MarketId))
         {

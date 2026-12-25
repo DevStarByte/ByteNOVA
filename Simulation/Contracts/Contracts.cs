@@ -52,7 +52,9 @@ public sealed class ContractBook
     public IReadOnlyList<Contract> Active => _active;
 
     /// <summary>Renews the board when a period starts (<paramref name="force"/>: now), and fails jobs past their deadline.</summary>
-    public void Refresh(double now, IReadOnlyDictionary<string, Market> markets, EconomyData data, Reputation reputation, double holdM3, bool force = false)
+    /// <param name="pirateShips">How many pirate ships fly (TD-091): bounties scale with it, and none is posted when there are none; null: unknown.</param>
+    public void Refresh(double now, IReadOnlyDictionary<string, Market> markets, EconomyData data, Reputation reputation, double holdM3, bool force = false,
+                        int? pirateShips = null)
     {
         foreach (var c in _active.Where(c => now > c.UntilS).ToList())
         {
@@ -83,13 +85,14 @@ public sealed class ContractBook
             });
         }
         const string authority = "halden_authority", pirates = "pirates";
-        if (reputation.Faction(authority) != null && reputation.Faction(pirates) != null && !reputation.AreHostile(Reputation.Player, authority))
+        if (reputation.Faction(authority) != null && reputation.Faction(pirates) != null && !reputation.AreHostile(Reputation.Player, authority) && pirateShips != 0)
         {
-            int ships = reputation.Standing(authority) >= 25 ? 3 : 2;
+            int ships = Math.Min(reputation.Standing(authority) >= 25 ? 3 : 2, pirateShips ?? int.MaxValue);
+            double strength = pirateShips is { } n ? 0.5 + 0.25 * n : 1; // a stronger gang is a bigger threat: the Authority pays more per ship
             _offers.Add(new Contract
             {
                 Id = $"b{period}", Kind = ContractKind.Bounty, Issuer = authority, Target = pirates, Amount = ships,
-                Reward = (long)(ships * BountyPerShip * (1 + Math.Max(0, reputation.Standing(authority)) / 100)), UntilS = until,
+                Reward = (long)(ships * BountyPerShip * strength * (1 + Math.Max(0, reputation.Standing(authority)) / 100)), UntilS = until,
             });
         }
         _offers.RemoveAll(o => _active.Any(a => a.Id == o.Id)); // already taken

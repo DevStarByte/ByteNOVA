@@ -62,7 +62,7 @@ public partial class EconomyWorld : Node
     /// <summary>Renews the job board if a period has started (or now, <paramref name="force"/>) and fails overdue jobs.</summary>
     public void RefreshContracts(bool force = false)
     {
-        if (_combat != null) Contracts.Refresh(Now, _markets, Data, _combat.Reputation, _holdM3, force);
+        if (_combat != null) Contracts.Refresh(Now, _markets, Data, _combat.Reputation, _holdM3, force, Agents?.Factions?.PirateShips);
     }
 
     /// <summary>A trader arrived at (true) or left (false) a market; presentation and traffic listen.</summary>
@@ -86,14 +86,18 @@ public partial class EconomyWorld : Node
         foreach (var trader in _traders)
         {
             var (state, location, raids) = (trader.State, trader.Location, trader.TimesRaided);
-            trader.Tick(delta, _markets, Data, TripSeconds, RaidChance);
+            var factions = Agents?.Factions; // TD-091: raids out of sight are encounters with the pirates hunting there
+            trader.Tick(delta, _markets, Data, TripSeconds, RaidChance,
+                        factions == null ? null : (from, to) => Station(from) is { } a && Station(to) is { } b && factions.Raid(a.UniversePos, b.UniversePos, trader.Name));
             if (trader.TimesRaided != raids) // the pirates took it home: their next ships carry it
-                foreach (var (id, tonnes) in trader.Stolen) PirateStash.Add(Data.Commodity(id), tonnes);
+                foreach (var (id, tonnes) in trader.Stolen) { PirateStash.Add(Data.Commodity(id), tonnes); factions?.Stolen(tonnes); }
             if (trader.State == state) continue;
             if (trader.State == Trader.TraderState.Travelling) TraderMoved?.Invoke(trader, location, false);
             else TraderMoved?.Invoke(trader, trader.Location, true);
         }
     }
+
+    Agents.AgentDirector? Agents => GetTree().GetFirstNodeInGroup(World.Agents.AgentDirector.Group) as Agents.AgentDirector;
 
     /// <summary>Flight time between two stations' markets right now, from where the stations are.</summary>
     double TripSeconds(string from, string to)
@@ -138,7 +142,8 @@ public partial class EconomyWorld : Node
     double RaidChance(string from, string to)
     {
         var a = Station(from); var b = Station(to);
-        return a == null || b == null ? 0 : Data.RaidChance(a.UniversePos, b.UniversePos);
+        if (a == null || b == null) return 0;
+        return Agents?.Factions is { } factions ? factions.RaidRisk(a.UniversePos, b.UniversePos) : Data.RaidChance(a.UniversePos, b.UniversePos);
     }
 
     public Stations.OrbitalAnchor? Station(string marketId) =>
