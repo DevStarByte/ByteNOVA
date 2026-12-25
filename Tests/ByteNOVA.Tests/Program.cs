@@ -1531,7 +1531,7 @@ Section("Player fleet");
     long afterBuy = wallet.Credits;
     mine.Tick(150, markets, eco, (_, _) => 150);
     Check(wallet.Credits > 10000, $"and its sale pays the player back with profit ({wallet.Credits - 10000:+0} cr)");
-    var save = new WorldSaveData();
+    var save = new WorldSaveData { ShipJson = ShipSave.Serialize(NewShip()) };
     WorldSave.CaptureEconomy(save, markets, new[] { mine }, wallet, new CargoHold(8));
     var back = WorldSave.Deserialize(WorldSave.Serialize(save));
     Check(back.Traders.Single().PlayerOwned, "the save remembers which traders are the player's");
@@ -1558,7 +1558,7 @@ Section("Revival after death (TD-066)");
     Check(Revival.Decide("kessin_claim", markets, new[] { independent }, eco).FleetShip == null, "someone else's ship is never taken");
 
     // Older saves, written the way their versions wrote them.
-    var current = WorldSave.Serialize(new WorldSaveData { DockedAt = "ores_outpost" });
+    var current = WorldSave.Serialize(new WorldSaveData { ShipJson = AnyShip.Json, DockedAt = "ores_outpost" });
     string Old(int version, string wrecks = "[]") => current.Replace("\"version\": 6", $"\"version\": {version}").Replace("\"lastDockedAt\": null,", "")
         .Replace("\"derelicts\": []", version >= 3 ? $"\"lastDockedAt\": \"kessin_claim\", \"wrecks\": {wrecks}" : "\"x\": 0");
     var v2 = WorldSave.Deserialize(Old(2));
@@ -1613,7 +1613,7 @@ Section("Salvage and boarding (TD-075)");
     Check(tradersAfter < 0 && rep.Standing("halden_authority") < 0 && rep.Standing("traders") == tradersAfter,
           $"robbing a trader costs standing with traders ({tradersAfter}) and the Authority; robbing pirates or your own wreck doesn't");
 
-    var save = new WorldSaveData { Derelicts = { new() { Position = new[] { 1.6e11, 0, 2.2e7 }, Velocity = new[] { 2f, 0, 0 }, Cargo = { ["food"] = 0.7 } } } };
+    var save = new WorldSaveData { ShipJson = AnyShip.Json, Derelicts = { new() { Position = new[] { 1.6e11, 0, 2.2e7 }, Velocity = new[] { 2f, 0, 0 }, Cargo = { ["food"] = 0.7 } } } };
     var back = WorldSave.Deserialize(WorldSave.Serialize(save));
     Check(back.Derelicts.Single() is { } dd && dd.Velocity[0] == 2f && dd.Cargo["food"] == 0.7, "a derelict's drift and cargo survive a save");
     Check(Throws(() => WorldSave.Deserialize(WorldSave.Serialize(save).Replace("\"food\": 0.7", "\"food\": -1"))), "negative derelict cargo is rejected");
@@ -1644,14 +1644,14 @@ Section("AI wrecks, pirate loot, floating crates (TD-081)");
           "the next pirate loads the stolen goods first, as much as fits; the rest stays in the den");
 
     var save = new WorldSaveData
-    {
+    { ShipJson = AnyShip.Json,
         Derelicts = { new() { Faction = "pirates", AgeS = 120, Cargo = { ["food"] = 1 } } },
         Crates = { new() { Position = new[] { 1.0, 2, 3 }, Velocity = new[] { 0.5f, 0, 0 }, Good = "food", Tonnes = 0.5 } },
     };
     var back = WorldSave.Deserialize(WorldSave.Serialize(save));
     Check(back.Derelicts.Single() is { Faction: "pirates", AgeS: 120 } && back.Crates.Single() is { Good: "food", Tonnes: 0.5 } c && c.Velocity[0] == 0.5f,
           "AI wrecks (faction, age) and floating crates survive a save");
-    var v5 = WorldSave.Deserialize(WorldSave.Serialize(new WorldSaveData { Derelicts = { new() } }).Replace("\"version\": 6", "\"version\": 5")
+    var v5 = WorldSave.Deserialize(WorldSave.Serialize(new WorldSaveData { ShipJson = AnyShip.Json, Derelicts = { new() } }).Replace("\"version\": 6", "\"version\": 5")
         .Replace("\"crates\": []", "\"x\": 0").Replace("\"faction\": \"player\",", ""));
     Check(v5.Version == 6 && v5.Crates.Count == 0 && v5.Derelicts.Single().Faction == Reputation.Player, "a v5 save migrates: its wrecks were the player's, no crates");
     Check(Throws(() => WorldSave.Deserialize(WorldSave.Serialize(save).Replace("\"tonnes\": 0.5", "\"tonnes\": 0"))), "an empty crate is rejected");
@@ -1685,12 +1685,12 @@ Section("Factions and reputation");
     for (int i = 0; i < 50; i++) rep.PlayerDestroyed("traders", 10 + i);
     Check(rep.Standing("traders") == Reputation.Min && rep.Standing("halden_authority") == Reputation.Min, "standing is clamped at -100");
 
-    var save = new WorldSaveData { Standings = rep.Capture() };
+    var save = new WorldSaveData { ShipJson = AnyShip.Json, Standings = rep.Capture() };
     var back = WorldSave.Deserialize(WorldSave.Serialize(save));
     var rep2 = new Reputation(data);
     rep2.Restore(back.Standings);
     Check(data.Factions.All(f => rep2.Standing(f.Id) == rep.Standing(f.Id)), "standings survive a world save round trip");
-    var v1 = WorldSave.Serialize(new WorldSaveData()).Replace("\"version\": 6", "\"version\": 1").Replace("\"standings\": {}", "\"x\": 0");
+    var v1 = WorldSave.Serialize(new WorldSaveData { ShipJson = AnyShip.Json }).Replace("\"version\": 6", "\"version\": 1").Replace("\"standings\": {}", "\"x\": 0");
     var migrated = WorldSave.Deserialize(v1);
     var rep3 = new Reputation(data);
     rep3.Restore(migrated.Standings);
@@ -1782,12 +1782,12 @@ Section("Mining (TD-073)");
     Check(Trade.Sell(markets["ores_outpost"], hold, account, eco.Commodity("ore"), ore) == TradeResult.Ok && account.Credits > 0 && hold.Tonnes("ore") < 1e-9,
           $"the mined ore sells at the Ores Mining Outpost ({ore * 1000:F0} kg for {account.Credits} cr)");
 
-    var world = new WorldSaveData { RocksCut = { ["kessin_belt"] = saved }, RocksScanned = { ["kessin_belt"] = new() { 0, 1 } } };
+    var world = new WorldSaveData { ShipJson = AnyShip.Json, RocksCut = { ["kessin_belt"] = saved }, RocksScanned = { ["kessin_belt"] = new() { 0, 1 } } };
     var worldBack = WorldSave.Deserialize(WorldSave.Serialize(world));
     Check(worldBack.Version == WorldSave.CurrentVersion && worldBack.RocksCut["kessin_belt"].Count == 3 && Math.Abs(worldBack.RocksCut["kessin_belt"][0] - saved[0]) < 1e-9
           && worldBack.RocksScanned["kessin_belt"].SequenceEqual(new[] { 0, 1 }),
           "the world save keeps cut and scanned rocks");
-    var v3 = WorldSave.Serialize(new WorldSaveData()).Replace("\"version\": 6", "\"version\": 3").Replace("\"rocksCut\": {}", "\"x\": 0");
+    var v3 = WorldSave.Serialize(new WorldSaveData { ShipJson = AnyShip.Json }).Replace("\"version\": 6", "\"version\": 3").Replace("\"rocksCut\": {}", "\"x\": 0");
     var fromV3 = WorldSave.Deserialize(v3);
     Check(fromV3.Version == WorldSave.CurrentVersion && fromV3.RocksCut.Count == 0, "a v3 save migrates up the chain with untouched rocks");
 }
@@ -2097,12 +2097,12 @@ Section("Contracts");
     Check(book.Offers.All(o => o.UntilS > 8000 + ContractBook.BountyS + 1), "the board is renewed each period");
 
     var held = book.Accept(book.Offers.First().Id, 16000)!;
-    var save = new WorldSaveData { Contracts = book.Capture() };
+    var save = new WorldSaveData { ShipJson = AnyShip.Json, Contracts = book.Capture() };
     var back = WorldSave.Deserialize(WorldSave.Serialize(save));
     var restored = new ContractBook(); restored.Restore(back.Contracts);
     Check(restored.Active.Single() is { } r && r.Id == held.Id && r.Reward == held.Reward && r.UntilS == held.UntilS && r.Kind == held.Kind,
           "accepted contracts survive a world save (v6)");
-    var v5 = WorldSave.Serialize(new WorldSaveData()).Replace("\"version\": 6", "\"version\": 5").Replace("\"contracts\": []", "\"x\": 0");
+    var v5 = WorldSave.Serialize(new WorldSaveData { ShipJson = AnyShip.Json }).Replace("\"version\": 6", "\"version\": 5").Replace("\"contracts\": []", "\"x\": 0");
     Check(WorldSave.Deserialize(v5) is { Version: 6, Contracts.Count: 0 }, "a v5 save loads as v6 with no contracts");
 }
 
@@ -2201,3 +2201,5 @@ static bool Throws(Action action)
 }
 
 sealed class Body { public Vector3 V, W; }
+// A world save needs a ship record; tests that are not about the ship only need valid JSON there.
+static class AnyShip { public const string Json = "{}"; }
