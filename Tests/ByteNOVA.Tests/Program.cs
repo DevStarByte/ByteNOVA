@@ -2105,6 +2105,138 @@ Section("Contracts");
     Check(WorldSave.Deserialize(v5) is { Version: 6, Contracts.Count: 0 }, "a v5 save loads as v6 with no contracts");
 }
 
+Section("Multi-crew ship: Petrel (TD-086)");
+{
+    var petrelDef = ShipDefinition.FromJson(File.ReadAllText(Path.Combine(root, "Data/Ships/petrel_gs1.json")), "petrel_gs1.json");
+    var p = new ShipState(petrelDef, catalog);
+    float componentsKg = p.Components.Sum(c => c.Definition.MassKg);
+    Check(p.DryMass == petrelDef.Hull.StructureMassKg + componentsKg && MathF.Abs(p.Mass - 88440f) < 0.5f,
+          $"mass is structure + fitted components + propellant ({p.DryMass:F0} kg dry, {p.Mass:F0} kg wet)");
+    float accel = p.Limits.Forward / p.Mass;
+    Check(accel > 18f && accel < 23f && p.Limits.Forward == 2 * 900_000f, $"two MD-900 drives: {accel / 9.81f:F2} g forward, lower than the Kestrel's 3 g");
+    var inertia = petrelDef.InertiaFor(p.Mass);
+    float pitchAccel = p.Limits.Torque.X / inertia.X;
+    Check(pitchAccel > 0.3f && pitchAccel < 0.7f, $"heavy RCS pitches it at {pitchAccel:F2} rad/s² (a 35 m hull turns slower than a fighter)");
+    float demand = p.Components.Where(c => c.Definition is not ReactorDefinition).Sum(c => c.Definition.PowerDrawW);
+    float supply = p.Components.Sum(c => c.Definition is ReactorDefinition r ? r.OutputW : 0f);
+    Check(supply < demand && supply > 0.9f * demand, $"reactor {supply / 1e6f:F1} MW against {demand / 1e6f:F2} MW of full load: someone has to manage power");
+    Check(p.Cargo.CapacityM3 == 48f && p.Atmosphere!.Zones.Count == 6 && p.Atmosphere.Doors.Count == 5 && p.Airlocks.Count == 1,
+          "48 m³ hold; six pressure zones (bridge, crew, turret, airlock, cargo, engineering), five doors, one cycling airlock");
+    Check(p.Fires!.Burnable.Count() >= 4, $"{p.Fires.Burnable.Count()} components inside the pressure hull can burn");
+
+    // Turret
+    var turret = p.Turrets.Single();
+    var gun = p.Weapons.Single(w => w.Turret == turret);
+    Check(p.Weapons.Count(w => w.Turret == null) == 2 && !p.IsSelected(gun), "two fixed chin guns for the pilot; the turret's twin cannon is not on the pilot's trigger");
+    turret.Aim(MathF.PI / 2f, 0.3f); // hard left, up
+    var b = new Body();
+    Fly(p, b, idle, true, 0.5f);
+    Check(MathF.Abs(turret.Yaw - MathF.PI / 2f * 0.5f / 1.5f) < 0.02f, $"slews at its rated 60°/s (yaw {turret.Yaw * 180f / MathF.PI:F1}° after 0.5 s)");
+    Fly(p, b, idle, true, 2f);
+    Check(turret.AimError < 1e-3f && Vector3.Distance(p.FireDirection(gun), TurretState.DirectionOf(MathF.PI / 2f, 0.3f)) < 1e-4f,
+          "on target after slewing; the gun fires along the turret");
+    var muzzle = gun.Muzzle;
+    Check(muzzle.X < -2f && MathF.Abs(muzzle.Z - turret.Pivot.Z) < 0.8f, $"the muzzle swung round with the turret ({muzzle.X:F2}, {muzzle.Y:F2}, {muzzle.Z:F2})");
+    turret.Aim(0f, -1.5f);
+    Check(MathF.Abs(turret.AimPitch + 8f * MathF.PI / 180f) < 1e-4f, "can't depress below its −8° limit (into its own hull)");
+    turret.Aim(float.NaN, 0f);
+    Check(MathF.Abs(turret.AimPitch + 8f * MathF.PI / 180f) < 1e-4f, "non-finite aim ignored");
+    turret.Aim(MathF.PI - 0.1f, 0f); Fly(p, b, idle, true, 4f);
+    turret.Aim(-MathF.PI + 0.1f, 0f); Fly(p, b, idle, true, 0.25f);
+    Check(MathF.Abs(MathF.Abs(turret.Yaw) - MathF.PI) < 0.1f + 1e-3f && turret.AimError < 0.01f, "goes the short way round through dead astern");
+    var (ay, ap) = TurretState.AnglesOf(new Vector3(-1, 1, -1));
+    Check(Vector3.Distance(TurretState.DirectionOf(ay, ap), Vector3.Normalize(new Vector3(-1, 1, -1))) < 1e-5f, "direction ↔ angles round trip");
+    Slot(p, "turret").Damage(Slot(p, "turret").Definition.Integrity);
+    turret.Aim(0f, 0f); float yawBefore = turret.Yaw; Fly(p, b, idle, true, 1f);
+    Check(turret.Yaw == yawBefore && !p.TryFire(gun), "a destroyed turret neither turns nor fires");
+    var q = new ShipState(petrelDef, catalog);
+    var qGun = q.Weapons.Single(w => w.Turret != null);
+    q.WeaponGroup = 2; // the pilot selected a group with no guns in it
+    Check(q.TryFire(qGun) && q.AimMuzzleVelocity == null, "the gunner fires whatever group the pilot selected; turret guns don't set the pilot's lead");
+    q.SetMode(ShipMode.Nav);
+    Check(!q.TryFire(qGun), "weapons safe outside Flight mode: the turret too");
+
+    // Stations
+    Check(CrewStations.Allows(StationRole.Pilot, StationControl.Flight) && !CrewStations.Allows(StationRole.Pilot, StationControl.Turret)
+          && CrewStations.Allows(StationRole.Gunner, StationControl.Turret) && !CrewStations.Allows(StationRole.Gunner, StationControl.Flight)
+          && !CrewStations.Allows(StationRole.Gunner, StationControl.FixedWeapons),
+          "the pilot flies and fires the fixed guns, the gunner only the turret");
+    Check(new[] { StationControl.Lock, StationControl.Mode, StationControl.Nav, StationControl.Power, StationControl.Countermeasures }.All(c => CrewStations.Allows(StationRole.CoPilot, c))
+          && !CrewStations.Allows(StationRole.CoPilot, StationControl.Flight) && !CrewStations.Allows(StationRole.CoPilot, StationControl.FixedWeapons),
+          "the co-pilot runs sensors, lock, mode, nav, power and decoys, but doesn't fly or shoot");
+    Check(CrewStations.Allows(StationRole.Engineer, StationControl.Power) && Enum.GetValues<StationControl>().Count(c => CrewStations.Allows(StationRole.Engineer, c)) == 1,
+          "the engineer sets power priorities only");
+    var e = new ShipState(petrelDef, catalog);
+    e.PrioritisePower(PowerTier.Shields); // from the engineering station: the same order the pilot keys set
+    Check(e.PowerOrder[1] == PowerTier.Shields, "engineering station power orders go through the ship's power order");
+
+    // Airlock
+    var a = new ShipState(petrelDef, catalog);
+    var lockCycle = a.Airlocks.Single();
+    var air = a.Atmosphere!;
+    float reserve = air.ReserveKg, chamber = lockCycle.Zone.AirMassKg;
+    var ab = new Body();
+    Check(!lockCycle.OuterOpenable && lockCycle.CycleOut() && !lockCycle.InnerDoor.Open, "cycling out shuts the inner door; the outer hatch stays shut");
+    lockCycle.InnerDoor.Open = true;
+    Check(!lockCycle.InnerDoor.Open, "the inner door is interlocked while the chamber cycles");
+    Fly(a, ab, idle, true, 10f);
+    Check(lockCycle.State == AirlockCycle.Phase.PumpingDown && lockCycle.Zone.PressurePa < 101_325f * 0.6f, $"pumping down ({lockCycle.Zone.PressurePa / 1000f:F0} kPa after 10 s)");
+    Fly(a, ab, idle, true, 20f);
+    float lost = chamber - (air.ReserveKg - reserve);
+    Check(lockCycle.OuterOpenable && lockCycle.Zone.AirMassKg == 0f && lost < 0.06f * chamber,
+          $"at vacuum after ~20 s; only {lost * 1000f:F0} g of {chamber:F1} kg vented, the rest pumped back into the reserve");
+    var crewZone = air.Zone("crew")!;
+    Check(MathF.Abs(crewZone.PressurePa - 101_325f) < 500f, "the crew deck stays at pressure meanwhile");
+    Check(lockCycle.CycleIn(), "cycle in from vacuum");
+    Fly(a, ab, idle, true, 12f);
+    Check(lockCycle.State == AirlockCycle.Phase.Pressurised && !lockCycle.InnerDoor.Locked && lockCycle.Zone.PressurePa > 101_000f, "repressurised from the reserve and the inner door unlocks");
+    var empty = new ShipState(petrelDef, catalog);
+    var el = empty.Airlocks.Single();
+    el.CycleOut(); Fly(empty, new Body(), idle, true, 40f); el.CycleIn();
+    typeof(CabinAtmosphere).GetProperty("ReserveKg")!.SetValue(empty.Atmosphere, 0f);
+    Fly(empty, new Body(), idle, true, 15f);
+    Check(el.State == AirlockCycle.Phase.Repressurising && el.InnerDoor.Locked, "with the reserve empty the chamber can't refill and the inner door stays locked");
+    string json = File.ReadAllText(Path.Combine(root, "Data/Ships/petrel_gs1.json"));
+    Check(Throws(() => ShipDefinition.FromJson(json.Replace("\"innerDoor\": \"airlock_inner\"", "\"innerDoor\": \"cargo_door\""), "p.json")),
+          "an airlock whose inner door doesn't open into its chamber is rejected");
+    Check(Throws(() => catalog.AddJson("[{\"type\":\"turret\",\"id\":\"t\",\"massKg\":1,\"integrity\":1,\"size\":1,\"slewRateDegPerS\":10,\"minPitchDeg\":20,\"maxPitchDeg\":10}]", "t.json")),
+          "a turret with its pitch limits upside down is rejected");
+
+    // Save round trip keeps a Petrel's state
+    var hurt = new ShipState(petrelDef, catalog);
+    hurt.ApplyHit(new Vector3(0, 0.5f, 2f), 400f);
+    var loaded = ShipSave.Deserialize(ShipSave.Serialize(hurt), petrelDef, catalog);
+    Check(ShipSave.Serialize(loaded) == ShipSave.Serialize(hurt), "a Petrel's systems survive a save round trip");
+    Check(Throws(() => ShipSave.Deserialize(ShipSave.Serialize(hurt), definition, catalog)), "a Petrel save doesn't load into a Kestrel");
+
+    // AI flies it: closed loop under its own flight model.
+    var ai = new ShipState(petrelDef, catalog); var body = new Body(); var orientation = Quaternion.Identity; var pos = Vector3.Zero;
+    var pilot = new CombatPilot();
+    var targetPos = new Vector3(1400, 0, -600);
+    bool fired = false;
+    for (int i = 0; i < 1200 && !fired; i++)
+    {
+        var d = pilot.Decide(orientation, pos, Vector3.Transform(body.V, orientation), new Contact(1, targetPos, Vector3.Zero, Vector3.Distance(targetPos, pos)),
+                             LockStatus.Locked, 1400f, dt);
+        var o = ai.Step(d.Command, true, body.V, body.W, dt);
+        body.V += o.Force / ai.Mass * dt;
+        body.W += o.Torque / ai.Definition.InertiaFor(ai.Mass) * dt;
+        pos += Vector3.Transform(body.V, orientation) * dt;
+        var w = body.W.Length();
+        if (w > 1e-6f) orientation = Quaternion.Normalize(orientation * Quaternion.CreateFromAxisAngle(body.W / w, w * dt));
+        fired = d.Fire;
+    }
+    Check(fired, "closed loop: an AI Petrel under its own flight model swings onto a target 67° off the nose and fires");
+
+    // Shipyard
+    var shipEco = EconomyData.FromJson(File.ReadAllText(Path.Combine(root, "Data/Economy/halden_economy.json")), "halden_economy.json");
+    var offer = Shipyard.OfferAt(shipEco, "veyra_highport", "petrel_gs1");
+    Check(offer != null && Shipyard.OfferAt(shipEco, "kessin_claim", "petrel_gs1") == null, "Highport's yard sells the Petrel; Kessin Claim's doesn't");
+    var poor = new Account(offer!.Price - 1); var rich = new Account(offer.Price + 500);
+    Check(!Shipyard.Buy(poor, offer, "veyra_highport") && poor.Credits == offer.Price - 1, "can't buy it a credit short; nothing charged");
+    Check(!Shipyard.Buy(rich, offer, "kessin_claim") && Shipyard.Buy(rich, offer, "veyra_highport") && rich.Credits == 500, "bought at Highport for exactly its price");
+}
+
 Console.WriteLine(failures == 0 ? "\nAll tests passed." : $"\n{failures} test(s) failed.");
 return failures == 0 ? 0 : 1;
 

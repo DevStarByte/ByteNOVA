@@ -61,6 +61,8 @@ public sealed class EconomyData
     public long TraderCredits { get; set; } = 4000;
     /// <summary>What the player pays for a ship with a captain to trade for them, cr.</summary>
     public long FleetShipPrice { get; set; } = 24000;
+    /// <summary>Ships the player can buy to fly themselves, and where (TD-086).</summary>
+    public List<ShipOffer> Shipyard { get; set; } = new();
     /// <summary>A hired captain's pay, cr per game hour.</summary>
     public long CaptainWagePerHour { get; set; } = 60;
     /// <summary>Docked services that aren't traded goods: repair, ammunition, missiles, decoys, extinguisher agent (TD-078).</summary>
@@ -231,6 +233,32 @@ public sealed class Market
 }
 
 /// <summary>The player's money, whole credits.</summary>
+/// <summary>A ship a station's yard sells (TD-086): the player takes it over on the pad; the ship they came in joins their fleet with a hired captain.</summary>
+public sealed class ShipOffer
+{
+    /// <summary>Ship definition id (Data/Ships).</summary>
+    public string Ship { get; set; } = "";
+    public string Name { get; set; } = "";
+    public long Price { get; set; }
+    /// <summary>Market ids of the stations whose yard sells it.</summary>
+    public List<string> Stations { get; set; } = new();
+}
+
+public static class Shipyard
+{
+    /// <summary>This station's offer of that ship, if its yard sells it.</summary>
+    public static ShipOffer? OfferAt(EconomyData data, string marketId, string shipId) =>
+        data.Shipyard.FirstOrDefault(o => o.Ship == shipId && o.Stations.Contains(marketId));
+
+    /// <summary>Pays for the ship at this station. False (nothing charged) if the yard doesn't sell it there or the account can't cover it.</summary>
+    public static bool Buy(Account account, ShipOffer offer, string marketId)
+    {
+        if (!offer.Stations.Contains(marketId) || offer.Price <= 0 || account.Credits < offer.Price) return false;
+        account.Credits -= offer.Price;
+        return true;
+    }
+}
+
 public sealed class Account
 {
     public long Credits { get; internal set; }

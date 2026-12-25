@@ -112,6 +112,18 @@ public partial class EconomyWorld : Node
         return AddFleetTrader($"Your Kestrel {n}", marketId);
     }
 
+    /// <summary>
+    /// Buys a yard ship at this station (TD-086). The Kestrel the player came in joins the fleet with a hired captain,
+    /// trading from here like a ship bought with <see cref="HireTrader"/>. Null (nothing charged) if not sold here or unaffordable.
+    /// </summary>
+    public Trader? TradeIn(Simulation.Economy.ShipOffer offer, string marketId)
+    {
+        if (!_markets.ContainsKey(marketId) || !Simulation.Economy.Shipyard.Buy(Account, offer, marketId)) return null;
+        int n = 1;
+        while (_traders.Any(t => t.Name == $"Your Kestrel {n}")) n++;
+        return AddFleetTrader($"Your Kestrel {n}", marketId);
+    }
+
     /// <summary>The player takes over a fleet ship (TD-066): it stops trading, and what it carries is now in <paramref name="into"/>.</summary>
     public void TakeOver(Trader ship, Simulation.Economy.CargoHold into)
     {
