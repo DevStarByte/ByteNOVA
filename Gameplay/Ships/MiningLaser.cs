@@ -47,6 +47,7 @@ public partial class MiningLaser : Node3D
 
     public override void _PhysicsProcess(double delta)
     {
+        if (!IsInstanceValid(Ship)) return; // its hull is being swapped or the session is closing
         float dt = (float)delta;
         var state = Ship.State;
         LoadedKgPerS = 0;

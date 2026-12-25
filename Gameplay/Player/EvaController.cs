@@ -31,7 +31,7 @@ public partial class EvaController : CharacterBody3D
     /// <summary>A hatch in reach that opens: the own ship's, a wreck's or an adrift ship's (HUD prompt).</summary>
     public Airlock? NearHatch { get; private set; }
     /// <summary>The hatch in reach is the own ship's (stow a carried crate there).</summary>
-    public bool NearOwnHatch => NearHatch?.Ship == Player.OwnShip;
+    public bool NearOwnHatch => Player.HasShip && NearHatch?.Ship == Player.OwnShip;
     /// <summary>Read from input each tick unless <see cref="InputEnabled"/> is off (tests drive it directly).</summary>
     public Vector3 Command { get; set; }
     public bool MatchShip { get; set; }
@@ -42,6 +42,7 @@ public partial class EvaController : CharacterBody3D
     /// <summary>Last salvage message for the HUD (empty hold, hold full).</summary>
     public string Notice { get; set; } = "";
 
+    PlayerControls Controls => Player.Controls;
     Simulation.Ships.ShipState? _ownState;
 
     /// <summary>Takes a crate in hand (null: hands empty).</summary>
@@ -66,6 +67,7 @@ public partial class EvaController : CharacterBody3D
         // Idle, this body may have been parked far off by the floating origin (a respawn's recentre): back into play.
         GetTree().CurrentScene.GetNodeOrNull<World.Universe.WorldOrigin>("WorldOrigin")?.Release(this);
         ProcessMode = ProcessModeEnum.Inherit;
+        World.Universe.Bubbles.Enter(this, World.Universe.WorldOrigin.Of(vessel));
         Ship = vessel;
         _ownState = Player.OwnShip.State;
         GlobalTransform = at;
@@ -91,7 +93,7 @@ public partial class EvaController : CharacterBody3D
 
     public override void _UnhandledInput(InputEvent e)
     {
-        if (!Active || !InputEnabled || GetTree().Paused) return;
+        if (!Controls.IsLocal || !Active || !InputEnabled || GetTree().Paused) return;
         if (e is InputEventMouseMotion m && Input.MouseMode == Input.MouseModeEnum.Captured)
         {
             var delta = m.Relative * (LookSensitivity * Core.Config.GameSettings.LookSensitivity);
@@ -108,15 +110,15 @@ public partial class EvaController : CharacterBody3D
     {
         float dt = (float)delta;
         if (Ship == null) return;
-        if (Player.OwnShip.State != _ownState) { Player.ReturnAboard(); return; } // own ship respawned or loaded: the pilot is aboard too
+        if (Player.HasShip && Player.OwnShip.State != _ownState) { Player.ReturnAboard(); return; } // own ship respawned or loaded: the pilot is aboard too
 
         if (InputEnabled)
         {
-            var move = Input.GetVector("move_left", "move_right", "move_forward", "move_back");
-            float vertical = (Input.IsActionPressed("jump") ? 1f : 0f) - (Input.IsActionPressed("thrust_down") ? 1f : 0f);
+            var move = Controls.Vector("move_left", "move_right", "move_forward", "move_back");
+            float vertical = (Controls.Held("jump") ? 1f : 0f) - (Controls.Held("thrust_down") ? 1f : 0f);
             Command = new Vector3(move.X, vertical, move.Y);
-            MatchShip = Input.IsActionPressed("sprint");
-            float roll = Input.GetAxis("roll_right", "roll_left") * RollRate * dt;
+            MatchShip = Controls.Held("sprint");
+            float roll = Controls.Axis("roll_right", "roll_left") * RollRate * dt;
             if (roll != 0f) GlobalBasis = (new Basis(GlobalBasis.Z, roll) * GlobalBasis).Orthonormalized();
         }
 
@@ -186,7 +188,7 @@ public partial class EvaController : CharacterBody3D
 
     public override void _Process(double delta)
     {
-        if (Active) Eyes.GlobalTransform = GetGlobalTransformInterpolated().TranslatedLocal(new Vector3(0f, 0.65f, 0f));
+        if (Active && Eyes != null) Eyes.GlobalTransform = GetGlobalTransformInterpolated().TranslatedLocal(new Vector3(0f, 0.65f, 0f));
     }
 
     /// <summary>Velocity of the ship's hull at the player's position (includes its rotation).</summary>

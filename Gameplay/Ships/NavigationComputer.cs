@@ -61,9 +61,15 @@ public partial class NavigationComputer : Node
 
     public override void _UnhandledInput(InputEvent e)
     {
+        if (PilotInput.Controls.IsLocal) Press(a => e.IsActionPressed(a));
+    }
+
+    /// <summary>A key went down (tells which action).</summary>
+    public void Press(Func<string, bool> pressed)
+    {
         if (!PilotInput.Allows(Simulation.Ships.StationControl.Nav)) return; // pilot or co-pilot
-        if (e.IsActionPressed("nav_next")) SelectNext();
-        else if (e.IsActionPressed("drive_toggle")) Toggle();
+        if (pressed("nav_next")) SelectNext();
+        else if (pressed("drive_toggle")) Toggle();
     }
 
     /// <summary>Next destination (not while the drive is running).</summary>

@@ -19,8 +19,27 @@ public partial class PlayerShipInput : Node
     [Export] public float MouseSensitivity { get; set; } = 0.003f;
     [Export] public float StickDeadzone { get; set; } = 0.05f;
 
+    /// <summary>What works these controls: the local keyboard and mouse, or a client's (TD-092).</summary>
+    public PlayerControls Controls { get; set; } = PlayerControls.Local;
+
     /// <summary>X = yaw right, Y = pitch up, length ≤ 1.</summary>
     public Vector2 VirtualStick { get; private set; }
+    /// <summary>The gunner's aim now (yaw left +, pitch up +, rad).</summary>
+    public Vector2 TurretAim => _turretAim;
+
+    /// <summary>Puts stick and sight where a client has them. The turret's own limits and drive speed still apply.</summary>
+    public void SetPointer(Vector2 stick, Vector2 turretAim)
+    {
+        if (!Active) return;
+        if (Allows(StationControl.Flight)) VirtualStick = stick.LimitLength(1f);
+        else if (Allows(StationControl.Turret) && Turret?.Turret is { } t) AimTurret(t, turretAim);
+    }
+
+    void AimTurret(TurretState t, Vector2 aim)
+    {
+        t.Aim(Mathf.Wrap(aim.X, -Mathf.Pi, Mathf.Pi), Mathf.Clamp(aim.Y, -1.5f, 1.5f));
+        _turretAim = new Vector2(t.AimYaw, t.AimPitch); // the turret's limits stop the crank
+    }
 
     /// <summary>The seat the player works from (its role decides which controls apply); null = the pilot seat's role.</summary>
     public Interaction.PilotSeat? Seat { get; set; }
@@ -51,7 +70,7 @@ public partial class PlayerShipInput : Node
 
     public override void _UnhandledInput(InputEvent e)
     {
-        if (!Active || GetTree().Paused) return;
+        if (!Controls.IsLocal || !Active || GetTree().Paused) return;
         if (e is InputEventMouseMotion motion)
         {
             if (Input.MouseMode != Input.MouseModeEnum.Captured || Input.IsActionPressed("free_look")) return;
@@ -61,13 +80,18 @@ public partial class PlayerShipInput : Node
             else if (Allows(StationControl.Turret) && Turret?.Turret is { } t)
             {
                 // A geared hand crank of a sight: 0.0025 rad per pixel, the same feel as looking around on foot.
-                _turretAim = new Vector2(Mathf.Wrap(_turretAim.X - d.X * 0.0025f, -Mathf.Pi, Mathf.Pi), Mathf.Clamp(_turretAim.Y + d.Y * 0.0025f, -1.5f, 1.5f));
-                t.Aim(_turretAim.X, _turretAim.Y);
-                _turretAim = new Vector2(t.AimYaw, t.AimPitch); // the turret's limits stop the crank
+                AimTurret(t, _turretAim + new Vector2(-d.X, d.Y) * 0.0025f);
             }
             return;
         }
-        bool Pressed(string action, StationControl control) => e.IsActionPressed(action) && Allows(control);
+        Press(a => e.IsActionPressed(a));
+    }
+
+    /// <summary>A key went down (tells which action): works the switch it belongs to, if this seat has it.</summary>
+    public void Press(Func<string, bool> pressed)
+    {
+        if (!Active) return;
+        bool Pressed(string action, StationControl control) => pressed(action) && Allows(control);
         if (Pressed("recenter_stick", StationControl.Flight)) VirtualStick = Vector2.Zero;
         else if (Pressed("toggle_flight_assist", StationControl.Flight)) Ship.FlightAssist = !Ship.FlightAssist;
         else if (Pressed("power_balanced", StationControl.Power)) Ship.State.PowerMode = PowerMode.Balanced;
@@ -93,18 +117,18 @@ public partial class PlayerShipInput : Node
     public override void _PhysicsProcess(double delta)
     {
         if (!Active) return;
-        bool trigger = Input.MouseMode == Input.MouseModeEnum.Captured && Input.IsActionPressed("fire_primary");
+        bool trigger = Controls.Captured && Controls.Held("fire_primary");
         if (Turret?.Turret is { } turret) Combat.SetTurretFiring(Ship, turret, trigger && Allows(StationControl.Turret));
         if (!Allows(StationControl.Flight)) return; // other stations leave the helm alone
         Combat.SetFiring(Ship, trigger);
         Ship.State.MiningLaserOn = trigger; // cuts only in Mining mode
         var stick = VirtualStick.Length() < StickDeadzone ? Vector2.Zero : VirtualStick;
-        float pitchUp = Math.Clamp(stick.Y + Input.GetAxis("pitch_down", "pitch_up"), -1f, 1f);
-        float yawRight = Math.Clamp(stick.X + Input.GetAxis("yaw_left", "yaw_right"), -1f, 1f);
-        float rollRight = Input.GetAxis("roll_left", "roll_right");
+        float pitchUp = Math.Clamp(stick.Y + Controls.Axis("pitch_down", "pitch_up"), -1f, 1f);
+        float yawRight = Math.Clamp(stick.X + Controls.Axis("yaw_left", "yaw_right"), -1f, 1f);
+        float rollRight = Controls.Axis("roll_left", "roll_right");
 
         Ship.Command = new FlightCommand(
-            new(Input.GetAxis("thrust_left", "thrust_right"), Input.GetAxis("thrust_down", "thrust_up"), Input.GetAxis("thrust_forward", "thrust_back")),
+            new(Controls.Axis("thrust_left", "thrust_right"), Controls.Axis("thrust_down", "thrust_up"), Controls.Axis("thrust_forward", "thrust_back")),
             new(pitchUp, -yawRight, -rollRight)); // +Y is yaw left, +Z is roll left in the ship frame
     }
 

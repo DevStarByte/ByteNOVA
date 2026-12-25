@@ -132,11 +132,14 @@ public partial class WorldOrigin : Node
     /// Re-centres the world on a far universe position in double precision (respawn): world-space nodes shift by the
     /// exact offset, so whatever ends up far is parked without float error.
     /// </summary>
-    public void Recenter(UniversePosition at)
+    public void Recenter(UniversePosition at) => Recenter(at, Main);
+
+    public void Recenter(UniversePosition at, Bubble bubble)
     {
-        var d = at - Offset; // float only for the node shift; parking keeps far nodes exact
-        ShiftBy(new Vector3(d.X, d.Y, d.Z));
-        Offset = at;
+        Bubbles.Current?.LeaveBehind(bubble, at); // other players in this bubble stay where they are
+        var d = at - bubble.Offset; // float only for the node shift; parking keeps far nodes exact
+        ShiftBy(new Vector3(d.X, d.Y, d.Z), bubble);
+        bubble.Offset = at;
         Bubbles.Current?.Arrange(); // other players may be where we just went
     }
 

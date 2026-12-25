@@ -37,7 +37,7 @@ public partial class NetTestProbe : Node
 
     // client
     Vector3 _ownBefore;
-    float _walkUntil = -1, _sampleClock, _poseUntil = -1;
+    float _sitAt = -1, _walkUntil = -1, _sampleClock, _poseUntil = -1;
     int _clientFailures;
 
     public override void _Ready()
@@ -74,7 +74,8 @@ public partial class NetTestProbe : Node
             RpcId(1, MethodName.Report, "effects", _sync.MostRoundsSeen > 0 && _sync.EffectsReceived > 0,
                   $"I saw the host's gunfire ({_sync.MostRoundsSeen} rounds in flight at once) and {_sync.EffectsReceived} impact effect(s)");
         else if (what == "pose") _poseUntil = _time + 5f; // watch for the host's crouch to arrive (TD-082)
-        else if (what == "sit" || what == "stand") _sync.SendInteract();
+        else if (what == "stand") _sync.SendPress("interact");
+        else if (what == "sit") _sitAt = _time + 0.6f; // once the body's new place has reached us
         else if (what == "aim") _sync.TestTurret = (1.2f, 0.3f, true);
         else if (what == "seat")
         {
@@ -85,7 +86,7 @@ public partial class NetTestProbe : Node
                   $"the shared ship is now my Petrel puppet; the host seats me at the turret ({seat?.Name}) and its yaw reads {turret?.Yaw:F2} rad");
         }
         else if (what == "unaim") _sync.TestTurret = null;
-        else if (what == "power") _sync.SendCommand(Simulation.Ships.StationCommand.FirstShields);
+        else if (what == "power") _sync.SendPress("power_first_shields");
         else if (what == "walk") { _ownBefore = _sync.OwnCrewLocal ?? Vector3.Zero; _sync.TestMove = new Vector2(0f, -1f); _walkUntil = _time + 1.5f; }
         else if (what == "leave")
         {
@@ -196,7 +197,7 @@ public partial class NetTestProbe : Node
                 return;
             case 5: // walk the crew body to the turret seat and sit down through the client's interact
                 if (inStep < 1f) return;
-                Crew.GlobalPosition = _petrel.GetNode<ShipInterior>("Hull").ToProxy(new Vector3(0f, 2.95f, -3.9f));
+                Crew.Player.GlobalPosition = _petrel.GetNode<ShipInterior>("Hull").ToProxy(new Vector3(0f, 2.95f, -3.9f));
                 RpcId(Crew.PeerId, MethodName.Command, "sit");
                 Next();
                 return;
@@ -224,7 +225,7 @@ public partial class NetTestProbe : Node
                 if (Crew.Seat != null) return;
                 int shots = _turretShots;
                 Check(_petrel.GetNode<Gameplay.Interaction.TurretSeat>("TurretSeat").Occupant == null, "standing up frees the turret seat");
-                Crew.GlobalPosition = _petrel.GetNode<ShipInterior>("Hull").ToProxy(new Vector3(0.85f, 0.45f, -11.6f));
+                Crew.Player.GlobalPosition = _petrel.GetNode<ShipInterior>("Hull").ToProxy(new Vector3(0.85f, 0.45f, -11.6f));
                 RpcId(Crew.PeerId, MethodName.Command, "sit");
                 _shotsAtStand = shots;
                 Next();
@@ -265,7 +266,7 @@ public partial class NetTestProbe : Node
 
     ShipController _petrel = null!;
     int _turretShots, _shotsAtStand;
-    CrewAvatar Crew => _sync.Crew.Values.First();
+    RemotePlayer Crew => _sync.Crew.Values.First();
     void CountTurret(ShipController ship, Simulation.Ships.ShipEvent e)
     {
         if (ship == _petrel && e.Kind == Simulation.Ships.ShipEventKind.WeaponFired && e.Slot == "weapon_turret") _turretShots++;
@@ -293,6 +294,14 @@ public partial class NetTestProbe : Node
             bool inside = own.X > cabin.Min[0] && own.X < cabin.Max[0] && own.Z > cabin.Min[2] && own.Z < cabin.Max[2];
             bool view = _ship.NetPuppet && !GetNode<Node3D>("../Player").Visible;
             RpcId(1, MethodName.Report, "spawned", inside && view, $"own crew body spawned inside the ship (ship-local {own}), the ship is a network puppet");
+        }
+        if (_sitAt > 0 && _time >= _sitAt) // look at the nearest seat, then press the key
+        {
+            _sitAt = -1;
+            var here = _sync.OwnCrewLocal ?? Vector3.Zero;
+            var toShip = _sync.Ship.GlobalTransform.AffineInverse();
+            _sync.LookAt(toShip * _sync.Ship.GetChildren().OfType<Gameplay.Interaction.PilotSeat>().MinBy(s => (toShip * s.GlobalPosition).DistanceTo(here))!.GlobalPosition);
+            _sync.SendPress("interact");
         }
         _sampleClock += dt;
         if (_sync.Latest != null && _sampleClock >= 0.25f)

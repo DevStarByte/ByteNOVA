@@ -81,6 +81,30 @@ public partial class Bubbles : Node
         _arranging = false;
     }
 
+    /// <summary>
+    /// The first player of a bubble is about to be moved far away (a revival at a station): everyone else in it who isn't
+    /// aboard the same vessel gets their own space first, with what is around them.
+    /// </summary>
+    public void LeaveBehind(Bubble bubble, UniversePosition goingTo)
+    {
+        if (bubble.Offset.DistanceTo(goingTo) < MergeM) return;
+        var mover = Origin.FocusOf(bubble);
+        foreach (var who in bubble.People.Where(p => p.Vessel != mover).ToList())
+            if (WorldOrigin.Of(who.Vessel) == bubble) Split(bubble, who, takeSurroundings: true);
+    }
+
+    /// <summary>Moves a player's space to a place in the universe (their revival): on their own if they shared it.</summary>
+    public void Relocate(PlayerCharacter who, UniversePosition at)
+    {
+        var bubble = WorldOrigin.Of(who.Vessel);
+        if (who != Local && Origin.FocusOf(bubble) != who.Vessel && bubble.Offset.DistanceTo(at) >= MergeM)
+        {
+            Split(bubble, who, takeSurroundings: false);
+            bubble = WorldOrigin.Of(who.Vessel);
+        }
+        if (Origin.FocusOf(bubble) == who.Vessel) Origin.Recenter(at, bubble);
+    }
+
     IEnumerable<PlayerCharacter> PeopleIn(Bubble b) => b.IsMain ? b.People.Append(Local) : b.People;
 
     /// <summary>Lists a player with the bubble their vessel is in.</summary>

@@ -44,6 +44,8 @@ public partial class PilotSeat : Interactable
 
     public override void Interact(PlayerCharacter player)
     {
+        // Someone else's helm: only its owner flies a player's ship. Its other stations are open to friends (TD-092).
+        if (Role == StationRole.Pilot && PlayerCharacter.OwnerOf(Ship) is { } owner && owner != player) return;
         if (!TryOccupy(player)) return;
         player.Sit(this);
     }

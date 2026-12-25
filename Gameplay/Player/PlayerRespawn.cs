@@ -28,6 +28,9 @@ public partial class PlayerRespawn : Node
     [Export] public World.Universe.WorldOrigin Origin { get; set; } = null!;
     [Export] public PlayerCharacter Player { get; set; } = null!;
     [Export] public World.Economy.EconomyWorld Economy { get; set; } = null!;
+    /// <summary>Whose money pays and earns: the company's, or a co-op player's own (TD-092).</summary>
+    public Simulation.Economy.Account Account { get => _account ?? Economy.Account; set => _account = value; }
+    Simulation.Economy.Account? _account;
 
     public int Kills { get; private set; }
     /// <summary>Credits the stations pay per pirate (any ship hostile to <see cref="Authority"/>) destroyed.</summary>
@@ -78,7 +81,7 @@ public partial class PlayerRespawn : Node
         else if (e.SourceId >= 0 && e.SourceId == Combat.IdOf(Ship))
         {
             Kills++;
-            if (Combat.Reputation.AreHostile(Authority, ship.Faction)) Economy.Account.Credits += PirateBounty; // the stations pay for their enemies
+            if (Combat.Reputation.AreHostile(Authority, ship.Faction)) Account.Credits += PirateBounty; // the stations pay for their enemies
         }
     }
 
@@ -206,7 +209,7 @@ public partial class PlayerRespawn : Node
     void Revive(string? at = null, AiPilot? rescued = null)
     {
         if (rescued != null && !ShipLost) Abandon(); // the adrift ship left behind stays out there as a derelict
-        var plan = Revival.Decide(at ?? LastDockedAt, Economy.Markets, Economy.Fleet, Economy.Data);
+        var plan = Revival.Decide(at ?? LastDockedAt, Economy.Markets, _account == null ? Economy.Fleet : Enumerable.Empty<Simulation.Economy.Trader>(), Economy.Data);
         var station = Economy.Station(plan.Station);
         var port = station?.FindChildren("*", "", true, false).OfType<DockingPort>().FirstOrDefault();
         if (station == null || port == null) { GD.PushError($"[respawn] station '{plan.Station}' has no docking port"); return; }
@@ -229,14 +232,17 @@ public partial class PlayerRespawn : Node
         if (plan.FleetShip != null && GetTree().GetFirstNodeInGroup(PlayerShipSwap.Group) is PlayerShipSwap swap && swap.Hulls.FirstOrDefault() is { } kestrel)
             swap.Board(kestrel); // retargets this node's Ship
 
-        Origin.Recenter(station.UniversePos); // the station may be an AU away: put it at the engine origin exactly
+        // The station may be an AU away: put it at the engine origin exactly.
+        if (World.Universe.Bubbles.Current is { } spaces) spaces.Relocate(Player, station.UniversePos);
+        else Origin.Recenter(station.UniversePos);
         station.Call("_PhysicsProcess", 0.0); // place the station now
+        World.Universe.Bubbles.Enter(Ship, World.Universe.WorldOrigin.Of(station));
         Ship.ResetToFactory(port.GlobalTransform); // the ship on the pad: fresh systems, empty hold
         Ship.LinearVelocity = port.StationVelocity;
         if (!port.Toggle(Ship)) GD.PushWarning("[respawn] the pad is taken: the ship waits beside it unclamped");
         if (plan.FleetShip != null) Economy.TakeOver(plan.FleetShip, Ship.State.Cargo);
         long fee = rescued != null ? plan.Fee - Economy.Data.MedicalFee : plan.Fee; // picked up alive: no treatment
-        Economy.Account.Credits -= fee; // may go into debt, like captains' wages
+        Account.Credits -= fee; // may go into debt, like captains' wages
 
         var bed = port.StationGrid.GetNodeOrNull<Node3D>("Infirmary");
         if (bed != null && rescued == null) Player.MoveToGrid(port.StationGrid, bed.Position, bed.Basis * Vector3.Forward);
@@ -262,8 +268,9 @@ public partial class PlayerRespawn : Node
     {
         var wreck = Wreck.Of(Ship);
         wreck.Name = $"PlayerWreck{Wrecks.Count() + 1}";
-        GetParent().AddChild(wreck);
-        wreck.GlobalTransform = new Transform3D(new Basis(rotation), World.Universe.WorldOrigin.ToWorld(at));
+        var space = World.Universe.WorldOrigin.Of(Ship);
+        space.Root.AddChild(wreck, forceReadableName: true);
+        wreck.GlobalTransform = new Transform3D(new Basis(rotation), World.Universe.WorldOrigin.ToWorld(at, space));
         wreck.LinearVelocity = velocity;
         return wreck;
     }

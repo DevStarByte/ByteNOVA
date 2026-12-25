@@ -2868,6 +2868,27 @@ Section("Factions at war, a simulated month (TD-091)");
     Check(Throws(() => WorldSave.Deserialize(WorldSave.Serialize(new WorldSaveData { ShipJson = AnyShip.Json, Factions = badSave }))), "a faction save with invalid numbers is rejected");
 }
 
+Section("Co-op input packets (TD-092)");
+{
+    ByteNOVA.Networking.Replication.InputPacket.Frame F(uint seq, float yaw = 0.5f) =>
+        new(seq, 0b1010_0000_0001u, seq % 2 == 0, new(yaw, -0.2f), new(0.3f, -0.4f), new(1.2f, 0.3f), Quaternion.CreateFromYawPitchRoll(0.4f, 0.1f, -0.2f));
+    var sent = new[] { F(uint.MaxValue), F(0), F(1) }; // the sequence wraps
+    var bytes = ByteNOVA.Networking.Replication.InputPacket.Encode(sent);
+    Check(ByteNOVA.Networking.Replication.InputPacket.Decode(bytes).SequenceEqual(sent), $"three input frames survive the wire ({bytes.Length} bytes)");
+    Check(ThrowsInvalidData(() => ByteNOVA.Networking.Replication.InputPacket.Decode(Array.Empty<byte>()))
+          && ThrowsInvalidData(() => ByteNOVA.Networking.Replication.InputPacket.Decode(bytes[..^1]))
+          && ThrowsInvalidData(() => ByteNOVA.Networking.Replication.InputPacket.Decode(bytes.Append((byte)0).ToArray()))
+          && ThrowsInvalidData(() => ByteNOVA.Networking.Replication.InputPacket.Decode(new byte[] { 200 })), "empty, short, long and over-counted packets are rejected");
+    Check(ThrowsInvalidData(() => ByteNOVA.Networking.Replication.InputPacket.Decode(ByteNOVA.Networking.Replication.InputPacket.Encode(new[] { F(1, float.NaN) })))
+          && ThrowsInvalidData(() => ByteNOVA.Networking.Replication.InputPacket.Decode(ByteNOVA.Networking.Replication.InputPacket.Encode(new[] { F(1) with { Suit = default } }))),
+          "non-finite numbers and a rotation that isn't one are rejected");
+    ByteNOVA.Networking.Replication.ShipSnapshot At(double time, double x) => new() { HostTimeS = time, Position = new[] { x, 0, 0 } };
+    double X(double time) => ByteNOVA.Networking.Replication.ShipSnapshot.LerpPosition(At(10, 0), At(10.05, 100), time).X;
+    Check(Math.Abs(X(10.025) - 50) < 1e-6 && Math.Abs(X(10.15) - 300) < 1e-6 && Math.Abs(X(99) - 600) < 1e-6 && X(9) == 0,
+          "a late snapshot: positions carry on for a quarter second at 2 km/s, then hold");
+    Check(ByteNOVA.Networking.Replication.InputPacket.Presses.Distinct().Count() == ByteNOVA.Networking.Replication.InputPacket.Presses.Length, "every key press has its own index");
+}
+
 Console.WriteLine(failures == 0 ? "\nAll tests passed." : $"\n{failures} test(s) failed.");
 return failures == 0 ? 0 : 1;
 

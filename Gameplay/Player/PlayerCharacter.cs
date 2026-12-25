@@ -16,6 +16,7 @@ public partial class PlayerCharacter : CharacterBody3D
 
     [Export] public ShipInterior Interior { get; set; } = null!;
     [Export] public PlayerShipInput FlightInput { get; set; } = null!;
+    /// <summary>The camera; null on a co-op host's copy of a client's player (they look through their own).</summary>
     [Export] public Camera3D Eyes { get; set; } = null!;
     [Export] public EvaController Eva { get; set; } = null!;
     [Export] public float WalkSpeed { get; set; } = 3.2f;
@@ -32,8 +33,25 @@ public partial class PlayerCharacter : CharacterBody3D
     /// <summary>What carries the player through space: the vessel or station they are in, or their suit on EVA.</summary>
     public Node3D Vessel => State == Mode.Eva ? Eva : Interior.Host;
     public Interactable? Focus { get; private set; }
+    /// <summary>What drives this body: the local keyboard and mouse, or a client's (TD-092). Set before it enters the tree.</summary>
+    public PlayerControls Controls { get; set; } = PlayerControls.Local;
     /// <summary>A screen (trade terminal) has the keyboard: no moving, looking or interacting.</summary>
     public bool InputLocked { get; set; }
+
+    public const string Group = "players";
+    public override void _EnterTree() => AddToGroup(Group);
+
+    /// <summary>False for a co-op guest who has no ship yet: <see cref="OwnShip"/> is then the ship they came aboard, not theirs to fly (TD-092).</summary>
+    public bool HasShip { get; set; } = true;
+
+    /// <summary>The player whose ship this is, or null (an AI's, or nobody's).</summary>
+    public static PlayerCharacter? OwnerOf(ShipController ship)
+    {
+        if (!ship.IsInsideTree()) return null;
+        foreach (var node in ship.GetTree().GetNodesInGroup(Group))
+            if (node is PlayerCharacter { HasShip: true } p && p.OwnShip == ship) return p;
+        return null;
+    }
 
     float _yaw, _pitch;      // on-foot look, ship-local
     Vector2 _freeLook;       // seated head turn
@@ -79,7 +97,7 @@ public partial class PlayerCharacter : CharacterBody3D
     public void SetProfile(Simulation.Crew.CharacterProfile profile)
     {
         Profile = profile.Sanitized(SuitLibrary.Catalog);
-        PlayerProfile.Current = Profile;
+        if (Controls.IsLocal) PlayerProfile.Current = Profile;
         _suitSpeed = Suit.WalkSpeedFactorFor(Profile.BodyMassKg);
         OutfitChanged?.Invoke();
     }
@@ -105,21 +123,24 @@ public partial class PlayerCharacter : CharacterBody3D
     public Transform3D? TransitionEyeShipLocal { get; private set; }
 
     /// <summary>The view right now, ship-local (where the move to or from the seat starts).</summary>
-    Transform3D CurrentView => Interior.Host.GlobalTransform.AffineInverse() * Eyes.GlobalTransform;
+    Transform3D CurrentView => Eyes == null ? Transform3D.Identity : Interior.Host.GlobalTransform.AffineInverse() * Eyes.GlobalTransform;
     /// <summary>How far the eyes drop crouching: the body's standing eye 1.65 m to crouched 1.12 m.</summary>
     public const float CrouchDrop = 0.53f;
 
     public override void _Ready()
     {
         OwnShip = Interior.Ship!;
-        SetProfile(PlayerProfile.Current);
+        SetProfile(Controls.IsLocal ? PlayerProfile.Current : Profile);
         CollisionLayer = ShipInterior.CharacterLayer;
         CollisionMask = ShipInterior.GridLayer;
-        Eyes.PhysicsInterpolationMode = PhysicsInterpolationModeEnum.Off; // placed every frame from interpolated transforms
-        Eyes.CullMask = 1u | FirstPersonBody.ViewLayer; // only this camera sees the player's own body
-        Eyes.MakeCurrent();
-        Body = new FirstPersonBody { Name = "FirstPersonBody", Player = this };
-        Eyes.AddChild(Body);
+        if (Controls.IsLocal)
+        {
+            Eyes.PhysicsInterpolationMode = PhysicsInterpolationModeEnum.Off; // placed every frame from interpolated transforms
+            Eyes.CullMask = 1u | FirstPersonBody.ViewLayer; // only this camera sees the player's own body
+            Eyes.MakeCurrent();
+            Body = new FirstPersonBody { Name = "FirstPersonBody", Player = this };
+            Eyes.AddChild(Body);
+        }
         var spawn = Interior.SpawnPoint?.Position ?? Vector3.Zero;
         GlobalPosition = Interior.ToProxy(spawn + Vector3.Up * 0.95f);
         ResetPhysicsInterpolation();
@@ -128,7 +149,7 @@ public partial class PlayerCharacter : CharacterBody3D
 
     public override void _UnhandledInput(InputEvent e)
     {
-        if (GetTree().Paused) return;
+        if (!Controls.IsLocal || GetTree().Paused) return;
         if (State == Mode.Eva || InputLocked) return; // the EVA body handles input outside; a screen has the keyboard
         bool captured = Input.MouseMode == Input.MouseModeEnum.Captured;
         if (e is InputEventMouseMotion m && captured)
@@ -145,14 +166,20 @@ public partial class PlayerCharacter : CharacterBody3D
                 _freeLook = new Vector2(Math.Clamp(_freeLook.X - delta.X, -2.4f, 2.4f), Math.Clamp(_freeLook.Y + pitchDelta, -1.3f, 1.3f));
             }
         }
-        else if (e.IsActionPressed("crouch") && State == Mode.OnFoot) Crouching = !Crouching;
-        else if (e.IsActionPressed("interact"))
-        {
-            if (State == Mode.Seated) StandUp();
-            else Focus?.Interact(this);
-        }
+        else if (Press(a => e.IsActionPressed(a))) { }
         else if (!captured && e is InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left })
             Input.MouseMode = Input.MouseModeEnum.Captured;
+    }
+
+    /// <summary>A key went down (tells which action): crouch, or work what's in reach. True if it did something here.</summary>
+    public bool Press(Func<string, bool> pressed)
+    {
+        if (State == Mode.Eva || InputLocked) return false;
+        if (pressed("crouch") && State == Mode.OnFoot) { Crouching = !Crouching; return true; }
+        if (!pressed("interact")) return false;
+        if (State == Mode.Seated) StandUp();
+        else Focus?.Interact(this);
+        return true;
     }
 
     public override void _PhysicsProcess(double delta)
@@ -160,9 +187,9 @@ public partial class PlayerCharacter : CharacterBody3D
         if (State != Mode.OnFoot) return;
         float dt = (float)delta;
 
-        var input = DebugMove ?? (InputLocked ? Vector2.Zero : Input.GetVector("move_left", "move_right", "move_forward", "move_back"));
-        if (Crouching && Input.IsActionPressed("sprint")) Crouching = false; // sprinting stands you up
-        float speed = (Crouching ? WalkSpeed * 0.45f : Input.IsActionPressed("sprint") ? RunSpeed : WalkSpeed) * _suitSpeed; // a heavy suit slows you
+        var input = DebugMove ?? (InputLocked ? Vector2.Zero : Controls.Vector("move_left", "move_right", "move_forward", "move_back"));
+        if (Crouching && Controls.Held("sprint")) Crouching = false; // sprinting stands you up
+        float speed = (Crouching ? WalkSpeed * 0.45f : Controls.Held("sprint") ? RunSpeed : WalkSpeed) * _suitSpeed; // a heavy suit slows you
 
         // Felt acceleration in the grid frame: deck pull (none in space) minus the host's own thrust acceleration.
         var felt = Interior.FeltAcceleration;
@@ -172,7 +199,7 @@ public partial class PlayerCharacter : CharacterBody3D
         if (weightless)
         {
             // Zero g: move in 3D where you look (suit micro-thrusters / pushing off), gently; thrust still throws you aft.
-            float vertical = InputLocked ? 0f : (Input.IsActionPressed("jump") ? 1f : 0f) - (Input.IsActionPressed("thrust_down") ? 1f : 0f);
+            float vertical = InputLocked ? 0f : (Controls.Held("jump") ? 1f : 0f) - (Controls.Held("thrust_down") ? 1f : 0f);
             var wish3 = Basis.FromEuler(new Vector3(_pitch, _yaw, 0f)) * new Vector3(input.X, vertical, input.Y);
             if (wish3.LengthSquared() > 1f) wish3 = wish3.Normalized();
             v = v.MoveToward(wish3 * speed * 0.5f, FloatAcceleration * Eva.Pack.Unloaded * dt); // a carried crate's inertia (TD-083)
@@ -182,24 +209,24 @@ public partial class PlayerCharacter : CharacterBody3D
             var wish = new Basis(Vector3.Up, _yaw) * new Vector3(input.X, 0f, input.Y) * speed;
             var horizontal = new Vector3(v.X, 0f, v.Z).MoveToward(wish, GroundAcceleration * dt);
             v = new Vector3(horizontal.X, v.Y, horizontal.Z);
-            if (Input.IsActionJustPressed("jump")) v.Y = JumpSpeed;
+            if (Controls.JustPressed("jump")) v.Y = JumpSpeed;
             _bobPhase += horizontal.Length() * dt * 2.2f;
         }
         Velocity = v + felt * dt;
         MoveAndSlide();
 
         Focus = FindFocus();
-        if (Focus != null && !InputLocked && Input.IsActionPressed("interact")) Focus.Hold(this, dt);
+        if (Focus != null && !InputLocked && Controls.Held("interact")) Focus.Hold(this, dt);
     }
 
     public override void _Process(double delta)
     {
         CrouchBlend = Mathf.MoveToward(CrouchBlend, Crouching && State == Mode.OnFoot ? 1f : 0f, (float)delta * 4f); // same rate as SuitBody
-        if (State == Mode.Eva) return; // the EVA body places the eyes
+        if (Eyes == null || State == Mode.Eva) return; // the EVA body places the eyes
         Transform3D view;
         if (State == Mode.Seated && Seat != null)
         {
-            if (!Input.IsActionPressed("free_look") && !_holdFreeLook)
+            if (!Controls.Held("free_look") && !_holdFreeLook)
                 _freeLook = _freeLook.Lerp(Vector2.Zero, 1f - MathF.Exp(-8f * (float)delta));
             var eye = SeatedEyeShipLocal;
             view = new Transform3D(eye.Basis * Basis.FromEuler(new Vector3(_freeLook.Y, _freeLook.X, 0f)), eye.Origin);
@@ -234,6 +261,7 @@ public partial class PlayerCharacter : CharacterBody3D
         _freeLook = Vector2.Zero;
         if (seat.Role == Simulation.Ships.StationRole.Pilot) seat.Ship.FlightAssist = _savedAssist; // other stations leave the helm as it is
         FlightInput.Seat = seat;
+        if (OwnerOf(seat.Ship) != null) FlightInput.Ship = seat.Ship; // a friend's ship: this seat works its stations
         FlightInput.Active = true;
     }
 
@@ -253,6 +281,7 @@ public partial class PlayerCharacter : CharacterBody3D
         State = Mode.OnFoot;
         if (pilot) LeaveControls();
         else FlightInput.Active = false; // another station: the helm stays as it was
+        if (HasShip) FlightInput.Ship = OwnShip;
     }
 
     /// <summary>Out through a hatch: the body leaves the ship's interior and floats in world space with the ship's velocity.</summary>
@@ -325,10 +354,14 @@ public partial class PlayerCharacter : CharacterBody3D
     /// <summary>Unattended ship coasts (assist off, so it doesn't brake) while still holding attitude.</summary>
     void LeaveControls()
     {
+        if (!HasShip) { FlightInput.Active = false; return; } // a guest: the helm isn't theirs to leave
         _savedAssist = OwnShip.FlightAssist;
         OwnShip.FlightAssist = false;
         FlightInput.Active = false;
     }
+
+    /// <summary>Looks again for what is in reach (after the look direction was set).</summary>
+    public void Refocus() => Focus = State == Mode.OnFoot ? FindFocus() : null;
 
     Interactable? FindFocus()
     {

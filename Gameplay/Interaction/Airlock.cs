@@ -52,7 +52,7 @@ public partial class Airlock : Interactable
     public bool OpensFor(ShipController own) => Ship.Visible && Ship switch
     {
         Wreck => true,
-        ShipController s when s == own => !s.State.Destroyed,
+        ShipController s when s == own || PlayerCharacter.OwnerOf(s) != null => !s.State.Destroyed, // friends' ships open to each other (TD-092)
         ShipController s => Unlocked || Simulation.Economy.Salvage.Adrift(s.State),
         _ => false,
     };
@@ -62,6 +62,7 @@ public partial class Airlock : Interactable
     {
         Wreck w => $"wrecked {w.Model}",
         ShipController s when s == own => s.State.Definition.Model,
+        ShipController s when PlayerCharacter.OwnerOf(s) is { } friend => $"{friend.Name}'s {s.State.Definition.Model}",
         ShipController s => Unlocked ? $"rescuer's {s.State.Definition.Model}" : $"adrift {s.State.Definition.Model}",
         _ => Ship.Name,
     };
