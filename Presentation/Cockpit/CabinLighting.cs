@@ -6,7 +6,8 @@ namespace ByteNOVA.Presentation.Cockpit;
 
 /// <summary>
 /// The cabin light shows the ship's condition without a screen: steady warm light normally, flicker in a brownout,
-/// pulsing red emergency light on a breach, low cabin pressure or a critical hull, dim red when there is no power.
+/// pulsing red emergency light on a breach, low cabin pressure or a critical hull, dim red when there is no power,
+/// and a hard red strobe when the ship should be abandoned (TD-083).
 /// </summary>
 public partial class CabinLighting : OmniLight3D
 {
@@ -30,7 +31,12 @@ public partial class CabinLighting : OmniLight3D
         bool noPower = s.Power.Supply <= 0f;
         bool alert = s.Destroyed || s.HullHealth < 0.5f || s.Fires?.Fires.Count > 0 ||
                      s.Atmosphere is { } air && (air.Breaches.Count > 0 || air.PressurePa < 0.9f * CabinAtmosphere.NominalPressurePa);
-        if (noPower)
+        if (Simulation.Crew.Evacuation.Doomed(s) != null && !noPower)
+        {
+            LightColor = Emergency; // abandon ship: on/off strobe, unmistakable from the pulsing alert
+            LightEnergy = _baseEnergy * (Mathf.PosMod(_time * 2.5f, 1f) < 0.5f ? 1.2f : 0.05f);
+        }
+        else if (noPower)
         {
             LightColor = Emergency;
             LightEnergy = _baseEnergy * 0.25f; // battery-backed emergency strip

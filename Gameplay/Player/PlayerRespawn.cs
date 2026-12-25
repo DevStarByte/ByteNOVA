@@ -15,6 +15,10 @@ namespace ByteNOVA.Gameplay.Player;
 /// <see cref="Revival"/>). The ship on that station's pad is a fleet ship that was docked there, or the insurer's
 /// replacement; the infirmary and the insurer bill the player's account.
 /// Also keeps the session score (kills by the player's ship, deaths of the player).
+/// Bailing out (TD-083): a ship destroyed with the player out of it (on EVA, or aboard another vessel) is lost, not the
+/// player. Its wreck drifts on with the cargo, and the suit's distress beacon calls the nearest friendly patrol, which
+/// flies out, brings its hatch to the player and opens it. Aboard, the patrol takes the player to its base, where the
+/// insurer's replacement waits on the pad. The beacon also calls while the player is out of an own ship that is adrift.
 /// </summary>
 public partial class PlayerRespawn : Node
 {
@@ -43,6 +47,24 @@ public partial class PlayerRespawn : Node
     /// <summary>Wrecks left behind, drifting, with their cargo (saved).</summary>
     public IEnumerable<Wreck> Wrecks => GetTree().GetNodesInGroup(Wreck.Group).OfType<Wreck>().Where(w => !w.IsQueuedForDeletion());
 
+    /// <summary>The own ship was destroyed with the player out of it: no ship until picked up (TD-083).</summary>
+    public bool ShipLost { get; private set; }
+    /// <summary>The patrol answering the suit's distress beacon, if any.</summary>
+    public AiPilot? Rescuer { get; private set; }
+    /// <summary>The suit's distress beacon is calling: the ship is lost, or the player is out of it while it is adrift.</summary>
+    public bool BeaconOn => RespawnIn <= 0f && (ShipLost || Player.State == PlayerCharacter.Mode.Eva && Simulation.Economy.Salvage.Adrift(Ship.State));
+    /// <summary>Patrols this close hear the beacon and come, m.</summary>
+    public const float BeaconRangeM = 100_000f;
+    /// <summary>Inside this range the rescuer stops patrol flying and makes its pickup approach, m.</summary>
+    public const float ApproachRangeM = 2_000f;
+    /// <summary>Where the rescuer holds its hatch: this far below a drifting person in its own frame (clear of the hull), m.</summary>
+    public const float PickupBelowM = 1.0f;
+    /// <summary>Where it holds off a vessel the player is inside (they come out to it), m.</summary>
+    public const float StandOffVesselM = 40f;
+
+    bool _riding;
+    uint _shipLayer, _shipMask;
+
     public override void _Ready() => Combat.ShipEventRaised += OnShipEvent;
 
     public override void _ExitTree() => Combat.ShipEventRaised -= OnShipEvent;
@@ -50,7 +72,9 @@ public partial class PlayerRespawn : Node
     void OnShipEvent(ShipController ship, ShipEvent e)
     {
         if (e.Kind != ShipEventKind.Destroyed) return;
-        if (ship == Ship) Die("SHIP DESTROYED");
+        if (ship == Ship && !Aboard) Abandon();
+        else if (ship == Ship) Die("SHIP DESTROYED");
+        else if (Player.State == PlayerCharacter.Mode.OnFoot && Player.Interior.Host == ship) Die("LOST WITH THE SHIP"); // aboard another ship as it blew
         else if (e.SourceId >= 0 && e.SourceId == Combat.IdOf(Ship))
         {
             Kills++;
@@ -61,9 +85,32 @@ public partial class PlayerRespawn : Node
     /// <summary>The pilot died aboard an intact ship (suit oxygen ran out). Ends the life like a destroyed ship.</summary>
     public void PilotLost() => Die("PILOT LOST (HYPOXIA)");
 
+    /// <summary>The player is in the own ship (seated or on its deck).</summary>
+    bool Aboard => Player.State == PlayerCharacter.Mode.Seated || Player.State == PlayerCharacter.Mode.OnFoot && Player.Interior.Host == Ship;
+
+    /// <summary>
+    /// The own ship is given up with the player out of it: it leaves its wreck (with the cargo) where it is and goes out of
+    /// play. Its node waits hidden, frozen and without collisions for the replacement.
+    /// </summary>
+    void Abandon()
+    {
+        if (ShipLost) return;
+        ShipLost = true;
+        var wreck = AddWreck(World.Universe.WorldOrigin.ToUniverse(Ship.GlobalPosition), Ship.GlobalBasis.GetRotationQuaternion(), Ship.LinearVelocity);
+        wreck.AngularVelocity = Ship.AngularVelocity;
+        Simulation.Economy.Salvage.MoveAll(Ship.State.Cargo, wreck.Hold, Economy.Data);
+        Combat.SetFiring(Ship, false);
+        (_shipLayer, _shipMask) = (Ship.CollisionLayer, Ship.CollisionMask);
+        Ship.CollisionLayer = Ship.CollisionMask = 0;
+        Ship.Visible = false;
+        Ship.Freeze = true;
+        GD.Print($"[evacuation] ship lost with the player out of it; wreck left with {wreck.Hold.UsedM3:0.##} m³ of cargo");
+    }
+
     void Die(string cause)
     {
         if (RespawnIn > 0f) return; // already dead
+        ReleaseRescuer();
         Deaths++;
         LastCause = cause;
         RespawnIn = RespawnSeconds;
@@ -74,6 +121,7 @@ public partial class PlayerRespawn : Node
         if (RespawnIn <= 0f)
         {
             if (Ship.DockedAt?.Station is { } docked) LastDockedAt = docked.MarketId;
+            Rescue();
             return;
         }
         Combat.SetFiring(Ship, false);
@@ -83,19 +131,99 @@ public partial class PlayerRespawn : Node
         Revive();
     }
 
-    void Revive()
+    /// <summary>
+    /// The distress beacon's pickup: the nearest friendly patrol flies out; inside <see cref="ApproachRangeM"/> it is
+    /// flown to bring its hatch to the player and opens it; once the player is aboard it goes home to its base.
+    /// </summary>
+    void Rescue()
     {
-        var plan = Revival.Decide(LastDockedAt, Economy.Markets, Economy.Fleet, Economy.Data);
+        if (_riding)
+        {
+            if (Rescuer is not { } ride || !ride.Alive && ride.SupplyState != AiPilot.Supply.Docked) { _riding = false; Rescuer = null; return; } // its ship was lost (the player with it)
+            if (ride.SupplyState == AiPilot.Supply.Docked) Revive(ride.Base?.MarketId, rescued: ride);
+            return;
+        }
+        if (Rescuer is { } aboard && Player.State == PlayerCharacter.Mode.OnFoot && Player.Interior.Host == aboard.Ship) // picked up: home to its base
+        {
+            ReleaseRescuer(keep: true);
+            aboard.ResupplyNow();
+            _riding = true;
+            GD.Print($"[evacuation] picked up by {aboard.Ship.Name}; heading for {(aboard.Base?.DisplayName ?? "its base")}");
+            return;
+        }
+        if (!BeaconOn) { ReleaseRescuer(); return; }
+        if (Rescuer is { } r && (!r.Alive || r.SupplyState != AiPilot.Supply.OnDuty)) ReleaseRescuer();
+        var me = Player.State == PlayerCharacter.Mode.Eva ? Player.Eva.GlobalPosition : Player.Interior.Host.GlobalPosition;
+        Rescuer ??= FindRescuer(me);
+        if (Rescuer is not { } pilot) return;
+        var ship = pilot.Ship;
+        var hatch = ship.GetChildren().OfType<Interaction.Airlock>().FirstOrDefault();
+        if (hatch == null) return;
+        if (ship.GlobalPosition.DistanceTo(me) > ApproachRangeM) // far: its own pilot flies there
+        {
+            pilot.ProcessMode = ProcessModeEnum.Inherit;
+            ship.FlightAssist = true;
+            hatch.Unlocked = false;
+            pilot.SteerTo = me;
+            return;
+        }
+        // Pickup approach: its own pilot stands down and the ship is flown hatch first to the player.
+        pilot.ProcessMode = ProcessModeEnum.Disabled;
+        Combat.SetFiring(ship, false);
+        hatch.Unlocked = true;
+        ship.FlightAssist = false; // decoupled: assist can't match someone in orbit far from its reference frame
+        var basis = ship.GlobalBasis.Orthonormalized();
+        bool eva = Player.State == PlayerCharacter.Mode.Eva;
+        var goal = eva ? me - basis.Y * PickupBelowM : me + (hatch.OuterWorldPoint - me).Normalized() * StandOffVesselM;
+        var velocity = eva ? Player.Eva.Velocity : ((RigidBody3D)Player.Interior.Host).LinearVelocity;
+        var toLocal = basis.Transposed();
+        ship.Command = Evacuation.ApproachCommand(ToN(toLocal * (goal - hatch.OuterWorldPoint)), ToN(toLocal * (ship.LinearVelocity - velocity)), ship.State);
+    }
+
+    /// <summary>The nearest patrol in beacon range that is on duty and not hostile to the player.</summary>
+    AiPilot? FindRescuer(Vector3 at) => GetTree().GetNodesInGroup(CombatWorld.ShipGroup).OfType<ShipController>()
+        .Select(s => s.GetNodeOrNull<AiPilot>("AiPilot"))
+        .Where(p => p != null && p.CanProcess() && p.Alive && p.SupplyState == AiPilot.Supply.OnDuty
+                    && !Combat.Reputation.AreHostile(Simulation.Factions.Reputation.Player, p.Ship.Faction)
+                    && p.Ship.GlobalPosition.DistanceTo(at) < BeaconRangeM)
+        .MinBy(p => p!.Ship.GlobalPosition.DistanceTo(at));
+
+    /// <summary>Hands the rescuer back to its own pilot (and forgets it unless <paramref name="keep"/>).</summary>
+    void ReleaseRescuer(bool keep = false)
+    {
+        if (Rescuer is not { } pilot) return;
+        pilot.SteerTo = null;
+        pilot.ProcessMode = ProcessModeEnum.Inherit;
+        pilot.Ship.FlightAssist = true; // its own pilot flies coupled
+        foreach (var hatch in pilot.Ship.GetChildren().OfType<Interaction.Airlock>()) hatch.Unlocked = false;
+        if (!keep) Rescuer = null;
+    }
+
+    static System.Numerics.Vector3 ToN(Vector3 v) => new(v.X, v.Y, v.Z);
+
+    /// <param name="at">Market id of where to come to: the last docked station by default, or where a rescuer took the player.</param>
+    /// <param name="rescued">The patrol that picked the player up: no infirmary, the player steps off onto the deck.</param>
+    void Revive(string? at = null, AiPilot? rescued = null)
+    {
+        if (rescued != null && !ShipLost) Abandon(); // the adrift ship left behind stays out there as a derelict
+        var plan = Revival.Decide(at ?? LastDockedAt, Economy.Markets, Economy.Fleet, Economy.Data);
         var station = Economy.Station(plan.Station);
         var port = station?.FindChildren("*", "", true, false).OfType<DockingPort>().FirstOrDefault();
         if (station == null || port == null) { GD.PushError($"[respawn] station '{plan.Station}' has no docking port"); return; }
 
-        // The body left behind: the hulk drifts on as it was going, with the cargo still in its hold.
-        var wreck = AddWreck(World.Universe.WorldOrigin.ToUniverse(Ship.GlobalPosition), Ship.GlobalBasis.GetRotationQuaternion(), Ship.LinearVelocity);
-        wreck.AngularVelocity = Ship.AngularVelocity;
-        Simulation.Economy.Salvage.MoveAll(Ship.State.Cargo, wreck.Hold, Economy.Data);
+        // The body left behind: the hulk drifts on as it was going, with the cargo still in its hold (a lost ship left it already).
+        if (!ShipLost)
+        {
+            var wreck = AddWreck(World.Universe.WorldOrigin.ToUniverse(Ship.GlobalPosition), Ship.GlobalBasis.GetRotationQuaternion(), Ship.LinearVelocity);
+            wreck.AngularVelocity = Ship.AngularVelocity;
+            Simulation.Economy.Salvage.MoveAll(Ship.State.Cargo, wreck.Hold, Economy.Data);
+        }
+        RecoverShip();
+        ReleaseRescuer();
+        _riding = false;
         if (Player.State == PlayerCharacter.Mode.Seated) Player.StandUp();
         Player.ReturnAboard(); // out of the EVA body, if in one
+        Player.Eva.Carry(null); // whatever was in hand is lost
         Ship.DockedAt?.Toggle(Ship);
 
         Origin.Recenter(station.UniversePos); // the station may be an AU away: put it at the engine origin exactly
@@ -104,15 +232,26 @@ public partial class PlayerRespawn : Node
         Ship.LinearVelocity = port.StationVelocity;
         if (!port.Toggle(Ship)) GD.PushWarning("[respawn] the pad is taken: the ship waits beside it unclamped");
         if (plan.FleetShip != null) Economy.TakeOver(plan.FleetShip, Ship.State.Cargo);
-        Economy.Account.Credits -= plan.Fee; // may go into debt, like captains' wages
+        long fee = rescued != null ? plan.Fee - Economy.Data.MedicalFee : plan.Fee; // picked up alive: no treatment
+        Economy.Account.Credits -= fee; // may go into debt, like captains' wages
 
         var bed = port.StationGrid.GetNodeOrNull<Node3D>("Infirmary");
-        if (bed != null) Player.MoveToGrid(port.StationGrid, bed.Position, bed.Basis * Vector3.Forward);
+        if (bed != null && rescued == null) Player.MoveToGrid(port.StationGrid, bed.Position, bed.Basis * Vector3.Forward);
         else port.Disembark(Player);
 
-        LastRevival = $"woke in the {station.DisplayName} infirmary, billed {plan.Fee:N0} cr; " +
-                      (plan.FleetShip != null ? $"took over {plan.FleetShip.Name}" : "insured replacement on the pad");
+        LastRevival = (rescued != null ? $"set down at {station.DisplayName} by {rescued.Ship.Name}" : $"woke in the {station.DisplayName} infirmary")
+                      + $", billed {fee:N0} cr; " + (plan.FleetShip != null ? $"took over {plan.FleetShip.Name}" : "insured replacement on the pad");
         GD.Print($"[respawn] {LastRevival}");
+    }
+
+    /// <summary>A lost ship's node comes back into play (replacement on a pad, or a loaded save).</summary>
+    public void RecoverShip()
+    {
+        if (!ShipLost) return;
+        ShipLost = false;
+        (Ship.CollisionLayer, Ship.CollisionMask) = (_shipLayer, _shipMask);
+        Ship.Freeze = false;
+        Ship.Visible = true;
     }
 
     /// <summary>Leaves an empty hulk shaped like the player's ship at a universe position, drifting at <paramref name="velocity"/> (local frame).</summary>

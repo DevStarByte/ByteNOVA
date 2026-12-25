@@ -26,8 +26,8 @@ public partial class ShipInterior : Node3D
     /// <summary>Artificial deck gravity when the host isn't a ship (a ship takes it from its data), m/s² (TD-056; 0 = weightless).</summary>
     [Export] public float DeckGravity { get; set; } = 9.81f;
 
-    /// <summary>Gravity built into the grid itself (not counting thrust): 0 = weightless.</summary>
-    public float BaseGravity => Ship is { } ship ? ship.State.Definition.InteriorGravity : DeckGravity;
+    /// <summary>Gravity built into the grid itself (not counting thrust): 0 = weightless. A ship's plating needs power (TD-083).</summary>
+    public float BaseGravity => Ship is { } ship ? ship.State.InteriorGravity : DeckGravity;
 
     /// <summary>What crew walking here feel in the grid frame: deck pull minus the host's own thrust acceleration.</summary>
     public Vector3 FeltAcceleration => Ship is { } ship

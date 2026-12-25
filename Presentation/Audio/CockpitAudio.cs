@@ -59,6 +59,8 @@ public partial class CockpitAudio : Node
         if (distance < 3000f) Play(Cue.Explosion, ExternalDb - distance / 300f, pitch: hit ? 1.3f : 1.6f);
     }
 
+    double _sinceKlaxon = 2.0;
+
     public override void _UnhandledInput(InputEvent e)
     {
         if (e.IsActionPressed("toggle_mute")) AudioServer.SetBusMute(0, !AudioServer.IsBusMute(0));
@@ -74,6 +76,14 @@ public partial class CockpitAudio : Node
             _hiss.VolumeDb = Mathf.Clamp(-30f + 10f * Mathf.Log(leak * 100f) / Mathf.Log(10f), -40f, -4f);
         }
         else if (_hiss.Playing) _hiss.Stop();
+
+        // Abandon-ship klaxon (TD-083): a low two-second whoop while the ship is doomed.
+        _sinceKlaxon += delta;
+        if (Simulation.Crew.Evacuation.Doomed(Ship.State) != null && _sinceKlaxon >= 2.0)
+        {
+            _sinceKlaxon = 0;
+            Play(Cue.Warning, 2f, pitch: 0.5f);
+        }
 
         // Missile warning chirps faster as the nearest missile homing on us closes in.
         var (incoming, nearest) = Combat.IncomingMissiles(Ship);

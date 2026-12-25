@@ -25,12 +25,14 @@ public partial class PilotSuit : Node
     {
         if (Ship.State != _state) { _state = Ship.State; Oxygen.Reset(); } // respawned or loaded: fresh suit
         if (Respawn.RespawnIn > 0f) return;
-        var air = Player.State == PlayerCharacter.Mode.Eva ? null : Ship.State.Atmosphere; // EVA: vacuum outside
+        // The air of the vessel you are in (TD-083): EVA and wrecks (holed hulls) are vacuum, a station deck is at pressure.
+        var host = Player.State == PlayerCharacter.Mode.Seated ? Ship : Player.Interior.Host;
+        var air = Player.State == PlayerCharacter.Mode.Eva ? null : (host as ShipController)?.State.Atmosphere;
         var zone = air == null ? null
             : Player.State == PlayerCharacter.Mode.Seated && Player.Seat is { } seat ? air.ZoneAt(ToNumerics(seat.EyeShipLocal.Origin))
-            : Player.Interior.Host == Ship ? air.ZoneAt(ToNumerics(Player.Interior.ToShipLocal(Player.GlobalPosition))) // the zone you're in
-            : null;
-        float ambient = zone?.PressurePa ?? air?.PressurePa ?? 0f;
+            : air.ZoneAt(ToNumerics(Player.Interior.ToShipLocal(Player.GlobalPosition))); // the zone you're in
+        float ambient = zone?.PressurePa ?? air?.PressurePa
+                        ?? (Player.State != PlayerCharacter.Mode.Eva && host is not (ShipController or Wreck) ? CabinAtmosphere.NominalPressurePa : 0f);
         Oxygen.Step((float)delta, ambient, zone?.Foul == true);
         if (Oxygen.Incapacitated) Respawn.PilotLost();
     

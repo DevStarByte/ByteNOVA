@@ -35,6 +35,7 @@ Read this first when resuming work in a new session.
 | Closed loop: AI Kestrel under the real flight model swings 67° onto a target and fires | unit test |
 | In-engine: AI Kestrel locks the player, fires, lands hits; flies the same ship model | smoke test |
 
+| Boarding and evacuation (TD-083): in through another vessel's hatch onto its own grid; deck gravity from its Essential power (a dead or destroyed ship is weightless); its real air (wrecks are vacuum); crates from its real hold at the cargo-bay hatch, ~25 kg under 1 g, 0.5 t weightless; abandon-ship cue (strobe, klaxon, MFD line) at critical hull, reactor lost or fire with no extinguisher; a ship destroyed with the player out of it is lost, not the player; the suit beacon calls the nearest friendly patrol, which flies its hatch to the player (decoupled approach), takes them home, and the insurer's ship waits on the pad | unit + smoke tests |
 | AI wrecks (TD-081): a destroyed pirate leaves a drifting wreck with its loot, seen by AI as a hazard; a let-go crate floats on and is taken back; pirates load the den's stolen goods; save v6 | unit + smoke tests |
 | Salvage (TD-075): die with cargo, revive, fly back to the drifting wreck, carry its cargo crate by crate on EVA into the own hold; adrift ships boardable; robbing costs standing; save v5 | unit + smoke tests |
 | Player death (TD-066): the wreck drifts on from where the ship died with the cargo aboard; the player wakes in the last docked station's infirmary, a fresh ship clamped on its pad, fees billed, death counted | unit + smoke tests |

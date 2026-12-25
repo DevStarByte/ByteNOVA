@@ -126,6 +126,11 @@ public partial class FlightSmokeTest : Node
             StationPhase();
             return;
         }
+        if (_evacPhase)
+        {
+            EvacPhase();
+            return;
+        }
         if (_gravityPhase)
         {
             GravityPhase();
@@ -181,7 +186,7 @@ public partial class FlightSmokeTest : Node
         {
             if (_time < 33f) return;
             if (_salvageStep == 0) { FinishRespawnPhase(); return; }
-            if (_salvageStep <= 4) { if (_time >= _salvageStepAt + 0.1f) SalvageStep(); return; } // a physics tick to find the hatch
+            if (_salvageStep <= 6) { if (_time >= _salvageStepAt + 0.1f) SalvageStep(); return; } // a physics tick to find the hatch
             if (_time < _backFromRespawnAt + 0.1f) return; // CombatWorld rebuilds its rock list for the field we're back in
             StartRockPhase();
             return;
@@ -326,36 +331,57 @@ public partial class FlightSmokeTest : Node
         _salvageStepAt = _time;
     }
 
-    /// <summary>Two trips by hand: take a crate at the wreck's hatch, stow it at the own ship's hatch.</summary>
+    /// <summary>
+    /// Two trips by hand (TD-083): in through the wreck's hatch, a crate from its cargo bay, out through its hatch, and
+    /// stowed at the own ship's hatch.
+    /// </summary>
     void SalvageStep()
     {
         var player = GetNode<PlayerCharacter>("../Player");
         var eva = player.Eva;
         var ownHatch = _ship.GetNode<Gameplay.Interaction.Airlock>("DorsalHatch");
-        if (_salvageStep % 2 == 1)
+        var wreckHatch = _wreck.GetChildren().OfType<Gameplay.Interaction.Airlock>().First();
+        bool first = _salvageStep <= 3;
+        switch ((_salvageStep - 1) % 3)
         {
-            bool took = eva.NearSalvage != null && eva.TakeCrate();
-            if (_salvageStep == 1)
-            {
-                Check(took && eva.Carried is { Good: "food", Tonnes: 0.5 } && Math.Abs(_wreck.Hold.Tonnes("food") - 0.5) < 1e-9 && eva.Pack.LoadKg == 500f,
-                      $"at the wreck's hatch the player takes a 0.5 t crate of food by hand ({eva.NearSalvage?.Label ?? "no hatch in reach"})");
-                var box = eva.ReleaseCrate();
-                Check(box != null && eva.Carried == null && eva.Pack.LoadKg == 0f && box.Mass == 500f && (box.LinearVelocity - eva.Velocity).Length() < 1e-3f,
-                      "let go, the crate floats on at the suit's velocity with its 500 kg");
-                Check(eva.PickUpCrate() && eva.Carried is { Good: "food", Tonnes: 0.5 } && box!.IsQueuedForDeletion(), "and can be taken in hand again");
-            }
-            eva.GlobalPosition = ownHatch.OuterWorldPoint;
-        }
-        else
-        {
-            bool stowed = eva.NearHatch == ownHatch && eva.StowCrate();
-            if (_salvageStep == 2) Check(stowed && Math.Abs(_ship.State.Cargo.Tonnes("food") - 0.5) < 1e-9, "at the own hatch the crate goes into the hold");
-            eva.GlobalPosition = _wreck.HatchWorldPoints.First();
+            case 0: // at the wreck's hatch: in
+                bool opens = eva.NearHatch == wreckHatch;
+                eva.Interact();
+                if (first)
+                    Check(opens && player.State == PlayerCharacter.Mode.OnFoot && player.Interior.Host == _wreck,
+                          $"at the wreck's hatch the player goes in, onto the wreck's own grid ({eva.NearHatch?.Label(_ship) ?? "hatch in reach"})");
+                break;
+            case 1: // inside: a crate from the bay, then out
+                var bay = _wreck.GetChildren().OfType<Gameplay.Interaction.CargoAccess>().First();
+                var suit = GetNode<PilotSuit>("../PilotSuit");
+                if (first)
+                    Check(player.Interior.BaseGravity == 0f && suit.Oxygen.OnSuitSupply,
+                          $"inside the wreck it is weightless and vacuum: the suit is on its own oxygen (g {player.Interior.BaseGravity})");
+                bay.Interact(player);
+                if (first)
+                    Check(eva.Carried is { Good: "food", Tonnes: 0.5 } && Math.Abs(_wreck.Hold.Tonnes("food") - 0.5) < 1e-9 && eva.Pack.LoadKg == 500f,
+                          "at the wreck's cargo bay the player takes a 0.5 t crate of food (weightless, so a whole crate)");
+                wreckHatch.Interact(player);
+                if (first)
+                {
+                    Check(player.State == PlayerCharacter.Mode.Eva && eva.Ship == _wreck && eva.Carried != null, "and goes out through the wreck's hatch with it");
+                    var box = eva.ReleaseCrate();
+                    Check(box != null && eva.Carried == null && eva.Pack.LoadKg == 0f && box.Mass == 500f && (box.LinearVelocity - eva.Velocity).Length() < 1e-3f,
+                          "let go, the crate floats on at the suit's velocity with its 500 kg");
+                    Check(eva.PickUpCrate() && eva.Carried is { Good: "food", Tonnes: 0.5 } && box!.IsQueuedForDeletion(), "and can be taken in hand again");
+                }
+                eva.GlobalPosition = ownHatch.OuterWorldPoint;
+                break;
+            default: // at the own hatch: stow
+                bool stowed = eva.NearHatch == ownHatch && eva.StowCrate();
+                if (first) Check(stowed && Math.Abs(_ship.State.Cargo.Tonnes("food") - 0.5) < 1e-9, "at the own hatch the crate goes into the hold");
+                eva.GlobalPosition = wreckHatch.OuterWorldPoint;
+                break;
         }
         eva.ResetPhysicsInterpolation();
         _salvageStep++;
         _salvageStepAt = _time;
-        if (_salvageStep <= 4) return;
+        if (_salvageStep <= 6) return;
 
         Check(Math.Abs(_ship.State.Cargo.Tonnes("food") - 1.0) < 1e-9 && _wreck.Hold.UsedM3 == 0 && _combat.Reputation.Standing("traders") == _traderStanding,
               "two trips recover the whole tonne; taking back your own cargo is no theft");
@@ -1071,10 +1097,235 @@ public partial class FlightSmokeTest : Node
         if (_gravityStep == 1 && _time >= _gravityStart + 4.5f)
         {
             Check(_ship.State.Destroyed, "a ship below the surface is destroyed");
-            GD.Print(_pass ? "SMOKE TEST PASSED" : "SMOKE TEST FAILED");
-            GetTree().Quit(_pass ? 0 : 1);
-            SetPhysicsProcess(false);
+            _evacPhase = true; // the player wakes at Highport; then boarding and bailing out
+            _evacAt = _time;
         }
+    }
+
+    bool _evacPhase;
+    int _evacStep;
+    float _evacAt;
+    ShipController _adrift = null!, _rescuer = null!;
+    Gameplay.Ships.Wreck _evacWreck = null!;
+    long _evacCredits;
+    int _evacDeaths, _evacWrecks;
+
+    /// <summary>
+    /// TD-083: board an adrift pirate (powered, then dead), a wreck, and bail out of a doomed ship: the suit's beacon
+    /// calls a patrol, which brings its hatch to the player and takes them to Highport.
+    /// </summary>
+    void EvacPhase()
+    {
+        if (_time < _evacAt) return;
+        var player = GetNode<PlayerCharacter>("../Player");
+        var eva = player.Eva;
+        var respawn = GetNode<PlayerRespawn>("../PlayerRespawn");
+        var suit = GetNode<PilotSuit>("../PilotSuit");
+        var eco = GetNode<World.Economy.EconomyWorld>("../EconomyWorld");
+        var ownHatch = _ship.GetNode<Gameplay.Interaction.Airlock>("DorsalHatch");
+        var food = eco.Data.Commodity("food");
+        void Next(float wait) { _evacStep++; _evacAt = _time + wait; eva.ResetPhysicsInterpolation(); }
+        Gameplay.Interaction.Airlock HatchOf(Node3D vessel) => vessel.GetChildren().OfType<Gameplay.Interaction.Airlock>().First();
+        Gameplay.Interaction.CargoAccess BayOf(Node3D vessel) => vessel.GetChildren().OfType<Gameplay.Interaction.CargoAccess>().First();
+        Simulation.Ships.ComponentState Slot(ShipController ship, string slot) => ship.State.Components.Single(c => c.Slot == slot);
+
+        switch (_evacStep)
+        {
+            case 0: // awake at Highport: aboard, undocked 8 km out of its orbital plane; then an adrift pirate alongside
+            {
+                if (respawn.RespawnIn > 0f) return;
+                if (_ship.DockedAt is not { } port)
+                {
+                    if (!_evacPlaced) return;
+                    ContinueEvacSetup(player, eva, ownHatch, food);
+                    Next(0.1f);
+                    break;
+                }
+                var hull = _ship.GetNode<ShipInterior>("Hull");
+                player.MoveToGrid(hull, hull.SpawnPoint?.Position ?? Vector3.Zero, Vector3.Forward);
+                port.Toggle(_ship);
+                var station = port.Station!;
+                var at = new Transform3D(Basis.Identity, station.GlobalPosition + new Vector3(0f, 8000f, 0f)); // out of the orbital plane, clear of the station
+                _ship.GlobalTransform = at;
+                _ship.LinearVelocity = station.RelativeVelocity;
+                _ship.AngularVelocity = Vector3.Zero;
+                _ship.ResetPhysicsInterpolation();
+                // Aboard, recentre on the ship: the station must not sit at the origin when the next origin shift comes
+                // (a station body follows a shift a tick late and would sweep through whoever is at the origin then).
+                GetNode<World.Universe.WorldOrigin>("../WorldOrigin").Recenter(World.Universe.WorldOrigin.ToUniverse(_ship.GlobalPosition));
+                _evacPlaced = true;
+                _evacAt = _time + 0.3f; // a few ticks for the station's body to follow the recentre
+                break;
+            }
+            case 1:
+                Check(eva.NearHatch?.Ship == _adrift, $"an adrift pirate's hatch opens from outside ({eva.NearHatch?.Label(_ship) ?? "none in reach"})");
+                eva.Interact();
+                Next(0.2f);
+                break;
+            case 2: // aboard a powered adrift ship
+            {
+                Check(player.Interior.Host == _adrift && player.State == PlayerCharacter.Mode.OnFoot && Mathf.IsEqualApprox(player.Interior.BaseGravity, 9.81f, 0.01f) && !suit.Oxygen.OnSuitSupply,
+                      $"inside the adrift pirate: its own grid, deck gravity on its running reactor ({player.Interior.BaseGravity:F2} m/s²), its cabin air breathed");
+                BayOf(_adrift).Interact(player);
+                double small = Simulation.Economy.Salvage.LiftLimitN / 9.81 / 1000;
+                Check(eva.Carried is { Good: "food" } c && Math.Abs(c.Tonnes - small) < 1e-3, $"under 1 g only what one person lifts comes out of its hold ({eva.Carried?.Tonnes * 1000:F1} kg)");
+                BayOf(_adrift).Interact(player); // put it back
+                Slot(_adrift, "reactor").Damage(1e9f);
+                Next(0.2f);
+                break;
+            }
+            case 3: // reactor dead: weightless
+                Check(player.Interior.BaseGravity == 0f, "its reactor destroyed, the deck plating goes dead: weightless");
+                BayOf(_adrift).Interact(player);
+                Check(eva.Carried is { Tonnes: 0.5 }, "weightless, a whole 0.5 t crate comes out");
+                HatchOf(_adrift).Interact(player);
+                Check(player.State == PlayerCharacter.Mode.Eva && eva.Ship == _adrift && eva.Carried is { Tonnes: 0.5 }, "out through the pirate's hatch with the crate");
+                eva.GlobalPosition = ownHatch.OuterWorldPoint;
+                _evacWreck = respawn.AddWreck(World.Universe.WorldOrigin.ToUniverse(_ship.GlobalPosition + new Vector3(0f, 0f, -60f)), Quaternion.Identity, _ship.LinearVelocity);
+                _evacWreck.Hold.Add(food, 1.0);
+                Next(0.1f);
+                break;
+            case 4: // stow it; a wreck alongside
+            {
+                Check(eva.StowCrate() && Math.Abs(_ship.State.Cargo.Tonnes("food") - 0.5) < 1e-9, "stowed at the own hatch");
+                eva.GlobalPosition = HatchOf(_evacWreck).OuterWorldPoint;
+                Next(0.1f);
+                break;
+            }
+            case 5:
+                Check(eva.NearHatch?.Ship == _evacWreck, $"a wreck's hatch opens from outside, at orbital speed ({eva.Velocity.Length():F0} m/s)");
+                eva.Interact();
+                Next(0.2f);
+                break;
+            case 6: // inside the wreck, then back aboard
+                Check(player.Interior.Host == _evacWreck && player.Interior.BaseGravity == 0f && suit.Oxygen.OnSuitSupply,
+                      "inside a wreck: weightless and in vacuum (suit on its own oxygen)");
+                HatchOf(_evacWreck).Interact(player);
+                eva.GlobalPosition = ownHatch.OuterWorldPoint;
+                Next(0.1f);
+                break;
+            case 7:
+                eva.Interact();
+                Check(player.State == PlayerCharacter.Mode.OnFoot && player.Interior.Host == _ship, "back aboard the own ship");
+                // The bail-out off Kessin Claim, held in the belt (an orbiting station drifts against ships near a floating-origin shift).
+                var kessin = eco.Station("kessin_claim")!;
+                GetNode<World.Universe.WorldOrigin>("../WorldOrigin").Recenter(kessin.UniversePos + new Simulation.Universe.UniversePosition(0, 3000, 0));
+                _ship.GlobalTransform = Transform3D.Identity;
+                _ship.LinearVelocity = Vector3.Zero;
+                _ship.ResetPhysicsInterpolation();
+                _ship.State.ApplyDamage(_ship.State.ShieldCharge + 0.9f * _ship.State.HullIntegrity);
+                Next(0.3f);
+                break;
+            case 8: // doomed: bail out; a patrol 600 m off; the ship blows
+            {
+                Check(Simulation.Crew.Evacuation.Doomed(_ship.State) == "HULL CRITICAL", $"at {_ship.State.HullHealth:P0} hull the ship says abandon ship");
+                ownHatch.Interact(player);
+                eva.GlobalPosition = ownHatch.OuterWorldPoint + _ship.GlobalBasis.Y * 6f;
+                eva.Velocity = _ship.LinearVelocity;
+                _rescuer = GetNode<ShipController>("../PatrolShip1");
+                GetNode<ShipController>("../PatrolShip2").GetNode("AiPilot").ProcessMode = ProcessModeEnum.Disabled;
+                GetNode<World.Universe.WorldOrigin>("../WorldOrigin").Release(_rescuer);
+                _rescuer.ProcessMode = ProcessModeEnum.Inherit;
+                _rescuer.Freeze = false; // it berthed at Highport earlier (a berthed ship is frozen)
+                _rescuer.ResetToFactory(new Transform3D(Basis.Identity, eva.GlobalPosition + new Vector3(-600f, 0f, 0f)));
+                _rescuer.LinearVelocity = _ship.LinearVelocity;
+                _rescuer.GetNode("AiPilot").ProcessMode = ProcessModeEnum.Inherit;
+                _evacCredits = eco.Account.Credits;
+                _evacDeaths = respawn.Deaths;
+                _evacWrecks = respawn.Wrecks.Count();
+                _ship.State.ApplyDamage(1e6f);
+                Next(0.5f);
+                break;
+            }
+            case 9:
+            {
+                var wreck = respawn.Wrecks.Where(w => w != _evacWreck).OrderBy(w => w.GlobalPosition.DistanceTo(eva.GlobalPosition)).First();
+                Check(respawn.ShipLost && respawn.Deaths == _evacDeaths && player.State == PlayerCharacter.Mode.Eva && respawn.RespawnIn <= 0f,
+                      "the ship is destroyed with the player out on EVA: the ship is lost, the player lives (no death)");
+                Check(respawn.Wrecks.Count() == _evacWrecks + 1 && Math.Abs(wreck.Hold.Tonnes("food") - 0.5) < 1e-9, "its wreck drifts there with the cargo");
+                var rp = _rescuer.GetNode<Gameplay.Combat.AiPilot>("AiPilot");
+                Check(respawn.BeaconOn && respawn.Rescuer?.Ship == _rescuer,
+                      $"the suit's distress beacon calls the nearest patrol ({respawn.Rescuer?.Ship.Name ?? "nobody"}; {rp.SupplyState})");
+                Next(0f);
+                _evacAt = _time; // from here: wait for the pickup
+                _pickupFrom = _time;
+                break;
+            }
+            case 10:
+                if (eva.NearHatch?.Ship != _rescuer)
+                {
+                    if (_time - _pickupFrom < 120f) return;
+                    Check(false, $"the patrol brings its hatch to the player within 120 s (still {_rescuer.GlobalPosition.DistanceTo(eva.GlobalPosition):F0} m off)");
+                    Finish();
+                    return;
+                }
+                float rel = (_rescuer.LinearVelocity - eva.Velocity).Length();
+                Check(rel < 1f, $"{_time - _pickupFrom:F0} s later the patrol holds its open hatch at the player ({rel:F2} m/s relative)");
+                eva.Interact();
+                Next(0.3f);
+                break;
+            case 11:
+            {
+                var pilot = _rescuer.GetNode<Gameplay.Combat.AiPilot>("AiPilot");
+                Check(player.Interior.Host == _rescuer && player.Interior.BaseGravity > 9f && !suit.Oxygen.OnSuitSupply,
+                      "aboard the patrol: its gravity, its air");
+                Check(pilot.SupplyState == Gameplay.Combat.AiPilot.Supply.Returning && pilot.Base != null, $"it heads home to {pilot.Base?.DisplayName ?? "no base"}");
+                if (pilot.Base is { } b) { _rescuer.GlobalPosition = b.GlobalTransform * new Vector3(0f, 6f, 1500f); _rescuer.LinearVelocity = b.RelativeVelocity; _rescuer.ResetPhysicsInterpolation(); }
+                Next(0.2f); // (the flight home skipped: put it at its approach point, then the hangar mouth)
+                break;
+            }
+            case 12:
+            {
+                var b = _rescuer.GetNode<Gameplay.Combat.AiPilot>("AiPilot").Base;
+                if (b != null) { _rescuer.GlobalPosition = b.GlobalTransform * Gameplay.Ships.TrafficPilot.MouthLocal; _rescuer.LinearVelocity = b.RelativeVelocity; _rescuer.ResetPhysicsInterpolation(); }
+                Next(0.5f);
+                break;
+            }
+            case 13:
+            {
+                long fee = eco.Data.InsuranceDeductible;
+                Check(!respawn.ShipLost && respawn.Deaths == _evacDeaths && player.State == PlayerCharacter.Mode.OnFoot && player.Interior != _ship.GetNode<ShipInterior>("Hull")
+                      && _ship.DockedAt != null && !_ship.State.Destroyed,
+                      $"docked, the player steps off at the station and the insurer's replacement waits on the pad ({respawn.LastRevival})");
+                Check(eco.Account.Credits == _evacCredits - fee, $"picked up alive: the insurer bills {_evacCredits - eco.Account.Credits} cr, no infirmary (expected {fee})");
+                Finish();
+                break;
+            }
+        }
+    }
+
+    bool _evacPlaced;
+
+    /// <summary>The adrift pirate alongside, and out through the own hatch to its hatch.</summary>
+    void ContinueEvacSetup(PlayerCharacter player, EvaController eva, Gameplay.Interaction.Airlock ownHatch, Simulation.Economy.CommodityDefinition food)
+    {
+        var at = _ship.GlobalTransform;
+        Gameplay.Interaction.Airlock HatchOf(Node3D vessel) => vessel.GetChildren().OfType<Gameplay.Interaction.Airlock>().First();
+        Simulation.Ships.ComponentState Slot(ShipController ship, string slot) => ship.State.Components.Single(c => c.Slot == slot);
+                _adrift = GetNode<ShipController>("../EnemyShip");
+                _adrift.GetNode("AiPilot").ProcessMode = ProcessModeEnum.Disabled;
+                var origin = GetNode<World.Universe.WorldOrigin>("../WorldOrigin");
+                origin.Release(_adrift); // it may be parked far off: back in play here
+                _adrift.ProcessMode = ProcessModeEnum.Inherit;
+                _adrift.Freeze = false;
+                _adrift.ResetToFactory(at.Translated(new Vector3(40f, 0f, 0f)));
+                _adrift.LinearVelocity = _ship.LinearVelocity;
+                Slot(_adrift, "main_engine").Damage(1e9f); // engine gone, reactor still running: adrift with power
+                _adrift.State.Cargo.Add(food, 2.0);
+                ownHatch.Interact(player);
+                eva.InputEnabled = false;
+                eva.GlobalPosition = HatchOf(_adrift).OuterWorldPoint;
+                eva.Velocity = _ship.LinearVelocity; // in orbit with the station, like the ships (the body's velocity reads back a tick late)
+    }
+
+    float _pickupFrom;
+
+    void Finish()
+    {
+        _evacPhase = false;
+        GD.Print(_pass ? "SMOKE TEST PASSED" : "SMOKE TEST FAILED");
+        GetTree().Quit(_pass ? 0 : 1);
+        SetPhysicsProcess(false);
     }
 
     int _gravityStep;

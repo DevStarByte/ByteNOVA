@@ -1,4 +1,4 @@
-[gd_scene load_steps=146 format=3]
+[gd_scene load_steps=150 format=3]
 
 [ext_resource type="Script" path="res://Gameplay/Ships/ShipController.cs" id="1_ctrl"]
 [ext_resource type="Script" path="res://Gameplay/Ships/ShipInterior.cs" id="2_interior"]
@@ -14,6 +14,7 @@
 [ext_resource type="Script" path="res://Gameplay/Interaction/Door.cs" id="10_door"]
 [ext_resource type="Script" path="res://Gameplay/Interaction/ExtinguisherStation.cs" id="11_extinguisher"]
 [ext_resource type="Script" path="res://Gameplay/Ships/CabinFires.cs" id="12_fires"]
+[ext_resource type="Script" path="res://Gameplay/Interaction/CargoAccess.cs" id="13_cargo"]
 [ext_resource type="Script" path="res://Presentation/Diegetic/CanopyHud.cs" id="20_hud"]
 [ext_resource type="Script" path="res://Presentation/Cockpit/MasterCaution.cs" id="21_caution"]
 
@@ -97,6 +98,19 @@ height = 0.1
 
 [sub_resource type="BoxShape3D" id="hull_shape"]
 size = Vector3(11.5, 3.3, 17)
+
+[sub_resource type="StandardMaterial3D" id="cargo_hatch_mat"]
+albedo_color = Color(0.32, 0.34, 0.36, 1)
+metallic = 0.6
+roughness = 0.55
+
+[sub_resource type="BoxMesh" id="cargo_hatch_mesh"]
+material = SubResource("cargo_hatch_mat")
+size = Vector3(0.9, 0.02, 0.7)
+
+[sub_resource type="BoxMesh" id="cargo_handle_mesh"]
+material = SubResource("cargo_hatch_mat")
+size = Vector3(0.24, 0.03, 0.04)
 
 [sub_resource type="CylinderMesh" id="hatch_mesh"]
 top_radius = 0.45
@@ -1676,3 +1690,17 @@ Size = Vector3(0.9, 1.9, 0.05)
 SlideAxis = Vector3(1, 0, 0)
 Ship = NodePath("..")
 PressureDoorId = "cockpit_door"
+
+[node name="CargoAccess" type="Node3D" parent="." node_paths=PackedStringArray("Ship")]
+position = Vector3(0, -0.85, 2.3)
+script = ExtResource("13_cargo")
+Ship = NodePath("..")
+Prompt = "Cargo bay"
+
+[node name="Plate" type="MeshInstance3D" parent="CargoAccess"]
+position = Vector3(0, -0.13, 0)
+mesh = SubResource("cargo_hatch_mesh")
+
+[node name="Handle" type="MeshInstance3D" parent="CargoAccess"]
+position = Vector3(0, -0.11, 0.28)
+mesh = SubResource("cargo_handle_mesh")

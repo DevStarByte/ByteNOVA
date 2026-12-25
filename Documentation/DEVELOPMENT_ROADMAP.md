@@ -49,8 +49,11 @@ crate by crate to your own hold; robbing traders costs standing (TD-075).
 Done (2026-12-21): AI ships leave wrecks with their real cargo; pirates carry stolen loot; let-go crates float (TD-081).
 Done (2026-12-25): your own articulated body in first person: walk/run/crouch with planted feet, hands on the controls,
 reaching for what you use, carried things in hand, floating on EVA; the same body for co-op crew (TD-082).
-Remaining: walking inside boarded ships, escape and evacuation,
-interior-gravity decision.
+Done (2026-12-25): walk inside boarded ships and wrecks (own grid, gravity only with power, real air, cargo from the
+real hold); bail out of a doomed ship on EVA, the suit beacon calls a patrol pickup (TD-083). Interior gravity decided:
+artificial plating on the Essential bus.
+Remaining: no teleporting at hatches (a cycling airlock chamber, physical doors, seamless grid handover; shared with
+TD-086's Petrel), a ramp/ladder down to hangar decks.
 **Deliverable:** survive a damaged ship from the inside.
 
 ## 🟡 Phase 5: Universe foundation
