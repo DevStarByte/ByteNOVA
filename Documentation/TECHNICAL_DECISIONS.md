@@ -1516,3 +1516,26 @@ briefing medic waves as they reach you, and a clerk nods when you step up to the
 - B also switches nav mode in the co-op seat, where both work.
 - In first person a nod or head shake isn't seen by the one doing it (the camera is the eye).
 
+
+### TD-096: Highport station detail (2026-12-25)
+`Scenes/Stations/Highport.tscn` is generated only by `Tools/highport_scene.py` (its external material references
+`m_hull`, `m_panel`, `m_deck` are fixed and the scene is regenerated from the script, never edited by hand).
+All gameplay node names, places and sizes stay as before (TD-050, TD-051, TD-085), and every existing mesh keeps
+its name and place.
+**Exterior (plain, original designs; no textures):** the hangar/tower/concourse hull skin gets two docking rings
+(an aft ring on the concourse block with hub, spokes, four berth arms, clamps, guide lights and a crown radiator;
+an equatorial ring under the hangar with hub, spokes, berths and belly struts), outboard roof solar wings and raised
+wing-roof solar banks, roof/wing/edge radiator banks, antenna masts, dishes, sensor domes, whips and a dipole
+array, lit window strips on the hangar sides, wing west/south faces, tower sides and below the observation bay,
+plus side pipe runs, valves, thruster pods, belly tanks, mouth booms and floodlights.
+**Interior detail:** hangar catwalks, railings, ladders, wall panels and vents, ceiling trusses and trays, span
+pipes, flush pad/taxi markings, drain grates, cargo racks and wall tanks; corridor/passage light strips,
+handrails, ceiling pipes and lamps; ops room racks, overhead lockers, ceiling trusses, lift hazard frame and
+corrected ceiling light height; observation deck benches, wall panels, ceiling beams, sidestrip lights and window
+sill glow; concourse overhead trusses, cable trays and light coves; diegetic `Label3D` signs.
+**Self-checks in the generator:** the outer skin still stays out of all walkable spaces, the hangar approach and
+the observation window view, and a new ray check at chest height (y 1.3) proves no hull or trim box blocks any
+hub layout route link. The C# smoke test still checks the same routes in-engine.
+**Trade-off:** detail meshes are convex collision shapes under `Hull` (1640 hull meshes, 553 sub-resources), so
+startup cost is higher; flat materials only, static detail, no animated ring rotation or window lighting.
+

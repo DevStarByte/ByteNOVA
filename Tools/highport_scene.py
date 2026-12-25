@@ -71,6 +71,17 @@ paint("light_warm", 1.0, 0.92, 0.78, 0.0, 0.5, emit=(1.0, 0.92, 0.78), energy=2.
 paint("light_cyan", 0.30, 0.85, 1.0, 0.0, 0.5, emit=(0.30, 0.85, 1.0), energy=2.5)
 paint("light_red", 1.0, 0.15, 0.10, 0.0, 0.5, emit=(1.0, 0.15, 0.10), energy=2.0)
 paint("light_green", 0.20, 1.0, 0.40, 0.0, 0.5, emit=(0.20, 1.0, 0.40), energy=2.0)
+paint("light_cool", 0.72, 0.86, 1.0, 0.0, 0.5, emit=(0.72, 0.86, 1.0), energy=2.2)
+paint("window_dim", 1.0, 0.82, 0.58, 0.0, 0.5, emit=(1.0, 0.82, 0.58), energy=1.2)
+paint("ring_plate", 0.30, 0.33, 0.38, 0.70, 0.45)
+paint("ring_frame", 0.14, 0.16, 0.19, 0.80, 0.35)
+paint("accent", 0.58, 0.20, 0.12, 0.35, 0.55)
+paint("solar_cell", 0.03, 0.06, 0.16, 0.55, 0.15)
+paint("thruster", 0.02, 0.02, 0.03, 0.90, 0.20)
+paint("tank", 0.55, 0.58, 0.62, 0.85, 0.30)
+paint("pipe", 0.20, 0.22, 0.25, 0.80, 0.35)
+paint("rail", 0.35, 0.38, 0.42, 0.85, 0.30)
+paint("rubber", 0.04, 0.04, 0.05, 0.0, 0.95)
 
 # --------------------------------------------------------------------------------------------- node helpers
 nodes = []
@@ -128,6 +139,58 @@ def cyl(parent, name, center, radius, height, m, rot=None, top=None, segments=16
     mesh_node(parent, name, sid, center, rot)
 
 
+def label_node(parent, text, pos, yaw, size=0.006, font=64, color=(0.55, 0.9, 1.0)):
+    count["n"] += 1
+    lines = [f'[node name="{uniq("Label_" + text.replace(" ", "_"))}" type="Label3D" parent="{parent}"]',
+             f"position = {vec(pos)}"]
+    if yaw:
+        lines.append(f"rotation = {vec((0, yaw, 0))}")
+    lines += [f"pixel_size = {size}", f"modulate = {col(*color, 1.0)}", f"font_size = {font}", "outline_size = 0",
+              f'text = "{text}"']
+    nodes.append("\n".join(lines) + "\n")
+
+
+def _rot_mat(rot):
+    rx, ry, rz = rot or (0.0, 0.0, 0.0)
+    cx, sx = math.cos(rx), math.sin(rx)
+    cy, sy = math.cos(ry), math.sin(ry)
+    cz, sz = math.cos(rz), math.sin(rz)
+    Rx = ((1, 0, 0), (0, cx, -sx), (0, sx, cx))
+    Ry = ((cy, 0, sy), (0, 1, 0), (-sy, 0, cy))
+    Rz = ((cz, -sz, 0), (sz, cz, 0), (0, 0, 1))
+
+    def mul(a, b):
+        return tuple(tuple(sum(a[i][k] * b[k][j] for k in range(3)) for j in range(3)) for i in range(3))
+    return mul(Ry, mul(Rx, Rz))
+
+
+def rot_bounds(center, size, rot):
+    R = _rot_mat(rot)
+    h = [s / 2 for s in size]
+    lo, hi = [1e9, 1e9, 1e9], [-1e9, -1e9, -1e9]
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            for sz in (-1, 1):
+                v = [sx * h[0], sy * h[1], sz * h[2]]
+                p = [center[i] + sum(R[i][j] * v[j] for j in range(3)) for i in range(3)]
+                for i in range(3):
+                    lo[i] = min(lo[i], p[i])
+                    hi[i] = max(hi[i], p[i])
+    return lo, hi
+
+
+def skin_rot(name, center, size, m, rot=None):
+    box(SKIN, name, center, size, m, rot)
+    lo, hi = rot_bounds(center, size, rot)
+    skin_boxes.append((name, lo, hi))
+
+
+def detail_rot(name, center, size, m, rot=None):
+    box(DETAIL, name, center, size, m, rot)
+    lo, hi = rot_bounds(center, size, rot)
+    detail_boxes.append((name, lo, hi))
+
+
 HULL = "Hull"
 SKIN = "Hull/Exterior"
 DETAIL = "Hull/Detail"
@@ -141,6 +204,13 @@ def skin(name, lo, hi, m):
 def detail(name, lo, hi, m):
     span(DETAIL, name, lo, hi, m)
     detail_boxes.append((name, [min(a, b) for a, b in zip(lo, hi)], [max(a, b) for a, b in zip(lo, hi)]))
+
+
+def skin_cyl(name, center, radius, height, m, rot=None, top=None, segments=12):
+    cyl(SKIN, name, center, radius, height, m, rot, top, segments)
+    r = max(radius, radius if top is None else top)
+    lo, hi = rot_bounds(center, (2 * r, height, 2 * r), rot)
+    skin_boxes.append((name, lo, hi))
 
 
 # --------------------------------------------------------------------------------------------- original structure
@@ -422,7 +492,7 @@ for sx in (-1, 1):
     detail(f"OpsFrontStripe{sx}", (sx * 6.0, 3.0, -73.0), (sx * 2.0, 3.2, -72.9), "white")
 detail("OpsBackSkirt", (-6.0, 0.0, -85.0), (6.0, 0.4, -84.86), "dark")
 for x0, x1 in ((-4.8, -1.6), (-1.2, 1.2)):
-    detail(f"OpsCeilLight{x0}", (x0, 4.1, -84.4), (x1, 4.18, -73.6), "light_warm")
+    detail(f"OpsCeilLight{x0}", (x0, 3.9, -84.4), (x1, 3.98, -73.6), "light_warm")
 # back wall console with a glowing screen
 detail("OpsConsoleBase", (-1.6, 0.0, -84.86), (2.0, 0.9, -84.35), "dark")
 detail("OpsConsoleTop", (-1.7, 0.9, -84.86), (2.1, 1.0, -84.3), "trim")
@@ -448,6 +518,509 @@ detail("WinFrameL", (-6.0, 10.4, -85.0), (-5.88, 13.4, -84.88), "trim")
 detail("WinFrameR", (5.88, 10.4, -85.0), (6.0, 13.4, -84.88), "trim")
 detail("WinMullionA", (-2.0, 10.52, -85.0), (-1.92, 13.28, -84.9), "trim")
 detail("WinMullionB", (1.92, 10.52, -85.0), (2.0, 13.28, -84.9), "trim")
+
+# --------------------------------------------------------------------------------------------- exterior detail: docking rings
+# Original ring design: a segmented torus with a hub, eight spokes, four berth arms and clamp tips.
+def ring_vertical(prefix, cx, cy, cz, R, segs, thick, depth, hub_r, berth_angles):
+    step = 2 * math.pi / segs
+    arc = 2 * math.pi * R / segs
+    for k in range(segs):
+        a = k * step
+        ca, sa = math.cos(a), math.sin(a)
+        rot = (0, 0, a + math.pi / 2)
+        p = lambda r, z=cz: (cx + r * ca, cy + r * sa, z)
+        skin_rot(f"{prefix}Seg{k}", p(R), (arc * 1.02, thick, depth), "ring_plate" if k % 2 else "armor", rot)
+        skin_rot(f"{prefix}OutRim{k}", p(R + thick / 2 + 0.15), (arc * 0.94, 0.4, depth * 0.72), "ring_frame", rot)
+        skin_rot(f"{prefix}InRim{k}", p(R - thick / 2 - 0.12), (arc * 0.94, 0.3, depth * 0.82), "trim", rot)
+        wm = "light_warm" if k % 3 else "window_dim"
+        for zf in (-1, 1):
+            skin_rot(f"{prefix}Win{k}{zf}", p(R - 0.15, cz + zf * (depth / 2 + 0.04)), (arc * 0.62, 0.4, 0.08), wm, rot)
+        if k % 2 == 0:
+            skin_rot(f"{prefix}Edge{k}", p(R + thick / 2 + 0.42), (arc * 0.16, 0.22, 0.45), "light_cyan", rot)
+    # spokes from the hub to the inner rim
+    inner = R - thick / 2 - 0.12
+    for j in range(8):
+        a = j * math.pi / 4
+        ca, sa = math.cos(a), math.sin(a)
+        length = inner - hub_r
+        mid_r = hub_r + length / 2
+        rot = (0, 0, a)
+        c = (cx + mid_r * ca, cy + mid_r * sa, cz)
+        skin_rot(f"{prefix}Spoke{j}", c, (length, 0.55, depth * 0.42), "trim", rot)
+        if j % 2 == 0:
+            for zf in (-1, 1):
+                skin_rot(f"{prefix}SpokeGlow{j}{zf}", (c[0], c[1], cz + zf * (depth * 0.21 + 0.03)),
+                         (length * 0.9, 0.1, 0.06), "light_cyan", rot)
+    # hub drum on the ring axis
+    skin_cyl(f"{prefix}Hub", (cx, cy, cz), hub_r, depth + 1.6, "armor", (math.pi / 2, 0, 0), segments=20)
+    skin_cyl(f"{prefix}HubCap", (cx, cy, cz), hub_r * 0.72, depth + 2.2, "ring_frame", (math.pi / 2, 0, 0), segments=18)
+    skin_cyl(f"{prefix}HubCore", (cx, cy, cz), hub_r * 0.44, depth + 2.8, "trim", (math.pi / 2, 0, 0), segments=14)
+    hstep = 2 * math.pi / 12
+    for k in range(12):
+        a = k * hstep
+        ca, sa = math.cos(a), math.sin(a)
+        rot = (0, 0, a + math.pi / 2)
+        for zf in (-1, 1):
+            skin_rot(f"{prefix}HubLight{k}{zf}", (cx + hub_r * 0.85 * ca, cy + hub_r * 0.85 * sa, cz + zf * (depth / 2 + 1.1)),
+                     (hub_r * hstep * 0.8, 0.16, 0.08), "light_cyan" if k % 2 else "light_warm", rot)
+    # berth arms with clamp heads
+    for bi, a in enumerate(berth_angles):
+        ca, sa = math.cos(a), math.sin(a)
+        rot = (0, 0, a)
+        base_r = R + thick / 2
+        arm_r = base_r + 1.7
+        c = (cx + arm_r * ca, cy + arm_r * sa, cz)
+        skin_rot(f"{prefix}BerthArm{bi}", c, (3.4, 0.8, depth * 0.5), "armor", rot)
+        skin_rot(f"{prefix}BerthHaz{bi}", (cx + (base_r + 0.55) * ca, cy + (base_r + 0.55) * sa, cz),
+                 (0.5, 0.88, depth * 0.54), "hazard", rot)
+        tip = (cx + (base_r + 3.85) * ca, cy + (base_r + 3.85) * sa, cz)
+        skin_rot(f"{prefix}BerthClamp{bi}", tip, (1.1, 2.0, depth * 0.72), "ring_frame", rot)
+        skin_rot(f"{prefix}BerthTipLight{bi}", (tip[0], tip[1] + 1.05, cz), (0.6, 0.18, depth * 0.4), "light_green", rot)
+        for zf in (-1, 1):
+            skin_rot(f"{prefix}BerthGuide{bi}{zf}", (c[0], c[1], cz + zf * (depth * 0.25 + 0.03)),
+                     (2.6, 0.12, 0.06), "light_cyan", rot)
+
+
+def ring_horizontal(prefix, cx, cy, cz, R, segs, thick, depth, hub_r, berth_angles):
+    step = 2 * math.pi / segs
+    arc = 2 * math.pi * R / segs
+    for k in range(segs):
+        a = k * step
+        ca, sa = math.cos(a), math.sin(a)
+        rot = (0, -a - math.pi / 2, 0)
+        p = lambda r, y=cy: (cx + r * ca, y, cz + r * sa)
+        skin_rot(f"{prefix}Seg{k}", p(R), (arc * 1.02, depth, thick), "ring_plate" if k % 2 else "armor", rot)
+        skin_rot(f"{prefix}OutRim{k}", p(R + thick / 2 + 0.12), (arc * 0.94, depth * 0.55, 0.35), "ring_frame", rot)
+        skin_rot(f"{prefix}InRim{k}", p(R - thick / 2 - 0.1), (arc * 0.94, depth * 0.62, 0.3), "trim", rot)
+        wm = "light_warm" if k % 3 else "window_dim"
+        skin_rot(f"{prefix}WinSide{k}", p(R + thick / 2 + 0.04), (arc * 0.6, 0.42, 0.08), wm, rot)
+        skin_rot(f"{prefix}WinUnder{k}", p(R, cy - depth / 2 - 0.04), (arc * 0.58, 0.08, 0.95), wm, rot)
+        if k % 3 == 0:
+            skin_rot(f"{prefix}Edge{k}", p(R + thick / 2 + 0.38), (arc * 0.15, 0.25, 0.35), "light_cyan", rot)
+    inner = R - thick / 2 - 0.1
+    for j in range(8):
+        a = j * math.pi / 4
+        ca, sa = math.cos(a), math.sin(a)
+        length = inner - hub_r
+        mid_r = hub_r + length / 2
+        rot = (0, -a, 0)
+        c = (cx + mid_r * ca, cy, cz + mid_r * sa)
+        skin_rot(f"{prefix}Spoke{j}", c, (length, 0.55, 0.95), "trim", rot)
+        if j % 2 == 0:
+            skin_rot(f"{prefix}SpokeGlow{j}", (c[0], cy - 0.32, c[2]), (length * 0.88, 0.06, 0.14), "light_cyan", rot)
+    skin_cyl(f"{prefix}Hub", (cx, cy, cz), hub_r, depth + 2.0, "armor", segments=20)
+    skin_cyl(f"{prefix}HubCap", (cx, cy + 0.6, cz), hub_r * 0.7, depth + 2.8, "ring_frame", segments=18)
+    skin_cyl(f"{prefix}HubCore", (cx, cy - 1.0, cz), hub_r * 0.4, depth + 3.6, "trim", segments=14)
+    hstep = 2 * math.pi / 12
+    for k in range(12):
+        a = k * hstep
+        ca, sa = math.cos(a), math.sin(a)
+        rot = (0, -a - math.pi / 2, 0)
+        skin_rot(f"{prefix}HubLight{k}", (cx + hub_r * 0.85 * ca, cy - depth / 2 - 1.5, cz + hub_r * 0.85 * sa),
+                 (hub_r * hstep * 0.8, 0.08, 0.18), "light_cyan" if k % 2 else "light_warm", rot)
+    for bi, a in enumerate(berth_angles):
+        ca, sa = math.cos(a), math.sin(a)
+        rot = (0, -a, 0)
+        base_r = R + thick / 2
+        arm_r = base_r + 1.8
+        c = (cx + arm_r * ca, cy, cz + arm_r * sa)
+        skin_rot(f"{prefix}BerthArm{bi}", c, (3.6, 0.9, 1.7), "armor", rot)
+        skin_rot(f"{prefix}BerthHaz{bi}", (cx + (base_r + 0.6) * ca, cy, cz + (base_r + 0.6) * sa),
+                 (0.5, 0.98, 1.76), "hazard", rot)
+        tip = (cx + (base_r + 4.05) * ca, cy, cz + (base_r + 4.05) * sa)
+        skin_rot(f"{prefix}BerthClamp{bi}", tip, (1.2, 1.9, 2.2), "ring_frame", rot)
+        skin_rot(f"{prefix}BerthTipLight{bi}", (tip[0], cy + 1.02, tip[2]), (0.6, 0.18, 1.0), "light_green", rot)
+        for yf in (-1, 1):
+            skin_rot(f"{prefix}BerthGuide{bi}{yf}", (c[0], cy + yf * (0.48), c[2]), (2.8, 0.06, 0.12), "light_cyan", rot)
+
+
+# Rear docking ring on the concourse block's aft face (z < -100.2, clear of every interior zone).
+ring_vertical("AftRing", -24.0, 6.0, -104.0, 14.0, 20, 1.8, 3.2, 3.2, (0.7854, 2.3562, 3.9270, 5.4978))
+# Aft ring radiators on its crown (radial panel bank).
+skin("AftRingRadBase", (-27.2, 20.9, -105.0), (-20.8, 25.4, -103.0), "dark")
+for k in range(6):
+    x = -26.6 + k * 1.0
+    skin(f"AftRingRadFin{k}", (x - 0.08, 21.1, -104.8), (x + 0.08, 25.1, -103.2), "radiator")
+skin("AftRingRadRail", (-27.4, 25.3, -105.0), (-20.6, 25.6, -103.0), "trim")
+# Aft ring trusses into the wing's south wall (z -100.2).
+for k, x in enumerate((-27.5, -24.0, -20.5)):
+    skin(f"AftRingStrut{k}", (x - 0.5, 4.7, -102.6), (x + 0.5, 5.7, -100.1), "trim")
+    skin(f"AftRingStrutFoot{k}", (x - 0.9, 4.3, -100.6), (x + 0.9, 6.1, -100.1), "armor")
+skin("AftRingRootBeam", (-29.0, 4.6, -101.4), (-19.0, 5.8, -100.6), "ring_frame")
+# Floodlights on the block's aft wall around the ring.
+for k, x in enumerate((-38.0, -31.0, -17.0, -10.0)):
+    skin(f"AftFlood{k}Base", (x - 0.32, 5.1, -101.0), (x + 0.32, 5.7, -100.6), "dark")
+    skin(f"AftFlood{k}Lens", (x - 0.24, 5.18, -101.06), (x + 0.24, 5.62, -101.0), "light_warm")
+
+# Equatorial docking ring around the hangar box, below the belly (y -9.1..-6.9, clear of all decks).
+ring_horizontal("EquaRing", -7.0, -8.0, -25.0, 36.0, 24, 1.6, 2.2, 4.5, (0.5236, 2.6180, 3.6652, 5.7596))
+# Support struts from the ring up to the belly and the wing belly.
+for k, ang in enumerate((0.5236, 1.0472, 2.0944, 4.1888, 4.7124, 5.2360, 5.7596)):
+    px = -7.0 + 36.0 * math.cos(ang)
+    pz = -25.0 + 36.0 * math.sin(ang)
+    attach = -0.8 if (-41.0 <= px <= -6.0 and -100.0 <= pz <= -57.0) else -2.35
+    h = attach - (-8.0)
+    skin(f"EquaStrut{k}", (px - 0.45, -8.0, pz - 0.45), (px + 0.45, attach, pz + 0.45), "trim")
+    skin(f"EquaStrutPad{k}", (px - 0.85, attach - 0.2, pz - 0.85), (px + 0.85, attach + 0.05, pz + 0.85), "armor")
+    skin(f"EquaStrutFoot{k}", (px - 0.75, -9.1, pz - 0.75), (px + 0.75, -8.0, pz + 0.75), "ring_frame")
+
+# --------------------------------------------------------------------------------------------- exterior detail: solar arrays
+# Outboard solar wings on the hangar roof (both sides), with support trusses and tip lights.
+for sx, s in ((-1, "L"), (1, "R")):
+    for i, (z0, z1) in enumerate(((-53.0, -34.0), (-30.0, -11.0))):
+        x0, x1, y = 28.4, 45.0, 21.3
+        cx = sx * (x0 + x1) / 2
+        skin_rot(f"WingSolar{i}{s}Base", (cx, y - 0.09, (z0 + z1) / 2), (x1 - x0, 0.18, z1 - z0), "ring_frame")
+        for pj in range(2):
+            px0 = 29.0 + pj * 8.0
+            px1 = px0 + 7.0
+            skin_rot(f"WingSolar{i}{s}Cell{pj}", (sx * (px0 + px1) / 2, y + 0.05, (z0 + z1) / 2),
+                     (px1 - px0, 0.06, z1 - z0 - 0.8), "solar_cell")
+            for zr in (-0.25, 0.25):
+                zc = (z0 + z1) / 2 + zr * (z1 - z0 - 0.9)
+                skin_rot(f"WingSolar{i}{s}Rib{pj}{zr}", (sx * (px0 + px1) / 2, y + 0.1, zc),
+                         (px1 - px0, 0.05, 0.14), "trim")
+        for k in range(5):
+            px = 28.8 + k * 3.95
+            skin_rot(f"WingSolar{i}{s}Frame{k}", (sx * px, y + 0.09, (z0 + z1) / 2), (0.2, 0.08, z1 - z0), "trim")
+        for ze in (z0, z1):
+            skin_rot(f"WingSolar{i}{s}End{ze}", (cx, y + 0.09, ze), (x1 - x0, 0.08, 0.24), "trim")
+        zm = (z0 + z1) / 2
+        skin_rot(f"WingSolar{i}{s}Mast", (sx * 27.9, 20.75, zm), (0.6, 0.85, 0.8), "trim")
+        skin_rot(f"WingSolar{i}{s}Beam", (sx * 28.4, y - 0.42, zm), (2.4, 0.32, 0.5), "armor")
+        skin_rot(f"WingSolar{i}{s}BeamB", (sx * 34.0, y - 0.42, zm), (10.0, 0.26, 0.45), "trim")
+        skin_rot(f"WingSolar{i}{s}TipLight", (sx * 45.2, y + 0.1, zm), (0.35, 0.24, 0.9), "light_red" if sx < 0 else "light_green")
+        for k, zz in enumerate((z0 + 2.5, z1 - 2.5)):
+            skin_rot(f"WingSolar{i}{s}EdgeLight{k}", (sx * 44.4, y + 0.16, zz), (0.5, 0.12, 0.3), "light_cyan")
+
+# Raised solar banks on the concourse wing roof (on posts, clear of the roof modules).
+for idx, (x0, x1, z0, z1, y) in enumerate(((-40.0, -28.0, -82.5, -78.5, 8.3), (-22.0, -16.0, -62.5, -59.5, 8.0),
+                                             (-39.0, -30.0, -88.5, -84.8, 8.1))):
+    cx, cz = (x0 + x1) / 2, (z0 + z1) / 2
+    skin(f"RoofSolar{idx}Base", (x0, y - 0.18, z0), (x1, y - 0.02, z1), "ring_frame")
+    skin(f"RoofSolar{idx}Cell", (x0 + 0.35, y - 0.02, z0 + 0.35), (x1 - 0.35, y + 0.04, z1 - 0.35), "solar_cell")
+    for k in range(5):
+        xf = x0 + 0.3 + k * (x1 - x0 - 0.6) / 4
+        skin(f"RoofSolar{idx}Rib{k}", (xf - 0.08, y - 0.02, z0), (xf + 0.08, y + 0.08, z1), "trim")
+    for xf in (x0, x1):
+        skin(f"RoofSolar{idx}End{xf:.0f}", (xf - 0.12, y - 0.02, z0), (xf + 0.12, y + 0.08, z1), "trim")
+    for px in (x0 + 0.7, x1 - 0.7):
+        for pz in (z0 + 0.6, z1 - 0.6):
+            skin(f"RoofSolar{idx}Post{px:.0f}{pz:.0f}", (px - 0.18, 6.9, pz - 0.18), (px + 0.18, y - 0.2, pz + 0.18), "trim")
+    skin(f"RoofSolar{idx}Glow", (x1 - 0.3, y + 0.05, z0 + 0.3), (x1 - 0.2, y + 0.1, z1 - 0.3), "light_cyan")
+
+# --------------------------------------------------------------------------------------------- exterior detail: radiators
+# Roof radiator bank between the dorsal spine and the roof solar arrays.
+skin("RoofRadBase", (4.8, 20.35, -30.2), (9.2, 20.7, -19.8), "dark")
+for k in range(7):
+    x = 5.4 + k * 0.5
+    skin(f"RoofRadFin{k}", (x - 0.07, 20.7, -29.8), (x + 0.07, 23.3, -20.2), "radiator")
+skin("RoofRadRail", (5.1, 23.3, -30.0), (8.9, 23.55, -20.0), "trim")
+for k, z in enumerate((-28.5, -21.5)):
+    skin(f"RoofRadFeed{k}", (4.7, 20.6, z - 0.3), (9.3, 23.4, z + 0.3), "pipe")
+# Wing-roof radiator tower (fins in the YZ plane).
+skin("WingRadBase", (-18.0, 6.9, -84.0), (-14.0, 7.25, -76.0), "dark")
+for k in range(7):
+    x = -17.4 + k * 0.52
+    skin(f"WingRadFin{k}", (x - 0.07, 7.25, -83.6), (x + 0.07, 11.0, -76.4), "radiator")
+skin("WingRadTop", (-17.8, 11.0, -84.0), (-14.0, 11.25, -76.0), "trim")
+for k, z in enumerate((-83.7, -76.3)):
+    skin(f"WingRadPost{k}", (-17.7, 6.9, z - 0.25), (-14.3, 11.2, z + 0.25), "ring_frame")
+# West-edge radiator wall above the wing roof.
+skin("WestRadBase", (-43.6, 6.95, -93.4), (-41.6, 11.6, -88.6), "dark")
+for k in range(6):
+    z = -92.9 + k * 0.82
+    skin(f"WestRadFin{k}", (-43.4, 7.2, z - 0.08), (-41.8, 11.3, z + 0.08), "radiator")
+skin("WestRadRail", (-43.7, 11.3, -93.6), (-41.5, 11.55, -88.4), "trim")
+
+# --------------------------------------------------------------------------------------------- exterior detail: antennas and sensor gear
+# Hangar roof: second mast, sensor dome, dishes, whips, dipole array.
+skin("MastB", (17.75, 20.35, -52.25), (18.25, 26.2, -51.75), "trim")
+for k, (y, half) in enumerate(((25.0, 1.5), (23.4, 1.0), (21.8, 0.7))):
+    skin(f"MastBYard{k}", (18.0 - half, y - 0.12, -52.12), (18.0 + half, y + 0.12, -51.88), "trim")
+skin("MastBBeacon", (17.78, 26.2, -52.22), (18.22, 26.6, -51.78), "light_red")
+skin("MastBLight", (17.7, 24.0, -52.3), (18.3, 24.2, -51.7), "light_cyan")
+skin_cyl("RoofSensorBase", (-16.0, 20.8, -6.0), 1.4, 0.9, "white", segments=18)
+skin_cyl("RoofSensorDome", (-16.0, 21.5, -6.0), 1.15, 0.6, "white", top=0.5, segments=18)
+skin_cyl("RoofSensorCap", (-16.0, 21.85, -6.0), 0.35, 0.15, "trim", segments=12)
+for k, (x, z) in enumerate(((-20.0, -52.0), (14.0, -8.0))):
+    skin_cyl(f"RoofDishBase{k}", (x, 20.6, z), 0.35, 0.5, "trim", segments=12)
+    skin_cyl(f"RoofDish{k}", (x, 21.1, z), 1.25, 0.24, "white", top=0.8, segments=18)
+    skin_cyl(f"RoofDishFeed{k}", (x, 21.6, z), 0.09, 0.8, "dark", segments=8)
+for k, (x, z) in enumerate(((24.5, 5.2), (-24.5, 5.2), (-24.5, -54.0), (24.5, -54.0))):
+    skin_cyl(f"RoofWhip{k}", (x, 22.0, z), 0.06, 3.3, "trim", segments=6)
+    skin(f"RoofWhipTip{k}", (x - 0.12, 23.65, z - 0.12), (x + 0.12, 23.95, z + 0.12), "light_red")
+# Dipole array on the dorsal spine.
+skin("DipoleMast", (-0.14, 22.4, -28.14), (0.14, 27.4, -27.86), "trim")
+for k, y in enumerate((25.2, 26.2, 27.1)):
+    skin(f"DipoleArm{k}", (-1.5, y - 0.07, -28.07), (1.5, y + 0.07, -27.93), "trim")
+    skin(f"DipoleTipL{k}", (-1.58, y - 0.1, -28.09), (-1.42, y + 0.1, -27.91), "white")
+    skin(f"DipoleTipR{k}", (1.42, y - 0.1, -28.09), (1.58, y + 0.1, -27.91), "white")
+skin("DipoleBeacon", (-0.16, 27.4, -28.16), (0.16, 27.75, -27.84), "light_red")
+# Tower roof: dishes, whips, second sensor drum.
+for k, (x, z) in enumerate(((3.4, -77.0), (-4.2, -82.0))):
+    skin_cyl(f"TowerDishBase{k}", (x, 15.35, z), 0.28, 0.5, "trim", segments=12)
+    skin_cyl(f"TowerDish{k}", (x, 15.85, z), 1.0, 0.2, "white", top=0.65, segments=16)
+    skin_cyl(f"TowerDishFeed{k}", (x, 16.25, z), 0.07, 0.65, "dark", segments=8)
+skin_cyl("TowerDrumB", (4.6, 15.4, -84.0), 0.75, 0.6, "white", segments=16)
+skin_cyl("TowerDrumBCap", (4.6, 15.76, -84.0), 0.45, 0.12, "trim", segments=16)
+for k, (x, z) in enumerate(((5.8, -73.2), (-5.8, -73.2), (5.8, -85.2), (-5.8, -85.2))):
+    skin_cyl(f"TowerWhip{k}", (x, 17.3, z), 0.055, 4.0, "trim", segments=6)
+    skin(f"TowerWhipTip{k}", (x - 0.11, 19.3, z - 0.11), (x + 0.11, 19.6, z + 0.11), "light_red")
+# Wing roof antenna farm on the roof modules.
+skin("WingMastA", (-34.7, 9.4, -67.8), (-34.3, 13.6, -67.4), "trim")
+for k, (y, half) in enumerate(((12.6, 1.2), (11.0, 0.8))):
+    skin(f"WingMastAYard{k}", (-34.5 - half, y - 0.1, -67.7), (-34.5 + half, y + 0.1, -67.5), "trim")
+skin("WingMastABeacon", (-34.66, 13.6, -67.84), (-34.34, 13.95, -67.36), "light_red")
+skin_cyl("WingDishA", (-31.5, 10.0, -66.0), 0.85, 0.18, "white", top=0.55, rot=(0.35, 0, 0), segments=16)
+skin_cyl("WingDishABase", (-31.5, 9.5, -66.0), 0.24, 0.8, "trim", segments=10)
+skin("WingMastB", (-30.1, 8.4, -93.9), (-29.7, 12.0, -93.5), "trim")
+skin("WingMastBBeacon", (-30.06, 12.0, -94.04), (-29.74, 12.32, -93.36), "light_red")
+skin_cyl("WingDishB", (-27.5, 9.0, -91.0), 0.75, 0.16, "white", top=0.48, rot=(0, 0, -0.35), segments=16)
+skin_cyl("WingDishBBase", (-27.5, 8.55, -91.0), 0.22, 0.7, "trim", segments=10)
+
+# --------------------------------------------------------------------------------------------- exterior detail: lit window strips
+# Hangar side rows between the ribs (kept clear of the radiator arrays).
+for sx, s in ((-1, "L"), (1, "R")):
+    for i, (z0, z1) in enumerate(((-54.0, -39.5), (-24.5, -8.0))):
+        skin(f"SideWinFrame{i}{s}", (sx * 27.35, 11.9, z0), (sx * 27.41, 13.2, z1), "ring_frame")
+        n = int((z1 - z0 - 1.0) / 2.7)
+        for k in range(n):
+            zc = z0 + 1.0 + k * 2.7
+            wm = "light_warm" if k % 3 else "window_dim"
+            skin(f"SideWin{i}{s}{k}", (sx * 27.41, 12.15, zc), (sx * 27.45, 12.95, zc + 2.1), wm)
+# Wing west face: second lit row above the cabin windows.
+skin("WingWestWinFrame", (-41.46, 4.8, -99.0), (-41.40, 5.6, -59.0), "ring_frame")
+for k in range(15):
+    zc = -98.4 + k * 2.6
+    wm = "light_warm" if k % 3 else "window_dim"
+    skin(f"WingWestWin{k}", (-41.51, 5.0, zc), (-41.46, 5.4, zc + 2.0), wm)
+# Wing south face: upper lit row between the lower cabin windows and the ring struts.
+skin("WingSouthWinFrame", (-40.0, 2.7, -100.66), (-8.0, 3.5, -100.60), "ring_frame")
+for k in range(13):
+    xc = -39.2 + k * 2.45
+    wm = "light_warm" if k % 3 else "window_dim"
+    skin(f"WingSouthWin{k}", (xc, 2.9, -100.71), (xc + 1.85, 3.3, -100.66), wm)
+# Tower side strips at the blind mechanical level.
+for sx, s in ((-1, "L"), (1, "R")):
+    skin(f"TowerStripFrame{s}", (sx * 6.80, 6.9, -84.0), (sx * 6.86, 8.1, -73.6), "ring_frame")
+    for k in range(4):
+        zc = -83.2 + k * 2.5
+        wm = "light_cool" if k % 2 else "light_warm"
+        skin(f"TowerStrip{s}{k}", (sx * 6.86, 7.1, zc), (sx * 6.90, 7.9, zc + 1.8), wm)
+# Tower rear face: two rows of lit windows below the observation bay.
+for row, (y0, y1) in enumerate(((4.5, 5.3), (6.5, 7.3))):
+    skin(f"RearWinFrame{row}", (-5.6, y0, -85.96), (5.6, y1, -85.90), "ring_frame")
+    for k in range(7):
+        xc = -5.3 + k * 1.52
+        wm = "light_warm" if (k + row) % 3 else "window_dim"
+        skin(f"RearWin{row}{k}", (xc, y0 + 0.2, -86.01), (xc + 1.2, y1 - 0.2, -85.96), wm)
+
+# --------------------------------------------------------------------------------------------- exterior detail: hull greebles
+# Side pipe runs, valves and armor accents.
+for sx, s in ((-1, "L"), (1, "R")):
+    skin(f"SidePipe{s}", (sx * 27.35, 18.4, -56.0), (sx * 27.55, 18.75, 6.0), "pipe")
+    for k, z in enumerate((-50.0, -38.0, -26.0, -14.0, -2.0)):
+        skin(f"SideValve{s}{k}", (sx * 27.55, 18.25, z - 0.45), (sx * 27.78, 18.9, z + 0.45), "dark")
+        skin(f"SideValveGlow{s}{k}", (sx * 27.78, 18.5, z - 0.16), (sx * 27.82, 18.66, z + 0.16), "light_cyan" if k % 2 else "light_warm")
+    skin(f"SideConduit{s}", (sx * 27.35, 3.0, -56.0), (sx * 27.52, 3.3, 6.0), "trim")
+    for k, (z0, z1) in enumerate(((-56.8, -50.0), (-39.5, -24.5), (-7.0, 6.2))):
+        skin(f"SideArmor{s}{k}", (sx * 27.35, 2.2, z0), (sx * 27.44, 4.2, z1), "accent" if k == 1 else "armor")
+    for k, z in enumerate((-54.0, -12.0, 2.0)):
+        skin(f"SideThruster{s}{k}Pod", (sx * 27.2, 13.4, z - 0.9), (sx * 27.95, 15.0, z + 0.9), "armor")
+        skin_cyl(f"SideThruster{s}{k}Nozzle", (sx * 28.15, 14.2, z), 0.55, 0.7, "thruster", rot=(0, 0, math.pi / 2 * sx), top=0.38, segments=14)
+        skin(f"SideThruster{s}{k}Glow", (sx * 27.96, 14.05, z - 0.3), (sx * 28.0, 14.35, z + 0.3), "light_cyan")
+# Roof pipe runs and edge greebles.
+for sx in (-1, 1):
+    skin(f"RoofPipe{sx}", (sx * 24.3, 20.35, -56.0), (sx * 24.7, 20.62, 6.0), "pipe")
+    for k, z in enumerate((-48.0, -34.0, -20.0, -6.0)):
+        skin(f"RoofPipeClamp{sx}{k}", (sx * 24.1, 20.35, z - 0.3), (sx * 24.9, 20.75, z + 0.3), "trim")
+# Belly tanks and pipes beneath the hangar.
+for sx in (-1, 1):
+    for k, zc in enumerate((-38.0, -18.0)):
+        skin_cyl(f"BellyTank{sx}{k}", (sx * 12.0, -3.55, zc), 0.95, 12.0, "tank", rot=(math.pi / 2, 0, 0), segments=18)
+        skin_cyl(f"BellyTankCap{sx}{k}", (sx * 12.0, -3.55, zc + 6.1), 0.55, 0.3, "trim", rot=(math.pi / 2, 0, 0), segments=14)
+        for zs in (zc - 4.0, zc + 4.0):
+            skin(f"BellyTankStrap{sx}{k}{zs:.0f}", (sx * 12.0 - 1.05, -4.55, zs - 0.25), (sx * 12.0 + 1.05, -2.5, zs + 0.25), "ring_frame")
+    skin(f"BellyPipe{sx}", (sx * 20.0, -2.8, -54.0), (sx * 20.4, -2.55, 4.0), "pipe")
+# Mouth guide booms and floodlights outside the entrance frame (x beyond the approach lane).
+for sx, s in ((-1, "L"), (1, "R")):
+    for k, y in enumerate((4.0, 12.0)):
+        skin(f"MouthBoom{s}{k}", (sx * 27.6, y - 0.35, 7.4), (sx * 28.3, y + 0.35, 9.4), "trim")
+        skin(f"MouthBoomLight{s}{k}", (sx * 28.3, y - 0.16, 8.0), (sx * 28.36, y + 0.16, 8.8), "light_warm")
+    skin(f"MouthClampBase{s}", (sx * 27.6, 1.0, 7.4), (sx * 28.0, 6.4, 9.2), "armor")
+    skin(f"MouthClampHaz{s}", (sx * 28.0, 3.2, 7.6), (sx * 28.08, 4.2, 9.0), "hazard")
+
+# --------------------------------------------------------------------------------------------- interior detail: hangar upgrades
+# Catwalks, ladders, railings, wall bands, ceiling trusses, floor markings, cargo racks, labels.
+for sx, s in ((-1, "L"), (1, "R")):
+    detail(f"Catwalk{s}", (sx * 23.45, 14.2, -54.0), (sx * 24.7, 14.35, 6.0), "dark")
+    detail(f"CatwalkRailTop{s}", (sx * 23.36, 15.55, -54.0), (sx * 23.46, 15.65, 6.0), "rail")
+    detail(f"CatwalkRailMid{s}", (sx * 23.36, 15.0, -54.0), (sx * 23.46, 15.08, 6.0), "rail")
+    for z in range(-52, 6, 4):
+        detail(f"CatwalkPost{s}{z}", (sx * 23.36, 14.35, z - 0.05), (sx * 23.46, 15.65, z + 0.05), "rail")
+        detail(f"CatwalkBrace{s}{z}", (sx * 23.0, 13.92, z - 0.1), (sx * 24.7, 14.2, z + 0.1), "trim")
+    for zr in (-52.5, -51.7):
+        detail(f"LadderRail{s}{zr}", (sx * 24.48, 0.6, zr - 0.05), (sx * 24.62, 15.3, zr + 0.05), "rail")
+    for k in range(28):
+        y = 0.8 + k * 0.52
+        detail(f"LadderRung{s}{k}", (sx * 24.45, y - 0.03, -52.5), (sx * 24.62, y + 0.03, -51.7), "rail")
+    detail(f"WallBandHi{s}", (sx * 24.82, 5.4, -54.0), (sx * 25.0, 5.6, 6.0), "armor")
+    detail(f"WallBandLo{s}", (sx * 24.82, 15.2, -54.0), (sx * 25.0, 15.4, 6.0), "armor")
+    detail(f"WallPipe{s}", (sx * 24.72, 11.2, -54.0), (sx * 24.9, 11.5, 6.0), "pipe")
+    for k, z in enumerate((-48.0, -36.0, -24.0, -12.0, 0.0)):
+        detail(f"WallPipeClamp{s}{k}", (sx * 24.68, 11.08, z - 0.2), (sx * 24.94, 11.62, z + 0.2), "trim")
+        detail(f"WallVent{s}{k}", (sx * 24.76, 7.6, z + 2.0), (sx * 24.9, 9.0, z + 5.0), "dark")
+        for r in range(4):
+            yy = 7.85 + r * 0.3
+            detail(f"WallVentSlat{s}{k}{r}", (sx * 24.72, yy - 0.05, z + 2.2), (sx * 24.78, yy + 0.05, z + 4.8), "trim")
+    detail(f"Handrail{s}", (sx * 24.48, 1.05, -54.0), (sx * 24.58, 1.13, 6.0), "rail")
+    for z in range(-54, 7, 4):
+        detail(f"HandrailPost{s}{z}", (sx * 24.45, 0.55, z - 0.04), (sx * 24.58, 1.1, z + 0.04), "rail")
+    # wall panel insets between the structural ribs
+    for k, (z0, z1) in enumerate(((-49.5, -40.6), (-39.5, -30.6), (-29.5, -20.6), (-19.5, -10.6), (-9.5, -0.6), (0.5, 6.0))):
+        detail(f"HangarPanel{s}{k}", (sx * 24.88, 6.0, z0), (sx * 25.0, 15.0, z1), "armor")
+        detail(f"HangarPanelSeam{s}{k}", (sx * 24.84, 6.0, (z0 + z1) / 2 - 0.06), (sx * 24.9, 15.0, (z0 + z1) / 2 + 0.06), "dark")
+# ceiling trusses, trays, pipes and light housings
+for x in (-20.0, -4.0, 8.0, 20.0):
+    detail(f"CeilTray{x}", (x - 0.3, 16.55, -54.0), (x + 0.3, 16.85, 6.0), "dark")
+    for z in range(-52, 7, 8):
+        detail(f"CeilTrayHanger{x}{z}", (x - 0.42, 16.85, z - 0.1), (x + 0.42, 17.25, z + 0.1), "trim")
+for z in (-45.0, -35.0, -25.0, -15.0, -5.0):
+    detail(f"HangarSubBeam{z}", (-25.0, 17.4, z - 0.16), (25.0, 17.72, z + 0.16), "armor")
+for x in (-22.0, 22.0):
+    detail(f"CeilPipe{x}", (x - 0.16, 16.85, -54.0), (x + 0.16, 17.1, 6.0), "pipe")
+for x in (-16.0, 0.0, 16.0):
+    for off in (-0.62, 0.62):
+        detail(f"CeilLightHousing{x}{off}", (x + off - 0.06, 17.78, -54.0), (x + off + 0.06, 17.98, 6.0), "trim")
+# floor markings (flush, 2 cm or less)
+detail("PadInnerL", (-6.1, 0.0, -32.0), (-6.0, 0.02, -18.0), "pad")
+detail("PadInnerR", (6.0, 0.0, -32.0), (6.1, 0.02, -18.0), "pad")
+detail("PadInnerAft", (-6.1, 0.0, -32.1), (6.1, 0.02, -32.0), "pad")
+detail("PadInnerFwd", (-6.1, 0.0, -18.0), (6.1, 0.02, -17.9), "pad")
+for k in range(12):
+    a = k * math.pi / 6
+    ca, sa = math.cos(a), math.sin(a)
+    detail_rot(f"PadCircle{k}", (5.0 * ca, 0.01, -25.0 + 5.0 * sa), (2.6, 0.02, 0.16), "white", (0, -a - math.pi / 2, 0))
+for sx in (-1, 1):
+    detail(f"TaxiLine{sx}", (sx * 10.5 - 0.06, 0.0, -54.5), (sx * 10.5 + 0.06, 0.015, 6.0), "pad")
+    detail(f"Drain{sx}", (sx * 14.0 - 0.25, 0.0, -47.0), (sx * 14.0 + 0.25, 0.015, -41.0), "dark")
+    for k in range(4):
+        detail(f"DrainSlot{sx}{k}", (sx * 14.0 - 0.21, 0.015, -46.6 + k * 1.4), (sx * 14.0 + 0.21, 0.02, -46.2 + k * 1.4), "trim")
+# cargo racks and wall tanks (away from route links)
+for k, z in enumerate((-53.4, -48.2)):
+    detail(f"CargoRackPost{k}", (24.35, 0.0, z - 0.12), (24.52, 5.0, z + 0.12), "trim")
+for y in (1.8, 4.0):
+    detail(f"CargoRackRail{y}", (24.35, y, -53.6), (24.6, y + 0.2, -48.0), "armor")
+for k, z in enumerate((-36.0, -32.0)):
+    detail(f"CargoRack2Post{k}", (-24.52, 0.0, z - 0.12), (-24.35, 4.6, z + 0.12), "trim")
+for y in (1.8, 3.6):
+    detail(f"CargoRack2Rail{y}", (-24.6, y, -36.2), (-24.35, y + 0.2, -31.8), "armor")
+for sx in (-1, 1):
+    detail(f"HangarTankBase{sx}", (sx * 23.5 - 1.0, 0.0, -31.2), (sx * 23.5 + 1.0, 0.35, -25.2), "dark")
+    for k, z in enumerate((-27.2, -29.2)):
+        cyl(DETAIL, f"HangarTank{sx}{k}", (sx * 23.5, 1.35, z), 0.9, 3.6, "tank", rot=(math.pi / 2, 0, 0), segments=18)
+        cyl(DETAIL, f"HangarTankCap{sx}{k}", (sx * 23.5, 1.35, z + 1.9), 0.35, 0.2, "trim", rot=(math.pi / 2, 0, 0), segments=12)
+# label nodes (diegetic signs, no collision)
+label_node(DETAIL, "HANGAR 1", (0.0, 4.7, -54.8), 0.0)
+label_node(DETAIL, "CARGO", (24.82, 5.2, -42.0), -1.5708)
+label_node(DETAIL, "PAD 1", (-24.82, 5.2, -25.0), 1.5708)
+# door surround
+panel_lo, panel_hi = (-2.6, 4.05, -54.86), (2.6, 5.35, -54.8)
+detail("DoorSignPanel", panel_lo, panel_hi, "trim")
+detail("DoorSignGlowL", (-2.35, 4.15, -54.8), (-2.25, 5.25, -54.76), "light_cyan")
+detail("DoorSignGlowR", (2.25, 4.15, -54.8), (2.35, 5.25, -54.76), "light_cyan")
+detail("DoorFloorHazard", (-2.4, 0.0, -54.4), (2.4, 0.02, -54.1), "hazard")
+
+# --------------------------------------------------------------------------------------------- interior detail: corridor & passage upgrades
+for sx in (-1, 1):
+    detail(f"CorWallGlow{sx}", (sx * 1.87, 2.6, -72.0), (sx * 1.93, 2.75, -57.0), "light_warm")
+    detail(f"CorHandrail{sx}", (sx * 1.82, 0.95, -72.0), (sx * 1.92, 1.03, -57.0), "rail")
+    detail(f"CorPipe{sx}", (sx * 1.52, 3.15, -73.0), (sx * 1.72, 3.33, -57.0), "pipe")
+    detail(f"CorFloorStrip{sx}", (sx * 1.5 - 0.05, 0.0, -72.0), (sx * 1.5 + 0.05, 0.015, -57.0), "dark")
+    for z in range(-70, -56, 4):
+        detail(f"CorHandrailPost{sx}{z}", (sx * 1.8, 0.55, z - 0.04), (sx * 1.92, 1.0, z + 0.04), "rail")
+        detail(f"CorPipeClamp{sx}{z}", (sx * 1.48, 3.1, z - 0.14), (sx * 1.76, 3.38, z + 0.14), "trim")
+for z in (-70.0, -66.0, -62.0, -58.5):
+    detail(f"CorLampFrame{z}", (-0.55, 3.36, z - 0.52), (0.55, 3.5, z + 0.52), "trim")
+    detail(f"CorLamp{z}", (-0.45, 3.38, z - 0.42), (0.45, 3.48, z + 0.42), "light_warm")
+detail("CorFloorHazardN", (-1.5, 0.0, -57.35), (1.5, 0.02, -57.1), "hazard")
+detail("CorFloorHazardS", (-1.5, 0.0, -72.9), (1.5, 0.02, -72.65), "hazard")
+detail("PassPipeA", (-6.4, 3.15, -65.5), (-2.2, 3.33, -65.3), "pipe")
+detail("PassPipeB", (-6.4, 3.15, -63.7), (-2.2, 3.33, -63.5), "pipe")
+detail("PassGlowS", (-6.3, 2.5, -66.34), (-2.3, 2.65, -66.28), "light_warm")
+detail("PassGlowN", (-6.3, 2.5, -62.72), (-2.3, 2.65, -62.66), "light_warm")
+detail("PassFloorLine", (-6.4, 0.0, -64.32), (-2.1, 0.015, -64.18), "pad")
+detail("PassLampFrame", (-6.0, 3.38, -65.0), (-2.6, 3.5, -64.0), "trim")
+detail("PassLamp", (-5.8, 3.4, -64.85), (-2.8, 3.48, -64.15), "light_warm")
+
+# --------------------------------------------------------------------------------------------- interior detail: ops room upgrades
+for sx in (-1, 1):
+    detail(f"OpsWallBandHi{sx}", (sx * 5.9, 3.6, -84.8), (sx * 6.0, 3.85, -73.2), "armor")
+    detail(f"OpsWallBase{sx}", (sx * 5.86, 0.4, -84.8), (sx * 6.0, 0.6, -73.2), "trim")
+    for k, z in enumerate((-84.55, -73.45)):
+        detail(f"OpsPilaster{sx}{k}", (sx * 5.85, 0.0, z - 0.14), (sx * 6.0, 3.9, z + 0.14), "trim")
+for z in (-76.0, -79.0, -82.0):
+    detail(f"OpsCeilBeam{z}", (-6.0, 3.74, z - 0.14), (6.0, 4.0, z + 0.14), "armor")
+for x in (-3.0, 3.0):
+    detail(f"OpsCeilRail{x}", (x - 0.1, 3.86, -85.0), (x + 0.1, 4.0, -73.0), "trim")
+for x0, x1 in ((-4.8, -1.6), (-1.2, 1.2)):
+    for off in (-(x1 - x0) / 2 - 0.06, (x1 - x0) / 2 + 0.06):
+        cx = (x0 + x1) / 2 + off
+        detail(f"OpsLightFrame{x0}{off:.1f}", (cx - 0.06, 3.88, -84.5), (cx + 0.06, 4.0, -73.5), "trim")
+# server racks and overhead lockers at the back wall corners
+detail("OpsRackA", (-5.8, 0.0, -84.95), (-4.5, 2.5, -84.4), "dark")
+detail("OpsRackATop", (-5.85, 2.5, -84.95), (-4.45, 2.62, -84.36), "trim")
+detail("OpsRackAGlow", (-5.6, 0.9, -84.4), (-4.7, 2.1, -84.35), "light_cyan")
+detail("OpsRackB", (-4.1, 0.0, -84.95), (-2.8, 2.5, -84.4), "dark")
+detail("OpsRackBTop", (-4.15, 2.5, -84.95), (-2.75, 2.62, -84.36), "trim")
+detail("OpsRackBGlow", (-3.9, 0.9, -84.4), (-3.0, 2.1, -84.35), "light_warm")
+detail("OpsOverhead", (-5.8, 2.85, -85.0), (-2.6, 3.55, -84.6), "armor")
+for k in range(4):
+    detail(f"OpsOverheadLamp{k}", (-5.5 + k * 0.72, 2.98, -84.6), (-5.2 + k * 0.72, 3.42, -84.56), "light_cyan" if k % 2 else "light_warm")
+for sx in (-1, 1):
+    for k, z in enumerate((-79.8, -78.2, -76.6, -75.0)):
+        detail(f"OpsEastGlow{sx}{k}", (5.42 if sx > 0 else -6.0, 0.58, z - 0.35), (5.5 if sx > 0 else -5.92, 0.66, z + 0.35), "light_cyan")
+# lift pit hazard frame (flush) and floor guide line
+detail("LiftHazN", (2.5, 0.0, -81.9), (5.1, 0.02, -81.76), "hazard")
+detail("LiftHazS", (2.5, 0.0, -84.64), (5.1, 0.02, -84.5), "hazard")
+detail("LiftHazW", (2.36, 0.0, -84.64), (2.5, 0.02, -81.76), "hazard")
+detail("LiftHazE", (5.1, 0.0, -84.64), (5.24, 0.02, -81.76), "hazard")
+detail("OpsFloorLine", (-0.15, 0.0, -84.2), (0.15, 0.015, -73.3), "pad")
+detail("OpsDoorHazard", (-2.0, 0.0, -73.4), (2.0, 0.02, -73.15), "hazard")
+
+# --------------------------------------------------------------------------------------------- interior detail: observation deck upgrades
+for sx in (-1, 1):
+    detail(f"DeckBenchSeat{sx}", (sx * 5.15, 10.3, -80.5), (sx * 5.9, 10.45, -77.5), "fabric")
+    detail(f"DeckBenchBase{sx}", (sx * 5.3, 10.0, -80.1), (sx * 5.85, 10.3, -77.9), "dark")
+    detail(f"DeckBenchBack{sx}", (sx * 5.78, 10.45, -80.5), (sx * 5.9, 11.15, -77.5), "fabric")
+    detail(f"DeckWallBand{sx}", (sx * 5.9, 13.4, -84.0), (sx * 6.0, 13.8, -74.0), "armor")
+    detail(f"DeckSideStrip{sx}", (sx * 4.7, 13.84, -84.0), (sx * 4.2, 13.94, -74.0), "light_warm")
+    for k, z in enumerate((-84.5, -73.5)):
+        detail(f"DeckPilaster{sx}{k}", (sx * 5.85, 10.0, z - 0.13), (sx * 6.0, 13.8, z + 0.13), "trim")
+    for k, (z0, z1) in enumerate(((-82.0, -80.0), (-78.0, -76.0))):
+        detail(f"DeckPanelFrame{sx}{k}", (sx * 5.92, 11.12, z0 - 0.12), (sx * 6.0, 12.28, z1 + 0.12), "trim")
+for z in (-82.0, -79.0, -76.0):
+    detail(f"DeckCeilBeam{z}", (-6.0, 13.72, z - 0.13), (6.0, 14.0, z + 0.13), "armor")
+detail("DeckSillGlow", (-5.8, 10.28, -84.86), (5.8, 10.36, -84.78), "light_cyan")
+detail("DeckWindowHazard", (-6.0, 10.0, -84.9), (6.0, 10.02, -84.74), "hazard")
+detail("DeckGuideLine", (3.7, 10.0, -83.0), (3.9, 10.015, -74.0), "pad")
+detail("DeckBorderE", (5.75, 10.0, -84.0), (5.9, 10.015, -74.0), "dark")
+detail("DeckBorderW", (-5.9, 10.0, -84.0), (-5.75, 10.015, -74.0), "dark")
+label_node(DETAIL, "OBSERVATION", (0.0, 13.25, -73.08), math.pi)
+
+# --------------------------------------------------------------------------------------------- interior detail: concourse overhead
+for z in (-81.0, -77.0, -73.0, -69.0, -65.0, -61.0):
+    detail(f"ConcTruss{z}", (-39.9, 5.62, z - 0.14), (-6.9, 6.0, z + 0.14), "armor")
+for x in (-36.2, -25.0, -10.1):
+    detail(f"ConcTray{x}", (x - 0.3, 5.48, -83.5), (x + 0.3, 5.62, -58.5), "dark")
+    detail(f"ConcCove{x}", (x + 0.9, 5.54, -82.5), (x + 2.3, 5.6, -59.5), "light_warm")
+detail("ConcPipe", (-39.75, 5.3, -83.5), (-39.55, 5.55, -58.5), "pipe")
+detail("ConcBandN", (-39.8, 5.3, -58.36), (-6.9, 5.7, -58.2), "armor")
+detail("ConcBandW", (-39.8, 5.3, -83.8), (-39.64, 5.7, -58.4), "armor")
+detail("ConcBandS", (-39.8, 5.3, -83.8), (-6.9, 5.7, -83.64), "armor")
+detail("ConcFloorW", (-39.75, 0.0, -83.8), (-39.6, 0.015, -58.4), "dark")
+detail("ConcFloorN", (-39.8, 0.0, -58.42), (-6.9, 0.015, -58.28), "dark")
 
 # extra warm light at the hangar mouth
 EXTRA_LIGHTS = '''
@@ -594,6 +1167,40 @@ for name, lo, hi in skin_boxes:
             bad.append(f"{name} cuts into {zn}")
 if bad:
     raise SystemExit("outer hull parts inside a clear space:\n  " + "\n  ".join(bad))
+
+# Route self-check: every hub layout link stays clear of hull and trim at chest height (y 1.3).
+# Mirrors the TD-085 smoke check so a new trim box cannot block an NPC route unnoticed.
+import json
+layout = json.load(open("Data/Stations/halden_stations.json"))["layouts"][0]
+pos = layout["nodes"]
+all_boxes = skin_boxes + detail_boxes
+
+def _link_blocked(a, b, lo, hi):
+    if not (lo[1] < 1.3 < hi[1]):
+        return False
+    t0, t1 = 0.0, 1.0
+    for i, av, bv in ((0, a[0], b[0]), (2, a[2], b[2])):
+        d = bv - av
+        if abs(d) < 1e-9:
+            if av < lo[i] or av > hi[i]:
+                return False
+        else:
+            ta, tb = (lo[i] - av) / d, (hi[i] - av) / d
+            if ta > tb:
+                ta, tb = tb, ta
+            t0, t1 = max(t0, ta), min(t1, tb)
+            if t0 > t1:
+                return False
+    return True
+
+blocked = []
+for link in layout["links"]:
+    a, b = link[0], link[1]
+    for nm, lo, hi in all_boxes:
+        if _link_blocked(pos[a], pos[b], lo, hi):
+            blocked.append(f"{nm} blocks {a}-{b}")
+if blocked:
+    raise SystemExit("trim inside an NPC route at chest height:\n  " + "\n  ".join(blocked))
 
 # --------------------------------------------------------------------------------------------- write scene
 HEADER_EXT = '''[ext_resource type="Script" path="res://World/Stations/MeshColliders.cs" id="1_colliders"]
