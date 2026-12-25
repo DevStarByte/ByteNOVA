@@ -49,6 +49,10 @@ crate by crate to your own hold; robbing traders costs standing (TD-075).
 Done (2026-12-21): AI ships leave wrecks with their real cargo; pirates carry stolen loot; let-go crates float (TD-081).
 Done (2026-12-25): your own articulated body in first person: walk/run/crouch with planted feet, hands on the controls,
 reaching for what you use, carried things in hand, floating on EVA; the same body for co-op crew (TD-082).
+Done (2026-12-25): character creator on a new game; suits as data with real oxygen, pack and mass figures, changed at
+lockers and bought at the Highport outfitter; peers see your character and suit (TD-088).
+Done (2026-12-25): emote wheel on the visor (hold B): wave, point, salute, sit, lean and more, on your own body in first
+person, seen in sync by co-op crew; NPCs wave and nod (TD-094).
 Done (2026-12-25): walk inside boarded ships and wrecks (own grid, gravity only with power, real air, cargo from the
 real hold); bail out of a doomed ship on EVA, the suit beacon calls a patrol pickup (TD-083). Interior gravity decided:
 artificial plating on the Essential bus.
@@ -76,6 +80,7 @@ with hysteresis off the main thread; cut rocks persist as deltas (TD-084).
 Station interiors (grids), docking and hangars, elevators, landing pads, walkable trading areas and shipyards, NPCs present in the world.
 Done (2026-12-19): Veyra Highport: fly there, dock (K), walk down onto the hangar deck, board again (TD-050).
 Done (2026-12-19): station interior: door, corridor, operations room, lift, observation deck; mining debris (TD-051).
+Done (2026-12-25): Highport detail (TD-096): docking rings, solar wings, radiators, antennas, window strips and hull greebles outside; catwalks, trusses, rails, racks, floor markings and lighting inside; scene generated only by Tools/highport_scene.py.
 Done (2026-12-25): station life: a walkable trading concourse with staffed exchange, contracts and services counters
 (their pages on in-world screens), infirmary, mess and crew quarters; staff on 12-hour rotas walking routes; trader
 crews walk in and out with their ships (TD-085).
@@ -96,7 +101,7 @@ Done (2026-12-21): production chains: data-driven station recipes; the outpost s
 turns metal and water into electronics; they starve or fill up and move prices (TD-076).
 **Deliverable:** earn money trading and mining.
 
-## ⬜ Phase 8: NPCs and factions
+## ✅ Phase 8: NPCs and factions
 NPC professions and AI pilots, autonomous trade/mining/patrol, three simulation detail levels, factions, diplomacy, military behaviour visible in space.
 Started (2026-12-21): factions in data (station authority, independent traders, Kessin pirates) and player standing; hostility follows standing (TD-065).
 Done (2026-12-21): Halden Authority patrol in the belt: flies a route, fights pirates (and a hostile player), answers maydays (TD-069).
@@ -106,6 +111,8 @@ Done (2026-12-21): refuel, rearm and repair at stations; AI ships resupply at th
 Done (2026-12-21): contracts from the live simulation at station terminals: delivery and bounty (TD-080).
 Done (2026-12-25): three simulation detail levels for NPC miners (full physics, coarse, abstract) with seamless,
 conserving transitions; NPC miners deplete belt rocks and sell ore; haulers keep the production chains supplied (TD-087).
+Done (2026-12-25): pirates and patrols on the agent detail levels; factions with money, yards, losses and strategy:
+patrols follow raid heat, escort, strike the den; pirates shift zones, lie low, rebuild from loot (TD-091).
 **Deliverable:** autonomous universe.
 
 ## ⬜ Phase 9: Crew, fleets and larger ships

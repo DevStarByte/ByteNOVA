@@ -3,6 +3,7 @@ using System.Linq;
 using ByteNOVA.Gameplay.Interaction;
 using ByteNOVA.Gameplay.Player;
 using ByteNOVA.Gameplay.Ships;
+using ByteNOVA.Simulation.Crew;
 using Godot;
 
 namespace ByteNOVA.Networking.Replication;
@@ -185,6 +186,20 @@ public static class CrewBody
         // Seated entries give the seat eye minus the standing eye height; everyone else the capsule centre.
         float eyeAbove = body.Pose == SuitBody.Stance.Seated ? 0.75f : body.Eye.Y - CentreHeight;
         return ship * new Transform3D(new Basis(Vector3.Up, yaw), centre + Vector3.Up * eyeAbove).TranslatedLocal(-body.Eye);
+    }
+
+    /// <summary>This body's emote as a crew entry carries it: id and host start time (none while blending out).</summary>
+    public static ShipSnapshot.CrewEntry WithEmote(ShipSnapshot.CrewEntry c, SuitBody body, double hostTime) =>
+        body.EmotePlaying && body.Emote is { } e ? c with { EmoteId = e.Id, EmoteStartS = hostTime - body.EmoteElapsed } : c;
+
+    /// <summary>Plays (or stops) the emote a crew entry says, joining it as far in as the host is (TD-094).</summary>
+    public static void MatchEmote(SuitBody body, ShipSnapshot.CrewEntry c, double hostNow)
+    {
+        if (EmoteLibrary.Catalog.Find(c.EmoteId) is not { } emote) { if (body.EmotePlaying) body.StopEmote(); return; }
+        float elapsed = (float)(hostNow - c.EmoteStartS);
+        if (EmoteRules.Finished(emote, elapsed)) return;
+        bool playingIt = body.EmotePlaying && body.Emote?.Id == emote.Id;
+        if (!playingIt || MathF.Abs(body.EmoteElapsed - elapsed) > 0.25f) body.PlayEmote(emote, elapsed); // start, or resync after a hitch
     }
 
     /// <summary>Applies a replicated crew entry's pose to a body (reach target arrives ship-local).</summary>

@@ -68,7 +68,7 @@ public partial class VisorDisplay : Node
         _time += dt;
         _hitPip = MathF.Max(0f, _hitPip - dt);
         _killText = MathF.Max(0f, _killText - dt);
-        _glass.Visible = _mounts.HelmetOn;
+        _glass.Visible = _mounts.HelmetOn && (Player.Body?.VisorDisplay ?? true); // TD-088: suits differ in their helmet systems
         // The glass fills the eye's field of view at its distance, so the page maps onto what you see.
         var size = GetViewport().GetVisibleRect().Size;
         float d = MathF.Max(0.06f, -(Player.Eyes.GlobalTransform.AffineInverse() * _glass.GlobalPosition).Z); // the mount's distance ahead of the eyes
@@ -120,6 +120,12 @@ public partial class VisorDisplay : Node
                 DrawTargets(c, scale, font);
                 if (_killText > 0f) WorldScreen.Centered(c, center + new Vector2(0f, -90f * scale), "TARGET DESTROYED", WorldScreen.Warn, font + 4);
                 break;
+        }
+
+        if (Player.Body?.Emotes is { } emotes) // TD-094: the emote wheel, and why a pick didn't play
+        {
+            if (emotes.Open && emotes.Surface == EmoteController.WheelSurface.Visor) EmoteWheelArt.Draw(c, center, 340f * scale, emotes, font + 6);
+            if (emotes.Notice.Length > 0) WorldScreen.Centered(c, center + new Vector2(0f, 90f * scale), emotes.Notice.ToUpperInvariant(), WorldScreen.Warn, font);
         }
 
         if (Respawn.RespawnIn > 0f)

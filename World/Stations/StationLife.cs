@@ -92,7 +92,22 @@ public partial class StationLife : Node
             b.Collider.GetChild<CollisionShape3D>(0).Disabled = activity is BodyActivity.Sit or BodyActivity.Sleep;
             b.Body.Animate(basis.Inverse() * ToG(n.Velocity), activity, (float)delta);
         }
-        foreach (var c in _counters) c.Staffed = crew.OnPost(c.Post);
+        foreach (var c in _counters)
+        {
+            c.Staffed = crew.OnPost(c.Post);
+            // The clerk nods when someone steps up to the counter (TD-094).
+            bool served = c.User != null;
+            if (served && _served.Add(c) && crew.Graph.Has(c.Post) && crew.People.FirstOrDefault(n => n.Arrived && n.Node == crew.Graph[c.Post]) is { } clerk) Emote(clerk, "nod");
+            else if (!served) _served.Remove(c);
+        }
+    }
+
+    readonly HashSet<TradeTerminal> _served = new();
+
+    /// <summary>A person here plays an emote (a wave, a nod), if their body is drawn.</summary>
+    public void Emote(Npc n, string id)
+    {
+        if (_bodies.TryGetValue(n, out var b)) b.Body.PlayEmote(id);
     }
 
     /// <summary>Back to the abstract rota: bodies gone, counters unstaffed.</summary>

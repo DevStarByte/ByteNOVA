@@ -40,6 +40,7 @@
 [ext_resource type="PackedScene" path="res://Scenes/Ships/Petrel.tscn" id="36_petrel"]
 [ext_resource type="Script" path="res://Gameplay/Ships/PlayerShipSwap.cs" id="37_swap"]
 [ext_resource type="Script" path="res://Gameplay/Combat/AiGunner.cs" id="38_gunner"]
+[ext_resource type="PackedScene" path="res://Scenes/Planets/PlanetSite.tscn" id="44_planet"]
 
 [sub_resource type="ShaderMaterial" id="sky_mat"]
 shader = ExtResource("7_sky")
@@ -115,6 +116,39 @@ DisplayName = "Kessin Claim"
 MarketId = "kessin_claim"
 
 [node name="Claim" parent="KessinClaim" instance=ExtResource("27_highport")]
+
+[node name="OresMinehead" parent="." node_paths=PackedStringArray("System") instance=ExtResource("44_planet")]
+System = NodePath("../StarSystem")
+Body = "ores"
+OffsetM = Vector3(1, 0, 0)
+DisplayName = "Ores Minehead"
+MarketId = "ores_surface"
+Theme = "mining"
+SiteTitle = "ORES MINEHEAD"
+SiteDetail = "Ore to metal · food and parts to trade"
+SiteGravity = 2.01
+
+[node name="VeyraDowns" parent="." node_paths=PackedStringArray("System") instance=ExtResource("44_planet")]
+System = NodePath("../StarSystem")
+Body = "veyra"
+OffsetM = Vector3(0, 0, 1)
+DisplayName = "Veyra Downs"
+MarketId = "veyra_down"
+Theme = "colony"
+SiteTitle = "VEYRA DOWNS"
+SiteDetail = "Food, water and fresh air"
+SiteGravity = 9.42
+
+[node name="TullCryoworks" parent="." node_paths=PackedStringArray("System") instance=ExtResource("44_planet")]
+System = NodePath("../StarSystem")
+Body = "tull"
+OffsetM = Vector3(-1, 0, 0)
+DisplayName = "Tull Cryoworks"
+MarketId = "tull_ice"
+Theme = "ice"
+SiteTitle = "TULL CRYOWORKS"
+SiteDetail = "Ice to water and propellant"
+SiteGravity = 2.08
 
 [node name="EconomyWorld" type="Node" parent="."]
 script = ExtResource("28_economy")

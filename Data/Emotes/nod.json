@@ -1,0 +1,9 @@
+{
+  "id": "nod",
+  "name": "Nod",
+  "motion": "nod",
+  "slot": 6,
+  "durationS": 1.4,
+  "hands": 0,
+  "blendS": 0.2
+}

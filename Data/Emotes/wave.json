@@ -1,0 +1,8 @@
+{
+  "id": "wave",
+  "name": "Wave",
+  "motion": "wave",
+  "slot": 0,
+  "durationS": 2.4,
+  "hands": 1
+}

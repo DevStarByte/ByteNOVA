@@ -24,8 +24,16 @@ public partial class OrbitalAnchor : Node3D
 
     /// <summary>Body value for a station held in the belt where the session starts (offset from there; no orbit).</summary>
     public const string Belt = "belt";
+    /// <summary>True for a site fixed on the body's surface (a planet landing site): OffsetM is the outward surface
+    /// direction and the site does not orbit.</summary>
+    [Export] public bool OnSurface { get; set; }
+    /// <summary>Height of a surface site's origin above the surface, m.</summary>
+    [Export] public float SurfaceAltitudeM { get; set; } = 120f;
 
     bool InBelt => Body == Belt;
+
+    /// <summary>Outward surface normal at a surface site (the site's local up).</summary>
+    public Vector3 SurfaceUp => OffsetM.LengthSquared() > 1e-6f ? OffsetM.Normalized() : Vector3.Right;
 
     float _boundingRadius = -1f;
 
@@ -47,7 +55,10 @@ public partial class OrbitalAnchor : Node3D
         }
     }
 
-    public UniversePosition UniversePos => InBelt
+    public UniversePosition UniversePos => OnSurface
+        ? System.System.PositionOf(Body, System.TimeS)
+          + UniversePosition.Scale(new UniversePosition(SurfaceUp.X, SurfaceUp.Y, SurfaceUp.Z), System.System.Body(Body).RadiusM + SurfaceAltitudeM)
+        : InBelt
         ? System.System.StartPosition + ToNumerics(OffsetM) // shortcut: belt stations hold still, like the belt's rocks
         : System.System.PositionOf(Body, System.TimeS) + ToNumerics(RelativePosition(System.TimeS));
 
@@ -69,7 +80,7 @@ public partial class OrbitalAnchor : Node3D
     {
         get
         {
-            if (InBelt) return Vector3.Zero;
+            if (OnSurface || InBelt) return Vector3.Zero;
             double r = OffsetM.Length(), a = Angle(System.TimeS), v = 2 * global::System.Math.PI * r / PeriodS;
             return new Vector3((float)(-v * global::System.Math.Sin(a)), 0f, (float)(v * global::System.Math.Cos(a)));
         }
@@ -99,6 +110,13 @@ public partial class OrbitalAnchor : Node3D
                 n.ProcessMode = near ? ProcessModeEnum.Inherit : ProcessModeEnum.Disabled;
             }
         if (!near) return;
+        if (OnSurface)
+        {
+            // Local up is the outward surface normal, so the pad sits flat on the ground.
+            var up = SurfaceUp;
+            GlobalTransform = new Transform3D(new Basis(new Quaternion(Vector3.Up, up)), local);
+            return;
+        }
         if (InBelt) { GlobalTransform = new Transform3D(Basis.Identity, local); return; }
         var down = -RelativePosition(System.TimeS).Normalized(); // toward the body
         GlobalTransform = new Transform3D(Basis.LookingAt(down, Vector3.Up), local);

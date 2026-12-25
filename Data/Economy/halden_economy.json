@@ -218,6 +218,50 @@
           "consumptionPerHour": 1
         }
       ]
+    },
+    {
+      "id": "ores_surface",
+      "name": "Ores Minehead",
+      "goods": [
+        { "commodity": "ore", "stock": 1800, "target": 1000, "capacity": 5000, "productionPerHour": 50, "consumptionPerHour": 0 },
+        { "commodity": "metal", "stock": 220, "target": 120, "capacity": 600, "productionPerHour": 0, "consumptionPerHour": 0 },
+        { "commodity": "food", "stock": 60, "target": 180, "capacity": 500, "productionPerHour": 0, "consumptionPerHour": 8 },
+        { "commodity": "water", "stock": 100, "target": 250, "capacity": 800, "productionPerHour": 0, "consumptionPerHour": 10 },
+        { "commodity": "electronics", "stock": 2, "target": 10, "capacity": 40, "productionPerHour": 0, "consumptionPerHour": 0.2 },
+        { "commodity": "propellant", "stock": 90, "target": 90, "capacity": 300, "productionPerHour": 1, "consumptionPerHour": 1 }
+      ],
+      "recipes": [
+        { "id": "smelter", "name": "Surface smelter", "inputs": { "ore": 2 }, "outputs": { "metal": 1 }, "cyclesPerHour": 8 }
+      ]
+    },
+    {
+      "id": "veyra_down",
+      "name": "Veyra Downs",
+      "goods": [
+        { "commodity": "food", "stock": 600, "target": 350, "capacity": 1500, "productionPerHour": 60, "consumptionPerHour": 10 },
+        { "commodity": "water", "stock": 900, "target": 600, "capacity": 2000, "productionPerHour": 45, "consumptionPerHour": 18 },
+        { "commodity": "electronics", "stock": 8, "target": 20, "capacity": 80, "productionPerHour": 0, "consumptionPerHour": 0.5 },
+        { "commodity": "metal", "stock": 20, "target": 60, "capacity": 250, "productionPerHour": 0, "consumptionPerHour": 1 },
+        { "commodity": "ore", "stock": 40, "target": 120, "capacity": 400, "productionPerHour": 0, "consumptionPerHour": 4 },
+        { "commodity": "propellant", "stock": 80, "target": 80, "capacity": 250, "productionPerHour": 0, "consumptionPerHour": 1 }
+      ],
+      "recipes": [
+        { "id": "greenhouse", "name": "Greenhouse", "inputs": { "water": 2 }, "outputs": { "food": 1 }, "cyclesPerHour": 10 }
+      ]
+    },
+    {
+      "id": "tull_ice",
+      "name": "Tull Cryoworks",
+      "goods": [
+        { "commodity": "water", "stock": 1400, "target": 800, "capacity": 3000, "productionPerHour": 70, "consumptionPerHour": 12 },
+        { "commodity": "propellant", "stock": 250, "target": 250, "capacity": 1000, "productionPerHour": 20, "consumptionPerHour": 4 },
+        { "commodity": "food", "stock": 40, "target": 150, "capacity": 400, "productionPerHour": 0, "consumptionPerHour": 6 },
+        { "commodity": "metal", "stock": 15, "target": 60, "capacity": 250, "productionPerHour": 0, "consumptionPerHour": 1 },
+        { "commodity": "electronics", "stock": 3, "target": 10, "capacity": 40, "productionPerHour": 0, "consumptionPerHour": 0.2 }
+      ],
+      "recipes": [
+        { "id": "cryo_still", "name": "Cryo still", "inputs": { "water": 2 }, "outputs": { "propellant": 1 }, "cyclesPerHour": 8 }
+      ]
     }
   ],
   "traders": [
