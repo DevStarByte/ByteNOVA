@@ -818,16 +818,15 @@ public partial class FlightSmokeTest : Node
         Check(life.Active && crew.People.Count() >= 14 && life.BodyCount == crew.People.Count(),
               $"Highport is alive with the player aboard: {crew.People.Count()} people, each with a body and a capsule in the deck grid");
         var counters = new[] { "Exchange", "Contracts", "Services" }
-            .Select(d => GetNode<Gameplay.Interaction.CounterTerminal>($"../VeyraHighport/Highport/Hull/Concourse/{d}Terminal")).ToList();
+            .Select(d => GetNode<Gameplay.Interaction.TradeTerminal>($"../VeyraHighport/Highport/Hull/Concourse/{d}Terminal")).ToList();
         Check(counters.All(c => c.Staffed), $"all three concourse counters have a clerk behind them (station hour {Simulation.Stations.Rota.HourOfDay(life.Station!.System.TimeS):F1})");
-        var panel = GetNode<Presentation.HUD.TradePanel>("../HUD/TradePanel");
         var contracts = counters[1];
         contracts.Interact(player);
-        Check(contracts.User == player && player.InputLocked && !panel.IsOpen && contracts.Press(Key.Down) && !contracts.Press(Key.H),
+        Check(contracts.User == player && player.InputLocked && contracts.Page == Gameplay.Interaction.TradeTerminal.PageKind.Jobs && contracts.Press(Key.Down) && !contracts.Press(Key.H),
               "the contracts office is used at its own screen in the world (no overlay): the job list scrolls, exchange keys do nothing there");
         contracts.Press(Key.Escape);
         Check(contracts.User == null && !player.InputLocked, "Esc steps away from the counter and frees movement");
-        var outpost = GetNode<Gameplay.Interaction.CounterTerminal>("../OresOutpost/Outpost/Hull/Concourse/ExchangeTerminal");
+        var outpost = GetNode<Gameplay.Interaction.TradeTerminal>("../OresOutpost/Outpost/Hull/Concourse/ExchangeTerminal");
         outpost.Interact(player);
         Check(!outpost.Staffed && outpost.User == null && !player.InputLocked, "a counter nobody is behind (the outpost's, nobody simulated far away) won't serve");
 
@@ -937,14 +936,14 @@ public partial class FlightSmokeTest : Node
                   && closed > 20f && rel > 5f && rel < 100f && _trafficShip.ReferenceName == "Veyra Highport",
                   $"it dropped out at the jump point and flies in toward the hangar: {closed:F0} m closed at {rel:F0} m/s relative to the orbiting station");
             var terminal = GetNode<Gameplay.Interaction.TradeTerminal>("../VeyraHighport/Highport/TradeTerminal");
-            var panel = GetNode<Presentation.HUD.TradePanel>("../HUD/TradePanel");
             _creditsBefore = GetNode<World.Economy.EconomyWorld>("../EconomyWorld").Account.Credits;
             terminal.Interact(player);
-            Check(panel.IsOpen && player.InputLocked && terminal.Market?.Definition.Id == "veyra_highport", "the operations room's terminal opens Highport's market (movement locked)");
-            Input.ParseInputEvent(new InputEventKey { PhysicalKeycode = Key.B, Keycode = Key.B, Pressed = true }); // buy 1 t of the first good (food)
+            Check(terminal.User == player && player.InputLocked && terminal.Page == Gameplay.Interaction.TradeTerminal.PageKind.Market && terminal.Market?.Definition.Id == "veyra_highport",
+                  "the operations room's terminal shows Highport's market on its own screen (movement held while dealing)");
+            terminal.Press(Key.B); // buy 1 t of the first good (food)
             GetNode<World.Economy.EconomyWorld>("../EconomyWorld").Account.Credits += 30000; // enough for a ship
             _creditsBefore += 30000;
-            Input.ParseInputEvent(new InputEventKey { PhysicalKeycode = Key.H, Keycode = Key.H, Pressed = true }); // buy a ship + captain
+            terminal.Press(Key.H); // buy a ship + captain
         }
         else if (_stationStep == 4 && _time >= _stationStart + 11.5f)
         {
@@ -960,8 +959,9 @@ public partial class FlightSmokeTest : Node
             _ship.State.ApplyDamage(_ship.State.ShieldCharge + 250f);
             _serviceQuote = Simulation.Economy.ShipService.Quote(_ship.State, market, eco.Data).Sum(l => l.Cost);
             _creditsBeforeService = eco.Account.Credits;
-            Input.ParseInputEvent(new InputEventKey { PhysicalKeycode = Key.R, Keycode = Key.R, Pressed = true });
-            Input.ParseInputEvent(new InputEventKey { PhysicalKeycode = Key.Escape, Keycode = Key.Escape, Pressed = true });
+            var opsTerminal = GetNode<Gameplay.Interaction.TradeTerminal>("../VeyraHighport/Highport/TradeTerminal");
+            opsTerminal.Press(Key.R);
+            opsTerminal.Press(Key.Escape);
         }
         else if (_stationStep == 5 && _time >= _stationStart + 12f)
         {
@@ -977,7 +977,7 @@ public partial class FlightSmokeTest : Node
             Check(_ship.State.RepairNeededHp < 1f && _ship.State.PropellantNeededKg < 1f && _serviceQuote > 0
                   && economyNow.Account.Credits == _creditsBeforeService - _serviceQuote,
                   $"R at the terminal: the docked ship is repaired, refuelled and rearmed for the quoted {_serviceQuote:N0} cr");
-            Check(!GetNode<Presentation.HUD.TradePanel>("../HUD/TradePanel").IsOpen && !player.InputLocked, "Esc closes the terminal and frees movement");
+            Check(GetNode<Gameplay.Interaction.TradeTerminal>("../VeyraHighport/Highport/TradeTerminal").User == null && !player.InputLocked, "Esc steps away from the terminal and frees movement");
             // World save: save docked with cargo, change things, load: everything comes back, clamped on the pad.
             var saver = GetNode<ShipQuickSave>("../ShipQuickSave");
             saver.SavePath = "user://saves/smoke_world.json"; // never touch the player's save
@@ -1168,7 +1168,7 @@ public partial class FlightSmokeTest : Node
             _raidStep = 3; // a traffic ship is free again: its jump out is over
             StartPatrolRescue();
         }
-        else if (_raidStep == 3 && (!traffic.RaidUnderway || _time >= _patrolStart + 180f))
+        else if (_raidStep == 3 && (!traffic.RaidUnderway || _time >= _patrolStart + 300f) // the dogfight takes 48–180+ s run to run (frame timing); pirates carry loot since TD-089)
         {
             var patrol = GetNode<ShipController>("../PatrolShip1");
             Check(!traffic.RaidUnderway && traffic.Comms.Contains("driven off") && !traffic.Comms.Contains("cr sent")

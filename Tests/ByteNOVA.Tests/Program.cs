@@ -2187,6 +2187,21 @@ Section("Station life: routes and rotas (TD-085)");
     Check(Throws(() => ByteNOVA.Simulation.Stations.StationsData.FromJson(bad.Replace("\"nodes\": {", "\"nodes\": {\"island\": [500, 0, 500],"), "bad")), "a point no route reaches is rejected");
 }
 
+Section("Station crew: called to a briefing (TD-089)");
+{
+    var stations = StationsData.FromJson(File.ReadAllText(Path.Combine(root, "Data/Stations/halden_stations.json")), "halden_stations.json");
+    var crew = new StationCrew(stations.Graph("hub"), stations.Roster("veyra_highport")!);
+    double noon = 5 * 86400 + 12 * 3600;
+    crew.Place(noon);
+    var medic = crew.People.First(n => n.Role == "medic" && n.Activity == Activity.Duty);
+    crew.Hold(medic, "i_brief");
+    for (int i = 0; i < 240; i++) crew.Step(noon + i * 0.25, 0.25f, _ => true);
+    Check(medic.Arrived && medic.Node == crew.Graph["i_brief"] && medic.Activity == Activity.Duty, "the medic on duty, called to the briefing spot, walks there and waits");
+    crew.Release(medic);
+    for (int i = 0; i < 240; i++) crew.Step(noon + 60 + i * 0.25, 0.25f, _ => true);
+    Check(medic.Node != crew.Graph["i_brief"], "released, back to the rounds");
+}
+
 Console.WriteLine(failures == 0 ? "\nAll tests passed." : $"\n{failures} test(s) failed.");
 return failures == 0 ? 0 : 1;
 

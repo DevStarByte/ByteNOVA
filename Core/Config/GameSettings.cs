@@ -21,6 +21,8 @@ public static class GameSettings
     /// <summary>Master bus volume in linear units 0..1.</summary>
     public static float MasterVolume { get; private set; } = 0.8f;
     public static bool Fullscreen { get; private set; }
+    /// <summary>The one-time briefing has been offered (TD-089): it is never offered again.</summary>
+    public static bool TutorialOffered { get; private set; }
 
     public static void Load()
     {
@@ -31,6 +33,7 @@ public static class GameSettings
             InvertY = (bool)cfg.GetValue(Section, "invert_y", false);
             MasterVolume = (float)(double)cfg.GetValue(Section, "master_volume", 0.8);
             Fullscreen = (bool)cfg.GetValue(Section, "fullscreen", false);
+            TutorialOffered = (bool)cfg.GetValue(Section, "tutorial_offered", false);
         }
         LookSensitivity = Mathf.Clamp(LookSensitivity, MinLookSensitivity, MaxLookSensitivity);
         MasterVolume = Mathf.Clamp(MasterVolume, 0f, 1f);
@@ -44,6 +47,7 @@ public static class GameSettings
         cfg.SetValue(Section, "invert_y", InvertY);
         cfg.SetValue(Section, "master_volume", MasterVolume);
         cfg.SetValue(Section, "fullscreen", Fullscreen);
+        cfg.SetValue(Section, "tutorial_offered", TutorialOffered);
         cfg.Save(Path);
     }
 
@@ -53,6 +57,7 @@ public static class GameSettings
     }
 
     public static void SetInvertY(bool value) => InvertY = value;
+    public static void SetTutorialOffered() { TutorialOffered = true; Save(); }
 
     public static void SetMasterVolume(float value)
     {

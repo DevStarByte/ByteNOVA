@@ -44,6 +44,8 @@ public partial class GameBootstrap : Node3D
         if (OS.GetCmdlineUserArgs().Contains("--fire")) Callable.From(StartFire).CallDeferred();
         if (OS.GetCmdlineUserArgs().Contains("--eva")) Callable.From(StartEva).CallDeferred();
         if (OS.GetCmdlineUserArgs().Contains("--docked")) Callable.From(StartDocked).CallDeferred();
+        if (Gameplay.Tutorial.Briefing.Requested || OS.GetCmdlineUserArgs().Contains("--tutorial")) Callable.From(StartBriefing).CallDeferred();
+        if (OS.GetCmdlineUserArgs().Contains("--briefing-test")) AddChild(new BriefingProbe { Name = "BriefingProbe" });
         if (OS.GetCmdlineUserArgs().FirstOrDefault(x => x.StartsWith("--stand=")) is { } stand)
             Callable.From(() => Stand(stand["--stand=".Length..])).CallDeferred();
         if (OS.GetCmdlineUserArgs().FirstOrDefault(x => x.StartsWith("--view-body=")) is { } view)
@@ -79,6 +81,17 @@ public partial class GameBootstrap : Node3D
         AddChild(camera);
         camera.LookAtFromPosition(Vector3.Up * 30f, Vector3.Up * 30f + to.Normalized(), Mathf.Abs(to.Normalized().Y) > 0.99f ? Vector3.Right : Vector3.Up);
         camera.MakeCurrent();
+    }
+
+    /// <summary>The one-time briefing (TD-089): wake in Highport's infirmary, the ship on its pad, the medic on the way.</summary>
+    void StartBriefing()
+    {
+        Gameplay.Tutorial.Briefing.Requested = false;
+        StartDocked();
+        var player = GetNode<Gameplay.Player.PlayerCharacter>("Player");
+        var spot = GetNode<Node3D>("VeyraHighport/Highport/Hull/Concourse/BriefingSpot");
+        player.MoveToGrid(player.Interior, spot.Position, Vector3.Right); // facing the briefer, 2 m east
+        AddChild(new Gameplay.Tutorial.Briefing { Name = "Briefing" });
     }
 
     /// <summary>Start docked at Veyra Highport, standing on the hangar deck.</summary>

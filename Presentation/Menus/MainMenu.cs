@@ -39,7 +39,7 @@ public partial class MainMenu : Control
         if (!_commandLineHandled && StartFromCommandLine()) return;
         if (ShouldBootDirectly())
         {
-            GetTree().ChangeSceneToFile("res://Scenes/Main.tscn");
+            GetTree().CallDeferred(SceneTree.MethodName.ChangeSceneToFile, "res://Scenes/Main.tscn"); // not while the tree is still adding this scene
             return;
         }
 
@@ -152,6 +152,7 @@ public partial class MainMenu : Control
             || args.Contains("--seated")
             || args.Contains("--eva")
             || args.Contains("--docked")
+            || args.Contains("--tutorial")
             || args.Contains("--breach")
             || args.Any(a => a.StartsWith("--stand=", StringComparison.Ordinal))
             || args.Any(a => a.StartsWith("--view-body=", StringComparison.Ordinal))
@@ -169,8 +170,14 @@ public partial class MainMenu : Control
 
         _message = new Label { ThemeTypeVariation = "Caption", AutowrapMode = TextServer.AutowrapMode.WordSmart, CustomMinimumSize = new Vector2(540, 0) };
         box.AddChild(_message);
-        _play = MenuItem("Play", () => GetTree().ChangeSceneToFile("res://Scenes/Main.tscn"));
+        _play = MenuItem("Play", Play);
         box.AddChild(_play);
+        // Offered once, the first time a game starts (TD-089): a briefing at Veyra Highport, or straight into the belt.
+        _briefing = MenuItem("Start with a briefing at Veyra Highport", () => StartGame(briefing: true));
+        _noBriefing = MenuItem("Start in the Kessin belt, no briefing", () => StartGame(briefing: false));
+        _briefing.Visible = _noBriefing.Visible = false;
+        box.AddChild(_briefing);
+        box.AddChild(_noBriefing);
         box.AddChild(MenuItem("Host co-op (Steam)", HostSteam));
         box.AddChild(MenuItem("Join co-op (Steam)", ShowJoin));
         _settingsButton = MenuItem("Settings", ShowSettings);
@@ -178,7 +185,7 @@ public partial class MainMenu : Control
         box.AddChild(MenuItem("Quit to desktop", () => GetTree().Quit()));
 
         box.AddChild(Spacer(40));
-        box.AddChild(new Label { Text = "In game, F1 shows the controls and Esc pauses.", ThemeTypeVariation = "Caption" });
+        box.AddChild(new Label { Text = "In game, Tab raises your wrist device (its manual lists the controls) and Esc pauses.", ThemeTypeVariation = "Caption" });
         return box;
     }
 
@@ -192,6 +199,23 @@ public partial class MainMenu : Control
         box.AddChild(MenuItem("Back", () => { _settingsPanel.Sync(); ShowMain(_settingsButton); }));
         box.AddChild(new Label { Text = "Changes apply and save immediately.", ThemeTypeVariation = "Caption" });
         return box;
+    }
+
+    Button _briefing = null!, _noBriefing = null!;
+
+    void Play()
+    {
+        if (GameSettings.TutorialOffered) { StartGame(briefing: false); return; }
+        _play.Visible = false;
+        _briefing.Visible = _noBriefing.Visible = true;
+        _briefing.GrabFocus();
+    }
+
+    void StartGame(bool briefing)
+    {
+        if (!GameSettings.TutorialOffered) GameSettings.SetTutorialOffered();
+        Gameplay.Tutorial.Briefing.Requested = briefing;
+        GetTree().ChangeSceneToFile("res://Scenes/Main.tscn");
     }
 
     void ShowMain(Button? focus = null)

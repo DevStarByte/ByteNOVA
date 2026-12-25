@@ -26,7 +26,7 @@ public partial class StationLife : Node
     OrbitalAnchor? _station;
     StationCrew? _crew;
     readonly Dictionary<Npc, (IHumanBody Body, AnimatableBody3D Collider)> _bodies = new();
-    List<CounterTerminal> _counters = new();
+    List<TradeTerminal> _counters = new();
 
     public StationCrew? Crew => _crew;
     public bool Active { get; private set; }
@@ -42,7 +42,8 @@ public partial class StationLife : Node
         _station = GetParent().GetParent() as OrbitalAnchor;
         if (_station == null || _data.Roster(_station.MarketId) is not { } roster) { SetPhysicsProcess(false); return; }
         _crew = new StationCrew(_data.Graph(roster.Layout), roster);
-        _counters = GetParent().FindChildren("*", "", true, false).OfType<CounterTerminal>().ToList();
+        _counters = GetParent().FindChildren("*", "", true, false).OfType<TradeTerminal>().Where(t => t.Post != "").ToList();
+        foreach (var c in _counters) c.Staffed = false; // until someone is seen behind them
     }
 
     Gameplay.Player.PlayerCharacter? Player => GetTree().CurrentScene?.GetNodeOrNull<Gameplay.Player.PlayerCharacter>("Player");
