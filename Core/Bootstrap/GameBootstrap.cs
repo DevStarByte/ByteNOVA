@@ -50,14 +50,29 @@ public partial class GameBootstrap : Node3D
             Callable.From(() => Stand(stand["--stand=".Length..])).CallDeferred();
         // First-person body views (TD-082): --look=yaw,pitch (deg), --walk[=fraction of walk speed], --crouch, --reach (hold interact),
         // --extinguisher (take it off the wall), --body-cam=bearing[,distance,height] (a camera out at that bearing looking back at the body), --no-help (dismiss the controls card), --wrist (raise the wrist display),
-        // --suit-dummy=x,y,z[,stance[,height m]] (a stand-alone SuitBody on the player's grid, facing +Z; stance 0 stand, 1 crouch,
-        // 2 seated, 3 float; repeatable).
+        // --suit-dummy=x,y,z[,stance[,height m[,suit id or npc]]] (a stand-alone SuitBody on the player's grid, facing +Z;
+        // stance 0 stand, 1 crouch, 2 seated, 3 float, 4 lie; repeatable), --suit=id (wear that suit, owned for the run).
         var args = OS.GetCmdlineUserArgs();
         if (args.FirstOrDefault(x => x.StartsWith("--look=")) is { } look) GetTree().CreateTimer(0.6).Timeout += () => Look(look["--look=".Length..]); // after any start-up placement
         if (args.FirstOrDefault(x => x == "--walk" || x.StartsWith("--walk=")) is { } walk)
             GetNode<Gameplay.Player.PlayerCharacter>("Player").DebugMove = new Vector2(0f, -(walk.Contains('=') ? float.Parse(walk[7..], System.Globalization.CultureInfo.InvariantCulture) : 0.5f));
         foreach (var dummy in args.Where(x => x.StartsWith("--suit-dummy="))) Callable.From(() => SuitDummy(dummy["--suit-dummy=".Length..])).CallDeferred();
         if (args.Contains("--wrist")) GetTree().CreateTimer(0.5).Timeout += () => GetNode<Presentation.Diegetic.WristDevice>("Wrist").Raise(true);
+        if (args.Contains("--wrist")) GetTree().CreateTimer(2.5).Timeout += () =>
+        {
+            // How squarely the wrist display faces the eyes (0° = straight at them).
+            var player = GetNode<Gameplay.Player.PlayerCharacter>("Player");
+            var mount = player.Body!.Body.WristMount.GlobalTransform;
+            var toEye = (player.Eyes.GlobalPosition - mount.Origin).Normalized();
+            GD.Print($"[wrist] display normal to eyes {Mathf.RadToDeg(mount.Basis.Y.Normalized().AngleTo(toEye)):F0}°, {player.Eyes.GlobalPosition.DistanceTo(mount.Origin):F2} m away");
+        };
+        if (args.FirstOrDefault(x => x.StartsWith("--suit=")) is { } wear) Callable.From(() =>
+        {
+            var player = GetNode<Gameplay.Player.PlayerCharacter>("Player");
+            var id = wear["--suit=".Length..];
+            if (!player.Profile.OwnedSuits.Contains(id)) player.Profile.OwnedSuits.Add(id);
+            player.Wear(id);
+        }).CallDeferred();
         if (args.Contains("--crouch")) GetNode<Gameplay.Player.PlayerCharacter>("Player").Crouching = true;
         if (args.Contains("--reach")) GetTree().CreateTimer(1.0).Timeout += () => Input.ActionPress("interact");
         if (args.Contains("--extinguisher")) Callable.From(() => GetNode<Gameplay.Player.PlayerCharacter>("Player").OwnShip
@@ -119,14 +134,18 @@ public partial class GameBootstrap : Node3D
     /// <summary>Diagnostics: a SuitBody with no player behind it (how station NPCs spawn one), looking around on the spot.</summary>
     void SuitDummy(string spec)
     {
-        var v = spec.Split(',').Select(p => float.Parse(p, System.Globalization.CultureInfo.InvariantCulture)).ToArray();
+        var parts = spec.Split(',');
+        var v = parts.Take(5).Select(p => float.Parse(p, System.Globalization.CultureInfo.InvariantCulture)).ToArray();
         var grid = GetNode<Gameplay.Player.PlayerCharacter>("Player").Interior;
-        var body = new Gameplay.Player.SuitBody(Networking.Replication.PlayerModel.Styles[2])
-        {
-            Name = "SuitDummy", Position = new Vector3(v[0], v[1], v[2]), Rotation = new Vector3(0f, Mathf.Pi, 0f),
-            Pose = v.Length > 3 ? (Gameplay.Player.SuitBody.Stance)(int)v[3] : Gameplay.Player.SuitBody.Stance.Stand,
-        };
-        if (v.Length > 4) body.HeightScale = v[4] / 1.80f;
+        var who = new Simulation.Crew.CharacterProfile { HeightM = v.Length > 4 ? v[4] : 1.78f };
+        string suit = parts.Length > 5 ? parts[5] : Simulation.Crew.SuitCatalog.StarterSuit;
+        var body = suit == "npc"
+            ? Gameplay.Player.SuitBody.ForNpc(new Gameplay.Characters.BodyLook(who.HeightM, new Color(0.25f, 0.33f, 0.45f)))
+            : new Gameplay.Player.SuitBody(Gameplay.Player.SuitLibrary.Get(suit), who);
+        body.Name = "SuitDummy";
+        body.Position = new Vector3(v[0], v[1], v[2]);
+        body.Rotation = new Vector3(0f, Mathf.Pi, 0f);
+        body.Pose = v.Length > 3 ? (Gameplay.Player.SuitBody.Stance)(int)v[3] : Gameplay.Player.SuitBody.Stance.Stand;
         grid.Host.AddChild(body);
         float t = 0f;
         GetTree().ProcessFrame += () =>

@@ -14,15 +14,22 @@ public partial class PilotSuit : Node
     [Export] public ShipController Ship { get; set; } = null!;
     [Export] public PlayerRespawn Respawn { get; set; } = null!;
     [Export] public PlayerCharacter Player { get; set; } = null!;
-    [Export] public float OxygenSeconds { get; set; } = 600f;
-
     public SuitOxygen Oxygen { get; private set; } = null!;
     ShipState? _state;
+    (string Suit, float BodyKg) _outfit;
 
-    public override void _Ready() => Oxygen = new SuitOxygen(OxygenSeconds);
+    /// <summary>Oxygen as the suit worn carries it for this wearer (TD-088): a bigger tank lasts longer, a bigger body breathes more.</summary>
+    void Fit()
+    {
+        _outfit = (Player.Suit.Id, Player.Profile.BodyMassKg);
+        Oxygen = new SuitOxygen(Player.Suit.OxygenSecondsFor(Player.Profile.BodyMassKg));
+    }
+
+    public override void _Ready() => Fit();
 
     public override void _PhysicsProcess(double delta)
     {
+        if (_outfit != (Player.Suit.Id, Player.Profile.BodyMassKg)) Fit(); // changed suits at a locker: that suit's full tank
         if (Ship.State != _state) { _state = Ship.State; Oxygen.Reset(); } // respawned or loaded: fresh suit
         if (Respawn.RespawnIn > 0f) return;
         // The air of the vessel you are in (TD-083): EVA and wrecks (holed hulls) are vacuum, a station deck is at pressure.

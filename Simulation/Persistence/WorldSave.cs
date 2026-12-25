@@ -7,7 +7,7 @@ using ByteNOVA.Simulation.Ships;
 
 namespace ByteNOVA.Simulation.Persistence;
 
-/// <summary>Everything the world needs to pick up where the player left off (version 6).</summary>
+/// <summary>Everything the world needs to pick up where the player left off (version 7).</summary>
 public sealed class WorldSaveData
 {
     public int Version { get; set; }
@@ -41,6 +41,8 @@ public sealed class WorldSaveData
     public Dictionary<string, List<int>> RocksScanned { get; set; } = new();
     /// <summary>Contracts the player has accepted (v6, TD-080).</summary>
     public List<ByteNOVA.Simulation.Contracts.Contract> Contracts { get; set; } = new();
+    /// <summary>Who the player is, the suit they wear and the suits they own (v7, TD-088).</summary>
+    public Crew.CharacterProfile Character { get; set; } = new();
 
     public sealed class WreckSave
     {
@@ -89,7 +91,7 @@ public sealed class WorldSaveData
 /// <summary>World save: capture and restore the economy and player data; files go through <see cref="ShipSave.WriteAtomic"/>.</summary>
 public static class WorldSave
 {
-    public const int CurrentVersion = 6;
+    public const int CurrentVersion = 7;
     static readonly JsonSerializerOptions WriteOptions = new(DataJson.Options) { WriteIndented = true };
 
     public static void CaptureEconomy(WorldSaveData save, IReadOnlyDictionary<string, Market> markets, IEnumerable<Trader> traders, Account account, CargoHold playerCargo)
@@ -148,7 +150,11 @@ public static class WorldSave
         }
         // v5 -> v6 (TD-080, TD-081): no contracts accepted yet; every wreck so far was the player's; no crate floats yet.
         if (save.Version == 5) save.Version = 6;
+        // v6 -> v7 (TD-088): the default character in the starter flight suit, owning only that.
+        if (save.Version == 6) { save.Character = new Crew.CharacterProfile(); save.Version = 7; }
         if (save.Version != CurrentVersion) throw new InvalidOperationException($"Unsupported world save version {save.Version} (expected {CurrentVersion})");
+        if (save.Character is null) throw new InvalidOperationException("World save has no character");
+        save.Character = save.Character.Sanitized(); // names, sizes and indices into range; suit ids are checked against the catalog on use
         if (save.Cargo is null || save.Markets is null || save.Traders is null || save.Standings is null || save.Contracts is null
             || save.RocksCut is null || save.RocksScanned is null || string.IsNullOrWhiteSpace(save.ShipJson)
             || save.Traders.Any(t => t is null || t.Location is null || t.Cargo is null || !Enum.IsDefined(t.State)

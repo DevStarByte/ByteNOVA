@@ -1,0 +1,20 @@
+{
+  "id": "eva_rig",
+  "name": "Ores Mining EV-7 work rig",
+  "description": "Heavy engineering suit for long EVA: hard upper torso, big oxygen tanks and a strong pack. Slow on foot.",
+  "massKg": 38,
+  "oxygenS": 2700,
+  "packThrustN": 320,
+  "packDeltaVMps": 75,
+  "armor": 0.2,
+  "helmet": true,
+  "visorDisplay": true,
+  "wristDevice": true,
+  "build": "heavy",
+  "suitColor": [0.90, 0.78, 0.30],
+  "trimColor": [0.22, 0.22, 0.24],
+  "accentColor": [0.95, 0.40, 0.10],
+  "visorColor": [0.95, 0.72, 0.30],
+  "price": 14500,
+  "soldAt": ["veyra_highport"]
+}

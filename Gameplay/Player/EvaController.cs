@@ -20,7 +20,8 @@ public partial class EvaController : CharacterBody3D
     /// <summary>How close to a hatch's outer point the player must be to use it.</summary>
     [Export] public float HatchRange { get; set; } = 2.5f;
 
-    public ManeuveringPack Pack { get; } = new();
+    /// <summary>The worn suit's thruster pack for this wearer (TD-088); set fresh (full) at each EVA start.</summary>
+    public ManeuveringPack Pack { get; private set; } = new();
     public bool Active { get; private set; }
     /// <summary>The vessel the player left, a ship or a wreck (velocity reference, way back in).</summary>
     public RigidBody3D? Ship { get; private set; }
@@ -67,7 +68,7 @@ public partial class EvaController : CharacterBody3D
         GlobalTransform = at;
         Velocity = velocity;
         ResetPhysicsInterpolation();
-        if (vessel == Player.OwnShip) Pack.Refill(); // pack recharges from the own ship's gas supply while aboard
+        Pack = Player.Suit.PackFor(Player.Profile.BodyMassKg); // pack recharges from the ship's gas supply while aboard
         Active = true;
         Visible = true;
         SetPhysicsProcess(true);

@@ -14,10 +14,12 @@ public sealed class ManeuveringPack
     public float RemainingDeltaV { get; private set; }
     /// <summary>The suited person with the pack, kg: what <see cref="AccelerationMps2"/> and the Δv are rated for.</summary>
     public const float SuitedMassKg = 140f;
+    /// <summary>The suited wearer this pack's figures are for, kg (<see cref="SuitDefinition.PackFor"/> sets it per suit and body).</summary>
+    public float WearerMassKg { get; init; } = SuitedMassKg;
     /// <summary>Something held (a crate), kg: the same thrust and gas move more mass, so less acceleration and Δv.</summary>
     public float LoadKg { get; set; }
     /// <summary>Suited mass over suited mass plus load: how much of the unloaded acceleration is left.</summary>
-    public float Unloaded => SuitedMassKg / (SuitedMassKg + MathF.Max(0f, LoadKg));
+    public float Unloaded => WearerMassKg / (WearerMassKg + MathF.Max(0f, LoadKg));
 
     public ManeuveringPack(float accelerationMps2 = 1.2f, float deltaVCapacityMps = 40f)
     {

@@ -4,6 +4,7 @@ using ByteNOVA.Core.Config;
 using ByteNOVA.Networking;
 using ByteNOVA.Networking.Steam;
 using ByteNOVA.Networking.Transports;
+using ByteNOVA.Gameplay.Player;
 using Godot;
 
 namespace ByteNOVA.Presentation.Menus;
@@ -17,6 +18,7 @@ public partial class MainMenu : Control
     Control _main = null!;
     Control _settings = null!;
     Control _join = null!;
+    CharacterCreator _creator = null!;
     VBoxContainer _lobbies = null!;
     Label _message = null!;
     static bool _commandLineHandled;
@@ -71,11 +73,29 @@ public partial class MainMenu : Control
         _column.AddChild(_main);
         _column.AddChild(_settings);
         _column.AddChild(_join);
+        _creator = new CharacterCreator { Visible = false };
+        _creator.Back += () => ShowMain();
+        _creator.Started += () =>
+        {
+            _play.Text = $"Play as {PlayerProfile.Current.Name}";
+            ShowMain();
+            Play();
+        };
+        _column.AddChild(_creator);
         _message.Text = NetSession.PendingMessage ?? "";
         NetSession.PendingMessage = null;
         if (OS.GetCmdlineUserArgs().Contains("--steam-selftest")) AddChild(new Core.Diagnostics.SteamSelfTest());
         ShowMain();
         Sunrise();
+        if (OS.GetCmdlineUserArgs().Contains("--creator")) // diagnostics: open the creator and save a picture of it
+        {
+            ShowCreator();
+            GetTree().CreateTimer(2.5).Timeout += () =>
+            {
+                var path = ProjectSettings.GlobalizePath("user://creator_view.png");
+                if (GetViewport().GetTexture().GetImage().SavePng(path) == Error.Ok) GD.Print($"Creator snapshot: {path}");
+            };
+        }
     }
 
     // --- Backdrop: Veyra (where the game starts) as a crescent, lit by Halden, rendered with the game's own shaders.
@@ -170,7 +190,9 @@ public partial class MainMenu : Control
 
         _message = new Label { ThemeTypeVariation = "Caption", AutowrapMode = TextServer.AutowrapMode.WordSmart, CustomMinimumSize = new Vector2(540, 0) };
         box.AddChild(_message);
-        _play = MenuItem("Play", Play);
+        // A new game starts in the character creator; Play goes straight in (offering the briefing once, TD-089) as the character made last (TD-088).
+        _play = MenuItem(PlayerProfile.Exists ? $"Play as {PlayerProfile.Current.Name}" : "Play", Play);
+        box.AddChild(MenuItem("New game", ShowCreator));
         box.AddChild(_play);
         // Offered once, the first time a game starts (TD-089): a briefing at Veyra Highport, or straight into the belt.
         _briefing = MenuItem("Start with a briefing at Veyra Highport", () => StartGame(briefing: true));
@@ -203,8 +225,16 @@ public partial class MainMenu : Control
 
     Button _briefing = null!, _noBriefing = null!;
 
+    void ShowCreator()
+    {
+        _main.Visible = _settings.Visible = _join.Visible = false;
+        _creator.Visible = true;
+        _creator.FirstFocus.CallDeferred(Control.MethodName.GrabFocus);
+    }
+
     void Play()
     {
+        if (!PlayerProfile.Exists) { ShowCreator(); return; }
         if (GameSettings.TutorialOffered) { StartGame(briefing: false); return; }
         _play.Visible = false;
         _briefing.Visible = _noBriefing.Visible = true;
@@ -220,6 +250,7 @@ public partial class MainMenu : Control
 
     void ShowMain(Button? focus = null)
     {
+        _creator.Visible = false;
         _main.Visible = true;
         _settings.Visible = false;
         _join.Visible = false;
@@ -228,6 +259,7 @@ public partial class MainMenu : Control
 
     void ShowSettings()
     {
+        _creator.Visible = false;
         _join.Visible = false;
         _main.Visible = false;
         _settings.Visible = true;
@@ -267,6 +299,7 @@ public partial class MainMenu : Control
 
     void ShowJoin()
     {
+        _creator.Visible = false;
         _main.Visible = false;
         _settings.Visible = false;
         _join.Visible = true;
