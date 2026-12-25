@@ -95,6 +95,9 @@ Read this first when resuming work in a new session.
 | Station life (TD-085): layout of 69 route points all reachable; berth → exchange routed through the hangar door; 12-hour rotas (shift, meal, hour off, 8 h sleep, breakfast, hour off); hot bunking never double-books a bed, seat or spot; every Highport counter staffed all day; 06:00 handover leaves the exchange unstaffed 26 s; trader captain waits at a shut door, walks to the exchange, back to the berth 3 min before departure; walkers wait for someone in the way; bad data rejected | unit tests |
 | In-engine: Highport alive with the player aboard (17 people, each with a body and a deck-grid capsule); all three counters staffed; the contracts office works at its own screen (no overlay), exchange keys ignored there; unstaffed counter won't serve; every route link clear of walls at chest height; respawn bed in the infirmary; a trader's captain walks in from the berth | smoke test |
 
+| In-world UI (TD-089): no screen HUD (only the menus' canvas layer); the visor glass lines up with the eye (a point straight ahead lands mid-glass); seated, the canopy HUD glass lights with the boresight on it; caution strip fitted and master caution dark with nothing wrong, red after a hit through the shields; the wrist device comes up facing the eyes and turns pages; the operations terminal and the counters work on their own screens; Esc steps away | `--tutorial --briefing-test`, smoke test |
+| Briefing (TD-089): starts in Highport's infirmary at the briefing spot; the medic on duty walks over (called off the rota and released after); each step advances when done: wrist, exchange counter, dealing, boarding, seat; ends after undocking and docking | `--tutorial --briefing-test`; unit tests (crew hold) |
+
 | EVA pack: thrust along the wearer's axes, no faster diagonally, exact match without overshoot, Δv budget, refill, NaN guards | unit tests |
 | In-engine EVA: out through the hatch at the hull's point velocity, +2.40 m/s for 2.40 m/s Δv, suit oxygen in vacuum, match velocity, hatch offered within reach, back in on the deck | smoke test |
 
@@ -103,7 +106,7 @@ Read this first when resuming work in a new session.
 | In-engine: a coarse miner promoted where the model had it (0.000 m), demoted and promoted again with nothing lost, fills its hold with its own laser, flies into Kessin Claim's hangar and sells | smoke test |
 | Agent LOD under roaming: miners cross full/coarse/abstract both ways every 300 s; books audited (one ship per agent, rock mass lost = mass loaded) | `--autoplay=7200 --autoplay-roam` |
 
-Totals: 542 unit checks across 54 sections, 151 smoke checks (2026-12-25).
+Totals: 544 unit checks across 55 sections, 151 smoke checks, 16 briefing checks (2026-12-25).
 
 ## Playtest readiness review (done before Step 3)
 
@@ -153,6 +156,7 @@ counts as a collision). Judge the rest with a human play-test.
 ## Commands
 
 ```bash
+godot-mono --headless --path . -- --tutorial --briefing-test   # in-world UI and briefing
 dotnet build ByteNOVA.csproj
 dotnet run --project Tests/ByteNOVA.Tests
 godot-mono --headless --path . --import

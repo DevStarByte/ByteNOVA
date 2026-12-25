@@ -59,6 +59,11 @@ public partial class BriefingProbe : Node
             var medic = life.Crew!.People.FirstOrDefault(n => n.Role == "medic" && n.Node == life.Crew.Graph["i_brief"] && n.Arrived);
             Check(wrist.Raised && wrist.Screen.IsVisibleInTree() && briefing!.StepIndex == 2, "the wrist device comes up in front of the eyes; the briefing moves on to the exchange");
             Check(medic != null && life.BodyOf(medic) != null, $"the medic on duty has walked over and stands at the briefing spot ({medic?.Name})");
+            var face = wrist.Screen.GlobalBasis.Z.Normalized();
+            var toEye = (player.Eyes.GlobalPosition - wrist.Screen.GlobalPosition).Normalized();
+            float dist = player.Eyes.GlobalPosition.DistanceTo(wrist.Screen.GlobalPosition);
+            Check(face.Dot(toEye) > 0.6f && dist < 0.6f && player.Eyes.GlobalTransform.AffineInverse() * wrist.Screen.GlobalPosition is { Z: < 0f },
+                  $"raised, the wrist screen faces the eyes (cos {face.Dot(toEye):F2}) {dist:F2} m in front of them");
             wrist.Turn(1);
             Check(wrist.Page == WristDevice.PageKind.Contracts, "the wheel turns the wrist page (contracts)");
             wrist.Raise(false);
