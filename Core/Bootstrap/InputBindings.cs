@@ -20,6 +20,7 @@ public static class InputBindings
         ("M", "Mute / unmute audio"),
         ("F2", "Show / hide your body"),
         ("Tab", "Raise / lower the wrist device (wheel: turn the page)"),
+        ("B (hold)", "Emote wheel: point the mouse, release to play; Esc cancels, B again stops an emote"),
     };
 
     public static readonly (string Binding, string Description)[] EvaHelp =
@@ -79,6 +80,7 @@ public static class InputBindings
         Add("recenter_stick", Label(Key.C));
         Add("toggle_flight_assist", Label(Key.Z));
         Add("wrist", Label(Key.Tab));
+        Add("emote_wheel", Label(Key.B)); // on foot and in passenger seats; at the controls B stays the nav mode
         Add("toggle_body", Label(Key.F2));
         Add("free_look", new InputEventMouseButton { ButtonIndex = MouseButton.Right });
         // On foot (same keys as flight; only one mode reads input at a time)

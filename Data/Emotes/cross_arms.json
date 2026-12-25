@@ -1,0 +1,12 @@
+{
+  "id": "cross_arms",
+  "name": "Cross arms",
+  "motion": "cross_arms",
+  "slot": 11,
+  "loop": true,
+  "hands": 2,
+  "blendS": 0.5,
+  "blockedFor": [
+    "armored"
+  ]
+}

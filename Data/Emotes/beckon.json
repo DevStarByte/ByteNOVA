@@ -1,0 +1,8 @@
+{
+  "id": "beckon",
+  "name": "Come here",
+  "motion": "beckon",
+  "slot": 5,
+  "durationS": 2.4,
+  "hands": 1
+}

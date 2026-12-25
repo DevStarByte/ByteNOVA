@@ -1,0 +1,8 @@
+{
+  "id": "point",
+  "name": "Point",
+  "motion": "point",
+  "slot": 1,
+  "durationS": 2.5,
+  "hands": 1
+}

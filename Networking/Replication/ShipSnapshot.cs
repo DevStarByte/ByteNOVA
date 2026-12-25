@@ -12,7 +12,7 @@ namespace ByteNOVA.Networking.Replication;
 /// </summary>
 public sealed class ShipSnapshot
 {
-    public const byte FormatVersion = 5;
+    public const byte FormatVersion = 6;
     public const int MaxEntries = 256;
 
     public double HostTimeS { get; set; }
@@ -62,10 +62,12 @@ public sealed class ShipSnapshot
     /// (TD-082): <see cref="Pose"/> 0 stand, 1 crouch, 2 seated, 3 floating; head pitch; what is in the hands (0 none, 1 crate,
     /// 2 extinguisher); which crew seat (0 pilot … , <see cref="NoSeat"/> none); and where a hand reaches (ship-local) if it does.
     /// Then who they are (TD-088, format 4): the suit worn and their body (height, build 0–255, head, skin, hair, hair colour).
+    /// Then the emote they're playing (TD-094, format 6): its id ("" = none) and the host time it started, so peers play it in sync.
     /// </summary>
     public readonly record struct CrewEntry(long PeerId, float X, float Y, float Z, float Yaw, bool Visible,
         byte Pose = 0, float Pitch = 0f, byte Carry = 0, byte Seat = NoSeat, bool HasReach = false, float ReachX = 0f, float ReachY = 0f, float ReachZ = 0f,
-        string SuitId = Simulation.Crew.SuitCatalog.StarterSuit, float HeightM = 1.78f, byte Build = 102, byte Head = 0, byte Skin = 3, byte Hair = 2, byte HairColor = 1)
+        string SuitId = Simulation.Crew.SuitCatalog.StarterSuit, float HeightM = 1.78f, byte Build = 102, byte Head = 0, byte Skin = 3, byte Hair = 2, byte HairColor = 1,
+        string EmoteId = "", double EmoteStartS = 0)
     {
         /// <summary>The same entry carrying this character's look and suit.</summary>
         public CrewEntry WithLook(Simulation.Crew.CharacterProfile p) => this with
@@ -108,6 +110,7 @@ public sealed class ShipSnapshot
             w.Write(c.Pose); w.Write(c.Pitch); w.Write(c.Carry); w.Write(c.Seat); w.Write(c.HasReach);
             if (c.HasReach) { w.Write(c.ReachX); w.Write(c.ReachY); w.Write(c.ReachZ); }
             w.Write(c.SuitId); w.Write(c.HeightM); w.Write(c.Build); w.Write(c.Head); w.Write(c.Skin); w.Write(c.Hair); w.Write(c.HairColor);
+            w.Write(c.EmoteId); w.Write(c.EmoteStartS);
         }
         w.Write((ushort)Ships.Count);
         foreach (var s in Ships) { w.Write(s.NetId); w.Write(s.X); w.Write(s.Y); w.Write(s.Z); w.Write(s.Qx); w.Write(s.Qy); w.Write(s.Qz); w.Write(s.Qw); w.Write(s.Scene); w.Write(s.Definition); }
@@ -159,6 +162,8 @@ public sealed class ShipSnapshot
                     || c.Head >= Simulation.Crew.CharacterProfile.HeadShapes || c.Skin >= Simulation.Crew.CharacterProfile.SkinTones
                     || c.Hair >= Simulation.Crew.CharacterProfile.HairStyles || c.HairColor >= Simulation.Crew.CharacterProfile.HairColors)
                     throw new InvalidDataException("Crew appearance out of range in snapshot");
+                c = c with { EmoteId = Text(r), EmoteStartS = Finite(r.ReadDouble()) }; // TD-094, format 6: the emote playing and when (host time) it began
+                if (c.EmoteId.Length > 32) throw new InvalidDataException("Overlong emote id in snapshot");
                 s.Crew.Add(c);
             }
             int ships = r.ReadUInt16();

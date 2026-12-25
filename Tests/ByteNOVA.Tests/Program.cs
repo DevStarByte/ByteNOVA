@@ -2995,6 +2995,76 @@ Section("Planet surface landing sites");
           "Ores, Veyra and Tull each have a landing site in the main scene");
 }
 
+Section("Emotes (TD-094)");
+{
+    var emotes = new EmoteCatalog();
+    foreach (var file in Directory.GetFiles(Path.Combine(root, "Data/Emotes"), "*.json")) emotes.AddJson(File.ReadAllText(file), Path.GetFileName(file));
+    Check(emotes.All.Count == 12 && emotes.Wheel.Select(e => e.Slot).SequenceEqual(Enumerable.Range(0, 12))
+          && new[] { "wave", "point", "salute", "thumbs_up", "shrug", "beckon", "nod", "head_shake", "clap", "sit", "lean", "cross_arms" }.All(id => emotes.Find(id) != null),
+          "Data/Emotes loads all twelve emotes, one per wheel slot");
+    string wave = File.ReadAllText(Path.Combine(root, "Data/Emotes/wave.json"));
+    bool EmoteRejects(string json) { try { new EmoteCatalog().AddJson(json, "t"); return false; } catch (InvalidOperationException) { return true; } catch (System.Text.Json.JsonException) { return true; } }
+    Check(EmoteRejects(wave.Replace("\"motion\": \"wave\"", "\"motion\": \"moonwalk\"")) && EmoteRejects(wave.Replace("\"durationS\": 2.4", "\"durationS\": 0.1"))
+          && EmoteRejects(wave.Replace("\"hands\": 1", "\"hands\": 3")) && EmoteRejects(wave.Replace("\"slot\": 0", "\"slot\": 0, \"blendS\": 2"))
+          && EmoteRejects(wave.Replace("\"slot\": 0", "\"slot\": 0, \"needsFloor\": true")) && EmoteRejects(wave.Replace("\"slot\": 0", "\"slot\": 0, \"blockedFor\": [\"tutu\"]")),
+          "bad emote data is rejected: unknown motion, too short, three hands, blend longer than half, an upper-body pose that needs a floor, an unknown suit build");
+    var two = new EmoteCatalog(); two.AddJson(wave, "a");
+    Check(Throws(() => two.AddJson(wave.Replace("\"id\": \"wave\"", "\"id\": \"wave2\""), "b")) && Throws(() => two.AddJson(wave, "c")),
+          "two emotes can't share a wheel slot, nor an id");
+
+    Check(EmoteRules.Sector(0f, -100f, 12, 40f) == 0 && EmoteRules.Sector(100f, 0f, 12, 40f) == 3 && EmoteRules.Sector(0f, 100f, 12, 40f) == 6
+          && EmoteRules.Sector(-100f, 0f, 12, 40f) == 9 && EmoteRules.Sector(-26f, -100f, 12, 40f) == 0 && EmoteRules.Sector(-30f, -100f, 12, 40f) == 11,
+          "wheel: twelve sectors clockwise from the top (screen +Y down); a sector spans ±15° around its centre");
+    Check(EmoteRules.Sector(10f, 10f, 12, 40f) == -1 && EmoteRules.Sector(float.NaN, 0f, 12, 40f) == -1 && EmoteRules.Sector(0f, -100f, 0, 40f) == -1,
+          "wheel: inside the dead zone (or nonsense, or an empty wheel) nothing is picked");
+
+    var w = emotes["wave"]; var sit = emotes["sit"]; var lean = emotes["lean"]; var nod = emotes["nod"]; var cross = emotes["cross_arms"];
+    var still = new EmoteSituation(0f, false, false, false, false, false, false, false, "light", false);
+    Check(EmoteRules.CanStart(w, still) == EmoteBlock.None && EmoteRules.CanStart(sit, still) == EmoteBlock.None,
+          "standing still on a deck: anything may start");
+    Check(EmoteRules.CanStart(w, still with { SpeedMps = 1.0f }) == EmoteBlock.None && EmoteRules.CanStart(sit, still with { SpeedMps = 1.0f }) == EmoteBlock.Moving
+          && EmoteRules.CanStart(w, still with { SpeedMps = 3.2f }) == EmoteBlock.Moving,
+          "walking slowly: upper-body emotes only; walking briskly: none");
+    Check(EmoteRules.CanStart(w, still with { AtControls = true }) == EmoteBlock.AtControls
+          && EmoteRules.CanStart(w, still with { PassengerSeat = true }) == EmoteBlock.None && EmoteRules.CanStart(sit, still with { PassengerSeat = true }) == EmoteBlock.AtControls,
+          "not at the controls; in a passenger seat only upper-body ones");
+    Check(EmoteRules.CanStart(sit, still with { Weightless = true }) == EmoteBlock.NoFloor && EmoteRules.CanStart(w, still with { Weightless = true }) == EmoteBlock.None
+          && EmoteRules.CanStart(w, still with { Weightless = true, Thrusting = true }) == EmoteBlock.Moving,
+          "on EVA: nothing that needs a floor, and not with the pack firing");
+    Check(EmoteRules.CanStart(lean, still) == EmoteBlock.NoWall && EmoteRules.CanStart(lean, still with { WallInReach = true }) == EmoteBlock.None,
+          "leaning needs a wall in reach");
+    Check(EmoteRules.CanStart(sit, still with { SuitBuild = "heavy" }) == EmoteBlock.Suit && EmoteRules.CanStart(cross, still with { SuitBuild = "armored" }) == EmoteBlock.Suit,
+          "suit limits: no sitting on the deck in the EVA rig, no crossed arms in armour");
+    Check(EmoteRules.CanStart(w, still with { HandsFull = true }) == EmoteBlock.HandsFull && EmoteRules.CanStart(nod, still with { HandsFull = true }) == EmoteBlock.None
+          && EmoteRules.CanStart(w, still with { Interacting = true }) == EmoteBlock.Busy && EmoteRules.CanStart(w, still with { Hurt = true }) == EmoteBlock.Busy,
+          "something in the hands blocks hand emotes (not a nod); interacting or getting hurt blocks all");
+    Check(!EmoteRules.MustEnd(w, still) && EmoteRules.MustEnd(w, still with { SpeedMps = 3f }) && !EmoteRules.MustEnd(w, still with { SpeedMps = 1f })
+          && EmoteRules.MustEnd(sit, still with { SpeedMps = 0.5f }) && EmoteRules.MustEnd(w, still with { Interacting = true }) && EmoteRules.MustEnd(w, still with { Hurt = true })
+          && EmoteRules.MustEnd(w, still with { Weightless = true, Thrusting = true }) && EmoteRules.MustEnd(cross, still with { AtControls = true })
+          && !EmoteRules.MustEnd(lean, still),
+          "an emote ends on walking (upper-body ones survive a slow walk), interacting, getting hurt, pack thrust, or sitting at the controls; a lean keeps its wall");
+
+    Check(EmoteRules.Weight(w, 0f) == 0f && EmoteRules.Weight(w, w.BlendS) == 1f && EmoteRules.Weight(w, w.DurationS / 2f) == 1f
+          && EmoteRules.Weight(w, w.DurationS) == 0f && EmoteRules.Weight(w, w.DurationS - w.BlendS / 2f) is > 0f and < 1f
+          && EmoteRules.Weight(cross, 600f) == 1f && EmoteRules.Weight(w, float.NaN) == 0f,
+          "blend: in over blendS, held, out at the end of a one-shot; a loop holds until stopped");
+    Check(EmoteRules.Finished(w, w.DurationS) && !EmoteRules.Finished(w, w.DurationS - 0.01f) && !EmoteRules.Finished(cross, 1e6f),
+          "a one-shot finishes after its duration; a loop never does on its own");
+
+    var snap = new ByteNOVA.Networking.Replication.ShipSnapshot();
+    snap.Crew.Add(new ByteNOVA.Networking.Replication.ShipSnapshot.CrewEntry(4, 0f, 0f, 0f, 0f, true, EmoteId: "wave", EmoteStartS: 123.25));
+    snap.Crew.Add(new ByteNOVA.Networking.Replication.ShipSnapshot.CrewEntry(6, 0f, 0f, 0f, 0f, true));
+    var back = ByteNOVA.Networking.Replication.ShipSnapshot.Decode(snap.Encode()).Crew;
+    Check(back[0].EmoteId == "wave" && back[0].EmoteStartS == 123.25 && back[1].EmoteId == "",
+          "co-op (snapshot v6): the emote and when it started reach peers, so they play it in sync; none is none");
+    bool SnapshotRejects(byte[] d) { try { ByteNOVA.Networking.Replication.ShipSnapshot.Decode(d); return false; } catch (InvalidDataException) { return true; } }
+    var bad = new ByteNOVA.Networking.Replication.ShipSnapshot();
+    bad.Crew.Add(new ByteNOVA.Networking.Replication.ShipSnapshot.CrewEntry(4, 0f, 0f, 0f, 0f, true, EmoteId: new string('x', 40)));
+    var nan = new ByteNOVA.Networking.Replication.ShipSnapshot();
+    nan.Crew.Add(new ByteNOVA.Networking.Replication.ShipSnapshot.CrewEntry(4, 0f, 0f, 0f, 0f, true, EmoteId: "wave", EmoteStartS: double.NaN));
+    Check(SnapshotRejects(bad.Encode()) && SnapshotRejects(nan.Encode()), "an overlong emote id or a NaN start time is rejected");
+}
+
 Console.WriteLine(failures == 0 ? "\nAll tests passed." : $"\n{failures} test(s) failed.");
 return failures == 0 ? 0 : 1;
 

@@ -78,12 +78,20 @@ public partial class WristDevice : Node
     /// <summary>The worn suit has a wrist device (TD-088: the armoured suit doesn't); without one there is nothing to raise.</summary>
     bool HasDevice => Player.Body?.WristDevice ?? true;
 
-    public override void _Process(double delta) => _screen.Visible = HasDevice && _mounts.WristRaised > 0.05f;
+    public override void _Process(double delta)
+    {
+        _screen.Visible = HasDevice && _mounts.WristRaised > 0.05f;
+        if (WheelHere) _screen.Redraw(); // the pointer moves every frame
+    }
+
+    /// <summary>The emote wheel shows here when the suit has no visor display (TD-094).</summary>
+    bool WheelHere => Player.Body?.Emotes is { Open: true, Surface: EmoteController.WheelSurface.Wrist };
 
     void Draw(Cockpit.MfdCanvas c)
     {
         var size = new Vector2(_screen.Resolution.X, _screen.Resolution.Y);
         c.DrawRect(new Rect2(Vector2.Zero, size), new Color(0.01f, 0.03f, 0.05f));
+        if (WheelHere) { EmoteWheelArt.Draw(c, size / 2f, size.Y * 0.46f, Player.Body!.Emotes, 18); return; }
         string[] tabs = { "STATUS", "JOBS", "COMMS", "MANUAL" };
         for (int i = 0; i < 4; i++)
             WorldScreen.Text(c, new Vector2(10 + i * 118, 26), tabs[i], i == (int)Page ? WorldScreen.Primary : WorldScreen.Dim, 18);

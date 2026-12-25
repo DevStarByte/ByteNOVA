@@ -160,6 +160,17 @@ public partial class NetSync : Node
         if (IsHost && _crew.TryGetValue(Multiplayer.GetRemoteSenderId(), out var avatar)) avatar.SetInput(seq, new Vector2(moveX, moveZ), yaw, jump, pitch, crouch);
     }
 
+    /// <summary>Client: play (or with "" stop) an emote; the host plays it on our crew body for everyone (TD-094).</summary>
+    public void SendEmote(string id) => RpcId(1, MethodName.ClientEmote, id);
+
+    [Rpc(MultiplayerApi.RpcMode.AnyPeer, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
+    void ClientEmote(string id)
+    {
+        if (!IsHost || !_crew.TryGetValue(Multiplayer.GetRemoteSenderId(), out var avatar)) return;
+        if (EmoteLibrary.Catalog.Find(id) is { } emote) avatar.Body.PlayEmote(emote); // the client checked its own rules; an unknown id is ignored
+        else avatar.Body.StopEmote();
+    }
+
     [Rpc(MultiplayerApi.RpcMode.AnyPeer, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
     void ClientInteract()
     {
@@ -237,8 +248,8 @@ public partial class NetSync : Node
             ZoneAirKg = s.Atmosphere?.Zones.Select(z => z.AirMassKg).ToArray() ?? Array.Empty<float>(),
             DoorOpenFraction = s.Atmosphere?.Doors.Select(d => d.OpenFraction).ToArray() ?? Array.Empty<float>(),
         };
-        if (HostBodyLocal() is { } host) snap.Crew.Add(HostEntry(host.Local, host.Yaw));
-        foreach (var avatar in _crew.Values) snap.Crew.Add(avatar.ToEntry());
+        if (HostBodyLocal() is { } host) snap.Crew.Add(_player.Body is { } fp ? CrewBody.WithEmote(HostEntry(host.Local, host.Yaw), fp.Body, _hostTime) : HostEntry(host.Local, host.Yaw));
+        foreach (var avatar in _crew.Values) snap.Crew.Add(CrewBody.WithEmote(avatar.ToEntry(), avatar.Body, _hostTime));
         foreach (var node in GetTree().GetNodesInGroup(Gameplay.Combat.CombatWorld.ShipGroup))
         {
             if (node is not ShipController other || other == _ship || !other.Visible || other.State == null || other.State.Destroyed) continue;
@@ -556,6 +567,7 @@ public partial class NetSync : Node
             body.Pose = (SuitBody.Stance)Math.Min(c.Pose, ShipSnapshot.MaxPose);
             body.GlobalTransform = CrewBody.Place(body, shipXform, local, c.Yaw);
             CrewBody.ApplyPose(body, c, shipXform.AffineInverse() * body.GlobalTransform);
+            CrewBody.MatchEmote(body, c, sa.HostTimeS + span * t);
             var velocity = new Basis(Vector3.Up, c.Yaw).Inverse() * ((to - from) / (float)span);
             body.Animate(dt, velocity, body.Pose != SuitBody.Stance.Float);
         }
@@ -635,7 +647,7 @@ public partial class NetSync : Node
             return;
         }
         if (OwnCrewLocal is not { } local) return;
-        float eyeHeight = PlayerCharacter.EyeAboveCentre(PlayerProfile.Current.HeightM / 1.80f, _clientCrouchBlend);
+        float eyeHeight = PlayerCharacter.EyeAboveCentre(PlayerProfile.Current.HeightM / 1.80f, _clientCrouchBlend) - (_player.Body?.Body?.EmoteEyeDrop ?? 0f);
         _eyes.GlobalTransform = ship * new Transform3D(Basis.FromEuler(new Vector3(_pitch, _yaw, 0f)), local + Vector3.Up * eyeHeight);
     }
 
