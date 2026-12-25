@@ -94,6 +94,8 @@ Done (2026-12-21): AI ships use the long-range drive: patrol duty between the be
 Done (2026-12-21): AI avoidance of rocks, ships and stations; situational evasion; pilot skill per faction (TD-074).
 Done (2026-12-21): refuel, rearm and repair at stations; AI ships resupply at their base (TD-078).
 Done (2026-12-21): contracts from the live simulation at station terminals: delivery and bounty (TD-080).
+Done (2026-12-25): three simulation detail levels for NPC miners (full physics, coarse, abstract) with seamless,
+conserving transitions; NPC miners deplete belt rocks and sell ore; haulers keep the production chains supplied (TD-087).
 **Deliverable:** autonomous universe.
 
 ## ⬜ Phase 9: Crew, fleets and larger ships
