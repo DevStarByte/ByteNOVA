@@ -16,8 +16,8 @@ public struct Projectile
     public bool Energy;
 }
 
-/// <summary>Something projectiles can hit: an oriented box (the hull bounds) at a world pose.</summary>
-public readonly record struct HitTarget(int Id, Vector3 Position, Quaternion Rotation, Vector3 HalfExtents);
+/// <summary>Something projectiles can hit: an oriented box (the hull bounds) at its world pose as the tick starts, and how it moves.</summary>
+public readonly record struct HitTarget(int Id, Vector3 Position, Quaternion Rotation, Vector3 HalfExtents, Vector3 Velocity = default);
 
 /// <summary>A sphere rounds stop at (rocks) or AI pilots steer around (rocks, ships, stations); Velocity only matters for steering.</summary>
 public readonly record struct Obstacle(Vector3 Center, float Radius, Vector3 Velocity = default);
@@ -28,8 +28,8 @@ public readonly record struct ProjectileHit(int TargetId, int OwnerId, Vector3 L
 /// <summary>
 /// Deterministic ballistic projectiles: straight-line Newtonian flight, swept segment-vs-box hit tests so fast rounds
 /// cannot tunnel through thin targets. Same inputs in the same order always give the same hits.
-/// shortcut: sweeps against the target's pose at the end of the tick (target motion within a tick ignored); fine while
-/// targets move far less than a hull length per tick.
+/// The sweep is relative to the target's own motion: in orbit a ship covers several of its lengths in one tick.
+/// shortcut: a target's rotation within a tick is ignored, and rocks count as standing still.
 /// </summary>
 public sealed class ProjectileSystem
 {
@@ -65,7 +65,7 @@ public sealed class ProjectileSystem
             foreach (var target in targets)
             {
                 if (target.Id == p.OwnerId) continue;
-                if (SegmentHitsBox(from, to, target, out float t, out var local) && t < bestT)
+                if (SegmentHitsBox(from, to - target.Velocity * dt, target, out float t, out var local) && t < bestT)
                     (bestT, bestTarget, bestLocal) = (t, target.Id, local);
             }
 

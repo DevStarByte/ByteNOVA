@@ -149,10 +149,13 @@ Render frame:
 - `Networking/NetSession`: under the tree root. Installs the peer, switches scenes, ends sessions with a message.
 - `Networking/Replication`:
   - `ShipSnapshot`: engine-free, validated binary format: universe positions, ShipState essentials, crew, nearby ships.
-  - `NetSync`: at /root/Main/NetSync on every peer; host-side snapshots and crew, client-side view.
-  - `CrewAvatar`: a host-simulated crew body.
-- Host authority: the host runs everything; clients send input. On a client the game scene is a view: authority
-  systems are disabled, the Kestrel is a `NetPuppet`, and its camera rides the crew body.
+  - `NetSync`: at /root/Main/NetSync on every peer; the host's half builds one snapshot per client.
+  - `NetSync.Client`: the client's half; `Prediction` (engine-free) corrects its own body, suit and ship (TD-092).
+  - `RemotePlayer`: a client's player on the host, the same rig as the host's own; `CoopShips`: their ships and accounts.
+- `Networking/LagSimulator`: a bad line for tests (`--net-lag`).
+- `World/Universe/Bubbles`: on the host, one physics space per separated group of players.
+- Host authority: the host runs everything; clients send input. A client simulates only its own body, suit and ship ahead
+  of the host's answer; the scene's player ship plays the vessel it is in, other ships are `NetPuppet`s.
 
 ## Planned (not implemented)
 
@@ -160,4 +163,3 @@ Render frame:
 - `Simulation/Combat`: projectiles, hit detection against hull sections/components, damage. Simulated without presentation so distant battles can run at lower detail.
 - Simulation detail levels for large ships: interior systems run full detail only when a crew member or player is aboard and nearby.
 - `Simulation/Coordinates`: double-precision hierarchical positions + floating origin.
-- `Networking` beyond the first slice (TD-077, see below): client-owned ships, replicated combat effects and interactions, client prediction.

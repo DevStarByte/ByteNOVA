@@ -258,7 +258,7 @@ public partial class CombatWorld : Node
             {
                 var hull = ship.State.Definition.Hull;
                 _targets[count++] = new HitTarget(id, ToN(t.Origin), ToN(t.Basis.GetRotationQuaternion()),
-                                                  new NVector3(hull.Width, hull.Height, hull.Length) * 0.5f);
+                                                  new NVector3(hull.Width, hull.Height, hull.Length) * 0.5f, ToN(ship.LinearVelocity));
                 _sensorTargets[sensorCount++] = new SensorTarget(id, ToN(t.Origin), ToN(ship.LinearVelocity), ship.State.Signature);
                 _tracks[trackCount++] = new MissileTrack(id, ToN(t.Origin), ToN(ship.LinearVelocity));
             }

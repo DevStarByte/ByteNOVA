@@ -404,6 +404,8 @@ public partial class NetSync
         if (Enum.IsDefined(typeof(ShipMode), (int)snap.Mode)) s.SetMode((ShipMode)snap.Mode);
         _ship.FlightAssist = snap.FlightAssist;
         NavOf(_ship)?.Show(snap.Destination);
+        if (!snap.Cargo.ToHashSet().SetEquals(s.Cargo.Goods.Select(id => new ShipSnapshot.Good(id, (float)s.Cargo.Tonnes(id)))))
+            Simulation.Persistence.WorldSave.Fill(s.Cargo, snap.Cargo.GroupBy(g => g.Id).ToDictionary(g => g.Key, g => (double)g.First().Tonnes), GetNode<World.Economy.EconomyWorld>("../EconomyWorld").Data);
         for (int i = 0; i < snap.Turrets.Count && i < s.Turrets.Count; i++) s.Turrets[i].Restore(snap.Turrets[i].Yaw, snap.Turrets[i].Pitch);
         if (s.Fires is { } fires) // fires aboard: rebuild only when the set of burning components changes (the cabin's fire points follow)
         {

@@ -265,6 +265,7 @@ public partial class NetSync : Node
             Components = health, Stores = stores,
             Drive = (byte)(s.Drive?.State ?? LongRangeDrive.DriveState.Idle), DriveSpeedMps = s.Drive?.SpeedMps ?? 0,
             Destination = NavOf(ship)?.Target.Name ?? "",
+            Cargo = s.Cargo.Goods.Take(ShipSnapshot.MaxGoods).Select(id => new ShipSnapshot.Good(id, (float)s.Cargo.Tonnes(id))).ToList(),
             LockId = s.Sensors.LockTargetId is { } target && _combat.ShipById(target) is { } locked ? ShipId(locked) : 0,
             LockStatus = (byte)s.Sensors.LockStatus, LockProgress = s.Sensors.LockProgress,
         };

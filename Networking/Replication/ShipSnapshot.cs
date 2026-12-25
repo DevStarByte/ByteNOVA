@@ -69,6 +69,10 @@ public sealed class ShipSnapshot
     public byte Drive { get; set; }
     public double DriveSpeedMps { get; set; }
     public string Destination { get; set; } = "";
+    /// <summary>What is in the hold: commodity and tonnes (the wrist device and the hatch show it).</summary>
+    public List<Good> Cargo { get; set; } = new();
+    public readonly record struct Good(string Id, float Tonnes);
+    public const int MaxGoods = 64;
 
     /// <summary>The receiving client themself (TD-092): what their prediction is checked against, and what their suit shows.</summary>
     /// <param name="AckSeq">The last input frame simulated before this snapshot.</param>
@@ -170,6 +174,7 @@ public sealed class ShipSnapshot
         w.Write((byte)Stores.Length); foreach (var n in Stores) w.Write(n);
         w.Write(LockId); w.Write(LockStatus); w.Write(LockProgress);
         w.Write(Drive); w.Write(DriveSpeedMps); w.Write(Destination);
+        w.Write((byte)Cargo.Count); foreach (var g in Cargo) { w.Write(g.Id); w.Write(g.Tonnes); }
         var y = You;
         w.Write(y.AckSeq); w.Write(y.Where); w.Write(y.HasShip); w.Write(y.Owner); w.Write(y.Vx); w.Write(y.Vy); w.Write(y.Vz);
         w.Write(y.Credits); w.Write(y.OxygenS); w.Write(y.HypoxiaS); w.Write(y.WakesInS); w.Write(y.Cause); w.Write(y.Carried); w.Write(y.CarriedT);
@@ -255,6 +260,9 @@ public sealed class ShipSnapshot
             for (int i = 0; i < s.Stores.Length; i++) s.Stores[i] = r.ReadUInt16();
             s.LockId = r.ReadInt32(); s.LockStatus = r.ReadByte(); s.LockProgress = Finite(r.ReadSingle());
             s.Drive = r.ReadByte(); s.DriveSpeedMps = Finite(r.ReadDouble()); s.Destination = Text(r);
+            int goods = r.ReadByte();
+            if (goods > MaxGoods) throw new InvalidDataException("Too many goods in snapshot");
+            for (int i = 0; i < goods; i++) s.Cargo.Add(new Good(Text(r), Finite(r.ReadSingle())));
             s.You = new Self(r.ReadUInt32(), r.ReadByte(), r.ReadBoolean(), r.ReadBoolean(), Finite(r.ReadSingle()), Finite(r.ReadSingle()), Finite(r.ReadSingle()),
                 r.ReadInt64(), Finite(r.ReadSingle()), Finite(r.ReadSingle()), Finite(r.ReadSingle()), Text(r), Text(r), Finite(r.ReadSingle()), Finite(r.ReadSingle()), Text(r));
             if (s.LockStatus > 2 || s.Drive > 2 || s.You.Where > 3) throw new InvalidDataException("Unknown state in snapshot");

@@ -1344,3 +1344,31 @@ and fires it, then takes the co-pilot seat and sets power).
 - Captains only fly Kestrels.
 - AI ships don't man their seats with bodies.
 - The scene's interior inertia still uses the uniform-box approximation.
+
+### TD-092: Friends fly their own ships in co-op (2026-12-25)
+**Whose ship.** A client signs for a ship by holding interact at the yard kiosk, walks to it and flies it; the host simulates
+it. The remote player on the host is the same `PlayerCharacter`, helm and suit the host has, driven by `RemoteControls`
+(`RemotePlayer`). Ship, hold and account are kept in the host's world save under the Steam id (character name on ENet):
+optional field `CoopPlayers`, the save stays v7.
+**Bubbles.** One physics space per separated group of players on the host (`Bubbles`): split beyond 60 km or when a drive
+cruises, merged below 40 km. Sectors and agents get full detail round every player.
+**Snapshot v7**, one per client, centred on what carries that client and measured from a reference that moves by itself on
+every peer (nearest station, else the ruling body). It adds the ship's components, stores, lock, drive, destination and hold,
+and the client's own body, suit and account. Everything fits one 1340-byte datagram: far ships and rounds are cut first.
+(v6 is reserved for emotes, TD-094.)
+**Prediction.** The client runs its own body, suit and ship on the very input it sends (`NetSync.Client`). The host's answer
+names the input frame it belongs to; `Prediction` eases the difference into the present. Everything is shown at the moment the
+host will read the current input, and a frame applied a tick early or late is taken out: in orbit a tick is about 69 m.
+`--net-lag=ms[,jitter[,loss%]]` simulates a bad line.
+**Bugs this uncovered (single-player too):**
+- Station hulls never followed their station: `AnimatableBody3D` synced to physics ignores its parent's motion. An invisible
+  hangar slab stayed at the engine origin, where the player's ship is after every origin shift. `OrbitalAnchor` turns it off.
+- Station orbits were computed in floats (steps of up to 1 m). Now in doubles.
+- Rounds ignored the target's motion within a tick, so in orbit whole bursts could pass through a ship. The sweep is now relative.
+**Proof:** unit tests; `--coop-ships-test=<port>` (two processes), with `--coop-part=far` or `crew`.
+**Open:**
+- One bad-line run had the own ship 2.45 m off in side-by-side flight at 4.1 km/s (limit 1.5 m); cause unknown.
+- The mining check failed on its yield limit, since lowered to the laser's real rate; not rerun.
+- The smoke test on this branch had two failed fire checks and a streaming hitch; not rerun on the final code.
+**Shortcuts:** clients can't use the trade terminal, don't see wrecks and have no cockpit audio or shake; bounties and
+contracts for clients are partial.

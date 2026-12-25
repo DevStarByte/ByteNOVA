@@ -2953,6 +2953,20 @@ Section("Co-op snapshots per client and prediction (TD-092)");
     float after = (real - mine).Length();
     Check(before > 0.5f && after < 0.02f && (realV - mineV).Length() < 0.02f && worstStep < 0.6f,
           $"an unseen push is caught up with smoothly (off by {before:F2} m, then {after * 1000:F1} mm; no step over {worstStep:F2} m), at 0.3 AU from the star");
+    // Two ships side by side in orbit, 69 m a tick: rounds fired straight at the other hit, whatever their phase to the ticks.
+    int orbitHits = 0;
+    var orbiting = new System.Numerics.Vector3(-4121f, 0f, 0f);
+    for (int phase = 0; phase < 25; phase++)
+    {
+        var guns = new ByteNOVA.Simulation.Combat.ProjectileSystem();
+        var struck = new List<ByteNOVA.Simulation.Combat.ProjectileHit>();
+        var (own, other) = (System.Numerics.Vector3.Zero, new System.Numerics.Vector3(-700f - phase, 80f, -100f));
+        guns.Spawn(new ByteNOVA.Simulation.Combat.Projectile { Position = own, Velocity = orbiting + System.Numerics.Vector3.Normalize(other) * 1500f, Damage = 1f, Lifetime = 3f, OwnerId = 0 });
+        for (int n = 0; n < 60; n++, other += orbiting / 60f)
+            guns.Step(1f / 60f, new[] { new ByteNOVA.Simulation.Combat.HitTarget(1, other, System.Numerics.Quaternion.Identity, new(5.5f, 1.5f, 7f), orbiting) }, struck);
+        orbitHits += struck.Count;
+    }
+    Check(orbitHits == 25, $"in orbit, rounds aimed at a ship alongside hit it ({orbitHits} of 25)");
     // In orbit, 7.6 km/s past the reference; the host now and then applies a frame a tick late. Nothing is wrong, so nothing may move.
     p.Clear();
     var orbit = new System.Numerics.Vector3(0f, 0f, 7600f);
