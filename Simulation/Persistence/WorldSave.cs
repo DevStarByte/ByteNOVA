@@ -57,6 +57,9 @@ public sealed class WorldSaveData
         public double AgeS { get; set; }
     }
 
+    /// <summary>NPC miners mid-cycle (TD-087; additive, no version change: a save without them starts the data's miners fresh).</summary>
+    public List<ByteNOVA.Simulation.Agents.MinerSave> Miners { get; set; } = new();
+
     /// <summary>Crates let go on EVA, drifting (v6, TD-081).</summary>
     public List<CrateSave> Crates { get; set; } = new();
 
@@ -156,6 +159,7 @@ public static class WorldSave
             || save.Crates is null || save.Crates.Any(c => c?.Position is not { Length: 3 } || c.Velocity is not { Length: 3 } || c.Position.Any(v => !double.IsFinite(v))
                 || c.Velocity.Any(v => !float.IsFinite(v)) || !(c.Tonnes > 0) || !double.IsFinite(c.Tonnes))
             || save.Cargo.Values.Concat(save.Markets.Values.SelectMany(m => m.Values)).Any(v => !double.IsFinite(v) || v < 0)
+            || save.Miners is null || save.Miners.Any(m => m is null || !m.Valid)
             || save.Standings is null || save.Standings.Values.Any(v => !double.IsFinite(v)))
             throw new InvalidOperationException("World save has invalid numbers");
         return save;

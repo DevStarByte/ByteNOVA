@@ -111,6 +111,19 @@ public sealed class EconomyData
     {
         public string Name { get; set; } = "";
         public string Start { get; set; } = "";
+        /// <summary>A hauler's contract goods (TD-087): it only carries these. Empty: anything that pays.</summary>
+        public List<string> Goods { get; set; } = new();
+    }
+
+    /// <summary>NPC miners (TD-087): each flies a Kestrel out of its home station and mines rocks of one belt field.</summary>
+    public List<MinerDefinition> Miners { get; set; } = new();
+    public long MinerCredits { get; set; } = 3000;
+
+    public sealed class MinerDefinition
+    {
+        public string Name { get; set; } = "";
+        public string Home { get; set; } = "";
+        public string Field { get; set; } = "";
     }
 
     public static EconomyData FromJson(string json, string source)
@@ -126,6 +139,12 @@ public sealed class EconomyData
         if (!data.Services.Valid) throw new InvalidOperationException($"{source}: service prices must be >= 0");
         if (data.Traders.FirstOrDefault(t => data.Markets.All(m => m.Id != t.Start)) is { } lost)
             throw new InvalidOperationException($"{source}: trader '{lost.Name}' starts at unknown market '{lost.Start}'");
+        if (data.Traders.FirstOrDefault(t => t.Goods.Any(g => !ids.Contains(g))) is { } picky)
+            throw new InvalidOperationException($"{source}: trader '{picky.Name}' carries an unknown good");
+        if (data.Miners.FirstOrDefault(m => string.IsNullOrWhiteSpace(m.Name) || string.IsNullOrWhiteSpace(m.Field) || data.Markets.All(k => k.Id != m.Home)) is { } miner)
+            throw new InvalidOperationException($"{source}: miner '{miner.Name}' needs a name, a field and a known home market");
+        if (data.Miners.Select(m => m.Name).Concat(data.Traders.Select(t => t.Name)).GroupBy(n => n).Any(g => g.Count() > 1) || data.MinerCredits < 0)
+            throw new InvalidOperationException($"{source}: trader and miner names must be unique; minerCredits >= 0");
         foreach (var m in data.Markets)
             foreach (var g in m.Goods)
                 if (!ids.Contains(g.Commodity) || !(g.Target > 0) || !(g.Capacity >= g.Target) || g.Stock < 0 || g.Stock > g.Capacity
@@ -144,6 +163,15 @@ public sealed class EconomyData
     }
 
     public CommodityDefinition Commodity(string id) => Commodities.First(c => c.Id == id);
+
+    /// <summary>Chance a straight route a→b gets raided: every pirate zone it crosses gets a try (TD-061).</summary>
+    public double RaidChance(Universe.UniversePosition a, Universe.UniversePosition b)
+    {
+        double safe = 1;
+        foreach (var zone in RaidZones)
+            if (zone.Covers(a, b)) safe *= 1 - zone.ChancePerPass;
+        return 1 - safe;
+    }
 }
 
 /// <summary>A station market: stock that is produced and consumed over game time, and prices that follow it.</summary>
