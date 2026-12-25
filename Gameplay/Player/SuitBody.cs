@@ -687,17 +687,21 @@ public sealed partial class SuitBody : Node3D, Characters.IHumanBody
         _helmet = Node(_head, "Helmet");
         if (def.Helmet)
         {
-            var visorMat = Mat(new Color(0.05f, 0.08f, 0.11f), 0.08f, 0.6f);
-            visorMat.EmissionEnabled = true; visorMat.Emission = C(def.VisorColor); visorMat.EmissionEnergyMultiplier = 0.3f;
+            // Dark glass with a faint tint of its display; a bright glowing visor read as "a circle, no helmet" in a dark cabin.
+            var visorMat = Mat(new Color(0.04f, 0.06f, 0.08f), 0.05f, 0.7f);
+            visorMat.EmissionEnabled = true; visorMat.Emission = C(def.VisorColor); visorMat.EmissionEnergyMultiplier = 0.06f;
+            // The shell keeps a touch of self-light so the helmet's outline reads in a dim cabin, like the suit's own colours.
+            var shellMat = (StandardMaterial3D)(armored ? trim : suit).Duplicate();
+            shellMat.EmissionEnabled = true; shellMat.Emission = shellMat.AlbedoColor; shellMat.EmissionEnergyMultiplier = 0.12f;
             float hr = heavy ? 0.17f : 0.155f;
             var parts = new List<MeshInstance3D>
             {
-                Add(_helmet, "Shell", new SphereMesh { Radius = hr, Height = hr * 2f, Material = armored ? trim : suit }, new(0f, 0.14f, 0.01f)),
+                Add(_helmet, "Shell", new SphereMesh { Radius = hr, Height = hr * 2f, Material = shellMat }, new(0f, 0.14f, 0.01f)),
                 Add(_helmet, "Visor", new SphereMesh { Radius = hr - 0.025f, Height = 0.20f, Material = visorMat }, new(0f, 0.13f, -0.06f)),
                 Box(_helmet, "Ridge", trim, new(0.04f, 0.05f, hr * 1.7f), new(0f, 0.14f + hr - 0.01f, 0.02f)),
                 Box(_helmet, "Lamp", accent, new(0.04f, 0.025f, 0.03f), new(hr * 0.78f, 0.20f, -0.08f)),
             };
-            parts[1].Scale = new Vector3(1f, armored ? 0.55f : 0.8f, 0.85f); // an armoured helmet has a visor slit
+            parts[1].Scale = new Vector3(1.04f, armored ? 0.5f : 0.68f, 0.9f); // a face band set into the shell; an armoured helmet has a slit
             if (armored) parts.Add(Box(_helmet, "Brow", trim, new(0.26f, 0.04f, 0.06f), new(0f, 0.21f, -0.12f)));
             if (FirstPerson) foreach (var m in parts) m.CastShadow = GeometryInstance3D.ShadowCastingSetting.ShadowsOnly;
         }

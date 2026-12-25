@@ -245,7 +245,8 @@ public partial class MainMenu : Control
     {
         if (!GameSettings.TutorialOffered) GameSettings.SetTutorialOffered();
         Gameplay.Tutorial.Briefing.Requested = briefing;
-        GetTree().ChangeSceneToFile("res://Scenes/Main.tscn");
+        LoadingScreen.Open(GetTree());
+        LoadingScreen.Enter();
     }
 
     void ShowMain(Button? focus = null)

@@ -96,6 +96,23 @@ public partial class NetTestProbe : Node
         }
     }
 
+    /// <summary>
+    /// Client: the host's body as this client draws it: its helmet fully rendered (not shadow-only, on a layer the camera sees),
+    /// and nothing of the peer's on the first-person layer (that layer is the local wearer's own body, rim and visor).
+    /// </summary>
+    void ReportHelmet(SuitBody peer)
+    {
+        var cam = GetViewport().GetCamera3D();
+        uint seenLayers = cam?.CullMask ?? 1u;
+        var meshes = peer.FindChildren("*", "MeshInstance3D", true, false).OfType<MeshInstance3D>().ToList();
+        var helmet = meshes.Where(m => m.GetParent()?.Name == "Helmet").ToList();
+        bool helmetDrawn = helmet.Count > 0 && helmet.All(m => m.IsVisibleInTree() && m.CastShadow != GeometryInstance3D.ShadowCastingSetting.ShadowsOnly && (m.Layers & seenLayers) != 0);
+        var stray = meshes.Where(m => (m.Layers & FirstPersonBody.ViewLayer) != 0).Select(m => m.GetPath().ToString()).ToList();
+        foreach (var m in helmet) GD.Print($"[net-test] peer helmet part {m.Name}: visible {m.IsVisibleInTree()}, shadow {m.CastShadow}, layers {m.Layers:X}");
+        RpcId(1, MethodName.Report, "helmet", helmetDrawn && stray.Count == 0,
+              $"the host's helmet is drawn ({helmet.Count} parts, visible, not shadow-only, on a layer my camera renders) and none of its parts are on the first-person layer{(stray.Count > 0 ? $" (stray: {string.Join(", ", stray.Take(3))})" : "")}");
+    }
+
     [Rpc(MultiplayerApi.RpcMode.AnyPeer, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
     void Report(string name, bool ok, string detail)
     {
@@ -186,7 +203,17 @@ public partial class NetTestProbe : Node
                 Next();
                 return;
             case 4: // the host switches to the Petrel (TD-086): crew come aboard it
-                if (!_reports.Contains("effects") || !_reports.Contains("pose")) return;
+                if (!_reports.Contains("effects") || !_reports.Contains("pose") || !_reports.Contains("helmet")) return;
+                {
+                    // The other way round: the client's avatar as the host draws it.
+                    var avatarBody = _sync.Crew.Values.First().Body;
+                    var parts = avatarBody.FindChildren("*", "MeshInstance3D", true, false).OfType<MeshInstance3D>().ToList();
+                    var shell = parts.Where(m => m.GetParent()?.Name == "Helmet").ToList();
+                    uint mask = GetViewport().GetCamera3D()?.CullMask ?? 1u;
+                    Check(shell.Count > 0 && shell.All(m => m.IsVisibleInTree() && m.CastShadow != GeometryInstance3D.ShadowCastingSetting.ShadowsOnly && (m.Layers & mask) != 0)
+                          && parts.All(m => (m.Layers & FirstPersonBody.ViewLayer) == 0),
+                          $"the client's helmet is drawn on the host too ({shell.Count} parts) and none of the avatar is on the first-person layer");
+                }
                 GetNode<PlayerCharacter>("../Player").Crouching = false;
                 GetNode<PlayerCharacter>("../Player").Wear(Simulation.Crew.SuitCatalog.StarterSuit);
                 var swap = GetNode<PlayerShipSwap>("../ShipSwap");
@@ -312,6 +339,7 @@ public partial class NetTestProbe : Node
                 _poseUntil = -1;
                 RpcId(1, MethodName.Report, "pose", seen, "the host's body is the same SuitBody and I see it crouch in the EV-7 rig it changed into (pose and suit replicated)");
             }
+            if (_poseUntil < 0 && _sync.CrewBodies.TryGetValue(1, out var peer)) ReportHelmet(peer);
         }
         if (_walkUntil > 0 && _time >= _walkUntil)
         {
