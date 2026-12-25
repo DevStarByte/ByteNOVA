@@ -62,7 +62,7 @@ public partial class AiPilot : Node
 
     public override void _Ready()
     {
-        _spawnAt = World.Universe.WorldOrigin.ToUniverse(Ship.GlobalPosition);
+        _spawnAt = World.Universe.WorldOrigin.ToUniverse(Ship);
         _spawnBasis = Ship.GlobalBasis;
         Ship.FlightAssist = true;
         if (Route.Length > 0) _route = new PatrolRoute(global::System.Array.ConvertAll(Route, ToN));
@@ -168,7 +168,7 @@ public partial class AiPilot : Node
         _pilot.FuelFraction = state.Propellant / state.Definition.PropellantCapacityKg;
         float muzzleSpeed = state.AimMuzzleVelocity ?? 1000f;
         var q = t.Basis.GetRotationQuaternion();
-        var home = World.Universe.WorldOrigin.ToWorld(_spawnAt);
+        var home = World.Universe.WorldOrigin.ToWorld(_spawnAt, Ship);
         bool onRoute = _route != null && FollowRoute && _realHome == null; // a diverted pilot hunts around the mayday instead
         FromHomeM = onRoute ? _route!.DistanceFrom(ToN(t.Origin - home)) : t.Origin.DistanceTo(home);
         bool leashed = FromHomeM > LeashM;
@@ -203,7 +203,7 @@ public partial class AiPilot : Node
     public void Divert(Vector3 worldPoint)
     {
         _realHome ??= _spawnAt;
-        _spawnAt = World.Universe.WorldOrigin.ToUniverse(worldPoint);
+        _spawnAt = World.Universe.WorldOrigin.ToUniverse(worldPoint, World.Universe.WorldOrigin.Of(Ship));
     }
 
     public void ReturnHome()
@@ -217,7 +217,7 @@ public partial class AiPilot : Node
 
     public void SetHome(Vector3 worldPosition)
     {
-        _spawnAt = World.Universe.WorldOrigin.ToUniverse(worldPosition);
+        _spawnAt = World.Universe.WorldOrigin.ToUniverse(worldPosition, World.Universe.WorldOrigin.Of(Ship));
         _spawnBasis = Ship.GlobalBasis;
     }
 
@@ -248,7 +248,7 @@ public partial class AiPilot : Node
         _onApproach = false;
         float best = BaseRangeM;
         foreach (var node in GetTree().GetNodesInGroup(World.Stations.OrbitalAnchor.Group))
-            if (node is World.Stations.OrbitalAnchor station && station.GetChildCount() > 0 && station.GetChild<Node3D>(0).Visible
+            if (node is World.Stations.OrbitalAnchor station && World.Universe.WorldOrigin.Together(station, Ship) && station.GetChildCount() > 0 && station.GetChild<Node3D>(0).Visible
                 && Combat.Reputation.MarketOwner(station.MarketId) is { } owner && !Combat.Reputation.AreHostile(Ship.Faction, owner.Id)
                 && station.GlobalPosition.DistanceTo(Ship.GlobalPosition) is var d && d < best)
                 (Base, best) = (station, d);
@@ -257,7 +257,7 @@ public partial class AiPilot : Node
 
     /// <summary>A station base: 1.5 km out on its hangar axis, then the hangar mouth (as traders fly in). A den: home.</summary>
     Vector3 DockPoint() => Base != null ? Base.GlobalTransform * (_onApproach ? Gameplay.Ships.TrafficPilot.MouthLocal : ApproachLocal)
-                                        : World.Universe.WorldOrigin.ToWorld(_realHome ?? _spawnAt);
+                                        : World.Universe.WorldOrigin.ToWorld(_realHome ?? _spawnAt, Ship);
 
     /// <summary>Inside (a hangar, or a den's hidden berth): out of sight and out of the fight while the refit runs.</summary>
     void Dock()
@@ -302,7 +302,7 @@ public partial class AiPilot : Node
         ReturnHome(); // replacements turn up at the real home, not at a raid
         SupplyState = Supply.OnDuty; // a factory-fresh replacement
         Base = null;
-        Ship.ResetToFactory(new Transform3D(_spawnBasis, World.Universe.WorldOrigin.ToWorld(_spawnAt)));
+        Ship.ResetToFactory(new Transform3D(_spawnBasis, World.Universe.WorldOrigin.ToWorld(_spawnAt, Ship)));
         StockLoot();
     }
 

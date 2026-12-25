@@ -13,6 +13,9 @@ namespace ByteNOVA.Gameplay.Player;
 /// </summary>
 public partial class EvaController : CharacterBody3D
 {
+    public const string Group = "eva_suits";
+    public override void _EnterTree() => AddToGroup(Group);
+
     [Export] public PlayerCharacter Player { get; set; } = null!;
     [Export] public Camera3D Eyes { get; set; } = null!;
     [Export] public float LookSensitivity { get; set; } = 0.0025f;
@@ -160,7 +163,7 @@ public partial class EvaController : CharacterBody3D
         if (Carried != null) return false;
         foreach (var node in GetTree().GetNodesInGroup(FloatingCrate.Group))
         {
-            if (node is not FloatingCrate box || box.IsQueuedForDeletion() || !box.Visible || box.GlobalPosition.DistanceTo(GlobalPosition) >= HatchRange) continue;
+            if (node is not FloatingCrate box || !World.Universe.WorldOrigin.Together(this, box) || box.IsQueuedForDeletion() || !box.Visible || box.GlobalPosition.DistanceTo(GlobalPosition) >= HatchRange) continue;
             Carry(box.Crate);
             box.QueueFree();
             Notice = "";
@@ -191,7 +194,7 @@ public partial class EvaController : CharacterBody3D
         Ship == null ? Vector3.Zero : Ship.LinearVelocity + Ship.AngularVelocity.Cross(GlobalPosition - Ship.GlobalPosition);
 
     Airlock? FindHatch(Vector3 at) => GetTree().GetNodesInGroup(Airlock.Group).OfType<Airlock>()
-        .Where(h => h.OpensFor(Player.OwnShip) && h.OuterWorldPoint.DistanceTo(at) < HatchRange)
+        .Where(h => World.Universe.WorldOrigin.Together(this, h) && h.OpensFor(Player.OwnShip) && h.OuterWorldPoint.DistanceTo(at) < HatchRange)
         .MinBy(h => h.OuterWorldPoint.DistanceTo(at));
 
     static System.Numerics.Vector3 ToN(Vector3 v) => new(v.X, v.Y, v.Z);

@@ -114,7 +114,7 @@ public partial class PlayerShipInput : Node
         if (Ship.DockedAt != null) return Ship.DockedAt;
         Ships.DockingPort? best = null;
         foreach (var node in GetTree().GetNodesInGroup(Ships.DockingPort.Group))
-            if (node is Ships.DockingPort port && port.InRange(Ship) && (best == null || port.GlobalPosition.DistanceTo(Ship.GlobalPosition) < best.GlobalPosition.DistanceTo(Ship.GlobalPosition)))
+            if (node is Ships.DockingPort port && port.InRange(Ship) && (port.Docked == null || port.Docked == Ship) && (best == null || port.GlobalPosition.DistanceTo(Ship.GlobalPosition) < best.GlobalPosition.DistanceTo(Ship.GlobalPosition)))
                 best = port;
         return best;
     }

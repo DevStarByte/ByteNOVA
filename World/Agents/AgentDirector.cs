@@ -105,7 +105,8 @@ public partial class AgentDirector : Node, IMinerWorld
         if (owed > 0 && m.Level != AgentLevel.Full) m.Tick(owed, this, _miners);
     }
 
-    UniversePosition Player => WorldOrigin.Offset; // the engine origin stays within a re-centring threshold of the player
+    /// <summary>The player nearest to a place: detail follows every player, not just the host (TD-092).</summary>
+    static UniversePosition Player(UniversePosition at) => WorldOrigin.NearestOffset(at);
 
     void Classify(double delta)
     {
@@ -116,11 +117,11 @@ public partial class AgentDirector : Node, IMinerWorld
                 if (PilotOf(m) is not { } pilot) { m.Level = AgentLevel.Coarse; continue; }
                 var at = Origin.UniverseOf(pilot.Ship);
                 _outsideFor[m] = Sectors.IsLoaded(at) ? 0 : _outsideFor.GetValueOrDefault(m) + 1;
-                if (_outsideFor[m] >= DemoteAfterS) Demote(m, at.DistanceTo(Player) <= AgentLod.CoarseRangeM ? AgentLevel.Coarse : AgentLevel.Abstract);
+                if (_outsideFor[m] >= DemoteAfterS) Demote(m, at.DistanceTo(Player(at)) <= AgentLod.CoarseRangeM ? AgentLevel.Coarse : AgentLevel.Abstract);
                 continue;
             }
             Pay(m); // up to date before it may change level
-            var want = AgentLod.Classify(m.Position, Player, Sectors, canFly: m.Phase != MinerAgent.MinerPhase.Docked);
+            var want = AgentLod.Classify(m.Position, Player(m.Position), Sectors, canFly: m.Phase != MinerAgent.MinerPhase.Docked);
             if (want == AgentLevel.Full && !Promote(m)) want = AgentLevel.Coarse; // no free ship: keep it coarse and close
             else if (want != AgentLevel.Full) m.Level = want;
         }
@@ -132,7 +133,7 @@ public partial class AgentDirector : Node, IMinerWorld
         if (pilot == null) return false;
         var (at, velocity, facing) = m.Promote();
         pilot.Take(m, at, new Vector3(velocity.X, velocity.Y, velocity.Z), new Vector3(facing.X, facing.Y, facing.Z));
-        LastPromotionErrorM = WorldOrigin.ToUniverse(pilot.Ship.GlobalPosition).DistanceTo(at);
+        LastPromotionErrorM = WorldOrigin.ToUniverse(pilot.Ship).DistanceTo(at);
         _outsideFor[m] = 0;
         Promotions++;
         return true;
@@ -242,5 +243,5 @@ public partial class AgentDirector : Node, IMinerWorld
     /// <summary>One line per miner for diagnostics (autoplay, smoke test).</summary>
     public string Describe(MinerAgent m) =>
         $"{m.Name,-14} {m.Level,-8} {m.Phase,-8} rock {m.TargetRock,4}  hold {m.Hold.UsedM3,4:F1} m³  fuel {m.Ship.Propellant,5:F0} kg  hull {m.Ship.HullHealth:P0}  " +
-        $"trips {m.Trips}  raided {m.TimesRaided}  credits {m.Account.Credits}  from player {m.Position.DistanceTo(Player) / 1000,8:F1} km";
+        $"trips {m.Trips}  raided {m.TimesRaided}  credits {m.Account.Credits}  from player {m.Position.DistanceTo(Player(m.Position)) / 1000,8:F1} km";
 }

@@ -28,7 +28,7 @@ public sealed class AiJump
     public bool Done { get; private set; }
     public bool Cruising => _transit != null && !Done;
     /// <summary>Where the ship is (tracked while cruising).</summary>
-    public UniversePosition At => _transit?.At ?? WorldOrigin.ToUniverse(_ship.GlobalPosition);
+    public UniversePosition At => _transit?.At ?? WorldOrigin.ToUniverse(_ship);
 
     AiJump(ShipController ship, WorldOrigin origin, Func<UniversePosition> aim, Func<Vector3> arrivalVelocity, bool vanish)
     {
@@ -61,7 +61,7 @@ public sealed class AiJump
         if (_ship.State.Destroyed || _ship.State.Drive is not { } drive) { Abort(); return null; }
         if (_transit == null)
         {
-            var here = WorldOrigin.ToUniverse(_ship.GlobalPosition);
+            var here = WorldOrigin.ToUniverse(_ship);
             var aim = _aim();
             var dir = aim - here;
             var toward = new Vector3(dir.X, dir.Y, dir.Z).Normalized();
@@ -69,10 +69,7 @@ public sealed class AiJump
             return _ship.GlobalPosition + toward * 10_000f;
         }
         _transit.Step(drive, dt, _aim());
-        var local = WorldOrigin.ToWorld(_transit.At);
-        bool inView = local.Length() < _origin.ParkDistanceM;
-        _ship.Visible = inView;
-        if (inView) _ship.GlobalPosition = local;
+        bool inView = Show(_transit.At);
         if (drive.State == LongRangeDrive.DriveState.Idle) Drop(_transit.At);
         else if (_vanish && !inView) Abort();
         return null;
@@ -96,9 +93,18 @@ public sealed class AiJump
         _ship.LinearVelocity = Vector3.Zero;
         _ship.AngularVelocity = Vector3.Zero;
         _ship.ProcessMode = Node.ProcessModeEnum.Disabled; // out of local physics while the drive carries it
-        var local = WorldOrigin.ToWorld(from);
-        _ship.Visible = local.Length() < _origin.ParkDistanceM;
-        if (_ship.Visible) _ship.GlobalPosition = local;
+        Show(from);
+    }
+
+    /// <summary>Draws the cruising ship where it is, if any player is near enough to see it.</summary>
+    bool Show(UniversePosition at)
+    {
+        var bubble = WorldOrigin.Near(at, _origin.ParkDistanceM);
+        _ship.Visible = bubble != null;
+        if (bubble == null) return false;
+        Bubbles.Enter(_ship, bubble);
+        _ship.GlobalPosition = WorldOrigin.ToWorld(at, bubble);
+        return true;
     }
 
     void Drop(UniversePosition at)

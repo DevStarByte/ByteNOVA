@@ -5,6 +5,7 @@ using ByteNOVA.Gameplay.Ships;
 using ByteNOVA.Simulation.Combat;
 using ByteNOVA.Simulation.Factions;
 using ByteNOVA.Simulation.Ships;
+using ByteNOVA.World.Universe;
 using Godot;
 using NQuaternion = System.Numerics.Quaternion;
 using NVector3 = System.Numerics.Vector3;
@@ -23,19 +24,29 @@ public partial class CombatWorld : Node
     /// <summary>The combat world joins this group so ship-scene nodes (cockpit displays) can find it.</summary>
     public const string WorldGroup = "combat_world";
 
-    readonly ProjectileSystem _projectiles = new();
-    readonly MissileSystem _missiles = new(seed: 7);
+    /// <summary>What flies and what stops it in one bubble (TD-092): positions in different bubbles don't compare.</summary>
+    sealed class Arena
+    {
+        public readonly ProjectileSystem Projectiles = new();
+        public readonly MissileSystem Missiles = new(seed: 7);
+        public Obstacle[] Obstacles = Array.Empty<Obstacle>();
+        public Obstacle[] RockBounds = Array.Empty<Obstacle>();
+        public int VisibleFields = -1; // which fields are in play; rocks are rebuilt when it changes (fields stream in and out, TD-084)
+    }
+    readonly Dictionary<Bubble, Arena> _arenas = new();
+    Arena In(Bubble b) => _arenas.TryGetValue(b, out var a) ? a : _arenas[b] = new Arena();
+    Arena Of(Node node) => In(WorldOrigin.Of(node));
+    Arena Main => In(WorldOrigin.Main);
     readonly List<Detonation> _detonations = new();
     MissileTrack[] _tracks = Array.Empty<MissileTrack>();
     int _decoySide = 1;
     readonly List<ProjectileHit> _hits = new();
     readonly List<NVector3> _obstacleHits = new();
-    Obstacle[] _obstacles = Array.Empty<Obstacle>();
-
-    int _visibleFields = -1; // which fields are in play; rocks are rebuilt when it changes (fields stream in and out, TD-084)
 
     /// <summary>A round struck a rock, at this world point (presentation: dust and sparks).</summary>
     public event Action<Vector3>? ObstacleHit;
+    /// <summary>The same for every bubble (the co-op host tells its clients): where, and a missile that hit, one that missed, or (null) a round on a rock.</summary>
+    public event Action<Bubble, Vector3, bool?>? Burst;
     readonly List<ShipController> _ships = new();
     readonly HashSet<ShipController> _firing = new();
     readonly HashSet<TurretState> _turretFiring = new();
@@ -43,14 +54,16 @@ public partial class CombatWorld : Node
     HitTarget[] _targets = Array.Empty<HitTarget>();
     SensorTarget[] _sensorTargets = Array.Empty<SensorTarget>();
 
-    public IReadOnlyList<Projectile> Projectiles => _projectiles.Live;
-    public IReadOnlyList<Missile> Missiles => _missiles.Live;
+    public IReadOnlyList<Projectile> Projectiles => Main.Projectiles.Live;
+    public IReadOnlyList<Missile> Missiles => Main.Missiles.Live;
     /// <summary>Rocks that stop rounds and missiles (smallest-axis radius).</summary>
-    public ReadOnlySpan<Obstacle> Obstacles => _obstacles;
+    public ReadOnlySpan<Obstacle> Obstacles => Main.Obstacles;
     /// <summary>Rocks as AI pilots must avoid them (largest-axis radius).</summary>
-    public ReadOnlySpan<Obstacle> RockBounds => _rockBounds;
-    Obstacle[] _rockBounds = Array.Empty<Obstacle>();
-    public IReadOnlyList<Decoy> Decoys => _missiles.Decoys;
+    public ReadOnlySpan<Obstacle> RockBounds => Main.RockBounds;
+    public IReadOnlyList<Decoy> Decoys => Main.Missiles.Decoys;
+    /// <summary>Rounds, missiles and decoys in the space round a node.</summary>
+    public (IReadOnlyList<Projectile> Rounds, IReadOnlyList<Missile> Missiles, IReadOnlyList<Decoy> Decoys) Around(Node node) =>
+        (Of(node).Projectiles.Live, Of(node).Missiles.Live, Of(node).Missiles.Decoys);
 
     /// <summary>A missile went off at this world point; hit = it was on a ship it was homing on (presentation: blast).</summary>
     public event Action<Vector3, bool>? MissileDetonated;
@@ -73,42 +86,49 @@ public partial class CombatWorld : Node
     public override void _Ready()
     {
         AddToGroup(WorldGroup);
-        World.Universe.WorldOrigin.Shifted += OnOriginShifted;
-        foreach (var node in GetTree().GetNodesInGroup(ShipGroup)) _ships.Add((ShipController)node);
+        WorldOrigin.Shifted += OnOriginShifted;
+        foreach (var node in GetTree().GetNodesInGroup(ShipGroup)) Register((ShipController)node);
+        RebuildRocks(WorldOrigin.Main);
+    }
+
+    /// <summary>A ship that joined after the start (a co-op player's own): it gets the next id. Ships are never unregistered: ids stay stable.</summary>
+    public void Register(ShipController ship)
+    {
+        if (_ships.Contains(ship)) return;
+        _ships.Add(ship);
         _targets = new HitTarget[_ships.Count];
         _tracks = new MissileTrack[_ships.Count];
-        RebuildRocks();
         _sensorTargets = new SensorTarget[_ships.Count];
     }
 
-    public override void _ExitTree() => World.Universe.WorldOrigin.Shifted -= OnOriginShifted;
+    public override void _ExitTree() => WorldOrigin.Shifted -= OnOriginShifted;
 
-    void OnOriginShifted(Vector3 by)
+    void OnOriginShifted(Bubble bubble, Vector3 by)
     {
-        var n = ToN(by);
-        _projectiles.Shift(n);
-        _missiles.Shift(n);
-        RebuildRocks();
+        In(bubble).Projectiles.Shift(ToN(by));
+        In(bubble).Missiles.Shift(ToN(by));
+        RebuildRocks(bubble);
     }
 
-    /// <summary>World-space rock lists from the field's exact local data (no error builds up over shifts); none while parked.</summary>
-    /// <summary>Asteroid fields in the scene whose rocks stop rounds (streamed ones come and go).</summary>
-    IEnumerable<World.Asteroids.AsteroidField> Fields() =>
-        GetTree().GetNodesInGroup(World.Asteroids.AsteroidField.Group).OfType<World.Asteroids.AsteroidField>().Where(f => !f.IsQueuedForDeletion());
+    /// <summary>Asteroid fields in this bubble whose rocks stop rounds (streamed ones come and go).</summary>
+    IEnumerable<World.Asteroids.AsteroidField> Fields(Bubble bubble) =>
+        GetTree().GetNodesInGroup(World.Asteroids.AsteroidField.Group).OfType<World.Asteroids.AsteroidField>().Where(f => !f.IsQueuedForDeletion() && WorldOrigin.Of(f) == bubble);
 
-    int VisibleFields()
+    int VisibleFields(Bubble bubble)
     {
         var key = new HashCode();
-        foreach (var f in Fields()) if (f.IsVisibleInTree()) key.Add(f.GetInstanceId());
+        foreach (var f in Fields(bubble)) if (f.IsVisibleInTree()) key.Add(f.GetInstanceId());
         return key.ToHashCode();
     }
 
-    void RebuildRocks()
+    /// <summary>World-space rock lists from the field's exact local data (no error builds up over shifts); none while parked.</summary>
+    void RebuildRocks(Bubble bubble)
     {
-        var live = Fields().Where(f => f.IsVisibleInTree()).ToList(); // parked fields (belt, or a station's) don't count
-        _obstacles = live.SelectMany(f => f.LocalObstacles.Select(o => o with { Center = ToN(f.GlobalTransform * ToGodot(o.Center)) })).ToArray();
-        _rockBounds = live.SelectMany(f => f.LocalBounds.Select(o => o with { Center = ToN(f.GlobalTransform * ToGodot(o.Center)) })).ToArray();
-        _visibleFields = VisibleFields();
+        var live = Fields(bubble).Where(f => f.IsVisibleInTree()).ToList(); // parked fields (belt, or a station's) don't count
+        var arena = In(bubble);
+        arena.Obstacles = live.SelectMany(f => f.LocalObstacles.Select(o => o with { Center = ToN(f.GlobalTransform * ToGodot(o.Center)) })).ToArray();
+        arena.RockBounds = live.SelectMany(f => f.LocalBounds.Select(o => o with { Center = ToN(f.GlobalTransform * ToGodot(o.Center)) })).ToArray();
+        arena.VisibleFields = VisibleFields(bubble);
     }
 
     /// <summary>Game time this combat world has run, s (it runs whether or not a ship is parked).</summary>
@@ -147,7 +167,7 @@ public partial class CombatWorld : Node
         if (ship.State.TryLaunchMissile() is not { } rack || ship.State.Sensors.LockedContact is not { } target) return false;
         var t = ship.GlobalTransform;
         var forward = -t.Basis.Z;
-        _missiles.Launch(ToN(t * ToGodot(rack.Muzzle)), ToN(ship.LinearVelocity + forward * 40f), ToN(forward), IdOf(ship), target.Id, rack.Definition);
+        Of(ship).Missiles.Launch(ToN(t * ToGodot(rack.Muzzle)), ToN(ship.LinearVelocity + forward * 40f), ToN(forward), IdOf(ship), target.Id, rack.Definition);
         return true;
     }
 
@@ -158,22 +178,22 @@ public partial class CombatWorld : Node
         var t = ship.GlobalTransform;
         _decoySide = -_decoySide;
         var kick = t.Basis * new Vector3(_decoySide * 15f, -10f, 25f);
-        _missiles.DeployDecoy(IdOf(ship), ToN(t * ToGodot(dispenser.Mount)), ToN(ship.LinearVelocity + kick),
+        Of(ship).Missiles.DeployDecoy(IdOf(ship), ToN(t * ToGodot(dispenser.Mount)), ToN(ship.LinearVelocity + kick),
                               dispenser.Definition.DecoyLifetimeS, dispenser.Definition.Effectiveness);
         return true;
     }
 
     /// <summary>Missiles homing on this ship (not decoyed): count and nearest range.</summary>
-    public (int Count, float NearestM) IncomingMissiles(ShipController ship) => _missiles.Incoming(IdOf(ship), ToN(ship.GlobalPosition));
+    public (int Count, float NearestM) IncomingMissiles(ShipController ship) => Of(ship).Missiles.Incoming(IdOf(ship), ToN(ship.GlobalPosition));
     /// <summary>Where the nearest missile homing on this ship is, if any.</summary>
-    public Vector3? IncomingMissileAt(ShipController ship) => _missiles.NearestIncoming(IdOf(ship), ToN(ship.GlobalPosition)) is { } m ? new Vector3(m.X, m.Y, m.Z) : null;
+    public Vector3? IncomingMissileAt(ShipController ship) => Of(ship).Missiles.NearestIncoming(IdOf(ship), ToN(ship.GlobalPosition)) is { } m ? new Vector3(m.X, m.Y, m.Z) : null;
 
     readonly Dictionary<ShipController, (double At, int Source)> _lastHit = new();
 
     /// <summary>How long since this ship was last hit by fire, and where the shooter is now (if it's still in play).</summary>
     public (float SinceS, Vector3? ShooterAt) LastHit(ShipController ship) =>
         _lastHit.TryGetValue(ship, out var h)
-            ? ((float)(_time - h.At), ShipById(h.Source) is { Visible: true } s && !s.State.Destroyed ? s.GlobalPosition : null)
+            ? ((float)(_time - h.At), ShipById(h.Source) is { Visible: true } s && !s.State.Destroyed && WorldOrigin.Together(s, ship) ? s.GlobalPosition : null)
             : (float.PositiveInfinity, null);
 
     readonly List<Obstacle> _hazards = new();
@@ -186,33 +206,53 @@ public partial class CombatWorld : Node
     {
         _hazards.Clear();
         var still = ToN(-frameVelocity);
-        foreach (var rock in _rockBounds) _hazards.Add(rock with { Velocity = still });
+        foreach (var rock in Of(asker).RockBounds) _hazards.Add(rock with { Velocity = still });
         foreach (var s in _ships)
         {
-            if (s == asker || s.State.Destroyed || !s.Visible || !s.CanProcess()) continue;
+            if (s == asker || s.State.Destroyed || !s.Visible || !s.CanProcess() || !WorldOrigin.Together(s, asker)) continue;
             var h = s.State.Definition.Hull;
             _hazards.Add(new Obstacle(ToN(s.GlobalPosition), 0.5f * MathF.Sqrt(h.Width * h.Width + h.Height * h.Height + h.Length * h.Length),
                                       ToN(s.LinearVelocity - frameVelocity)));
         }
         foreach (var node in GetTree().GetNodesInGroup(Wreck.Group)) // drifting hulks (TD-081)
-            if (node is Wreck w && w.Visible && w.CanProcess())
+            if (node is Wreck w && w.Visible && w.CanProcess() && WorldOrigin.Together(w, asker))
                 _hazards.Add(new Obstacle(ToN(w.GlobalPosition), w.RadiusM, ToN(w.LinearVelocity - frameVelocity)));
         foreach (var node in GetTree().GetNodesInGroup(World.Stations.OrbitalAnchor.Group))
-            if (node is World.Stations.OrbitalAnchor station && station != except && station.GetChildCount() > 0 && station.GetChild<Node3D>(0).Visible)
+            if (node is World.Stations.OrbitalAnchor station && station != except && WorldOrigin.Together(station, asker) && station.GetChildCount() > 0 && station.GetChild<Node3D>(0).Visible)
                 _hazards.Add(new Obstacle(ToN(station.GlobalPosition), station.BoundingRadiusM, ToN(station.RelativeVelocity - frameVelocity)));
         return System.Runtime.InteropServices.CollectionsMarshal.AsSpan(_hazards);
     }
 
     public override void _PhysicsProcess(double delta)
     {
-        // A field came into play, was parked or unloaded, or rides on something that moves (a station's orbit): refresh the rocks.
-        if (VisibleFields() != _visibleFields || Fields().Any(f => !f.FloatingOrigin && f.IsVisibleInTree())) RebuildRocks();
         float dt = (float)delta;
         _time += delta;
+        if (_arenas.Count > WorldOrigin.All.Count) foreach (var gone in _arenas.Keys.Where(b => !WorldOrigin.All.Contains(b)).ToList()) _arenas.Remove(gone);
+        foreach (var bubble in WorldOrigin.All) Step(bubble, dt);
+        foreach (var ship in _ships)
+        {
+            _drained.Clear();
+            ship.State.Events.DrainTo(_drained);
+            foreach (var e in _drained)
+            {
+                if (e.Kind is ShipEventKind.ShieldHit or ShipEventKind.HullHit && e.SourceId >= 0) _lastHit[ship] = (_time, e.SourceId);
+                if (ShipById(e.SourceId) is { Faction: Reputation.Player } && ship.Faction != Reputation.Player) Judge(ship, e);
+                ShipEventRaised?.Invoke(ship, e);
+            }
+        }
+    }
+
+    /// <summary>One tick of fire, hits and sensors among the ships of one bubble.</summary>
+    void Step(Bubble bubble, float dt)
+    {
+        var arena = In(bubble);
+        // A field came into play, was parked or unloaded, or rides on something that moves (a station's orbit): refresh the rocks.
+        if (VisibleFields(bubble) != arena.VisibleFields || Fields(bubble).Any(f => !f.FloatingOrigin && f.IsVisibleInTree())) RebuildRocks(bubble);
         int count = 0, sensorCount = 0, trackCount = 0;
         for (int id = 0; id < _ships.Count; id++)
         {
             var ship = _ships[id];
+            if (WorldOrigin.Of(ship) != bubble) continue;
             var t = ship.GlobalTransform;
             if (!ship.State.Destroyed && ship.Visible && ship.State.Drive?.State != Simulation.Ships.LongRangeDrive.DriveState.Cruising) // mid-jump: out of combat
             {
@@ -228,39 +268,33 @@ public partial class CombatWorld : Node
 
         _hits.Clear();
         _obstacleHits.Clear();
-        _projectiles.Step(dt, _targets.AsSpan(0, count), _hits, _obstacles, _obstacleHits);
-        foreach (var p in _obstacleHits) ObstacleHit?.Invoke(new Vector3(p.X, p.Y, p.Z));
+        arena.Projectiles.Step(dt, _targets.AsSpan(0, count), _hits, arena.Obstacles, _obstacleHits);
+        foreach (var p in _obstacleHits)
+        {
+            if (bubble.IsMain) ObstacleHit?.Invoke(ToGodot(p));
+            Burst?.Invoke(bubble, ToGodot(p), null);
+        }
         foreach (var hit in _hits) _ships[hit.TargetId].State.ApplyHit(hit.LocalPoint, hit.Damage, hit.OwnerId);
 
         _detonations.Clear();
-        _missiles.Step(dt, _tracks.AsSpan(0, trackCount), _detonations, _obstacles);
+        arena.Missiles.Step(dt, _tracks.AsSpan(0, trackCount), _detonations, arena.Obstacles);
         foreach (var d in _detonations)
         {
-            var at = new Vector3(d.Position.X, d.Position.Y, d.Position.Z);
+            var at = ToGodot(d.Position);
             if (d.TargetId >= 0 && d.Damage > 0f)
             {
                 var target = _ships[d.TargetId];
                 target.State.ApplyHit(ToN(target.GlobalTransform.AffineInverse() * at), d.Damage, d.OwnerId);
             }
-            MissileDetonated?.Invoke(at, d.TargetId >= 0);
+            if (bubble.IsMain) MissileDetonated?.Invoke(at, d.TargetId >= 0);
+            Burst?.Invoke(bubble, at, d.TargetId >= 0);
         }
 
         for (int id = 0; id < _ships.Count; id++)
         {
+            if (WorldOrigin.Of(_ships[id]) != bubble) continue;
             var t = _ships[id].GlobalTransform;
             _ships[id].State.UpdateSensors(id, ToN(t.Origin), ToN(-t.Basis.Z), _sensorTargets.AsSpan(0, sensorCount), dt);
-        }
-
-        foreach (var ship in _ships)
-        {
-            _drained.Clear();
-            ship.State.Events.DrainTo(_drained);
-            foreach (var e in _drained)
-            {
-                if (e.Kind is ShipEventKind.ShieldHit or ShipEventKind.HullHit && e.SourceId >= 0) _lastHit[ship] = (_time, e.SourceId);
-                if (ShipById(e.SourceId) is { Faction: Reputation.Player } && ship.Faction != Reputation.Player) Judge(ship, e);
-                ShipEventRaised?.Invoke(ship, e);
-            }
         }
     }
 
@@ -287,7 +321,7 @@ public partial class CombatWorld : Node
             // Converge on the locked target's range (TD-028), otherwise at the ship's default convergence.
             var local = ship.State.FireDirection(weapon, ship.State.Sensors.LockStatus == LockStatus.Locked ? ship.State.Sensors.LockedContact?.Distance : null);
             var forward = (t.Basis * new Vector3(local.X, local.Y, local.Z)).Normalized();
-            _projectiles.Spawn(new Projectile
+            Of(ship).Projectiles.Spawn(new Projectile
             {
                 Position = ToN(muzzle),
                 Velocity = ToN(ship.LinearVelocity + forward * weapon.Definition.MuzzleVelocityMps), // rounds inherit the ship's velocity

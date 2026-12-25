@@ -96,7 +96,7 @@ public partial class PlayerRespawn : Node
     {
         if (ShipLost) return;
         ShipLost = true;
-        var wreck = AddWreck(World.Universe.WorldOrigin.ToUniverse(Ship.GlobalPosition), Ship.GlobalBasis.GetRotationQuaternion(), Ship.LinearVelocity);
+        var wreck = AddWreck(World.Universe.WorldOrigin.ToUniverse(Ship), Ship.GlobalBasis.GetRotationQuaternion(), Ship.LinearVelocity);
         wreck.AngularVelocity = Ship.AngularVelocity;
         Simulation.Economy.Salvage.MoveAll(Ship.State.Cargo, wreck.Hold, Economy.Data);
         Combat.SetFiring(Ship, false);
@@ -185,7 +185,7 @@ public partial class PlayerRespawn : Node
         .Select(s => s.GetNodeOrNull<AiPilot>("AiPilot"))
         .Where(p => p != null && p.CanProcess() && p.Alive && p.SupplyState == AiPilot.Supply.OnDuty
                     && !Combat.Reputation.AreHostile(Simulation.Factions.Reputation.Player, p.Ship.Faction)
-                    && p.Ship.GlobalPosition.DistanceTo(at) < BeaconRangeM)
+                    && World.Universe.WorldOrigin.Together(p.Ship, Player.Vessel) && p.Ship.GlobalPosition.DistanceTo(at) < BeaconRangeM)
         .MinBy(p => p!.Ship.GlobalPosition.DistanceTo(at));
 
     /// <summary>Hands the rescuer back to its own pilot (and forgets it unless <paramref name="keep"/>).</summary>
@@ -214,7 +214,7 @@ public partial class PlayerRespawn : Node
         // The body left behind: the hulk drifts on as it was going, with the cargo still in its hold (a lost ship left it already).
         if (!ShipLost)
         {
-            var wreck = AddWreck(World.Universe.WorldOrigin.ToUniverse(Ship.GlobalPosition), Ship.GlobalBasis.GetRotationQuaternion(), Ship.LinearVelocity);
+            var wreck = AddWreck(World.Universe.WorldOrigin.ToUniverse(Ship), Ship.GlobalBasis.GetRotationQuaternion(), Ship.LinearVelocity);
             wreck.AngularVelocity = Ship.AngularVelocity;
             Simulation.Economy.Salvage.MoveAll(Ship.State.Cargo, wreck.Hold, Economy.Data);
         }

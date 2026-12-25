@@ -39,7 +39,7 @@ public partial class DockingPort : Node3D
 
     public override void _EnterTree() => AddToGroup(Group);
 
-    public bool InRange(ShipController ship) => IsVisibleInTree() && ship.GlobalPosition.DistanceTo(GlobalPosition) < RangeM;
+    public bool InRange(ShipController ship) => IsVisibleInTree() && World.Universe.WorldOrigin.Together(this, ship) && ship.GlobalPosition.DistanceTo(GlobalPosition) < RangeM;
 
     /// <summary>Clamp the ship onto the pad, or release it. False if it can't dock (too far, too fast, pad taken).</summary>
     public bool Toggle(ShipController ship)

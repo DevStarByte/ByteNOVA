@@ -49,7 +49,7 @@ public partial class PatrolRotation : Node
 
     public override void _Ready()
     {
-        _beltHome = WorldOrigin.ToUniverse(Pilot.Ship.GlobalPosition);
+        _beltHome = WorldOrigin.ToUniverse(Pilot.Ship);
         _changeAtS = System.TimeS + DutyS;
     }
 
@@ -103,7 +103,7 @@ public partial class PatrolRotation : Node
     {
         _atStation = toStation;
         var to = DutyPoint(toStation);
-        if (WorldOrigin.ToWorld(to).Length() > Origin.ParkDistanceM * 0.9f)
+        if (WorldOrigin.Near(to, Origin.ParkDistanceM * 0.9f) == null)
         {
             Origin.Place(Pilot.Ship, to);
             Arrived();

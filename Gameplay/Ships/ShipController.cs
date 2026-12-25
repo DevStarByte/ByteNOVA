@@ -142,7 +142,7 @@ public partial class ShipController : RigidBody3D
         World.Stations.OrbitalAnchor? best = null;
         float bestDistance = ReferenceRangeM;
         foreach (var node in GetTree().GetNodesInGroup(World.Stations.OrbitalAnchor.Group))
-            if (node is World.Stations.OrbitalAnchor station && station.IsInsideTree() && station.GetChildCount() > 0 && station.GetChild<Node3D>(0).Visible)
+            if (node is World.Stations.OrbitalAnchor station && station.IsInsideTree() && World.Universe.WorldOrigin.Together(station, this) && station.GetChildCount() > 0 && station.GetChild<Node3D>(0).Visible)
             {
                 float d = station.GlobalPosition.DistanceTo(GlobalPosition);
                 if (d < bestDistance) (best, bestDistance) = (station, d);

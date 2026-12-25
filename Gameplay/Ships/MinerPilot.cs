@@ -53,8 +53,9 @@ public partial class MinerPilot : Node
         _toMouth = false;
         _noBeamS = 0f;
         Director.Origin.Release(Ship); // an idle pool ship may have been parked far away
+        if (WorldOrigin.Near(at, double.MaxValue) is { } near) Bubbles.Enter(Ship, near);
         Ship.ProcessMode = ProcessModeEnum.Inherit; // back into physics first: state set while removed doesn't survive
-        var position = WorldOrigin.ToWorld(at);
+        var position = WorldOrigin.ToWorld(at, Ship);
         if (facing.LengthSquared() < 1e-6f) facing = Vector3.Forward;
         var up = Mathf.Abs(facing.Normalized().Dot(Vector3.Up)) > 0.95f ? Vector3.Right : Vector3.Up;
         Ship.ResetToFactory(new Transform3D(Basis.LookingAt(facing, up), position));
@@ -82,13 +83,13 @@ public partial class MinerPilot : Node
         {
             case MinerAgent.MinerPhase.Outbound:
             {
-                var goal = WorldOrigin.ToWorld(agent.LegTo);
+                var goal = WorldOrigin.ToWorld(agent.LegTo, Ship);
                 if (Ship.GlobalPosition.DistanceTo(goal) < ArriveM && (Ship.LinearVelocity - Ship.ReferenceVelocity).Length() < 3f)
                 {
                     agent.BeginMining();
                     _noBeamS = 0f;
                 }
-                else Fly(goal, delta, null, WorldOrigin.ToWorld(agent.RockAt(Director)!.Value));
+                else Fly(goal, delta, null, WorldOrigin.ToWorld(agent.RockAt(Director)!.Value, Ship));
                 break;
             }
             case MinerAgent.MinerPhase.Mining:
@@ -98,7 +99,7 @@ public partial class MinerPilot : Node
             {
                 var station = Director.Economy.Station(agent.Home);
                 if (station == null) { Director.Demote(agent, AgentLevel.Coarse); return; }
-                var dock = WorldOrigin.ToWorld(agent.LegTo);
+                var dock = WorldOrigin.ToWorld(agent.LegTo, Ship);
                 var mouth = station.GlobalTransform * TrafficPilot.MouthLocal;
                 if (!_toMouth && Ship.GlobalPosition.DistanceTo(dock) < ArriveM * 2) _toMouth = true;
                 if (_toMouth && Ship.GlobalPosition.DistanceTo(mouth) < MouthM)
@@ -130,7 +131,7 @@ public partial class MinerPilot : Node
             return;
         }
         state.SetMode(ShipMode.Mining);
-        var rock = WorldOrigin.ToWorld(agent.RockAt(Director)!.Value);
+        var rock = WorldOrigin.ToWorld(agent.RockAt(Director)!.Value, Ship);
         // Hold the spot (flight assist brakes to the station-relative rest) and turn the nose onto the rock.
         Ship.Command = new FlightCommand(NVector3.Zero, Turn(rock, out float off));
         bool onRock = off < AimedDeg && _laser.Aimed is { } aimed && aimed.Index == agent.TargetRock && aimed.Field.FieldId == agent.FieldId;

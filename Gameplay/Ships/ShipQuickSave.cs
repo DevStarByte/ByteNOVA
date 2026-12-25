@@ -41,7 +41,7 @@ public partial class ShipQuickSave : Node
         try
         {
             var q = Ship.GlobalBasis.GetRotationQuaternion();
-            var at = WorldOrigin.ToUniverse(Ship.GlobalPosition);
+            var at = WorldOrigin.ToUniverse(Ship);
             var save = new WorldSaveData
             {
                 TimeS = System.TimeS,
@@ -125,7 +125,7 @@ public partial class ShipQuickSave : Node
             Player.SetProfile(save.Character); // who you were and what you wore
             Economy.Contracts.Restore(save.Contracts);
             Sectors.Map.Restore(save.RocksCut, save.RocksScanned);
-            foreach (var field in Sectors.Loaded.Values) field.RefreshAll();
+            foreach (var field in Sectors.AllNodes) field.RefreshAll();
             Agents?.Restore(save.Miners, minerShips); // after the rocks: miners pick up their cut where it is
             if (save.Factions != null) Agents?.RestoreFactions(save.Factions, warships);
             System.SetTime(save.TimeS);

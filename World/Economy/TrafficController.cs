@@ -3,6 +3,7 @@ using System.Linq;
 using ByteNOVA.Gameplay.Combat;
 using ByteNOVA.Gameplay.Ships;
 using ByteNOVA.Simulation.Economy;
+using ByteNOVA.World.Universe;
 using Godot;
 
 namespace ByteNOVA.World.Economy;
@@ -96,13 +97,13 @@ public partial class TrafficController : Node
         var active = GetTree().GetNodesInGroup(CombatWorld.ShipGroup).OfType<ShipController>()
             .Select(s => s.GetNodeOrNull<AiPilot>("AiPilot"))
             .OfType<AiPilot>()
-            .Where(p => p.ProcessMode != ProcessModeEnum.Disabled && p.Alive)
+            .Where(p => p.ProcessMode != ProcessModeEnum.Disabled && p.Alive && WorldOrigin.Together(p.Ship, pilot.Ship))
             .ToList();
         var pirates = active.Where(p => reputation.AreHostile(p.Ship.Faction, pilot.Ship.Faction)).ToList();
         if (pirates.Count == 0) return; // nobody to come: the raid stays abstract
         var responders = active.Where(p => !pirates.Contains(p) && !reputation.AreHostile(p.Ship.Faction, pilot.Ship.Faction)
                                            && pirates.Any(r => reputation.AreHostile(p.Ship.Faction, r.Ship.Faction))
-                                           && p.Ship.GlobalPosition.DistanceTo(pilot.Ship.GlobalPosition) < ResponseRangeM).ToList();
+                                           && WorldOrigin.Together(p.Ship, pilot.Ship) && p.Ship.GlobalPosition.DistanceTo(pilot.Ship.GlobalPosition) < ResponseRangeM).ToList();
         pilot.Jammed = true;
         _raids.Add(new Raid { Trader = trader, Pilot = pilot, Pirates = pirates, Responders = responders });
         Say($"MAYDAY: {trader.Name} jammed at the jump point off {pilot.Station!.DisplayName}. Pirates inbound.");

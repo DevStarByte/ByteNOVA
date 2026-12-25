@@ -55,18 +55,20 @@ public partial class TrafficPilot : Node
         var from = station.GlobalTransform * (arriving ? JumpLocal : MouthLocal);
         _goalLocal = arriving ? MouthLocal : JumpLocal;
         var goal = station.GlobalTransform * _goalLocal;
+        World.Universe.Bubbles.Enter(Ship, World.Universe.WorldOrigin.Of(station));
         Ship.ProcessMode = ProcessModeEnum.Inherit; // back into physics first: state set while removed doesn't survive
         Ship.ResetToFactory(new Transform3D(Basis.LookingAt(goal - from, station.GlobalBasis.Y), from));
         Ship.LinearVelocity = station.RelativeVelocity; // co-moving with the station, as the drive delivers it
         Ship.FlightAssist = true;
         if (arriving)
-            _jump = AiJump.Arrive(Ship, Origin, World.Universe.WorldOrigin.ToUniverse(station.GlobalTransform * DropInFromLocal),
-                                  () => World.Universe.WorldOrigin.ToUniverse(station.GlobalTransform * JumpLocal), () => station.RelativeVelocity);
+            _jump = AiJump.Arrive(Ship, Origin, World.Universe.WorldOrigin.ToUniverse(station.GlobalTransform * DropInFromLocal, World.Universe.WorldOrigin.Of(station)),
+                                  () => World.Universe.WorldOrigin.ToUniverse(station.GlobalTransform * JumpLocal, World.Universe.WorldOrigin.Of(station)), () => station.RelativeVelocity);
     }
 
     public override void _PhysicsProcess(double delta)
     {
         if (_station == null) return;
+        if (_jump == null && !World.Universe.WorldOrigin.Together(Ship, _station)) { Park(); return; } // the station went with other players
         if (Ship.State.Destroyed || !_station.GetChild<Node3D>(0).Visible) { Park(); return; } // lost, or the station is parked
         if (_jump != null)
         {

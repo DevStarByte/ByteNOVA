@@ -79,7 +79,7 @@ public partial class NavigationComputer : Node
         return Ship.State.EngageDrive(DistanceM);
     }
 
-    public UniversePosition Here => WorldOrigin.ToUniverse(Ship.GlobalPosition);
+    public UniversePosition Here => WorldOrigin.ToUniverse(Ship);
 
     /// <summary>Where the drive stops for the selected destination, right now (bodies move).</summary>
     public UniversePosition AimPoint => AimPointFor(Target);
@@ -167,7 +167,8 @@ public partial class NavigationComputer : Node
         if (step <= 0 || remaining <= 0) return;
         double f = step / remaining;
         var by = new Vector3((float)((aim.X - here.X) * f), (float)((aim.Y - here.Y) * f), (float)((aim.Z - here.Z) * f));
+        Bubbles.Current?.Arrange(); // others near us stay where they are: a cruising ship gets its own space first (TD-092)
         Ship.GlobalPosition += by;
-        Origin.ShiftBy(by); // the ship lands back near the engine origin; the universe moved past it
+        Origin.ShiftBy(by, WorldOrigin.Of(Ship)); // the ship lands back near the engine origin; the universe moved past it
     }
 }

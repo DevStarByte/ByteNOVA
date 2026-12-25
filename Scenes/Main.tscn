@@ -312,8 +312,9 @@ PilotInput = NodePath("../PlayerInput")
 System = NodePath("../StarSystem")
 Origin = NodePath("../WorldOrigin")
 
-[node name="GravityField" type="Node" parent="." node_paths=PackedStringArray("System", "Player")]
+[node name="GravityField" type="Node" parent="." node_paths=PackedStringArray("System", "Player", "Origin")]
 script = ExtResource("25_gravity")
+Origin = NodePath("../WorldOrigin")
 System = NodePath("../StarSystem")
 Player = NodePath("../Player")
 

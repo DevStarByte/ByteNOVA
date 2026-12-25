@@ -90,7 +90,7 @@ public partial class OrbitalAnchor : Node3D
 
     void Place()
     {
-        var local = WorldOrigin.ToWorld(UniversePos);
+        var local = WorldOrigin.ToWorld(UniversePos, this);
         bool near = local.Length() < ParkDistanceM;
         foreach (var child in GetChildren())
             if (child is Node3D n)

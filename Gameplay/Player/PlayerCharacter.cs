@@ -29,6 +29,8 @@ public partial class PlayerCharacter : CharacterBody3D
 
     public Mode State { get; private set; } = Mode.OnFoot;
     public PilotSeat? Seat { get; private set; }
+    /// <summary>What carries the player through space: the vessel or station they are in, or their suit on EVA.</summary>
+    public Node3D Vessel => State == Mode.Eva ? Eva : Interior.Host;
     public Interactable? Focus { get; private set; }
     /// <summary>A screen (trade terminal) has the keyboard: no moving, looking or interacting.</summary>
     public bool InputLocked { get; set; }

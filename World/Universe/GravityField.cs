@@ -13,11 +13,14 @@ namespace ByteNOVA.World.Universe;
 /// </summary>
 public partial class GravityField : Node
 {
+    public const string Group = "gravity_field";
+
     [Export] public StarSystemView System { get; set; } = null!;
     [Export] public PlayerCharacter Player { get; set; } = null!;
+    [Export] public WorldOrigin Origin { get; set; } = null!;
 
-    /// <summary>The body the local frame rides with, or null (free fall around the star).</summary>
-    public StarSystem.BodyDefinition? Frame { get; private set; }
+    /// <summary>The body the local player's frame rides with, or null (free fall around the star).</summary>
+    public StarSystem.BodyDefinition? Frame => WorldOrigin.Main.Frame;
     /// <summary>Gravity at the player, m/s² (world vector).</summary>
     public Vector3 Acceleration { get; private set; }
     /// <summary>Height above the frame body's surface at the player, m (∞ without a frame).</summary>
@@ -25,69 +28,83 @@ public partial class GravityField : Node
 
     // Right after the star-system clock and before anything places itself from universe positions (stations, ships),
     // so time and the moving frame advance together within a tick.
-    public override void _Ready() => ProcessPhysicsPriority = -10;
-
-    UniversePosition _lastFocus;
-    bool _hasLast;
+    public override void _Ready()
+    {
+        AddToGroup(Group);
+        ProcessPhysicsPriority = -10;
+    }
 
     public override void _PhysicsProcess(double delta)
     {
+        foreach (var bubble in WorldOrigin.All) Step(bubble, delta);
+    }
+
+    /// <summary>Ships, wrecks and suits in this bubble: what gravity pulls on.</summary>
+    global::System.Collections.Generic.IEnumerable<T> In<T>(string group, Bubble bubble) where T : Node
+    {
+        foreach (var node in GetTree().GetNodesInGroup(group))
+            if (node is T t && WorldOrigin.Of(t) == bubble) yield return t;
+    }
+
+    void Step(Bubble bubble, double delta)
+    {
+        if (Origin.FocusOf(bubble) is not { } focusNode) return;
         var system = System.System;
         double t = System.TimeS;
-        var focusNode = Player.State == PlayerCharacter.Mode.Eva ? (Node3D)Player.Eva : Player.Interior.Host;
-        var focus = WorldOrigin.ToUniverse(focusNode.GlobalPosition);
+        var focus = WorldOrigin.ToUniverse(focusNode);
         var frame = system.DominantBody(focus, t);
 
-        if (frame?.Id != Frame?.Id)
+        if (frame?.Id != bubble.Frame?.Id)
         {
             // Flown across a boundary: re-express local velocities in the new frame. A teleport or a long-range jump
             // skips this (the drive arrives matched to its destination; a respawn starts at rest).
-            bool continuous = _hasLast && _lastFocus.DistanceTo(focus) < 100_000;
+            bool continuous = bubble.HasLast && bubble.LastFocus.DistanceTo(focus) < 100_000;
             if (continuous)
             {
-                var change = ToGodot(FrameVelocity(frame, t)) - ToGodot(FrameVelocity(Frame, t));
-                foreach (var node in GetTree().GetNodesInGroup(Gameplay.Combat.CombatWorld.ShipGroup)) ((ShipController)node).LinearVelocity -= change;
-                foreach (var node in GetTree().GetNodesInGroup(Wreck.Group)) ((Wreck)node).LinearVelocity -= change;
-                if (Player.Eva.Active) Player.Eva.Velocity -= change;
+                var change = ToGodot(FrameVelocity(frame, t)) - ToGodot(FrameVelocity(bubble.Frame, t));
+                foreach (var ship in In<ShipController>(Gameplay.Combat.CombatWorld.ShipGroup, bubble)) ship.LinearVelocity -= change;
+                foreach (var wreck in In<Wreck>(Wreck.Group, bubble)) wreck.LinearVelocity -= change;
+                foreach (var suit in In<EvaController>(EvaController.Group, bubble)) if (suit.Active) suit.Velocity -= change;
             }
-            Frame = frame;
+            bubble.Frame = frame;
         }
-        _lastFocus = focus;
-        _hasLast = true;
+        bubble.LastFocus = focus;
+        bubble.HasLast = true;
 
-        if (Frame == null)
+        if (bubble.Frame == null)
         {
+            if (!bubble.IsMain) return;
             Acceleration = Vector3.Zero;
             AltitudeM = double.PositiveInfinity;
             return;
         }
 
         // Ride with the body: everything local is carried along at its orbital velocity.
-        var v = FrameVelocity(Frame, t);
-        WorldOrigin.Advance(UniversePosition.Scale(v, delta));
+        bubble.Offset += UniversePosition.Scale(FrameVelocity(bubble.Frame, t), delta);
 
-        foreach (var node in GetTree().GetNodesInGroup(Gameplay.Combat.CombatWorld.ShipGroup))
+        foreach (var ship in In<ShipController>(Gameplay.Combat.CombatWorld.ShipGroup, bubble))
         {
-            var ship = (ShipController)node;
             if (!ship.Visible || ship.ProcessMode == ProcessModeEnum.Disabled) continue;
-            var at = WorldOrigin.ToUniverse(ship.GlobalPosition);
-            var g = ToGodot(system.GravityOf(Frame, at, t));
-            ship.ApplyCentralForce(g * ship.Mass);
-            if (!ship.State.Destroyed && system.PositionOf(Frame.Id, t).DistanceTo(at) < Frame.RadiusM)
+            var at = WorldOrigin.ToUniverse(ship);
+            ship.ApplyCentralForce(ToGodot(system.GravityOf(bubble.Frame, at, t)) * ship.Mass);
+            if (!ship.State.Destroyed && system.PositionOf(bubble.Frame.Id, t).DistanceTo(at) < bubble.Frame.RadiusM)
                 ship.State.ApplyDamage(1e9f); // hit the surface
         }
-        foreach (var node in GetTree().GetNodesInGroup(Wreck.Group))
+        foreach (var wreck in In<Wreck>(Wreck.Group, bubble))
         {
-            var wreck = (Wreck)node;
             if (wreck.ProcessMode == ProcessModeEnum.Disabled) continue; // parked
-            wreck.ApplyCentralForce(ToGodot(system.GravityOf(Frame, WorldOrigin.ToUniverse(wreck.GlobalPosition), t)) * wreck.Mass);
+            wreck.ApplyCentralForce(ToGodot(system.GravityOf(bubble.Frame, WorldOrigin.ToUniverse(wreck), t)) * wreck.Mass);
         }
-        if (Player.Eva.Active)
-            Player.Eva.Velocity += ToGodot(system.GravityOf(Frame, WorldOrigin.ToUniverse(Player.Eva.GlobalPosition), t)) * (float)delta;
+        foreach (var suit in In<EvaController>(EvaController.Group, bubble))
+            if (suit.Active) suit.Velocity += ToGodot(system.GravityOf(bubble.Frame, WorldOrigin.ToUniverse(suit), t)) * (float)delta;
 
-        Acceleration = ToGodot(system.GravityOf(Frame, focus, t));
-        AltitudeM = system.PositionOf(Frame.Id, t).DistanceTo(focus) - Frame.RadiusM;
+        if (!bubble.IsMain) return;
+        Acceleration = ToGodot(system.GravityOf(bubble.Frame, focus, t));
+        AltitudeM = system.PositionOf(bubble.Frame.Id, t).DistanceTo(focus) - bubble.Frame.RadiusM;
     }
+
+    /// <summary>How fast a bubble's frame moves through the system, m/s.</summary>
+    public Vector3 FrameVelocity(Bubble bubble) => ToGodot(FrameVelocity(bubble.Frame, System.TimeS));
 
     UniversePosition FrameVelocity(StarSystem.BodyDefinition? body, double t) => body == null ? default : System.System.VelocityOf(body.Id, t);
 

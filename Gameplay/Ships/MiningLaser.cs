@@ -55,7 +55,7 @@ public partial class MiningLaser : Node3D
         float range = state.Mode switch { ShipMode.Mining => laser?.RangeM ?? 0f, ShipMode.Scan => ScanRangeM, _ => 0f };
         var muzzle = laser != null && state.Mode == ShipMode.Mining ? Ship.GlobalTransform * ToGodot(state.MountPosition(MiningSlot(state))) : Ship.GlobalPosition;
         var dir = -Ship.GlobalBasis.Z;
-        Aimed = range > 0f ? FindRock(muzzle, dir, range) : null;
+        Aimed = range > 0f ? FindRock(muzzle, dir, range, World.Universe.WorldOrigin.Of(Ship)) : null;
 
         if (state.Mode == ShipMode.Scan && Aimed is { } scanned)
         {
@@ -72,7 +72,7 @@ public partial class MiningLaser : Node3D
             double kg = loaded.Values.Sum();
             LoadedKgPerS = kg / dt;
             LoadedKg += kg;
-            target.Field.RefreshRock(target.Index);
+            foreach (var node in Sectors?.Nodes(target.Field.FieldId) ?? new[] { target.Field }) node.RefreshRock(target.Index); // players elsewhere may see the same rock
         }
 
         _beam.Visible = cutting;
@@ -86,15 +86,17 @@ public partial class MiningLaser : Node3D
         }
     }
 
+    World.Universe.SectorStreamer? Sectors => GetTree().GetFirstNodeInGroup(World.Universe.SectorStreamer.GroupName) as World.Universe.SectorStreamer;
+
     static string MiningSlot(ShipState state) => state.Components.First(c => c.Definition is MiningLaserDefinition).Slot;
 
     /// <summary>The nearest rock the ray from <paramref name="from"/> along <paramref name="dir"/> meets within range (rocks as spheres).</summary>
-    static Target? FindRock(Vector3 from, Vector3 dir, float range)
+    static Target? FindRock(Vector3 from, Vector3 dir, float range, World.Universe.Bubble bubble)
     {
         Target? best = null;
         foreach (var node in ((SceneTree)Engine.GetMainLoop()).GetNodesInGroup(AsteroidField.Group))
         {
-            if (node is not AsteroidField { Rocks: { } rocks } field) continue;
+            if (node is not AsteroidField { Rocks: { } rocks } field || World.Universe.WorldOrigin.Of(field) != bubble) continue;
             var obstacles = field.LocalObstacles;
             var t = field.GlobalTransform;
             for (int i = 0; i < obstacles.Count; i++)
