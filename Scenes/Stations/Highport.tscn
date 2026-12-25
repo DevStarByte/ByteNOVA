@@ -12,6 +12,7 @@
 [ext_resource type="Script" path="res://World/Stations/ConcourseBuilder.cs" id="10_concourse"]
 [ext_resource type="Script" path="res://World/Stations/StationLife.cs" id="11_life"]
 [ext_resource type="Script" path="res://Gameplay/Interaction/ShipyardKiosk.cs" id="12_yard"]
+[ext_resource type="Script" path="res://Gameplay/Interaction/FleetConsole.cs" id="fleet_console"]
 [ext_resource type="Material" path="res://Assets/Materials/hull_plates.tres" id="m_hull"]
 [ext_resource type="Material" path="res://Assets/Materials/interior_panels.tres" id="m_panel"]
 [ext_resource type="Material" path="res://Assets/Materials/deck_plate.tres" id="m_deck"]
@@ -9431,6 +9432,12 @@ position = Vector3(-5.95, 1.5, -81.5)
 rotation = Vector3(0, 1.5708, 0)
 script = ExtResource("12_yard")
 Port = NodePath("../DockingPort")
+
+[node name="FleetConsole" type="Node3D" parent="."]
+position = Vector3(-5.95, 1.45, -73.5)
+rotation = Vector3(0, 1.5708, 0)
+script = ExtResource("fleet_console")
+SizeM = Vector2(0.7, 0.45)
 
 [node name="HangarLight" type="OmniLight3D" parent="."]
 position = Vector3(0, 15, -25)

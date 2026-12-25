@@ -24,6 +24,11 @@ public partial class EconomyWorld : Node
     /// <summary>The job board and the player's accepted contracts (TD-080).</summary>
     public Simulation.Contracts.ContractBook Contracts { get; } = new();
     Gameplay.Combat.CombatWorld? _combat;
+    /// <summary>Latest fleet report for the comms display (TD-097) and how long ago it came in.</summary>
+    public string FleetComms { get; private set; } = "";
+    public double FleetCommsAt { get; private set; } = double.NegativeInfinity;
+    public double FleetCommsAge => _time - FleetCommsAt;
+    double _time;
     double _contractClock;
     double _wageClock;
     float _holdM3 = 8f;
@@ -70,6 +75,7 @@ public partial class EconomyWorld : Node
 
     public override void _PhysicsProcess(double delta)
     {
+        _time += delta;
         foreach (var market in _markets.Values) market.Tick(delta);
         _contractClock -= delta;
         if (_contractClock <= 0 && _combat != null) // the board follows the markets; no need every tick
@@ -85,6 +91,7 @@ public partial class EconomyWorld : Node
         }
         foreach (var trader in _traders)
         {
+            if (Agents is { } fleetDirector && fleetDirector.IsFleetCommanded(trader.Name)) continue; // its fleet agent flies and trades for it (TD-097)
             var (state, location, raids) = (trader.State, trader.Location, trader.TimesRaided);
             var factions = Agents?.Factions; // TD-091: raids out of sight are encounters with the pirates hunting there
             trader.Tick(delta, _markets, Data, TripSeconds, RaidChance,
@@ -98,6 +105,26 @@ public partial class EconomyWorld : Node
     }
 
     Agents.AgentDirector? Agents => GetTree().GetFirstNodeInGroup(World.Agents.AgentDirector.Group) as Agents.AgentDirector;
+
+    /// <summary>A fleet ship's report for the comms display (MFD, wrist).</summary>
+    public void ReportFleet(string ship, string message)
+    {
+        FleetComms = $"{ship}: {message}";
+        FleetCommsAt = _time;
+        GD.Print($"[fleet comms] {FleetComms}");
+    }
+
+    /// <summary>
+    /// Gives an order to one fleet ship from a comms console (TD-097): "trade route A->B", "mine at field X and sell at Y",
+    /// "escort me", "come to my position", "dock and wait [at S]". Returns the console's reply.
+    /// </summary>
+    public string IssueFleetOrder(string ship, string text)
+    {
+        var order = Simulation.Agents.FleetOrders.Parse(text, Data);
+        if (order == null) return "Unknown order. Try: trade route A -> B | mine at field X and sell at Y | escort me | come to my position | dock and wait";
+        if (Agents is not { } agents || agents.FleetAgentByName(ship) == null) return $"No fleet ship named {ship}.";
+        return agents.IssueFleetOrder(ship, text) ? $"{ship}: {order.Describe()}" : $"{ship} cannot take that order.";
+    }
 
     /// <summary>Flight time between two stations' markets right now, from where the stations are.</summary>
     double TripSeconds(string from, string to)

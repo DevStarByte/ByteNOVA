@@ -84,7 +84,11 @@ public partial class ShipQuickSave : Node
             save.RocksScanned = Sectors.Map.CaptureScanned();
             save.Miners = Agents?.Capture() ?? new();
             save.Factions = Agents?.CaptureFactions();
+<<<<<<< HEAD
             save.CoopPlayers = Networking.Replication.CoopShips.Current?.Capture() ?? _awayPlayers;
+=======
+            save.FleetAgents = Agents?.CaptureFleet() ?? new();
+>>>>>>> feat/fb-3
             ShipSave.WriteAtomic(path, WorldSave.Serialize(save));
             GD.Print($"[save] world saved to {path}");
             return true;
@@ -118,6 +122,7 @@ public partial class ShipQuickSave : Node
                 return ShipSave.Deserialize(json, refShip.State.Definition, refShip.Catalog);
             }
             var minerShips = save.Miners.Select(m => AnyModel(m.ShipJson)).ToList();
+            var fleetShips = save.FleetAgents.Select(f => AnyModel(f.ShipJson)).ToList();
             Sectors.Map.Validate(save.RocksCut); // check the rock records against the fields first
             var warships = (save.Factions?.Forces.SelectMany(f => f.Ships) ?? Enumerable.Empty<Simulation.Agents.WarshipSave>())
                 .ToDictionary(w => w.Id, w => AnyModel(w.ShipJson));
@@ -132,6 +137,7 @@ public partial class ShipQuickSave : Node
             Sectors.Map.Restore(save.RocksCut, save.RocksScanned);
             foreach (var field in Sectors.AllNodes) field.RefreshAll();
             Agents?.Restore(save.Miners, minerShips); // after the rocks: miners pick up their cut where it is
+            if (save.FleetAgents.Count > 0) Agents?.RestoreFleet(save.FleetAgents, fleetShips);
             if (save.Factions != null) Agents?.RestoreFactions(save.Factions, warships);
             System.SetTime(save.TimeS);
             Respawn.LastDockedAt = save.LastDockedAt;

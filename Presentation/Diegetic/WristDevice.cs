@@ -119,8 +119,11 @@ public partial class WristDevice : Node
                     ($"{k.Describe(eco.Data)}  {k.Reward:N0} cr  {System.Math.Max(0, k.UntilS - eco.Now) / 3600:0.0} h", WorldScreen.Primary)), 16);
                 break;
             case PageKind.Comms:
-                string comms = Traffic == null || Traffic.Comms.Length == 0 ? "Nothing on the radio." : $"{Traffic.CommsAge / 60:F0} min ago:\n{Traffic.Comms}";
-                c.DrawMultilineString(WorldScreen.MonoFont, at, comms, HorizontalAlignment.Left, size.X - 24, 17, -1, WorldScreen.Primary);
+                var fleetLines = new System.Collections.Generic.List<string>();
+                if (eco.FleetComms.Length > 0 && eco.FleetCommsAge < 600) fleetLines.Add($"FLEET: {eco.FleetComms}");
+                if (Traffic is { Comms.Length: > 0 } && Traffic.CommsAge < 600) fleetLines.Add($"RADIO: {Traffic.Comms}");
+                string comms = fleetLines.Count == 0 ? "Nothing on the radio." : string.Join("\n", fleetLines);
+                c.DrawMultilineString(WorldScreen.MonoFont, at, comms, HorizontalAlignment.Left, size.X - 24, 15, -1, WorldScreen.Primary);
                 break;
             default:
                 var help = Help;

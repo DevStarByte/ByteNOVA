@@ -21,7 +21,7 @@ namespace ByteNOVA.World.Agents;
 /// simulated twice or skipped; promotion and demotion hand over the same <see cref="ShipState"/> (cargo, propellant,
 /// damage) with nothing copied. Streaming owns loading by place (<see cref="ISectorQuery"/>); this owns agents.
 /// </summary>
-public partial class AgentDirector : Node, IMinerWorld
+public partial class AgentDirector : Node, IFleetWorld
 {
     public const string Group = "agents";
     /// <summary>Abstract agents are stepped this often, game s.</summary>
@@ -78,6 +78,7 @@ public partial class AgentDirector : Node, IMinerWorld
     public override void _PhysicsProcess(double delta)
     {
         if (!(delta > 0)) return;
+        FleetPhysics(delta);
         _warOwed += delta;
         foreach (var m in _miners)
             if (m.Level != AgentLevel.Full) _owed[m] += delta; // physical ships live in real time; the rest are owed it
@@ -87,6 +88,7 @@ public partial class AgentDirector : Node, IMinerWorld
         {
             _lodClock = Math.Min(_lodClock - 1, 1);
             Classify(delta);
+            FleetSecond();
             WarSecond();
         }
         foreach (var m in _miners)
@@ -172,6 +174,8 @@ public partial class AgentDirector : Node, IMinerWorld
     {
         foreach (var m in _miners.Where(m => m.Level == AgentLevel.Full && m.FieldId == sectorId).ToList())
             Demote(m, AgentLevel.Coarse); // before the field's rocks and colliders go
+        foreach (var a in _fleet.Where(a => a.Level == AgentLevel.Full && a.Order.Kind == FleetOrderKind.MineAndSell && a.Order.A == sectorId).ToList())
+            DemoteFleet(a, AgentLevel.Coarse);
     }
 
     // IMinerWorld

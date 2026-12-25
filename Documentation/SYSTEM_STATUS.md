@@ -122,6 +122,9 @@ Read this first when resuming work in a new session.
 | Release builds (TD-101): `export_presets.cfg` presets Linux x86_64 and Windows x86_64; `Tools/build_release.sh` builds both into `build/linux` and `build/windows` with Steamworks.NET and its native library, DiscordRPC.dll, `steam_appid.txt` and the icon next to the executable and the Data folder in the pack | script run; Linux export started, menu frame captured, `--steam-selftest` reached SteamAPI init (Steam client not running); Windows export checked on disk only |
 
 Totals: 620 unit checks across 60 sections, 187 smoke checks, 38 multi-crew checks, 16 briefing checks (2026-12-25).
+| Fleet command (TD-097): `FleetOrders` parses all five order forms (names/ids, arrows); trade route buys/sells on the player's account and reports; mine-and-sell cuts rocks and sells; come-to arrives exactly in 1 s and 60 s steps; escort follows a moving player; dock-and-wait docks; promote/demote keeps the same ship state; fleet save round trip and invalid save rejected | unit tests |
+| In-engine: a fleet Kestrel is promoted in loaded space, a typed "come to my position" from Highport's comms console makes it fly in and report on comms; then "escort me" makes it follow the player's moving ship | smoke test |
+
 
 ## Playtest readiness review (done before Step 3)
 

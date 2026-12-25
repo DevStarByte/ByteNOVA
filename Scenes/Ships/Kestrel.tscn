@@ -20,6 +20,7 @@
 [ext_resource type="Script" path="res://Gameplay/Interaction/SuitLocker.cs" id="td088_locker"]
 [ext_resource type="Script" path="res://Presentation/Diegetic/CanopyHud.cs" id="20_hud"]
 [ext_resource type="Script" path="res://Presentation/Cockpit/MasterCaution.cs" id="21_caution"]
+[ext_resource type="Script" path="res://Gameplay/Interaction/FleetConsole.cs" id="fleet_console"]
 
 [sub_resource type="StandardMaterial3D" id="glass_mat"]
 transparency = 1
@@ -1802,6 +1803,12 @@ position = Vector3(0.55, 0.2, 2.9)
 script = ExtResource("14_airlock_panel")
 Ship = NodePath("..")
 AirlockId = "dorsal_airlock"
+
+[node name="FleetConsole" type="Node3D" parent="."]
+position = Vector3(0.72, -0.28, -5.15)
+rotation = Vector3(-0.35, -0.35, 0)
+script = ExtResource("fleet_console")
+SizeM = Vector2(0.32, 0.22)
 
 [node name="CockpitDoor" type="Node3D" parent="." node_paths=PackedStringArray("Grid", "Ship")]
 position = Vector3(0, -0.05, -3.43)

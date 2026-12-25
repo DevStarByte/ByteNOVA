@@ -61,6 +61,14 @@ public sealed class Trader
     /// <summary>The raid on this trip was beaten off: the cargo will arrive.</summary>
     public void CancelRaid() => RaidPending = false;
 
+    /// <summary>An ordered fleet ship (TD-097) docked at a market: the fleet agent moves it there.</summary>
+    public void SyncFleetLocation(string marketId)
+    {
+        Location = marketId;
+        Destination = null;
+        State = TraderState.Docked;
+    }
+
     internal void Restore(TraderState state, string location, string? destination, string? carrying, double secondsLeft, long credits, bool raidPending = false)
     {
         RaidPending = raidPending;

@@ -3343,5 +3343,110 @@ sealed class TestMinerWorld : ByteNOVA.Simulation.Agents.IMinerWorld
         return m;
     }
 }
+Console.WriteLine(failures == 0 ? "\nAll tests passed." : $"\n{failures} test(s) failed.");
+return failures == 0 ? 0 : 1;
+
+CargoHold CargoHoldWith(EconomyData e, string id, double tonnes) { var h = new CargoHold(1000); h.Add(e.Commodity(id), tonnes); return h; }
+
+float ShipReactorEfficiency(ShipState ship) => ship.Components.Select(c => c.Definition).OfType<ReactorDefinition>().First().ConversionEfficiency;
+
+float NewShipHeatIn() { var n = NewShip(); var nb = new Body(); Fly(n, nb, idle, true, dt); return n.Thermal.HeatIn; }
+
+static bool ThrowsInvalidData(Action action)
+{
+    try { action(); return false; }
+    catch (System.IO.InvalidDataException) { return true; }
+}
+
+static bool Throws(Action action)
+{
+    try { action(); return false; }
+    catch (InvalidOperationException) { return true; }
+    catch (ArgumentException) { return true; }
+    catch (System.Text.Json.JsonException) { return true; }
+}
+
+sealed class Body { public Vector3 V, W; }
+
+/// <summary>The faction world's host for tests: fresh Kestrels, the den's stash, the real drive's trip times.</summary>
+sealed class TestFactionHost : IFactionHost
+{
+    readonly Func<ShipState> _newShip;
+    readonly LongRangeDriveDefinition _drive;
+    public TestFactionHost(Func<ShipState> newShip, LongRangeDriveDefinition drive) { _newShip = newShip; _drive = drive; }
+    public ShipState NewShip() => _newShip();
+    public CargoHold PirateStash { get; } = new(1e6);
+    public double TripSeconds(double distanceM) => LongRangeDrive.EstimateTripSeconds(_drive, distanceM);
+}
+
+/// <summary>Sectors for the agent tests: one belt field around the start point, everything within 100 km loaded.</summary>
+sealed class TestSectors : ByteNOVA.Simulation.Agents.ISectorQuery
+{
+    public RockField Field = null!;
+    public List<UniversePosition> Positions = new();
+    public Func<UniversePosition, bool> Loaded = _ => false;
+    public bool IsLoaded(UniversePosition p) => Loaded(p);
+    public RockField? Field_(string id) => id == "kessin_belt" ? Field : null;
+    RockField? ByteNOVA.Simulation.Agents.ISectorQuery.Field(string id) => Field_(id);
+    public UniversePosition RockPosition(string fieldId, int index) => Positions[index];
+#pragma warning disable CS0067 // the test field never streams
+    public event Action<string>? SectorLoaded, SectorUnloaded;
+#pragma warning restore CS0067
+}
+
+/// <summary>The miners' world for unit tests: the real economy data and belt, a 600-rock field laid out like the game's.</summary>
+sealed class TestMinerWorld : ByteNOVA.Simulation.Agents.IMinerWorld
+{
+    readonly TestSectors _sectors = new();
+    readonly Func<ShipState> _newShip;
+    readonly UniversePosition _start;
+    public EconomyData Data { get; }
+    public ByteNOVA.Simulation.Agents.ISectorQuery Sectors => _sectors;
+    public Dictionary<string, Market> Markets { get; }
+    public List<ByteNOVA.Simulation.Agents.MinerAgent> Miners { get; } = new();
+    public double StolenTonnes { get; private set; }
+    public RockField Field => _sectors.Field;
+    public double MinedTonnes => Miners.Sum(m => m.MinedKg) / 1000;
+
+    public TestMinerWorld(EconomyData data, BeltDefinition belt, UniversePosition start, Func<ShipState> newShip, bool certainRaids = false)
+    {
+        Data = certainRaids
+            ? EconomyData.FromJson(System.Text.Json.JsonSerializer.Serialize(data, DataJson.Options).Replace("\"chancePerPass\":0.3", "\"chancePerPass\":1"), "raids.json")
+            : data;
+        Markets = Data.Markets.ToDictionary(m => m.Id, m => new Market(m, Data));
+        _newShip = newShip;
+        _start = start;
+        var rng = new Random(1337);
+        var volumes = new List<double>();
+        for (int i = 0; i < 600; i++)
+        {
+            double x, y, z, r;
+            do { x = rng.NextDouble() * 2 - 1; y = (rng.NextDouble() * 2 - 1) * 0.25; z = rng.NextDouble() * 2 - 1; r = Math.Sqrt(x * x + y * y + z * z) * 4000; }
+            while (r < 200 || r > 4000);
+            _sectors.Positions.Add(new UniversePosition(start.X + x * 4000, start.Y + y * 4000, start.Z + z * 4000));
+            double size = 3 + 87 * Math.Pow(rng.NextDouble(), 3);
+            volumes.Add(RockField.EllipsoidVolume(size, size * 0.75, size * 1.05));
+        }
+        _sectors.Field = new RockField(belt, 1337, volumes);
+    }
+
+    public Market? Market(string id) => Markets.GetValueOrDefault(id);
+    public UniversePosition DockPoint(string marketId) => new(_start.X + 6000, _start.Y + 6, _start.Z + 4300);
+    public void Stolen(string good, double tonnes) { StolenTonnes += tonnes; StolenHook?.Invoke(good, tonnes); }
+    public ShipState NewShip() => _newShip();
+    readonly Random _raids = new(7);
+    /// <summary>Raids decided by a faction world instead of the plain zone roll (TD-091), and where stolen goods go.</summary>
+    public Func<UniversePosition, UniversePosition, string, bool>? RaidHook;
+    public Action<string, double>? StolenHook;
+    public bool Raided(UniversePosition from, UniversePosition to, string victim) => RaidHook?.Invoke(from, to, victim) ?? _raids.NextDouble() < Data.RaidChance(from, to);
+    public double RockMass() => Field.Rocks.Sum(r => r.MassKg);
+
+    public ByteNOVA.Simulation.Agents.MinerAgent AddMiner(string name)
+    {
+        var m = new ByteNOVA.Simulation.Agents.MinerAgent(name, "kessin_claim", "kessin_belt", _newShip(), Data.MinerCredits, DockPoint("kessin_claim"), Data.DockSeconds);
+        Miners.Add(m);
+        return m;
+    }
+}
 // A world save needs a ship record; tests that are not about the ship only need valid JSON there.
 static class AnyShip { public const string Json = "{}"; }

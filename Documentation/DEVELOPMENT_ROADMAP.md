@@ -117,6 +117,7 @@ patrols follow raid heat, escort, strike the den; pirates shift zones, lie low, 
 
 ## ⬜ Phase 9: Crew, fleets and larger ships
 Multi-crew ships with functional stations (pilot, co-pilot, turret, engineering), NPC crew, fleet command through terminals/comms, logistics.
+Done (2026-12-25): fleet command through in-world comms consoles in the Kestrel, Petrel and Highport; typed orders trade, mine-and-sell, escort, come-to and dock-and-wait; fleet agents run on all three detail levels and report on comms (TD-097).
 **Deliverable:** command a crewed ship and a small fleet.
 
 ## ⬜ Phase 10: Industrial empire

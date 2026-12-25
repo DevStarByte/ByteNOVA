@@ -125,8 +125,12 @@ public partial class CockpitMfd : Node3D
         Text(c, new Vector2(12, 28), cautions.Count == 0 ? "NO CAUTIONS" : $"CAUTION  {cautions.Count}", cautions.Count == 0 ? Dim : Primary, 22);
         for (int i = 0; i < System.Math.Min(6, cautions.Count); i++)
             Text(c, new Vector2(12 + (i % 2) * size.X / 2f, 62 + (i / 2) * 30), cautions[i].Text, cautions[i].Danger ? Danger : Warn, 20);
-        if (GetTree().CurrentScene?.GetNodeOrNull<World.Economy.TrafficController>("TrafficController") is { } traffic && traffic.Comms.Length > 0 && traffic.CommsAge < 120)
-            c.DrawString(_font, new Vector2(12, size.Y - 14), $"COMMS {traffic.Comms}", HorizontalAlignment.Left, size.X - 24f, 15, traffic.Comms.StartsWith("MAYDAY") ? Danger : Dim);
+        var traffic = GetTree().CurrentScene?.GetNodeOrNull<World.Economy.TrafficController>("TrafficController");
+        bool radio = traffic is { Comms.Length: > 0 } && traffic.CommsAge < 120;
+        if (radio)
+            c.DrawString(_font, new Vector2(12, size.Y - 14), $"COMMS {traffic!.Comms}", HorizontalAlignment.Left, size.X - 24f, 15, traffic.Comms.StartsWith("MAYDAY") ? Danger : Dim);
+        if (GetTree().CurrentScene?.GetNodeOrNull<World.Economy.EconomyWorld>("EconomyWorld") is { } eco && eco.FleetComms.Length > 0 && eco.FleetCommsAge < 120)
+            c.DrawString(_font, new Vector2(12, size.Y - (radio ? 30 : 14)), $"FLEET {eco.FleetComms}", HorizontalAlignment.Left, size.X - 24f, 15, Primary);
     }
 
     void DrawSystems(MfdCanvas c, Vector2 size)
