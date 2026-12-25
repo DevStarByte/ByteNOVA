@@ -91,7 +91,14 @@ public partial class NavigationComputer : Node
     public UniversePosition AimPointFor(Destination t)
     {
         // A station: stop 3 km out on our side, in front of the hangar to fly in by hand.
-        if (t.Station is { } station) return ShortOf(station.UniversePos, 3000);
+        // A planet surface site: stop 600 m above the pad, matched to the planet's frame; fly down and land (K).
+        if (t.Station is { } station)
+        {
+            var up = station.SurfaceUp;
+            return station.OnSurface
+                ? station.UniversePos + UniversePosition.Scale(new UniversePosition(up.X, up.Y, up.Z), 600)
+                : ShortOf(station.UniversePos, 3000);
+        }
         if (t.BodyId == null) return ShortOf(t.Fixed, t.StandoffM);
         var body = System.System.Body(t.BodyId);
         var center = System.System.PositionOf(t.BodyId, System.TimeS);

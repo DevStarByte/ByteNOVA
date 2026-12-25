@@ -71,11 +71,14 @@ public partial class WristDevice : Node
 
     public void Raise(bool up)
     {
-        _up = up;
-        _mounts.RaiseWrist(up);
+        _up = up && HasDevice;
+        _mounts.RaiseWrist(_up);
     }
 
-    public override void _Process(double delta) => _screen.Visible = _mounts.WristRaised > 0.05f;
+    /// <summary>The worn suit has a wrist device (TD-088: the armoured suit doesn't); without one there is nothing to raise.</summary>
+    bool HasDevice => Player.Body?.WristDevice ?? true;
+
+    public override void _Process(double delta) => _screen.Visible = HasDevice && _mounts.WristRaised > 0.05f;
 
     void Draw(Cockpit.MfdCanvas c)
     {

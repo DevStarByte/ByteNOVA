@@ -24,21 +24,23 @@ public partial class ConcourseBuilder : Node3D
     };
 
     const float Wall = 0.4f, Partition = 0.2f, Door = 2.4f;
-    readonly StandardMaterial3D _hull = new() { AlbedoColor = new Color(0.42f, 0.44f, 0.46f), Metallic = 0.5f, Roughness = 0.6f };
-    readonly StandardMaterial3D _fit = new() { AlbedoColor = new Color(0.62f, 0.63f, 0.6f), Roughness = 0.7f };
+    // Textured station materials shared with Highport.tscn, plus a darker trim and a soft fabric.
+    readonly StandardMaterial3D _hull = GD.Load<StandardMaterial3D>("res://Assets/Materials/interior_panels.tres");
+    readonly StandardMaterial3D _floor = GD.Load<StandardMaterial3D>("res://Assets/Materials/deck_plate.tres");
+    readonly StandardMaterial3D _fit = new() { AlbedoColor = new Color(0.17f, 0.19f, 0.22f), Metallic = 0.75f, Roughness = 0.42f };
     readonly StandardMaterial3D _soft = new() { AlbedoColor = new Color(0.3f, 0.42f, 0.52f), Roughness = 0.95f };
     readonly StandardMaterial3D _screen = new() { ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded, AlbedoColor = new Color(0.3f, 0.85f, 1f) };
 
     public override void _Ready()
     {
         // Side passage from the hangar corridor (its west wall has the gap, z -63..-66).
-        Box("PassageFloor", new(-6.6f, -0.4f, -66.2f), new(-2f, 0f, -62.8f), _hull);
+        Box("PassageFloor", new(-6.6f, -0.4f, -66.2f), new(-2f, 0f, -62.8f), _floor);
         Box("PassageCeiling", new(-6.6f, 3.5f, -66.4f), new(-2f, 3.9f, -62.6f), _hull);
         WallX("PassageN", -62.8f, -6.4f, -2.4f, 3.5f, Wall);
         WallX("PassageS", -66.2f, -6.4f, -2.4f, 3.5f, Wall);
 
         // Concourse: x -40..-6.6, z -84..-58, 6 m high.
-        Box("ConcourseFloor", new(-40.2f, -0.4f, -84.2f), new(-6.4f, 0f, -57.8f), _hull);
+        Box("ConcourseFloor", new(-40.2f, -0.4f, -84.2f), new(-6.4f, 0f, -57.8f), _floor);
         Box("ConcourseCeiling", new(-40.2f, 6f, -84.2f), new(-6.4f, 6.4f, -57.8f), _hull);
         WallX("ConcourseN", -58f, -40.2f, -6.4f, 6f, Wall);
         WallZ("ConcourseW", -40f, -84.2f, -57.8f, 6f, Wall);
@@ -67,7 +69,7 @@ public partial class ConcourseBuilder : Node3D
         Sign("INFIRMARY", new(-14f, 2.9f, -83.75f), 0f);
 
         // Behind it, 3 m high: quarters (x -40..-31.8), mess (-31.8..-21), infirmary (-21..-8).
-        Box("BlockFloor", new(-40.2f, -0.4f, -100.2f), new(-7.8f, 0f, -84f), _hull);
+        Box("BlockFloor", new(-40.2f, -0.4f, -100.2f), new(-7.8f, 0f, -84f), _floor);
         Box("BlockCeiling", new(-40.2f, 3f, -100.2f), new(-7.8f, 3.4f, -84f), _hull);
         WallZ("BlockW", -40f, -100.2f, -84.2f, 3f, Wall);
         WallX("BlockS", -100f, -40.2f, -7.8f, 3f, Wall);

@@ -49,6 +49,8 @@ crate by crate to your own hold; robbing traders costs standing (TD-075).
 Done (2026-12-21): AI ships leave wrecks with their real cargo; pirates carry stolen loot; let-go crates float (TD-081).
 Done (2026-12-25): your own articulated body in first person: walk/run/crouch with planted feet, hands on the controls,
 reaching for what you use, carried things in hand, floating on EVA; the same body for co-op crew (TD-082).
+Done (2026-12-25): character creator on a new game; suits as data with real oxygen, pack and mass figures, changed at
+lockers and bought at the Highport outfitter; peers see your character and suit (TD-088).
 Done (2026-12-25): walk inside boarded ships and wrecks (own grid, gravity only with power, real air, cargo from the
 real hold); bail out of a doomed ship on EVA, the suit beacon calls a patrol pickup (TD-083). Interior gravity decided:
 artificial plating on the Essential bus.

@@ -1,0 +1,46 @@
+[gd_scene load_steps=8 format=3]
+
+[ext_resource type="Script" path="res://World/Planets/PlanetSite.cs" id="1_site"]
+[ext_resource type="Script" path="res://World/Stations/MeshColliders.cs" id="2_colliders"]
+[ext_resource type="Script" path="res://Gameplay/Ships/ShipInterior.cs" id="3_grid"]
+[ext_resource type="Script" path="res://World/Planets/PlanetSurfaceBuilder.cs" id="4_surface"]
+[ext_resource type="Script" path="res://Gameplay/Ships/DockingPort.cs" id="5_port"]
+[ext_resource type="Script" path="res://Gameplay/Interaction/BoardingGantry.cs" id="6_gantry"]
+[ext_resource type="Script" path="res://Gameplay/Interaction/TradeTerminal.cs" id="7_trade"]
+
+[node name="PlanetSite" type="Node3D"]
+script = ExtResource("1_site")
+OnSurface = true
+SurfaceAltitudeM = 120.0
+DisplayName = "Landing Site"
+MarketId = "planet_site"
+
+[node name="Base" type="AnimatableBody3D" parent="."]
+script = ExtResource("2_colliders")
+
+[node name="Hull" type="Node3D" parent="Base"]
+script = ExtResource("3_grid")
+DeckGravity = 9.81
+
+[node name="Surface" type="Node3D" parent="Base/Hull"]
+script = ExtResource("4_surface")
+
+[node name="DockingPort" type="Node3D" parent="Base" node_paths=PackedStringArray("StationGrid")]
+position = Vector3(0, 1.66, 0)
+rotation = Vector3(0, 3.14159, 0)
+script = ExtResource("5_port")
+StationGrid = NodePath("../Hull")
+DeckStand = Vector3(9, 0, 0)
+RangeM = 45.0
+MaxSpeedMps = 4.0
+
+[node name="Gantry" type="Node3D" parent="Base" node_paths=PackedStringArray("Port")]
+position = Vector3(8.5, 1.2, 0)
+script = ExtResource("6_gantry")
+Port = NodePath("../DockingPort")
+
+[node name="TradeTerminal" type="Node3D" parent="Base" node_paths=PackedStringArray("Port")]
+position = Vector3(0, 1.45, -17.7)
+script = ExtResource("7_trade")
+Port = NodePath("../DockingPort")
+SizeM = Vector2(0.9, 0.55)

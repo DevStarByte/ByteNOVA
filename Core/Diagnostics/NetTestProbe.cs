@@ -179,6 +179,8 @@ public partial class NetTestProbe : Node
                 _combat.SetFiring(_ship, false);
                 Check(moved > 1f && hostMoved < 0.01f, $"client input moves only its own body (crew moved {moved:F2} m, host's player {hostMoved:F3} m on {hp.Interior.Host.Name}'s deck)");
                 hp.Crouching = true; // TD-082: the client must see the host's body crouch
+                if (!hp.Profile.OwnedSuits.Contains("eva_rig")) hp.Profile.OwnedSuits.Add("eva_rig");
+                hp.Wear("eva_rig"); // TD-088: and in the suit the host changed into
                 RpcId(_sync.Crew.Keys.First(), MethodName.Command, "effects");
                 RpcId(_sync.Crew.Keys.First(), MethodName.Command, "pose");
                 Next();
@@ -186,6 +188,7 @@ public partial class NetTestProbe : Node
             case 4: // the host switches to the Petrel (TD-086): crew come aboard it
                 if (!_reports.Contains("effects") || !_reports.Contains("pose")) return;
                 GetNode<PlayerCharacter>("../Player").Crouching = false;
+                GetNode<PlayerCharacter>("../Player").Wear(Simulation.Crew.SuitCatalog.StarterSuit);
                 var swap = GetNode<PlayerShipSwap>("../ShipSwap");
                 _petrel = swap.Hull("petrel_gs1")!;
                 _petrel.GlobalTransform = _ship.GlobalTransform;
@@ -303,11 +306,11 @@ public partial class NetTestProbe : Node
         }
         if (_poseUntil > 0)
         {
-            bool seen = _sync.CrewBodies.TryGetValue(1, out var hostBody) && hostBody.Pose == SuitBody.Stance.Crouch;
+            bool seen = _sync.CrewBodies.TryGetValue(1, out var hostBody) && hostBody.Pose == SuitBody.Stance.Crouch && hostBody.Suit.Id == "eva_rig";
             if (seen || _time >= _poseUntil)
             {
                 _poseUntil = -1;
-                RpcId(1, MethodName.Report, "pose", seen, "the host's body is the same SuitBody and I see it crouch (pose replicated)");
+                RpcId(1, MethodName.Report, "pose", seen, "the host's body is the same SuitBody and I see it crouch in the EV-7 rig it changed into (pose and suit replicated)");
             }
         }
         if (_walkUntil > 0 && _time >= _walkUntil)

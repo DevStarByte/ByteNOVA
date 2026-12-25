@@ -1842,7 +1842,7 @@ Section("Production chains (TD-076)");
     }
     Check(Throws(() => EconomyData.FromJson(Recipe(r => r["inputs"] = new System.Text.Json.Nodes.JsonObject { ["gold"] = 2 }), "e.json"))
           && Throws(() => EconomyData.FromJson(Recipe(r => r["cyclesPerHour"] = 0), "e.json"))
-          && EconomyData.FromJson(Recipe(_ => { }), "e.json").Markets.Count == 3,
+          && EconomyData.FromJson(Recipe(_ => { }), "e.json").Markets.Count == 6,
           "a recipe using a good its market doesn't trade (gold), or with no rate, is rejected");
 }
 
@@ -2433,7 +2433,11 @@ Section("Autonomous economy, a simulated week (TD-087)");
     var w = new TestMinerWorld(eco, belt, new UniversePosition(3.9e11, 0, 0), () => new ShipState(definition, catalog));
     foreach (var md in eco.Miners) w.AddMiner(md.Name);
     var traders = eco.Traders.Select(t => new Trader(t.Name, t.Start, 8, eco.TraderCredits, eco.DockSeconds) { Goods = t.Goods.Count > 0 ? t.Goods.ToHashSet() : null }).ToList();
-    var dist = new Dictionary<string, UniversePosition> { ["veyra_highport"] = new(1.62e11, 0, 2.2e7), ["ores_outpost"] = new(8.4e10, 1e7, 0), ["kessin_claim"] = w.DockPoint("kessin_claim") };
+    var dist = new Dictionary<string, UniversePosition>
+    {
+        ["veyra_highport"] = new(1.62e11, 0, 2.2e7), ["ores_outpost"] = new(8.4e10, 1e7, 0), ["kessin_claim"] = w.DockPoint("kessin_claim"),
+        ["ores_surface"] = new(8.4e10 + 3.1e6, 1e7, 0), ["veyra_down"] = new(1.62e11, 0, 2.2e7 + 6.3e6), ["tull_ice"] = new(1.62e11, 0, 2.2e7 - 4.1e8),
+    };
     var drive = (LongRangeDriveDefinition)catalog.Get("hw_lr1_drive");
     double Trip(string x, string y) => LongRangeDrive.EstimateTripSeconds(drive, dist[x].DistanceTo(dist[y]));
     var quiet = eco.Markets.ToDictionary(md => md.Id, md => new Market(md, eco)); // the same week with nobody flying
@@ -2806,7 +2810,11 @@ Section("Factions at war, a simulated month (TD-091)");
         w.StolenHook = (g, t) => { host.PirateStash.Add(eco.Commodity(g), t); fw.Stolen(t); };
         foreach (var md in eco.Miners) w.AddMiner(md.Name);
         var traders = eco.Traders.Select(t => new Trader(t.Name, t.Start, 8, eco.TraderCredits, eco.DockSeconds) { Goods = t.Goods.Count > 0 ? t.Goods.ToHashSet() : null }).ToList();
-        var at = new Dictionary<string, UniversePosition> { ["veyra_highport"] = new(1.62e11, 0, 2.2e7), ["ores_outpost"] = new(8.4e10, 1e7, 0), ["kessin_claim"] = w.DockPoint("kessin_claim") };
+        var at = new Dictionary<string, UniversePosition>
+        {
+            ["veyra_highport"] = new(1.62e11, 0, 2.2e7), ["ores_outpost"] = new(8.4e10, 1e7, 0), ["kessin_claim"] = w.DockPoint("kessin_claim"),
+            ["ores_surface"] = new(8.4e10 + 3.1e6, 1e7, 0), ["veyra_down"] = new(1.62e11, 0, 2.2e7 + 6.3e6), ["tull_ice"] = new(1.62e11, 0, 2.2e7 - 4.1e8),
+        };
         double Trip(string x, string y) => LongRangeDrive.EstimateTripSeconds(drive, at[x].DistanceTo(at[y]));
         bool books = true, bounded = true;
         int pirateHoursAlive = 0, hours = 0, lieLowHours = 0, minPir = 99, maxPir = 0, minAuth = 99, maxAuth = 0;
@@ -2866,6 +2874,125 @@ Section("Factions at war, a simulated month (TD-091)");
     Check(S(f1) == S(f2), "the faction world saved mid-month and loaded carries on exactly");
     var badSave = f1.Capture(); badSave.Forces[0].Treasury = double.NaN;
     Check(Throws(() => WorldSave.Deserialize(WorldSave.Serialize(new WorldSaveData { ShipJson = AnyShip.Json, Factions = badSave }))), "a faction save with invalid numbers is rejected");
+}
+
+Section("Character and suits (TD-088)");
+{
+    var suits = new SuitCatalog();
+    foreach (var file in Directory.GetFiles(Path.Combine(root, "Data/Suits"), "*.json")) suits.AddJson(File.ReadAllText(file), Path.GetFileName(file));
+    var flight = suits[SuitCatalog.StarterSuit];
+    var rig = suits["eva_rig"];
+    var armour = suits["combat_armor"];
+    Check(suits.Contains(SuitCatalog.StationClothing) && suits.PlayerSuits.All(x => !x.NpcOnly && x.Helmet) && suits.PlayerSuits.Count() == 3,
+          "Data/Suits loads: three player suits with helmets, and the station coverall for NPCs");
+
+    string good = File.ReadAllText(Path.Combine(root, "Data/Suits/flight_suit.json"));
+    bool Rejects(string json) { try { new SuitCatalog().AddJson(json, "t"); return false; } catch (InvalidOperationException) { return true; } catch (System.Text.Json.JsonException) { return true; } }
+    Check(Rejects(good.Replace("\"helmet\": true", "\"helmet\": false")) && Rejects(good.Replace("\"packDeltaVMps\": 30", "\"packDeltaVMps\": 0"))
+          && Rejects(good.Replace("\"armor\": 0.05", "\"armor\": 1.5")) && Rejects(good.Replace("\"massKg\": 9", "\"massKg\": -1"))
+          && Rejects(good.Replace("\"price\": 1800", "\"price\": 0")) && Rejects(good.Replace("[0.80, 0.82, 0.86]", "[0.8, 2]"))
+          && Rejects(good.Replace("\"build\": \"light\"", "\"build\": \"cape\"")),
+          "bad suit data is rejected: a pack or visor without a helmet, a pack without gas, armour > 0.9, negative mass, sold for nothing, bad colours, unknown build");
+    var twice = new SuitCatalog(); twice.AddJson(good, "a");
+    Check(Throws(() => twice.AddJson(good, "b")), "a suit defined twice is rejected");
+
+    Check(flight.OxygenSecondsFor(SuitDefinition.ReferenceWearerKg) == flight.OxygenS && flight.OxygenSecondsFor(100f) < flight.OxygenS
+          && rig.OxygenSecondsFor(75f) > 3f * flight.OxygenSecondsFor(75f),
+          $"oxygen: the quoted figure for a 75 kg wearer, less for a bigger body (100 kg: {flight.OxygenSecondsFor(100f) / 60f:F1} min), the EVA rig lasts > 3× the flight suit");
+    var light = flight.PackFor(60f); var heavy = flight.PackFor(100f);
+    Check(MathF.Abs(light.AccelerationMps2 - flight.PackThrustN / (60f + flight.MassKg)) < 1e-4f
+          && MathF.Abs(heavy.DeltaVCapacityMps * (100f + flight.MassKg) - flight.PackDeltaVMps * (75f + flight.MassKg)) < 1e-2f
+          && heavy.AccelerationMps2 < light.AccelerationMps2 && heavy.DeltaVCapacityMps < light.DeltaVCapacityMps,
+          "pack: acceleration = thrust / (wearer + suit); the gas is a fixed impulse, so a heavier wearer gets less Δv and less push");
+    var pushed = rig.PackFor(75f);
+    var dv = pushed.Step(new Vector3(0, 0, -1), Quaternion.Identity, Vector3.Zero, false, Vector3.Zero, 1f);
+    var loaded = rig.PackFor(75f); loaded.LoadKg = 500f;
+    var dvLoaded = loaded.Step(new Vector3(0, 0, -1), Quaternion.Identity, Vector3.Zero, false, Vector3.Zero, 1f);
+    Check(MathF.Abs(dv.Length() - pushed.AccelerationMps2) < 1e-4f && rig.PackFor(75f).DeltaVCapacityMps > 2f * flight.PackFor(75f).DeltaVCapacityMps
+          && MathF.Abs(dvLoaded.Length() - pushed.AccelerationMps2 * (75f + rig.MassKg) / (75f + rig.MassKg + 500f)) < 1e-4f,
+          $"the EVA rig's pack: {pushed.AccelerationMps2:F2} m/s², {pushed.DeltaVCapacityMps:F0} m/s (> 2× the flight suit's), and a held crate counts against the suited mass");
+    Check(flight.WalkSpeedFactorFor(75f) > 0.95f && rig.WalkSpeedFactorFor(75f) < 0.7f && rig.WalkSpeedFactorFor(40f) == 0.6f
+          && armour.WalkSpeedFactorFor(75f) is > 0.7f and < 0.9f,
+          $"walking: the flight suit barely slows you ({flight.WalkSpeedFactorFor(75f):P0}), the armour more ({armour.WalkSpeedFactorFor(75f):P0}), the rig most ({rig.WalkSpeedFactorFor(75f):P0}), never below 60 %");
+
+    var who = new CharacterProfile();
+    var wallet = new Account(20000);
+    Check(SuitShop.Buy(who, rig, wallet, "ores_outpost") == SuitPurchase.NotSoldHere && wallet.Credits == 20000, "a suit isn't sold where its data doesn't say");
+    Check(SuitShop.Buy(who, armour, wallet, "veyra_highport") == SuitPurchase.NotEnoughCredits && wallet.Credits == 20000 && !who.OwnedSuits.Contains(armour.Id),
+          "not enough credits: no sale, nothing taken");
+    Check(SuitShop.Buy(who, rig, wallet, "veyra_highport") == SuitPurchase.Bought && wallet.Credits == 20000 - rig.Price && who.OwnedSuits.Contains(rig.Id)
+          && SuitShop.Buy(who, rig, wallet, "veyra_highport") == SuitPurchase.AlreadyOwned && wallet.Credits == 20000 - rig.Price,
+          "buying pays its price once and puts the suit in your lockers; a second purchase is refused");
+    Check(SuitShop.Buy(who, suits[SuitCatalog.StationClothing], wallet, "veyra_highport") == SuitPurchase.NotSoldHere, "NPC clothing can't be bought");
+    Check(SuitShop.NextOwned(who) == rig.Id && SuitShop.NextOwned(new CharacterProfile { SuitId = rig.Id, OwnedSuits = new() { flight.Id, rig.Id } }) == flight.Id
+          && SuitShop.NextOwned(new CharacterProfile()) == flight.Id,
+          "a locker offers the next owned suit, round the wardrobe; with one suit there is nothing to change into");
+
+    var odd = new CharacterProfile { Name = " Ana\u0007 Kessler ", HeightM = float.NaN, Build = 7f, HeadShape = 9, SkinTone = -1, HairStyle = 5, HairColor = 8,
+                                     SuitId = "station_coverall", OwnedSuits = new() { "nonsense", rig.Id, rig.Id } }.Sanitized(suits);
+    Check(odd.Name == "Ana Kessler" && odd.HeightM == 1.78f && odd.Build == 1f && odd.HeadShape == 0 && odd.SkinTone == 0 && odd.HairStyle == 0 && odd.HairColor == 0
+          && odd.SuitId == SuitCatalog.StarterSuit && odd.OwnedSuits.SequenceEqual(new[] { SuitCatalog.StarterSuit, rig.Id }),
+          "a character from a save or a peer is put in range: name cleaned, NaN height reset, indices clamped, NPC/unknown suits dropped, starter always owned, no duplicates");
+    Check(new CharacterProfile { HeightM = 1.55f, Build = 0f }.BodyMassKg is > 45f and < 50f && new CharacterProfile { HeightM = 2.0f, Build = 1f }.BodyMassKg is > 110f and < 120f,
+          "body mass from height and build: 1.55 m slim ≈ 48 kg, 2.00 m heavy-set ≈ 116 kg");
+
+    var me = new CharacterProfile { Name = "Ana", HeightM = 1.66f, Build = 0.2f, HeadShape = 2, SkinTone = 5, HairStyle = 3, HairColor = 4, SuitId = rig.Id,
+                                    OwnedSuits = new() { SuitCatalog.StarterSuit, rig.Id } };
+    var saved = WorldSave.Deserialize(WorldSave.Serialize(new WorldSaveData { ShipJson = AnyShip.Json, Character = me })).Character;
+    Check(saved.SameAs(me), "the world save (v7) keeps the character, the suit worn and the suits owned");
+    var v6 = WorldSave.Serialize(new WorldSaveData { ShipJson = AnyShip.Json, Character = me }).Replace($"\"version\": {WorldSave.CurrentVersion}", "\"version\": 6");
+    var migrated = WorldSave.Deserialize(v6);
+    Check(migrated.Version == WorldSave.CurrentVersion && migrated.Character.SameAs(new CharacterProfile().Sanitized()),
+          "a v6 save loads as the default character in the starter flight suit, owning only that");
+    Check(Throws(() => WorldSave.Deserialize(WorldSave.Serialize(new WorldSaveData { ShipJson = AnyShip.Json }).Replace("\"character\": {", "\"character\": null, \"ignored\": {"))),
+          "a save without a character is rejected cleanly");
+
+    var crew = new ByteNOVA.Networking.Replication.ShipSnapshot();
+    crew.Crew.Add(new ByteNOVA.Networking.Replication.ShipSnapshot.CrewEntry(5, 1f, 0f, 2f, 0.5f, true).WithLook(me));
+    var seen = ByteNOVA.Networking.Replication.ShipSnapshot.Decode(crew.Encode()).Crew.Single();
+    var look = seen.Look();
+    Check(seen.SuitId == rig.Id && look.HeightM == me.HeightM && MathF.Abs(look.Build - me.Build) < 0.003f && look.HeadShape == 2 && look.SkinTone == 5
+          && look.HairStyle == 3 && look.HairColor == 4,
+          "co-op crew entries (snapshot v4) carry the suit worn and the body, so peers see the same person");
+    bool SnapRejects(byte[] d) { try { ByteNOVA.Networking.Replication.ShipSnapshot.Decode(d); return false; } catch (InvalidDataException) { return true; } }
+    var tall = new ByteNOVA.Networking.Replication.ShipSnapshot();
+    tall.Crew.Add(new ByteNOVA.Networking.Replication.ShipSnapshot.CrewEntry(5, 0f, 0f, 0f, 0f, true, HeightM: 3.1f));
+    var weird = new ByteNOVA.Networking.Replication.ShipSnapshot();
+    weird.Crew.Add(new ByteNOVA.Networking.Replication.ShipSnapshot.CrewEntry(5, 0f, 0f, 0f, 0f, true, Hair: 40));
+    Check(SnapRejects(tall.Encode()) && SnapRejects(weird.Encode()), "a crew entry with an impossible height or an unknown hair style is rejected");
+}
+
+Section("Planet surface landing sites");
+{
+    var eco = EconomyData.FromJson(File.ReadAllText(Path.Combine(root, "Data/Economy/halden_economy.json")), "halden_economy.json");
+    var halden = StarSystem.FromJson(File.ReadAllText(Path.Combine(root, "Data/Systems/halden.json")), "halden.json");
+    var mine = new Market(eco.Markets.First(m => m.Id == "ores_surface"), eco);
+    var downs = new Market(eco.Markets.First(m => m.Id == "veyra_down"), eco);
+    var ice = new Market(eco.Markets.First(m => m.Id == "tull_ice"), eco);
+    var highport = new Market(eco.Markets.First(m => m.Id == "veyra_highport"), eco);
+    var outpost = new Market(eco.Markets.First(m => m.Id == "ores_outpost"), eco);
+    Check(mine.AskPrice("ore") < highport.BidPrice("ore") && downs.AskPrice("food") < outpost.BidPrice("food") && ice.AskPrice("water") < highport.BidPrice("water"),
+          "each planet surface sells what it makes cheaply: Ores ore, Veyra food, Tull water");
+    double ore0 = mine.Stock("ore"), metal0 = mine.Stock("metal"); mine.Tick(3600);
+    Check(Math.Abs(mine.Stock("ore") - (ore0 + 50 - 16)) < 1e-6 && Math.Abs(mine.Stock("metal") - (metal0 + 8)) < 1e-6,
+          "the Ores surface smelter turns ore into metal");
+    double water0 = downs.Stock("water"), food0 = downs.Stock("food"); downs.Tick(3600);
+    Check(Math.Abs(downs.Stock("food") - (food0 + 50 + 10)) < 1e-6 && Math.Abs(downs.Stock("water") - (water0 + 45 - 18 - 20)) < 1e-6,
+          "the Veyra greenhouse turns water into food");
+    double prop0 = ice.Stock("propellant"), iceWater0 = ice.Stock("water"); ice.Tick(3600);
+    Check(Math.Abs(ice.Stock("propellant") - (prop0 + 16 + 8)) < 1e-6 && Math.Abs(ice.Stock("water") - (iceWater0 + 70 - 12 - 16)) < 1e-6,
+          "the Tull cryo still turns water into propellant");
+    foreach (var (id, g) in new[] { ("ores", 2.01), ("veyra", 9.42), ("tull", 2.08) })
+    {
+        var b = halden.Body(id);
+        var at = halden.PositionOf(id, 0) + new ByteNOVA.Simulation.Universe.UniversePosition(b.RadiusM, 0, 0);
+        var gg = halden.GravityOf(b, at, 0);
+        double mag = Math.Sqrt(gg.X * gg.X + gg.Y * gg.Y + gg.Z * gg.Z);
+        Check(Math.Abs(mag - g) < 0.05, $"{b.Name} surface gravity {mag:F2} m/s² matches the site's deck gravity {g:F2}");
+    }
+    string main = File.ReadAllText(Path.Combine(root, "Scenes/Main.tscn"));
+    Check(main.Contains("OresMinehead") && main.Contains("VeyraDowns") && main.Contains("TullCryoworks"),
+          "Ores, Veyra and Tull each have a landing site in the main scene");
 }
 
 Console.WriteLine(failures == 0 ? "\nAll tests passed." : $"\n{failures} test(s) failed.");
