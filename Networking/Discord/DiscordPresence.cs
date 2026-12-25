@@ -57,7 +57,22 @@ public partial class DiscordPresence : Node
         // A launcher script (e.g. one that sets the Steam app id) can name itself as the command to register.
         if (System.Environment.GetEnvironmentVariable("BYTENOVA_LAUNCH") is { Length: > 0 } custom) return $"\"{custom}\"";
         string exe = OS.GetExecutablePath();
-        return OS.HasFeature("template") ? $"\"{exe}\"" : $"\"{exe}\" --path \"{ProjectSettings.GlobalizePath("res://").TrimEnd('/')}\"";
+        if (OS.HasFeature("template")) return $"\"{exe}\"";
+        return RegisteredLauncher() ?? $"\"{exe}\" --path \"{ProjectSettings.GlobalizePath("res://").TrimEnd('/')}\"";
+    }
+
+    /// <summary>A launcher script or export already registered on Linux: a run from source must not replace it.</summary>
+    static string? RegisteredLauncher()
+    {
+        try
+        {
+            string file = $"{System.Environment.GetEnvironmentVariable("HOME")}/.local/share/applications/discord-{Core.Config.GameSettings.DiscordAppId}.desktop";
+            if (!System.IO.File.Exists(file)) return null;
+            string? exec = System.IO.File.ReadLines(file).FirstOrDefault(l => l.StartsWith("Exec=", StringComparison.Ordinal));
+            if (exec == null || !exec.EndsWith(" %u", StringComparison.Ordinal) || exec.Contains("\" --path \"")) return null;
+            return exec["Exec=".Length..^" %u".Length];
+        }
+        catch (Exception ex) when (ex is System.IO.IOException or UnauthorizedAccessException) { return null; }
     }
 
     public override void _Process(double delta)
