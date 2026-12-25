@@ -108,7 +108,12 @@ def uniq(name):
     return n
 
 
+aabbs = []          # (parent, name, lo, hi) for the walkable-space self-check
+
+
 def box(parent, name, center, size, m="hull", rot=None):
+    if not rot:
+        aabbs.append((parent, name, [c - s / 2 for c, s in zip(center, size)], [c + s / 2 for c, s in zip(center, size)]))
     sid = sub("BoxMesh", {"material": matref(m), "size": vec(size)})
     mesh_node(parent, uniq(name), sid, center, rot)
 
@@ -121,6 +126,9 @@ def span(parent, name, lo, hi, m="hull"):
 
 
 def cyl(parent, name, center, radius, height, m="hull", rot=None, top=None, segments=16):
+    r = max(radius, radius if top is None else top)
+    half = [r, height / 2, r] if not rot else ([r, r, height / 2] if rot == ALONG_Z else [height / 2, r, r])
+    aabbs.append((parent, name, [c - h for c, h in zip(center, half)], [c + h for c, h in zip(center, half)]))
     sid = sub("CylinderMesh", {"material": matref(m), "top_radius": f"{radius if top is None else top:.4g}",
                                "bottom_radius": f"{radius:.4g}", "height": f"{height:.4g}", "radial_segments": segments})
     mesh_node(parent, uniq(name), sid, center, rot)
@@ -140,10 +148,10 @@ span(S, "FloorCargo", (-3.0, DECK - 0.1, -2.0), (3.0, DECK, 7.0), "deck")
 span(S, "FloorEngineering", (-2.4, DECK - 0.1, 7.0), (2.4, DECK, 11.4), "deck")
 # Ceilings
 span(S, "CeilingBridge", (-2.3, CEIL, -15.5), (2.3, CEIL + 0.1, -10.0), "panel")
-span(S, "CeilingCrewFwd", (-2.3, CEIL, -10.0), (2.3, CEIL + 0.1, -3.6), "panel")
-span(S, "CeilingCrewL", (-2.3, CEIL, -3.6), (-0.45, CEIL + 0.1, -2.8), "panel")
-span(S, "CeilingCrewR", (0.45, CEIL, -3.6), (2.3, CEIL + 0.1, -2.8), "panel")
-span(S, "CeilingCrewAft", (-2.3, CEIL, -2.8), (2.3, CEIL + 0.1, -2.0), "panel")
+span(S, "CeilingCrewFwd", (-2.3, CEIL, -10.0), (2.3, CEIL + 0.1, -3.7), "panel")
+span(S, "CeilingCrewL", (-2.3, CEIL, -3.7), (-0.5, CEIL + 0.1, -2.75), "panel")
+span(S, "CeilingCrewR", (0.5, CEIL, -3.7), (2.3, CEIL + 0.1, -2.75), "panel")
+span(S, "CeilingCrewAft", (-2.3, CEIL, -2.75), (2.3, CEIL + 0.1, -2.0), "panel")
 span(S, "CeilingAirlock", (-3.9, CEIL, -6.3), (-2.3, CEIL + 0.1, -4.1), "panel")
 span(S, "CeilingCargo", (-3.1, CARGO_CEIL, -2.0), (3.1, CARGO_CEIL + 0.1, 7.0), "panel")
 span(S, "CeilingEngineering", (-2.5, CEIL, 7.0), (2.5, CEIL + 0.1, 11.5), "panel")
@@ -202,18 +210,26 @@ for z0, z1 in ((-5.2, -4.05), (-3.95, -2.8)):
     span(X, "DomeSideR", (1.07, 3.0, z0), (1.13, 3.7, z1), "glass")
 span(X, "DomeAft", (-1.0, 3.0, -2.73), (1.0, 3.7, -2.67), "glass")
 for x in (-1.1, -0.3, 0.3, 1.1):
-    span(S, "DomeMullion", (x - 0.05, 3.0, -5.4), (x + 0.05, 3.7, -5.2), "frame")
+    span(S, "DomeMullion", (x - 0.05, 3.0, -5.4), (x + 0.05, 4.0, -5.2), "frame")
 for z in (-5.3, -4.0, -2.7):
     for x in (-1.1, 1.1):
-        span(S, "DomePost", (x - 0.06, 3.0, z - 0.06), (x + 0.06, 3.7, z + 0.06), "frame")
-span(S, "DomeCap", (-1.2, 3.7, -5.4), (1.2, 3.85, -2.6), "armor")
+        span(S, "DomePost", (x - 0.06, 3.0, z - 0.06), (x + 0.06, 4.0, z + 0.06), "frame")
+span(S, "DomeCap", (-1.2, 4.0, -5.4), (1.2, 4.15, -2.6), "armor")
 
 # --------------------------------------------------------------------------------------------- exterior skin and plating
 # Fuselage skin around bridge + crew (outer x ±2.6, roof 2.0..2.45, belly -1.6)
 for z0, z1, n in ((-15.5, -10.0, "Bridge"), (-10.0, -2.0, "Crew")):
     zs = [z0 + (z1 - z0) * k / 4 for k in range(5)]
     for a, b in zip(zs, zs[1:]):
-        span(X, f"Roof{n}", (-2.45, 2.0, a + 0.02), (2.45, 2.42, b - 0.02), "hull")
+        if n == "Crew" and a < -2.6 and b > -5.4:   # around the turret room
+            for x0, x1 in ((-2.45, -1.2), (1.2, 2.45)):
+                span(X, f"Roof{n}", (x0, 2.0, a + 0.02), (x1, 2.42, b - 0.02), "hull")
+            if a < -5.4:
+                span(X, f"Roof{n}", (-1.2, 2.0, a + 0.02), (1.2, 2.42, -5.4), "hull")
+            if b > -2.6:
+                span(X, f"Roof{n}", (-1.2, 2.0, -2.6), (1.2, 2.42, b - 0.02), "hull")
+        else:
+            span(X, f"Roof{n}", (-2.45, 2.0, a + 0.02), (2.45, 2.42, b - 0.02), "hull")
         span(X, f"Belly{n}", (-2.45, -1.62, a + 0.02), (2.45, -0.62, b - 0.02), "hull")
         for sx, s in ((-1, "L"), (1, "R")):
             if n == "Bridge":   # around the side windows: below and above the glazing only
@@ -253,8 +269,8 @@ for a, b in zip(zs, zs[1:]):
     for sx, s in ((-1, "L"), (1, "R")):
         span(X, f"SideEngine{s}", (sx * 2.62, -1.4, a + 0.02), (sx * 2.85, 2.2, b - 0.02), "hull")
 for sx in (-1, 1):   # the step from the wide cargo hull down to the engine hull (outside the engineering bay only)
-    span(X, "CargoStepAft", (sx * 2.85, -1.62, 6.9), (sx * 3.42, 2.95, 7.1), "hull2")
-span(X, "CargoStepAftTop", (-2.85, 2.4, 6.9), (2.85, 2.95, 7.1), "hull2")
+    span(X, "CargoStepAft", (sx * 2.85, -1.62, 7.0), (sx * 3.42, 2.95, 7.15), "hull2")
+span(X, "CargoStepAftTop", (-2.85, 2.45, 7.0), (2.85, 2.95, 7.15), "hull2")
 span(X, "AftFairing", (-2.7, -1.3, 16.9), (2.7, 2.1, 17.2), "dark")
 span(X, "AftFairingFrame", (-2.85, -1.4, 16.95), (2.85, -1.2, 17.25), "trim")
 span(X, "AftFairingFrameTop", (-2.85, 2.0, 16.95), (2.85, 2.2, 17.25), "trim")
@@ -300,8 +316,11 @@ for z in (-6.1, -4.3):
     span(X, "AirlockHandrailHead", (-4.25, 1.44, z - 0.03), (-4.0, 1.5, z + 0.03), "warn")
 box(X, "AirlockLight", (-4.12, 1.85, -5.2), (0.06, 0.08, 0.3), "green_light")
 # Dorsal turret base ring and armour around the dome
-cyl(X, "TurretRing", (0, 3.86, -4.0), 1.35, 0.12, "frame", segments=28)
-cyl(X, "TurretBase", (0, 2.55, -4.0), 1.45, 0.25, "armor", segments=28)
+cyl(X, "TurretRing", (0, 4.16, -4.0), 1.35, 0.12, "frame", segments=28)
+span(X, "TurretCollarFwd", (-1.5, 2.4, -5.75), (1.5, 2.75, -5.4), "armor")   # armour collar round the turret room, outside its walls
+span(X, "TurretCollarAft", (-1.5, 2.4, -2.6), (1.5, 2.75, -2.25), "armor")
+for sx in (-1, 1):
+    span(X, "TurretCollarSide", (sx * 1.2, 2.4, -5.4), (sx * 1.5, 2.75, -2.6), "armor")
 # Wings with radiator panels and fins
 for sx, s in ((-1, "L"), (1, "R")):
     span(X, f"WingRoot{s}", (sx * 3.4, -0.35, 0.5), (sx * 3.9, 0.35, 9.0), "hull2")
@@ -350,7 +369,7 @@ cyl(X, "AntennaMast", (-1.2, 3.25, 5.0), 0.03, 0.7, "frame", segments=8)
 cyl(X, "CommsDishMount", (0, 2.4, 13.5), 0.12, 0.3, "frame", segments=10)
 cyl(X, "CommsDish", (0, 2.6, 13.5), 0.55, 0.08, "hull2", top=0.2, segments=20)
 box(X, "TailLight", (0, 2.45, 16.9), (0.2, 0.06, 0.06), "white_light")
-for z in (-8.0, -4.0, 1.0, 5.0):
+for z in (-8.0, -6.5, 1.0, 5.0):
     box(X, "DorsalLight", (0, 2.93 if z > -2 else 2.52, z), (0.08, 0.04, 0.12), "red_light")
 # Hull panel seams and maintenance hatches (raised trims)
 for z in (-12.0, -6.5, 3.0, 9.0, 13.0):
@@ -421,9 +440,9 @@ span(I, "ShieldBay", (1.75, DECK, -3.45), (2.2, 1.2, -2.15), "dark")
 span(I, "MedCabinet", (-2.2, 0.4, -7.6), (-1.95, 1.4, -6.5), "panel")
 box(I, "MedCross", (-1.94, 1.0, -7.05), (0.02, 0.25, 0.08), "red")
 box(I, "MedCross", (-1.94, 1.0, -7.05), (0.02, 0.08, 0.25), "red")
-for x, z in ((-0.5, -3.65), (0.5, -3.65), (-0.5, -2.75), (0.5, -2.75)):
+for x, z in ((-0.56, -3.76), (0.56, -3.76), (-0.56, -2.69), (0.56, -2.69)):
     span(I, "LiftPost", (x - 0.04, DECK, z - 0.04), (x + 0.04, CEIL, z + 0.04), "warn")
-span(I, "LiftFloorMark", (-0.5, DECK, -3.65), (0.5, DECK + 0.005, -2.75), "warn")
+span(I, "LiftFloorMark", (-0.5, DECK, -3.7), (0.5, DECK + 0.005, -2.75), "warn")
 for sx in (-1, 1):
     span(I, "CrewLightStrip", (sx * 2.15, CEIL - 0.06, -9.8), (sx * 2.2, CEIL - 0.02, -2.2), "strip")
     span(I, "CrewConduit", (sx * 2.12, CEIL - 0.2, -9.9), (sx * 2.2, CEIL - 0.12, -2.1), "pipe")
@@ -478,13 +497,13 @@ cyl(I, "GunnerSeatPost", (0, TF + 0.22, -4.4), 0.08, 0.45, "frame", segments=10)
 for sx in (-1, 1):
     cyl(I, "GunnerGrip", (sx * 0.28, TF + 0.85, -4.9), 0.025, 0.22, "rubber", segments=8)
 span(I, "GunnerSight", (-0.15, TF + 1.05, -5.15), (0.15, TF + 1.25, -5.05), "screen")
-span(I, "TurretRingFloorEdge", (-1.0, TF, -3.65), (1.0, TF + 0.02, -3.58), "warn")
+span(I, "TurretRingFloorEdge", (-1.0, TF, -3.78), (1.0, TF + 0.02, -3.72), "warn")
 
 marker = '[node name="SpawnPoint" type="Marker3D" parent="Hull"]\nposition = Vector3(0, -0.5, -6.5)\n'
 
 # --------------------------------------------------------------------------------------------- the rotating turret head
 turret = []
-TP = (0, 4.05, -4.0)
+TP = (0, 4.35, -4.0)
 
 
 def tbox(name, center, size, m):
@@ -498,15 +517,15 @@ def tcyl(name, center, radius, height, m, rot=None):
     turret.append(f'[node name="{name}" type="MeshInstance3D" parent="TurretHead"]\nposition = {vec([c - p for c, p in zip(center, TP)])}{r}\nmesh = SubResource("{sid}")\n')
 
 
-tbox("Housing", (0, 4.15, -4.0), (1.5, 0.5, 1.9), "armor")
-tbox("HousingFront", (0, 4.15, -5.05), (1.1, 0.4, 0.2), "armor")
-tbox("Mantlet", (0, 4.25, -5.25), (1.0, 0.36, 0.3), "dark")
+tbox("Housing", (0, 4.45, -4.0), (1.5, 0.5, 1.9), "armor")
+tbox("HousingFront", (0, 4.45, -5.05), (1.1, 0.4, 0.2), "armor")
+tbox("Mantlet", (0, 4.55, -5.25), (1.0, 0.36, 0.3), "dark")
 for sx, s in ((-1, "L"), (1, "R")):
-    tcyl(f"Barrel{s}", (sx * 0.32, 4.25, -6.3), 0.055, 2.0, "dark", ALONG_Z)
-    tcyl(f"Shroud{s}", (sx * 0.32, 4.25, -5.65), 0.1, 0.5, "frame", ALONG_Z)
-    tcyl(f"Muzzle{s}", (sx * 0.32, 4.25, -7.3), 0.08, 0.12, "dark", ALONG_Z)
-    tbox(f"AmmoFeed{s}", (sx * 0.62, 4.1, -4.2), (0.2, 0.3, 1.2), "trim")
-tbox("Sensor", (0.5, 4.45, -4.6), (0.2, 0.12, 0.25), "screen")
+    tcyl(f"Barrel{s}", (sx * 0.32, 4.55, -6.3), 0.055, 2.0, "dark", ALONG_Z)
+    tcyl(f"Shroud{s}", (sx * 0.32, 4.55, -5.65), 0.1, 0.5, "frame", ALONG_Z)
+    tcyl(f"Muzzle{s}", (sx * 0.32, 4.55, -7.3), 0.08, 0.12, "dark", ALONG_Z)
+    tbox(f"AmmoFeed{s}", (sx * 0.62, 4.4, -4.2), (0.2, 0.3, 1.2), "trim")
+tbox("Sensor", (0.5, 4.75, -4.6), (0.2, 0.12, 0.25), "screen")
 
 # --------------------------------------------------------------------------------------------- scripted nodes
 ROOT = '''[node name="Petrel" type="RigidBody3D"]
@@ -524,7 +543,7 @@ shapes = [  # ship collision: compound boxes (lo, hi) so a side hatch's outer po
     ("CargoHull", (-3.5, -1.7, -2.3), (3.5, 2.95, 7.1)),
     ("EngineHull", (-2.86, -1.66, 7.0), (2.86, 2.4, 17.6)),
     ("Nose", (-2.3, -1.5, -17.75), (2.3, 0.45, -15.6)),
-    ("TurretHull", (-1.45, 2.4, -5.45), (1.45, 4.45, -2.55)),
+    ("TurretHull", (-1.45, 2.4, -5.45), (1.45, 4.75, -2.55)),
     ("AirlockPod", (-4.15, -1.4, -6.55), (-2.6, 2.25, -3.85)),
     ("NacelleL", (-5.2, -0.9, 8.8), (-3.2, 1.1, 17.2)),
     ("NacelleR", (3.2, -0.9, 8.8), (5.2, 1.1, 17.2)),
@@ -571,7 +590,7 @@ tail = []
 # Crew seats, in seat-index order (0 pilot, 1 co-pilot, 2 turret, 3 engineering; see TD-086)
 tail.append(script_node("PilotSeat", "3_seat", (-0.85, 0.25, -12.45), {"EyeOffset": "Vector3(0, 0.85, 0.15)", "ExitOffset": "Vector3(0.75, -0.75, 0.5)", "Role": 0}))
 tail.append(script_node("CoPilotSeat", "3_seat", (0.85, 0.25, -12.45), {"EyeOffset": "Vector3(0, 0.85, 0.15)", "ExitOffset": "Vector3(-0.75, -0.75, 0.5)", "Role": 1, "Prompt": '"Sit in co-pilot seat"'}))
-tail.append(script_node("TurretSeat", "13_turret_seat", (0, TF + 0.75, -4.4), {"EyeOffset": "Vector3(0, 0.85, 0)", "ExitOffset": "Vector3(0, -0.75, 0.75)", "Role": 2,
+tail.append(script_node("TurretSeat", "13_turret_seat", (0, TF + 0.75, -4.4), {"EyeOffset": "Vector3(0, 0.85, 0)", "ExitOffset": "Vector3(0.65, -0.75, 1.2)", "Role": 2,
                                                                                "Prompt": '"Man the turret"', "GripL": "Vector3(-0.28, 0.2, -0.5)", "GripR": "Vector3(0.28, 0.2, -0.5)"}))
 tail.append(script_node("EngineerSeat", "3_seat", (-1.3, 0.25, 9.2), {"EyeOffset": "Vector3(0, 0.85, 0.1)", "ExitOffset": "Vector3(0, -0.75, 0.75)", "Role": 3, "Prompt": '"Sit at the engineering station"'}, rot=Y90))
 # Displays: pilot (radar, systems), co-pilot (nav, power, radar), engineering (power, damage, systems)
@@ -620,8 +639,8 @@ for name, pos, rot, size, did in doors:
     tail.append(script_node(name, "10_door", pos, {"Grid": 'NodePath("../Hull")', "Size": size, "SlideAxis": "Vector3(1, 0, 0)", "PressureDoorId": f'"{did}"'},
                             rot=rot, paths=("Grid", "Ship")))
 # Turret lift: crew deck → turret ring floor, with call buttons at both ends and a ride button on the platform
-tail.append(f'[node name="TurretLift" type="Node3D" parent="." node_paths=PackedStringArray("Grid")]\nposition = Vector3(0, {DECK}, -3.2)\nscript = ExtResource("15_lift")\n'
-            f'Grid = NodePath("../Hull")\nTopY = {TF - DECK:.3g}\nSpeedMps = 0.8\nPlatformSize = Vector2(0.9, 0.8)\n')
+tail.append(f'[node name="TurretLift" type="Node3D" parent="." node_paths=PackedStringArray("Grid")]\nposition = Vector3(0, {DECK}, -3.225)\nscript = ExtResource("15_lift")\n'
+            f'Grid = NodePath("../Hull")\nTopY = {TF - DECK:.3g}\nSpeedMps = 0.8\nPlatformSize = Vector2(0.9, 0.85)\n')
 tail.append('[node name="RideButton" type="Node3D" parent="TurretLift" node_paths=PackedStringArray("Lift")]\nposition = Vector3(0.38, 1.05, 0.35)\nscript = ExtResource("16_lift_button")\nLift = NodePath("..")\nLevel = -1\n')
 tail.append(f'[node name="LiftCallLow" type="Node3D" parent="." node_paths=PackedStringArray("Lift")]\nposition = Vector3(0.62, 0.7, -3.75)\nscript = ExtResource("16_lift_button")\nLift = NodePath("../TurretLift")\nLevel = 0\n')
 tail.append(f'[node name="LiftCallHigh" type="Node3D" parent="." node_paths=PackedStringArray("Lift")]\nposition = Vector3(0.9, {TF + 0.9}, -3.2)\nscript = ExtResource("16_lift_button")\nLift = NodePath("../TurretLift")\nLevel = 1\n')
@@ -649,6 +668,21 @@ header_ext = '''[ext_resource type="Script" path="res://Gameplay/Ships/ShipContr
 [ext_resource type="Material" path="res://Assets/Materials/interior_panels.tres" id="m_panel"]
 '''
 strip = '[sub_resource type="StandardMaterial3D" id="strip_mat"]\nalbedo_color = Color(0.9, 0.85, 0.7, 1)\nemission_enabled = true\nemission = Color(1, 0.9, 0.75, 1)\nemission_energy_multiplier = 1.5\n'
+# Self-check: no exterior part may cut into a walkable compartment (zone boxes from the ship data, shrunk 5 cm).
+import json
+zones = json.load(open("Data/Ships/petrel_gs1.json"))["cabin"]["zones"]
+bad = []
+for parent, name, lo, hi in aabbs:
+    if parent != X:
+        continue
+    for z in zones:
+        zl = [v + 0.05 for v in z["min"]]
+        zh = [v - 0.05 for v in z["max"]]
+        if all(lo[i] < zh[i] and hi[i] > zl[i] for i in range(3)):
+            bad.append(f"{name} cuts into {z['id']}")
+if bad:
+    raise SystemExit("exterior parts inside the walkable space:\n  " + "\n  ".join(bad))
+
 n_ext = header_ext.count("[ext_resource")
 with open(OUT, "w") as f:
     f.write(f'[gd_scene load_steps={n_ext + len(subs) + 2} format=3]\n\n')

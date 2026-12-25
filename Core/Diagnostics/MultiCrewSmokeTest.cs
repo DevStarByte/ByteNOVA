@@ -153,7 +153,7 @@ public partial class MultiCrewSmokeTest : Node
     readonly (string Zone, Vector3 At)[] _rooms =
     {
         ("bridge", new(0f, -0.5f, -11.5f)), ("crew", new(0f, -0.5f, -6.5f)), ("airlock", new(-3.1f, -0.5f, -5.0f)),
-        ("cargo", new(0f, -0.5f, 2.5f)), ("engineering", new(0f, -0.5f, 8.2f)), ("turret", new(0f, 2.0f, -3.95f)),
+        ("cargo", new(0f, -0.5f, 2.5f)), ("engineering", new(0f, -0.5f, 8.2f)), ("turret", new(0.65f, 2.0f, -3.2f)),
     };
     int _room = -1;
 
@@ -232,7 +232,8 @@ public partial class MultiCrewSmokeTest : Node
         if (Elapsed < 1f) return false;
         Input.ActionRelease("thrust_forward");
         Check(_player.Seat?.Role == StationRole.CoPilot && _petrel.State.PowerOrder[1] == PowerTier.Shields, "the co-pilot sets the power order");
-        Check(_petrel.Command.Translation == System.Numerics.Vector3.Zero && (_petrel.LinearVelocity - _v0).Length() < 2f, "the co-pilot's flight keys do nothing: the helm is the pilot's");
+        Check(_petrel.Command.Translation == System.Numerics.Vector3.Zero && _petrel.State.LastOutput.Force.Length() < 1f,
+              $"the co-pilot's flight keys do nothing: the helm is the pilot's (command {_petrel.Command.Translation}, thrust {_petrel.State.LastOutput.Force.Length():F0} N)");
         _player.StandUp();
         return true;
     }
@@ -387,7 +388,10 @@ public partial class MultiCrewSmokeTest : Node
     bool AiPetrelResult()
     {
         if (Elapsed < 30f && (_aiTurretShots < 20 || _aiHits < 5)) return false;
-        Check(_aiTurretShots >= 20 && _aiHits >= 5, $"the AI Petrel flies and fights: its AI gunner fired {_aiTurretShots} turret rounds, {_aiHits} hits on the pirate");
+        var ai = GetNode<ShipController>("../PatrolShip2");
+        Check(_aiTurretShots >= 20 && _aiHits >= 5, $"the AI Petrel flies and fights: its AI gunner fired {_aiTurretShots} turret rounds, {_aiHits} hits on the pirate " +
+              $"(supply {ai.GetNode<AiPilot>("AiPilot").SupplyState}, engaged {ai.GetNode<AiPilot>("AiPilot").Engaged}, from home {ai.GetNode<AiPilot>("AiPilot").FromHomeM:F0} m, contacts {ai.State.Sensors.Contacts.Count}, mode {ai.State.Mode}, " +
+              $"lock {ai.State.Sensors.LockStatus}, {ai.GlobalPosition.DistanceTo(_target.GlobalPosition):F0} m, pirate destroyed {_target.State.Destroyed}, visible {_target.Visible}/{ai.Visible})");
         return true;
     }
 
