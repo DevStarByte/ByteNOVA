@@ -366,7 +366,7 @@ public partial class NetSync : Node
         var root = GetParent();
         foreach (var name in new[] { "EconomyWorld", "TrafficController", "PatrolRotation", "CombatWorld", "ProjectileTracers",
                                      "CockpitShake", "CockpitAudio", "PlayerRespawn", "ShipQuickSave", "PlayerInput", "Player", "PlayerEva",
-                                     "DebugShipDamage", "PilotSuit", "NavigationComputer", "GravityField", "MiningLaser" })
+                                     "DebugShipDamage", "PilotSuit", "NavigationComputer", "GravityField", "MiningLaser", "Visor", "Wrist" })
             if (root.GetNodeOrNull(name) is { } node) node.ProcessMode = ProcessModeEnum.Disabled;
         foreach (var node in GetTree().GetNodesInGroup(Gameplay.Combat.CombatWorld.ShipGroup))
             if (node is ShipController other && other != _ship) other.QueueFree(); // the host's ships come as puppets
@@ -374,10 +374,7 @@ public partial class NetSync : Node
         _ship.FreezeMode = RigidBody3D.FreezeModeEnum.Kinematic;
         _ship.Freeze = true;
         _player.Visible = false;
-        var hud = root.GetNode<CanvasLayer>("HUD");
-        foreach (var name in new[] { "FlightHud", "TradePanel" })
-            if (hud.GetNodeOrNull<CanvasItem>(name) is { } item) { item.Visible = false; item.ProcessMode = ProcessModeEnum.Disabled; }
-        hud.AddChild(new Presentation.HUD.CrewHud { Name = "CrewHud", Sync = this, Ship = _ship });
+        _eyes.AddChild(new Presentation.Diegetic.CrewVisor { Name = "CrewVisor", Sync = this, Eyes = _eyes });
         _eyes.PhysicsInterpolationMode = PhysicsInterpolationModeEnum.Off;
         _eyes.MakeCurrent();
         _tracerMesh = new ImmediateMesh();

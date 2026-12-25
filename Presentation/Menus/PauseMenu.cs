@@ -9,7 +9,6 @@ namespace ByteNOVA.Presentation.Menus;
 /// </summary>
 public partial class PauseMenu : Control
 {
-    [Export] public NodePath TradePanelPath { get; set; } = new("../TradePanel");
 
     Control _main = null!;
     Control _settings = null!;
@@ -94,18 +93,15 @@ public partial class PauseMenu : Control
     public override void _UnhandledInput(InputEvent e)
     {
         if (!e.IsActionPressed("ui_cancel")) return;
-        if (TradePanelOpen()) return; // trade terminal owns Esc while open
+        if (TerminalInUse()) return; // a terminal you're dealing at owns Esc (steps away from it)
 
         GetViewport().SetInputAsHandled();
         if (_paused) Resume();
         else Pause();
     }
 
-    bool TradePanelOpen()
-    {
-        var node = GetNodeOrNull(TradePanelPath);
-        return node is Presentation.HUD.TradePanel { IsOpen: true };
-    }
+    bool TerminalInUse() => System.Linq.Enumerable.Any(GetTree().GetNodesInGroup(Gameplay.Interaction.Interactable.Group),
+        n => n is Gameplay.Interaction.TradeTerminal { User: not null });
 
     void Pause()
     {

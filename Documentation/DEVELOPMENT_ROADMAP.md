@@ -121,5 +121,7 @@ ships drawn with their own scene and definition (TD-079). Client-owned ships are
 **Deliverable:** player-hosted Steam multiplayer.
 
 ## Cross-cutting (start when the first consumer exists)
+- Immersion (2026-12-25, TD-089): no screen-space HUD. Visor projection, canopy HUD glass, caution strip and master
+  caution, wrist device, terminals on their own screens; an optional one-time briefing in the world.
 - Persistence: versioned saves, migrations, atomic writes, backups. First slice in Phase 3 (ship component state).
 - Profiling before optimisation.

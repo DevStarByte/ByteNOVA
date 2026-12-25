@@ -1188,3 +1188,48 @@ its counters staffed, forever. `StationLife` now stands down on `NOTIFICATION_DI
 **Shortcut:** zones are tori around the star only (no ring segments around a moving planet yet: they would need
 body-relative cells); fields don't orbit (as before, TD-046); a field's rocks become solid over ~1 s after it appears
 at the 100 km edge; scene-placed station debris isn't streamed or mineable.
+
+### TD-089: In-world UI instead of a screen HUD, and the one-time briefing (2026-12-25)
+**Rule (from the user):** immersive, no screen-space HUD. `Presentation/HUD` (FlightHud, CrewHud, TradePanel) is
+deleted; the only canvas layer left is the menus. Everything it showed now lives on a surface in the world, drawn by
+`WorldScreen`: a SubViewport on a quad (as the cockpit MFDs, TD-040) with `Project(eye, point)`, which finds where the
+line from the eye to a world point crosses the glass, so markers sit over what they mark from wherever the head is. It
+uses the glass's interpolated transform: a ship docked at Highport moves 68 m per physics tick in the frame, and the
+camera is placed from interpolated transforms (found by the briefing probe).
+- **Helmet visor** (`VisorDisplay`): on the suit's visor mount, sized to the eye's field of view at the mount's distance,
+  only while a helmet is on, on the first-person layer: aim point and the name of what you look at, suit warnings
+  (oxygen, ambient pressure and heat), radio traffic, briefing subtitles, helmet-cued target marks (contacts, lock
+  bracket and readout, lead markers, hit confirm, kill notice), EVA readouts with the own hatch ringed. Hypoxia and
+  knock-out darken a blended shade behind the projection (additive glass can't darken).
+- **Canopy HUD glass** (`CanopyHud`, Kestrel): a combiner 0.55 m ahead of the seated eye, lit only while the player
+  sits in that ship: boresight with the virtual stick, flight path and retrograde, the nav destination (all
+  destinations in Nav mode), and along its edges assist, speed and frame, mode, own-axis velocity, rates, thrust, gravity,
+  drive, dock or rock status. Markers off the glass aren't shown (the visor still cues targets).
+- **Cautions** (`Warnings`, one list for every surface): a caution strip on the glare shield (CockpitMfd page Caution:
+  every caution in two columns and the last radio call) and the `MasterCaution` lamp beside it, amber or red and
+  flashing, with a chime for a new caution heard only in the cockpit.
+- **Wrist device** (`WristDevice`): Tab raises the arm, the wheel turns pages: STATUS (credits, hold, ship, record),
+  JOBS, COMMS, MANUAL (the control reference that the F1 card used to show).
+- **Terminals:** `TradeTerminal` now draws its own screen (the TD-085 `CounterTerminal` is merged into it). The
+  operations room's terminal is self-service (J turns between market, job board and service; R services from any page);
+  the counters do one job and need their clerk.
+- **Co-op clients:** `CrewVisor` shows the link status and boarding; the ship's state is on its cockpit screens.
+**Mounts:** `Gameplay/Characters/SuitMounts.cs` (`ISuitMounts`: HelmetOn, Visor, Wrist, WristRaised, RaiseWrist,
+Layers), agreed with TD-082. `BodyMounts` wraps the articulated body; `CameraMounts` hangs both off the camera when
+there is no body.
+**Briefing** (`Gameplay/Tutorial/Briefing`): the first time Play is pressed, the menu offers "Start with a briefing at
+Veyra Highport" or "Start in the Kessin belt, no briefing"; `GameSettings.TutorialOffered` (user settings) records the
+offer, so it never comes back. The world save is unchanged (no version bump). Chosen, you wake at the infirmary's
+`BriefingSpot`; the medic on duty is called off the rota (`StationCrew.Hold`) to stand there and talks you through the
+wrist device and the exchange; dock control takes over on the radio for boarding, the seat, undocking and docking.
+Lines show on the infirmary's briefing screen and on the visor as subtitles; an amber beacon light marks where to go.
+Each step waits until you have done it; 30 km from the station the briefing ends. `--tutorial` starts it from the
+command line, `--briefing-test` runs the in-engine probe.
+**Fixes:** MainMenu changes scene deferred (not inside `_Ready`); the AiPilot loot fix came from master (TD-087). With
+pirates now really carrying loot, the smoke test's patrol rescue took 48 to over 180 s from run to run, so its window is
+300 s.
+**Shortcut:** no voice (subtitles only); the visor shows the aim point and object names but no key hints; the wrist
+manual is static text from InputBindings; the helmet is always on; the canopy glass is flat, not collimated (markers are
+correct only through the glass from the eye); the wrist screen faces the eyes only at ~52° in TD-082's raise pose
+(raised with them); co-op crew have no visor target marks.
+

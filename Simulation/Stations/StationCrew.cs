@@ -236,13 +236,20 @@ public sealed class StationCrew
     }
 
     public IEnumerable<Npc> People => _staff.Concat(_visitors.Values);
+    readonly Dictionary<Npc, int> _held = new();
+
+    /// <summary>Calls someone off their rota to a point (a briefing) until <see cref="Release"/>; they walk there on duty.</summary>
+    public void Hold(Npc n, string point) => _held[n] = Graph[point];
+    public void Release(Npc n) => _held.Remove(n);
     public IEnumerable<Npc> Visitors => _visitors.Values;
 
     /// <summary>Someone is on duty standing at this post (a staffed counter).</summary>
     public bool OnPost(string post) => Graph.Has(post) && _staff.Any(n => n.Activity == Activity.Duty && n.Arrived && n.Node == Graph[post]);
 
-    (Activity, int) GoalOf(StaffDefinition p, double now)
+    (Activity, int) GoalOf(Npc n, double now)
     {
+        if (_held.TryGetValue(n, out int held)) return (Activity.Duty, held);
+        var p = n.Staff!;
         var a = Rota.At(p, now);
         string spot = a switch
         {
@@ -267,7 +274,7 @@ public sealed class StationCrew
     {
         foreach (var n in _staff)
         {
-            var (a, goal) = GoalOf(n.Staff!, now);
+            var (a, goal) = GoalOf(n, now);
             Teleport(n, a, goal);
         }
     }
@@ -328,7 +335,7 @@ public sealed class StationCrew
         if (!(dt > 0) || !float.IsFinite(dt)) return;
         foreach (var n in _staff)
         {
-            var (a, goal) = GoalOf(n.Staff!, now);
+            var (a, goal) = GoalOf(n, now);
             n.Activity = a;
             Head(n, goal);
         }
