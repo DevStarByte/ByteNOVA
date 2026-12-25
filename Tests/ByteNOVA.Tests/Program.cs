@@ -1019,9 +1019,10 @@ Section("Cabin atmosphere and suit");
     var cockpit = zoned.Zones.First(z => z.Id == "cockpit");
     var aft = zoned.Zones.First(z => z.Id == "cabin");
     var door = zoned.Door("cockpit_door")!;
-    Check(zoned.Zones.Count == 2 && door.Open && door.OpenFraction == 1f && MathF.Abs(zoned.VolumeM3 - 60f) < 1e-3f
-          && zoned.ZoneAt(new Vector3(0f, 0f, -4.6f)) == cockpit && zoned.ZoneAt(new Vector3(0f, 0f, 3.4f)) == aft,
-          "Kestrel: cockpit and cabin zones (60 m³ together), the door between them open; the seat is in the cockpit, the hatch aft");
+    Check(zoned.Zones.Count == 3 && door.Open && door.OpenFraction == 1f && MathF.Abs(zoned.VolumeM3 - 67.4f) < 1e-3f
+          && zoned.ZoneAt(new Vector3(0f, 0f, -4.6f)) == cockpit && zoned.ZoneAt(new Vector3(0f, 0f, 3.4f)) == aft
+          && zoned.ZoneAt(new Vector3(0f, 2.7f, 3.4f)).Id == "airlock",
+          "Kestrel: cockpit and cabin zones (60 m³ together), the door between them open; the seat is in the cockpit; the dorsal airlock pod (TD-083) over the aft cabin");
     float chokedUp = 100_000f;
     Check(MathF.Abs(CabinAtmosphere.OrificeFlowKgPerS(1f, chokedUp, 0f) - CabinAtmosphere.ChokedFlowCoefficient * chokedUp) < 1e-3f
           && MathF.Abs(CabinAtmosphere.OrificeFlowKgPerS(1f, chokedUp, chokedUp * CabinAtmosphere.CriticalPressureRatio * 1.0001f)
@@ -2866,6 +2867,56 @@ Section("Factions at war, a simulated month (TD-091)");
     Check(S(f1) == S(f2), "the faction world saved mid-month and loaded carries on exactly");
     var badSave = f1.Capture(); badSave.Forces[0].Treasury = double.NaN;
     Check(Throws(() => WorldSave.Deserialize(WorldSave.Serialize(new WorldSaveData { ShipJson = AnyShip.Json, Factions = badSave }))), "a faction save with invalid numbers is rejected");
+}
+
+Section("Airlocks without teleporting (TD-083)");
+{
+    var k = NewShip(); var kb = new Body();
+    var dorsal = k.Airlocks.Single();
+    Check(dorsal.Id == "dorsal_airlock" && dorsal.State == AirlockCycle.Phase.Pressurised && !dorsal.OpenOuter() && !dorsal.OuterOpen,
+          "the Kestrel's dorsal airlock: pressurised, its outer hatch won't open");
+    dorsal.CycleOut(); Fly(k, kb, idle, true, 30f);
+    Check(dorsal.State == AirlockCycle.Phase.Vacuum && dorsal.OpenOuter() && dorsal.OuterOpen, $"pumped down in under 30 s ({dorsal.Zone.PressurePa:F0} Pa), the outer hatch opens");
+    Check(!dorsal.CycleIn(), "it won't cycle in with the outer hatch open");
+    dorsal.CloseOuter();
+    Check(dorsal.CycleIn(), "shut, it cycles in");
+    Fly(k, kb, idle, true, 15f);
+    Check(dorsal.State == AirlockCycle.Phase.Pressurised && !dorsal.InnerDoor.Locked && dorsal.Zone.PressurePa > 101_000f, "refilled; the inner door unlocks");
+
+    var dead = NewShip(); var db = new Body();
+    Slot(dead, "reactor").Damage(1e9f);
+    var manual = dead.Airlocks.Single();
+    float cabinBefore = dead.Atmosphere!.Zone("cabin")!.AirMassKg;
+    manual.CycleOut(); Fly(dead, db, idle, true, 2f);
+    Check(manual.State == AirlockCycle.Phase.Vacuum && manual.Zone.AirMassKg == 0f, "no power: the manual valve vents the chamber at once");
+    manual.CycleIn(); Fly(dead, db, idle, true, dt);
+    Check(manual.State == AirlockCycle.Phase.Pressurised && !manual.InnerDoor.Locked, "no power: cycling in unlocks the inner door by hand");
+    manual.InnerDoor.Open = true; Fly(dead, db, idle, true, 10f);
+    var cabinZone = dead.Atmosphere!.Zone("cabin")!;
+    Check(MathF.Abs(manual.Zone.PressurePa - cabinZone.PressurePa) < 1000f && cabinZone.AirMassKg < cabinBefore,
+          $"opened, the chamber fills from the cabin ({manual.Zone.PressurePa / 1000f:F0} / {cabinZone.PressurePa / 1000f:F0} kPa)");
+
+    // Handover: the same world position and velocity on both sides, on a ship moving and turning.
+    var frame = new Handover.Frame(new Vector3(1200f, -40f, 9e4f), Quaternion.CreateFromYawPitchRoll(0.7f, -0.2f, 0.4f),
+                                   new Vector3(-4110f, 2f, -333f), new Vector3(0.02f, -0.05f, 0.01f));
+    Vector3 local = new(-1.6f, 2.7f, 3.4f), localV = new(-1.2f, 0.1f, 0f);
+    var (wp, wv) = Handover.ToWorld(frame, local, localV);
+    var (lp, lv) = Handover.ToLocal(frame, wp, wv);
+    Check(Vector3.Distance(lp, local) < 1e-2f && Vector3.Distance(lv, localV) < 1e-3f, "grid → world → grid gives the same position and velocity back");
+    var station = new Handover.Frame(new Vector3(1150f, -45f, 9e4f), Quaternion.CreateFromYawPitchRoll(0.1f, 0f, 0f), new Vector3(-4110f, 2f, -333f), Vector3.Zero);
+    var (sp, sv) = Handover.ToLocal(station, wp, wv);
+    var (wp2, wv2) = Handover.ToWorld(station, sp, sv);
+    Check(Vector3.Distance(wp2, wp) < 1e-2f && Vector3.Distance(wv2, wv) < 1e-3f, "ship grid → station grid: the world position and velocity don't change");
+    var (pa, _) = Handover.ToWorld(frame, local, localV);
+    var (pb, _) = Handover.ToWorld(frame, local + localV * dt, localV);
+    Check(Vector3.Distance(pa, pb) < 0.1f, "a tick's walk is centimetres in the world too (no jump at a 4 km/s ship)");
+
+    var door = new Doorway(new Vector3(-0.9f, 2.7f, 3.4f), new Vector3(-1f, 0f, 0f), Vector3.UnitY, 0.45f, 0.95f);
+    Check(!door.SteppedOut(new Vector3(-1.5f, 2.7f, 3.4f)) && door.SteppedOut(new Vector3(-1.9f, 2.7f, 3.4f)), "out past 0.9 m from the opening: stepped out");
+    Check(door.CameIn(new Vector3(-1.3f, 2.7f, 3.4f)) && !door.CameIn(new Vector3(-1.3f, 2.7f, 4.2f)) && !door.CameIn(new Vector3(-1.6f, 2.7f, 3.4f)),
+          "into the doorway within its frame: came in (not beside it, not 0.7 m out)");
+    Check(!door.SteppedOut(new Vector3(0.5f, 2.7f, 3.4f)) && !door.Outside(new Vector3(0f, 0f, 3.4f)) && door.Outside(new Vector3(-1.2f, 2.7f, 3.4f)),
+          "inside the hull is neither out nor outside");
 }
 
 Console.WriteLine(failures == 0 ? "\nAll tests passed." : $"\n{failures} test(s) failed.");

@@ -74,7 +74,8 @@ public partial class EvaController : CharacterBody3D
         SetPhysicsProcess(true);
     }
 
-    public void End()
+    /// <param name="keepCrate">In through a hatch the crate comes along; respawn or load: it is lost.</param>
+    public void End(bool keepCrate = false)
     {
         Active = false;
         Visible = false;
@@ -82,7 +83,7 @@ public partial class EvaController : CharacterBody3D
         Command = Vector3.Zero;
         MatchShip = false;
         NearHatch = null;
-        Carry(null); // in through a hatch only with empty hands; respawn or load: the crate is lost
+        if (!keepCrate) Carry(null);
         Notice = "";
     }
 
@@ -117,27 +118,34 @@ public partial class EvaController : CharacterBody3D
             if (roll != 0f) GlobalBasis = (new Basis(GlobalBasis.Z, roll) * GlobalBasis).Orthonormalized();
         }
 
+        // Hatches are read at the start of this physics step, where this body is before it moves (Airlock.FrameOf).
         var before = GlobalPosition;
+        NearHatch = FindHatch(before);
+        foreach (var hatch in GetTree().GetNodesInGroup(Airlock.Group).OfType<Airlock>())
+        {
+            if (!hatch.OuterOpen || hatch.OpenFraction <= 0.5f || !hatch.OpensFor(Player.OwnShip) || hatch.OuterPointNow.DistanceTo(before) > 5f) continue;
+            var local = Simulation.Crew.Handover.ToLocal(hatch.Frame, ToN(before), ToN(Velocity)).Position;
+            if (!hatch.Doorway.CameIn(local)) continue;
+            Player.EndEva(hatch, before); // floated into the doorway: onto the vessel's grid, same position and velocity
+            return;
+        }
         var q = GlobalBasis.GetRotationQuaternion();
         var dv = Pack.Step(ToN(Command), new System.Numerics.Quaternion(q.X, q.Y, q.Z, q.W), ToN(Velocity), MatchShip, ToN(ShipPointVelocity()), dt);
         Velocity += new Vector3(dv.X, dv.Y, dv.Z);
         MoveAndSlide();
-        // Hulls may read a step behind or ahead of this body here (bodies sync their transforms at different points of the
-        // physics step), and in orbit a step is ~270 m: in reach from where we were or where we are.
-        NearHatch = FindHatch(GlobalPosition) ?? FindHatch(before);
     }
 
     /// <summary>
-    /// F: at the own hatch, stow the crate (or, with the hold full, let it go) or go in; at a wreck's or adrift ship's
-    /// hatch, go in (hands empty: the hatch takes both hands); otherwise take a floating crate in reach.
+    /// F at a hatch's doorstep: with a crate at the own ship's, stow it through the hatch (or, with the hold full, let it go);
+    /// otherwise open the hatch (a cycling airlock first pumps down), and float in through it. Away from hatches: take a
+    /// floating crate in reach.
     /// </summary>
     public void Interact()
     {
         if (NearHatch != null)
         {
-            if (Carried == null) NearHatch.Enter(Player);
-            else if (!NearOwnHatch) Notice = "Hands full: the hatch needs both";
-            else if (!StowCrate()) { Notice = $"Hold full: let go of the {Carried.Value.Good}"; ReleaseCrate(); }
+            if (Carried != null && NearOwnHatch) { if (!StowCrate()) { Notice = $"Hold full: let go of the {Carried.Value.Good}"; ReleaseCrate(); } }
+            else NearHatch.Enter(Player);
         }
         else if (Carried == null) PickUpCrate();
     }
@@ -191,8 +199,8 @@ public partial class EvaController : CharacterBody3D
         Ship == null ? Vector3.Zero : Ship.LinearVelocity + Ship.AngularVelocity.Cross(GlobalPosition - Ship.GlobalPosition);
 
     Airlock? FindHatch(Vector3 at) => GetTree().GetNodesInGroup(Airlock.Group).OfType<Airlock>()
-        .Where(h => h.OpensFor(Player.OwnShip) && h.OuterWorldPoint.DistanceTo(at) < HatchRange)
-        .MinBy(h => h.OuterWorldPoint.DistanceTo(at));
+        .Where(h => h.OpensFor(Player.OwnShip) && h.OuterPointNow.DistanceTo(at) < HatchRange)
+        .MinBy(h => h.OuterPointNow.DistanceTo(at));
 
     static System.Numerics.Vector3 ToN(Vector3 v) => new(v.X, v.Y, v.Z);
 }

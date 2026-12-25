@@ -17,7 +17,9 @@ public partial class CabinFires : Node3D
 
     public IReadOnlyCollection<FirePoint> Points => _points.Values;
 
-    public override void _Process(double delta)
+    // On the physics tick, with the simulation that starts fires: a point exists the tick its fire does, however many
+    // ticks a rendered frame takes (at a raised time scale several do).
+    public override void _PhysicsProcess(double delta)
     {
         var fires = Ship.State?.Fires;
         if (fires != _fires) // ship state replaced (respawn, load): start over

@@ -133,7 +133,7 @@ public partial class MultiCrewSmokeTest : Node
 
     bool Board()
     {
-        GetNode<BoardingGantry>("../VeyraHighport/Highport/Gantry").Interact(_player);
+        BoardingGantry.BoardNow(_port, _player); // the walk up the ramp is FlightSmokeTest's (TD-083)
         var local = Grid.ToShipLocal(_player.GlobalPosition);
         Check(_player.Interior == Grid && local.X < -2.4f && local.X > -3.8f, $"the gantry boards through the airlock (standing at {local.X:F1}, {local.Z:F1})");
         return true;
