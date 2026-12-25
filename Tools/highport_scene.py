@@ -51,7 +51,7 @@ def paint(name, r, g, b, metallic=0.5, rough=0.6, emit=None, energy=1.0, alpha=N
         p["emission_energy_multiplier"] = energy
     if unshaded:
         p["shading_mode"] = 0
-    M[name] = sub("StandardMaterial3D", p)
+    M[name] = f'SubResource("{sub("StandardMaterial3D", p)}")'
 
 
 paint("trim", 0.17, 0.19, 0.22, 0.75, 0.42)
