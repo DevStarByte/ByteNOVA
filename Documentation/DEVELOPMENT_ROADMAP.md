@@ -77,6 +77,7 @@ with hysteresis off the main thread; cut rocks persist as deltas (TD-084).
 Station interiors (grids), docking and hangars, elevators, landing pads, walkable trading areas and shipyards, NPCs present in the world.
 Done (2026-12-19): Veyra Highport: fly there, dock (K), walk down onto the hangar deck, board again (TD-050).
 Done (2026-12-19): station interior: door, corridor, operations room, lift, observation deck; mining debris (TD-051).
+Done (2026-12-25): Highport detail (TD-096): docking rings, solar wings, radiators, antennas, window strips and hull greebles outside; catwalks, trusses, rails, racks, floor markings and lighting inside; scene generated only by Tools/highport_scene.py.
 Done (2026-12-25): station life: a walkable trading concourse with staffed exchange, contracts and services counters
 (their pages on in-world screens), infirmary, mess and crew quarters; staff on 12-hour rotas walking routes; trader
 crews walk in and out with their ships (TD-085).
