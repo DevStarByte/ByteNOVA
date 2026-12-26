@@ -18,7 +18,12 @@ public sealed class Trader
     /// <summary>Wait before re-planning when nothing pays.</summary>
     public const double IdleRetryS = 1800;
 
+    /// <summary>Ship definition id of a trader whose ship isn't recorded: the independents, and saves from before the fleet kept its models.</summary>
+    public const string DefaultModel = "kestrel_mk1";
+
     public string Name { get; }
+    /// <summary>Definition id of the ship it flies.</summary>
+    public string Model { get; init; } = DefaultModel;
     public CargoHold Hold { get; }
     public Account Account { get; }
     public double DockSeconds { get; }

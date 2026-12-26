@@ -198,9 +198,12 @@ public partial class AgentDirector : Node, IFleetWorld
         Factions?.Stolen(tonnes);
     }
 
-    public ShipState NewShip()
+    public ShipState NewShip() => NewShip(Trader.DefaultModel);
+
+    /// <summary>A factory-fresh ship of this model (a definition id); one this build doesn't have: a Kestrel.</summary>
+    public ShipState NewShip(string model)
     {
-        var reference = Pilots.First().Ship;
+        var reference = PlayerShipSwap.Of(this)?.Hull(model) ?? Pilots.First().Ship;
         return new ShipState(reference.State.Definition, reference.Catalog);
     }
 

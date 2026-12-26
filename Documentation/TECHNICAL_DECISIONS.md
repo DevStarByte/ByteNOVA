@@ -1431,6 +1431,11 @@ and fires it, then takes the co-pilot seat and sets power).
    while 30 km from it, right after a scripted placement. A ship sitting still there doesn't. Suspect the station's
    kinematic body or the origin shift. The test flies 300 km out.
 
+**Fleet ships keep their model (2026-12-26):** a traded-in ship joins the fleet as what it is: `Trader.Model` (a ship
+definition id) sets its name ("Your Bollard 1"), its hold, its `FleetAgent` state, the hull `TrafficPilot`/`FleetPilot` fly
+(`PlayerShipSwap.PoolHull` makes one per pilot and model on first use) and the ship taken over after a death. World saves
+have an optional `model` per trader; without it (older saves) the ship is a Kestrel. A ship without a mining laser refuses
+mining orders. **Shortcut:** trip times still use the Kestrel's long-range drive for every trader.
 
 ### TD-088: Character creator and suits as data (2026-12-25)
 **Body and suit are two layers** of the one `SuitBody`: the body (`CharacterProfile`: height 1.55-2.00 m, build, head shape,

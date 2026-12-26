@@ -14,7 +14,7 @@ namespace ByteNOVA.World.Agents;
 
 /// <summary>
 /// Fleet command on the agent detail levels (TD-097): each player-owned fleet ship is a <see cref="FleetAgent"/>
-/// executing its order. In loaded space a pooled Kestrel flown by a <see cref="FleetPilot"/> takes over; out of it the
+/// executing its order. In loaded space a pooled hull of its model flown by a <see cref="FleetPilot"/> takes over; out of it the
 /// deterministic coarse/abstract model flies the same <see cref="ShipState"/> (cargo, propellant, damage), and all
 /// costs and profits go through the player's account.
 /// </summary>
@@ -56,7 +56,7 @@ public partial class AgentDirector
         foreach (var trader in owned)
         {
             if (_fleet.Any(a => a.Name == trader.Name)) continue;
-            var agent = new FleetAgent(trader.Name, NewShip(), Economy.Account, DockPoint(trader.Location), trader.Location);
+            var agent = new FleetAgent(trader.Name, NewShip(trader.Model), Economy.Account, DockPoint(trader.Location), trader.Location);
             _fleet.Add(agent);
             _fleetOwed[agent] = 0;
             _fleetOutside[agent] = 0;
@@ -158,6 +158,7 @@ public partial class AgentDirector
         SyncFleetAgents();
         if (FleetAgentByName(shipName) is not { } a) return false;
         if (FleetOrders.Parse(text, Data) is not { } order) return false;
+        if (order.Kind == FleetOrderKind.MineAndSell && !(a.CutRateKgPerS > 0)) return false; // most models have no mining laser
         a.Issue(order, this);
         if (a.Level == AgentLevel.Full && FleetPilotOf(a) is null) a.Level = AgentLevel.Coarse;
         return true;

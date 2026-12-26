@@ -85,6 +85,7 @@ public partial class TrafficController : Node
     {
         var pilot = GetChildren().OfType<TrafficPilot>().FirstOrDefault(p => !p.Busy);
         if (pilot == null) return false;
+        pilot.Ship = PlayerShipSwap.Of(this)?.PoolHull(pilot, pilot.Ship, trader?.Model ?? Trader.DefaultModel) ?? pilot.Ship;
         Origin.Release(pilot.Ship); // an idle pool ship may have been parked far away
         pilot.Fly(station, arriving, traderName);
         if (!arriving && trader is { RaidPending: true }) StartRaid(trader, pilot);

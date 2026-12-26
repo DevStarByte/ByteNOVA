@@ -31,6 +31,28 @@ public partial class PlayerShipSwap : Node
     /// <summary>The parked hull of this ship model, if the player can fly one.</summary>
     public ShipController? Hull(string definitionId) => Hulls.FirstOrDefault(h => h.State?.Definition.Id == definitionId);
 
+    public static PlayerShipSwap? Of(Node node) => node.GetTree().GetFirstNodeInGroup(Group) as PlayerShipSwap;
+
+    readonly System.Collections.Generic.Dictionary<(Node Pilot, string Model), ShipController> _pool = new();
+
+    /// <summary>
+    /// The hull an AI pilot flies for a ship of this model: the one it has if that fits, else one of its own, made on first use
+    /// and kept (combat ids must stay stable). The pilot parks its current hull before it asks.
+    /// </summary>
+    public ShipController PoolHull(Node pilot, ShipController current, string model)
+    {
+        if (current.State.Definition.Id == model || Hull(model) is not { } like) return current;
+        _pool[(pilot, current.State.Definition.Id)] = current;
+        if (_pool.TryGetValue((pilot, model), out var ship)) return ship;
+        ship = GD.Load<PackedScene>(like.SceneFilePath).Instantiate<ShipController>();
+        ship.Name = $"{pilot.Name}_{model}";
+        ship.DefinitionPath = like.DefinitionPath;
+        ship.Faction = current.Faction;
+        GetParent().AddChild(ship, forceReadableName: true);
+        ((Combat.CombatWorld)GetTree().GetFirstNodeInGroup(Combat.CombatWorld.WorldGroup)).Register(ship);
+        return _pool[(pilot, model)] = ship;
+    }
+
     /// <summary>Makes <paramref name="next"/> the player's ship (no-op if it already is). It stays where it is; place it after.</summary>
     public void Board(ShipController next)
     {

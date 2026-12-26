@@ -94,7 +94,7 @@ public partial class ShipyardKiosk : Interactable
         var old = player.OwnShip;
         if (old == hull) return $"You already fly a {hull.State.Definition.Model}.";
         if (Port.Docked != old) return "Dock your ship on this pad to trade it in.";
-        if (eco.TradeIn(offer, station.MarketId) is not { } captain) return $"Not enough credits ({eco.Account.Credits:N0} of {offer.Price:N0}).";
+        if (eco.TradeIn(offer, station.MarketId, old.State.Definition.Id) is not { } captain) return $"Not enough credits ({eco.Account.Credits:N0} of {offer.Price:N0}).";
         hull.ResetToFactory(Port.GlobalTransform);
         Salvage.MoveAll(old.State.Cargo, hull.State.Cargo, eco.Data); // the crew carries the cargo across
         swap.Board(hull);
