@@ -38,6 +38,7 @@
 [ext_resource type="Script" path="res://World/Agents/AgentDirector.cs" id="34_agents"]
 [ext_resource type="Script" path="res://Gameplay/Ships/MinerPilot.cs" id="35_minerpilot"]
 [ext_resource type="PackedScene" path="res://Scenes/Ships/Petrel.tscn" id="36_petrel"]
+[ext_resource type="PackedScene" path="res://Scenes/Ships/Courant.tscn" id="ship_courant"]
 [ext_resource type="PackedScene" path="res://Scenes/Ships/Bollard.tscn" id="ship_bollard"]
 [ext_resource type="PackedScene" path="res://Scenes/Ships/Barbican.tscn" id="ship_barbican"]
 [ext_resource type="PackedScene" path="res://Scenes/Ships/Solenne.tscn" id="ship_solenne"]
@@ -242,6 +243,10 @@ Faction = "player"
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -10000, 0)
 Faction = "player"
 
+[node name="PlayerCourant" parent="." instance=ExtResource("ship_courant")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -10500, 0)
+Faction = "player"
+
 [node name="EnemyShip" parent="." instance=ExtResource("2_ship")]
 transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 2000, 150, -24000)
 Faction = "pirates"
@@ -363,7 +368,7 @@ Eva = NodePath("../PlayerEva")
 [node name="ShipSwap" type="Node" parent="." node_paths=PackedStringArray("Player", "Hulls")]
 script = ExtResource("37_swap")
 Player = NodePath("../Player")
-Hulls = [NodePath("../PlayerShip"), NodePath("../PlayerPetrel"), NodePath("../PlayerTinker"), NodePath("../PlayerRavelin"), NodePath("../PlayerSquall"), NodePath("../PlayerComfrey"), NodePath("../PlayerDrover"), NodePath("../PlayerSolenne"), NodePath("../PlayerBarbican"), NodePath("../PlayerBollard")]
+Hulls = [NodePath("../PlayerShip"), NodePath("../PlayerPetrel"), NodePath("../PlayerTinker"), NodePath("../PlayerRavelin"), NodePath("../PlayerSquall"), NodePath("../PlayerComfrey"), NodePath("../PlayerDrover"), NodePath("../PlayerSolenne"), NodePath("../PlayerBarbican"), NodePath("../PlayerBollard"), NodePath("../PlayerCourant")]
 
 [node name="PlayerEva" type="CharacterBody3D" parent="." node_paths=PackedStringArray("Player", "Eyes") groups=["world_space"]]
 script = ExtResource("19_eva")
