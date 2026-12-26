@@ -1,0 +1,25 @@
+[remap]
+
+importer="wavefront_obj"
+importer_version=1
+type="Mesh"
+uid="uid://cwtgbbq4b0ggq"
+path="res://.godot/imported/exterior_teal.obj-644c13f5049e5e0f4ee37b9ffe2e7f76.mesh"
+
+[deps]
+
+files=["res://.godot/imported/exterior_teal.obj-644c13f5049e5e0f4ee37b9ffe2e7f76.mesh"]
+
+source_file="res://Assets/Models/averline_solenne/exterior_teal.obj"
+dest_files=["res://.godot/imported/exterior_teal.obj-644c13f5049e5e0f4ee37b9ffe2e7f76.mesh", "res://.godot/imported/exterior_teal.obj-644c13f5049e5e0f4ee37b9ffe2e7f76.mesh"]
+
+[params]
+
+generate_tangents=true
+generate_lods=true
+generate_shadow_mesh=true
+generate_lightmap_uv2=false
+generate_lightmap_uv2_texel_size=0.2
+scale_mesh=Vector3(1, 1, 1)
+offset_mesh=Vector3(0, 0, 0)
+force_disable_mesh_compression=false

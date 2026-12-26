@@ -1,0 +1,25 @@
+[remap]
+
+importer="wavefront_obj"
+importer_version=1
+type="Mesh"
+uid="uid://cjsl0o55uhrk4"
+path="res://.godot/imported/exterior_lens.obj-e837a6f8d1bd68710c183e04b994178d.mesh"
+
+[deps]
+
+files=["res://.godot/imported/exterior_lens.obj-e837a6f8d1bd68710c183e04b994178d.mesh"]
+
+source_file="res://Assets/Models/averline_solenne/exterior_lens.obj"
+dest_files=["res://.godot/imported/exterior_lens.obj-e837a6f8d1bd68710c183e04b994178d.mesh", "res://.godot/imported/exterior_lens.obj-e837a6f8d1bd68710c183e04b994178d.mesh"]
+
+[params]
+
+generate_tangents=true
+generate_lods=true
+generate_shadow_mesh=true
+generate_lightmap_uv2=false
+generate_lightmap_uv2_texel_size=0.2
+scale_mesh=Vector3(1, 1, 1)
+offset_mesh=Vector3(0, 0, 0)
+force_disable_mesh_compression=false
