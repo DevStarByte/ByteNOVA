@@ -28,7 +28,7 @@ public partial class CargoAccess : Interactable
     public CargoHold? BayHold => Ship switch
     {
         Wreck w => w.Hold,
-        ShipController s => GetTree().CurrentScene.FindChildren("*", nameof(Node), true, false).OfType<TrafficPilot>().FirstOrDefault(p => p.Ship == s) is { TraderName: { } name }
+        ShipController s => GetTree().CurrentScene.GetNodeOrNull<World.Economy.TrafficController>("TrafficController")?.Pilots.FirstOrDefault(p => p.Ship == s) is { TraderName: { } name }
                             && Economy?.Traders.FirstOrDefault(t => t.Name == name) is { } trader ? trader.Hold : s.State.Cargo,
         _ => null,
     };

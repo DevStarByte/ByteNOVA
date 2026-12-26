@@ -452,7 +452,7 @@ public partial class PlayerCharacter : CharacterBody3D
     }
 
     Interaction.Ladder? LadderAt(Vector3 local) =>
-        Interior.Host.GetChildren().OfType<Interaction.Ladder>().FirstOrDefault(l => l.Holds(local));
+        GetTree().GetNodesInGroup(Interaction.Ladder.Group).OfType<Interaction.Ladder>().FirstOrDefault(l => l.GetParent() == Interior.Host && l.Holds(local)); // a station host has 1,700 children
 
     static System.Numerics.Vector3 ToN(Vector3 v) => new(v.X, v.Y, v.Z);
     static Vector3 ToG(System.Numerics.Vector3 v) => new(v.X, v.Y, v.Z);
