@@ -1126,12 +1126,6 @@ rotation = Vector3(0, 1.5708, 0)
 script = ExtResource("12_yard")
 Port = NodePath("../DockingPort")
 
-[node name="ShipCatalogKiosk" type="Node3D" parent="."]
-position = Vector3(-5.95, 1.5, -80.0)
-rotation = Vector3(0, 1.5708, 0)
-script = ExtResource("13_catalog")
-ScreenM = Vector2(0.9, 0.65)
-
 SHOWROOM
 [node name="HangarLight" type="OmniLight3D" parent="."]
 position = Vector3(0, 15, -25)
@@ -1252,7 +1246,6 @@ HEADER_EXT = '''[ext_resource type="Script" path="res://World/Stations/MeshColli
 [ext_resource type="Script" path="res://World/Stations/ConcourseBuilder.cs" id="10_concourse"]
 [ext_resource type="Script" path="res://World/Stations/StationLife.cs" id="11_life"]
 [ext_resource type="Script" path="res://Gameplay/Interaction/ShipyardKiosk.cs" id="12_yard"]
-[ext_resource type="Script" path="res://Gameplay/Interaction/ShipCatalogKiosk.cs" id="13_catalog"]
 [ext_resource type="Script" path="res://Gameplay/Interaction/FleetConsole.cs" id="fleet_console"]
 ''' + surfaces.ext_resources()
 body_mat = None

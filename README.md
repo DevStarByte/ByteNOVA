@@ -254,4 +254,3 @@ maps a material needs into `Assets/Textures/<Id>/`; set mipmaps on, and normal m
 | [DEVELOPMENT_ROADMAP](Documentation/DEVELOPMENT_ROADMAP.md) | Phases 1–9 and deliverables |
 | [TECHNICAL_DECISIONS](Documentation/TECHNICAL_DECISIONS.md) | Decision log with trade-offs |
 | [SYSTEM_STATUS](Documentation/SYSTEM_STATUS.md) | What actually works today; session hand-off |
-| [SHIP_CATALOG](Documentation/SHIP_CATALOG.md) | Every ship in the Halden system: stats, manufacturers, images (discovery, no purchase) |
