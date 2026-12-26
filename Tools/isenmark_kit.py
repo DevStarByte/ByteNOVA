@@ -31,8 +31,11 @@ ISENMARK = {   # brand palette: basalt under-armour, field-grey plates, oxide-re
     # boxes under Hull: the shader rounds their edges itself
     "wall": params((0.36, 0.39, 0.365), 0.05, 0.6, plate=(0.9, 0.7), seam=0.004, fasteners=True, wear=0.25, grime=0.35),
     "wall_dark": params((0.12, 0.13, 0.13), 0.1, 0.65, wear=0.06, grime=0.3),
+    "hatch": params((0.31, 0.335, 0.30), 0.2, 0.5, plate=(0.5, 0.7), seam=0.008, fasteners=True, wear=0.5, grime=0.5),
     "deck": params((0.75, 0.77, 0.77), 0.3, 0.85, plate=(1.2, 1.2), wear=0.25, grime=0.6, tile="tread"),
 }
+for _name in ("wall", "wall_dark", "deck"):
+    ISENMARK[_name + "_fit"] = ISENMARK[_name] | {"shader_parameter/free_form": "true"}   # the same surfaces for merged boxes
 
 
 def add(a, b, k=1.0):
@@ -338,12 +341,17 @@ class Ship:
                 self.faces(mat, [(put(l1, y1), put(r1, y1), put(r0, y0), put(l0, y0))])
 
     # ---- walkable parts and glass
-    def wall(self, name, lo, hi, mat="wall", part="Interior"):
+    def wall(self, name, lo, hi, mat="wall", merge=True):
+        """A box crew walk on or against. It stays hidden as a collider (ShipInterior reads hidden meshes too, and a wreck shows
+        them); what you see is the same box in the merged cabin mesh, one draw for all of them. merge=False: a visible part of its own."""
         size = [b - a for a, b in zip(lo, hi)]
         assert min(size) > 0, name
         sid = self.sub("BoxMesh", {"material": self.mat(mat), "size": vec(size)})
-        # no shadow of their own: the armour round them already casts it, and each box would cost a draw in every cascade
-        self.walls.append(f'[node name="{self.uniq(name)}" type="MeshInstance3D" parent="Hull/{part}"]\ncast_shadow = 0\nposition = {vec(centre((lo, hi)))}\nmesh = SubResource("{sid}")\n')
+        self.walls.append(f'[node name="{self.uniq(name)}" type="MeshInstance3D" parent="Hull/Interior"]\n{"visible = false" if merge else "cast_shadow = 0"}\nposition = {vec(centre((lo, hi)))}\nmesh = SubResource("{sid}")\n')
+        if merge:
+            group, self.group = self.group, "Interior"
+            self.box(mat + "_fit", centre((lo, hi)), size)
+            self.group = group
 
     def pane(self, name, pts, inward, t=0.018):
         """A glass pane that also stops crew: its own convex mesh under Hull."""
@@ -385,6 +393,10 @@ class Ship:
     def script(self, name, script, pos, props=None, rot=None, paths=("Ship",), parent="."):
         self.used.add(script)
         props = dict(props or {})
+        if script == "mfd":
+            props.setdefault("ActiveDistanceM", 5.0)   # every live screen redraws dozens of 2D calls: only those in the same room
+        if script in ("door", "airlock"):
+            props["PanelMaterial"] = self.mat("hatch" if script == "airlock" else "wall")
         for p in paths:
             props.setdefault(p, 'NodePath("..")' if p == "Ship" else 'NodePath("../Hull")')
         head = f'[node name="{name}" type="Node3D" parent="{parent}"' + (f" node_paths={strings(paths)}" if paths else "") + "]"
@@ -394,13 +406,13 @@ class Ship:
     def lamp(self, name, pos, reach, energy=0.6):
         self.used.add("light")
         self.tail.append(f'[node name="{name}" type="OmniLight3D" parent="." node_paths=PackedStringArray("Ship")]\nposition = {vec(pos)}\nlight_color = Color(1, 0.9, 0.78, 1)\n'
-                         f'light_energy = {energy}\nlight_specular = 0.1\nomni_range = {reach}\nscript = ExtResource("light")\nShip = NodePath("..")\nStrips = SubResource("strip_mat")\n')
+                         f'light_energy = {energy}\nlight_specular = 0.0\nomni_range = {reach}\nscript = ExtResource("light")\nShip = NodePath("..")\nStrips = SubResource("strip_mat")\n')
 
     def probe(self, name, lo, hi):
         self.tail.append(f'[node name="{name}" type="ReflectionProbe" parent="."]\nposition = {vec(centre((lo, hi)))}\nsize = {vec([b - a for a, b in zip(lo, hi)])}\nbox_projection = true\ninterior = true\n')
 
     def text(self, name, text, pos, rot, height, rgb=(0.62, 0.63, 0.58), alpha=0.9):
-        self.tail.append(f'[node name="{name}" type="Label3D" parent="."]\nposition = {vec(pos)}\nrotation = {vec(rot)}\npixel_size = {num(height / 96)}\ndouble_sided = false\nshaded = true\n'
+        self.tail.append(f'[node name="{name}" type="Label3D" parent="."]\nposition = {vec(pos)}\nrotation = {vec(rot)}\npixel_size = {num(height / 96)}\ndouble_sided = false\ncast_shadow = 0\nshaded = true\n'
                          f'modulate = Color({rgb[0]}, {rgb[1]}, {rgb[2]}, {alpha})\noutline_size = 0\nfont_size = 128\ntext = "{text}"\n')
 
     def collider(self, name, lo, hi):
@@ -432,7 +444,8 @@ class Ship:
             write_obj(f"{self.models}/{file}.obj", [tuple(diff(p, pivot) for p in f) for f in faces])
             tris += sum(len(f) - 2 for f in faces)
             ext.append(f'[ext_resource type="ArrayMesh" path="res://{self.models}/{file}.obj" id="o_{file}"]')
-            nodes.append(f'[node name="{self.uniq(group + "_" + mat)}" type="MeshInstance3D" parent="{parent}"]\nmaterial_override = {self.mat(mat)}\nmesh = ExtResource("o_{file}")\n')
+            shadow = "cast_shadow = 0\n" if group == "Interior" or self.mats[mat][0] == "StandardMaterial3D" else ""   # cabin detail sits in the hull's shade; lamps and paint cast none
+            nodes.append(f'[node name="{self.uniq(group + "_" + mat)}" type="MeshInstance3D" parent="{parent}"]\n{shadow}material_override = {self.mat(mat)}\nmesh = ExtResource("o_{file}")\n')
         for name, faces in self.glass:
             write_obj(f"{self.models}/{name}.obj", faces)
             ext.append(f'[ext_resource type="ArrayMesh" path="res://{self.models}/{name}.obj" id="o_{name}"]')

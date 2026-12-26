@@ -218,9 +218,7 @@ W("SuitLockerBody", (0.8, DECK, -3.38), (1.2, 1.1, -2.6))
 W("CotBase", (0.55, DECK, -1.15), (1.2, -0.42, 0.58))
 W("Galley", (-1.2, DECK, -1.0), (-0.88, 0.05, 0.58))
 W("GalleyUpper", (-1.2, 0.72, -1.0), (-0.92, 1.12, 0.58))
-W("Extinguisher", (-1.18, -0.02, 0.3), (-1.04, 0.42, 0.44), "wall")
-s.walls[-1] = s.walls[-1].replace(s.sub_ids[("BoxMesh", tuple(sorted({"material": s.mat("wall"), "size": "Vector3(0.14, 0.44, 0.14)"}.items())))],
-                                  s.sub("BoxMesh", {"material": s.mat("mark_red"), "size": "Vector3(0.14, 0.44, 0.14)"}))
+W("Extinguisher", (-1.18, -0.02, 0.3), (-1.04, 0.42, 0.44), "mark_red", merge=False)
 
 # ------------------------------------------------------------------ cockpit fittings
 s.group = "Interior"
@@ -384,8 +382,8 @@ s.script("CockpitDoor", "door", (0, 0.15, -3.45), {"Size": "Vector3(0.94, 1.94, 
 s.script("CargoAccess", "cargo", (0, DECK + 0.05, -0.5), {"Prompt": '"Kit locker"'})
 plate = s.sub("BoxMesh", {"material": s.mat("wall_dark"), "size": "Vector3(0.6, 0.02, 0.6)"})
 handle = s.sub("BoxMesh", {"material": s.mat("mark_red"), "size": "Vector3(0.18, 0.02, 0.03)"})
-s.tail.append(f'[node name="Plate" type="MeshInstance3D" parent="CargoAccess"]\nposition = Vector3(0, -0.045, 0)\nmesh = SubResource("{plate}")\n')
-s.tail.append(f'[node name="Handle" type="MeshInstance3D" parent="CargoAccess"]\nposition = Vector3(0, -0.03, 0.24)\nmesh = SubResource("{handle}")\n')
+s.tail.append(f'[node name="Plate" type="MeshInstance3D" parent="CargoAccess"]\ncast_shadow = 0\nposition = Vector3(0, -0.045, 0)\nmesh = SubResource("{plate}")\n')
+s.tail.append(f'[node name="Handle" type="MeshInstance3D" parent="CargoAccess"]\ncast_shadow = 0\nposition = Vector3(0, -0.03, 0.24)\nmesh = SubResource("{handle}")\n')
 s.script("SuitLocker", "locker", (0.75, 0.2, -2.95), paths=())
 
 for name, lo, hi in (("Body", (-1.35, -1.25, -7.0), (1.35, 1.5, 7.2)), ("Spine", (-0.5, 1.5, -2.6), (0.5, 2.05, 5.0)), ("Nose", (-0.8, -1.2, -10.2), (0.8, 0.1, -7.0)),

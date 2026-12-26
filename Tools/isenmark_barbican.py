@@ -293,7 +293,7 @@ W("EngConsoleUpper", (-W2, 0.3, 1.6), (-1.78, 1.25, 3.2), "wall_dark")
 W("LifeSupport", (-W2, DECK, 3.5), (-1.4, 1.1, 4.6), "wall_dark")
 W("ShieldRack", (1.42, DECK, 1.5), (W2, 1.3, 2.9), "wall_dark")
 W("CapacitorRack", (1.42, DECK, 3.05), (W2, 1.3, 4.5), "wall_dark")
-W("Extinguisher", (-0.72, 0.1, 0.83), (-0.58, 0.55, 0.98), "mark_red")
+W("Extinguisher", (-0.72, 0.1, 0.83), (-0.58, 0.55, 0.98), "mark_red", merge=False)
 
 # ------------------------------------------------------------------ bridge fittings
 s.group = "Interior"
@@ -503,8 +503,8 @@ s.script("GunnerLadder", "ladder", (0, 0.95, -4.67), {"Size": "Vector3(0.8, 3.1,
 s.script("CargoAccess", "cargo", (0, DECK + 0.05, 0.2), {"Prompt": '"Patrol stores"'})
 plate = s.sub("BoxMesh", {"material": s.mat("wall_dark"), "size": "Vector3(0.9, 0.02, 0.9)"})
 handle = s.sub("BoxMesh", {"material": s.mat("mark_red"), "size": "Vector3(0.22, 0.02, 0.03)"})
-s.tail.append(f'[node name="Plate" type="MeshInstance3D" parent="CargoAccess"]\nposition = Vector3(0, -0.045, 0)\nmesh = SubResource("{plate}")\n')
-s.tail.append(f'[node name="Handle" type="MeshInstance3D" parent="CargoAccess"]\nposition = Vector3(0, -0.03, 0.36)\nmesh = SubResource("{handle}")\n')
+s.tail.append(f'[node name="Plate" type="MeshInstance3D" parent="CargoAccess"]\ncast_shadow = 0\nposition = Vector3(0, -0.045, 0)\nmesh = SubResource("{plate}")\n')
+s.tail.append(f'[node name="Handle" type="MeshInstance3D" parent="CargoAccess"]\ncast_shadow = 0\nposition = Vector3(0, -0.03, 0.36)\nmesh = SubResource("{handle}")\n')
 s.script("SuitLocker", "locker", (-1.45, 0.5, -3.75), paths=())
 s.script("TurretHead", "turret_view", PIVOT)
 

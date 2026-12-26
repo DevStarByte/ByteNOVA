@@ -59,6 +59,7 @@
 [ext_resource type="ArrayMesh" path="res://Assets/Models/barbican/exterior_steel.obj" id="o_exterior_steel"]
 [ext_resource type="ArrayMesh" path="res://Assets/Models/barbican/exterior_under.obj" id="o_exterior_under"]
 [ext_resource type="ArrayMesh" path="res://Assets/Models/barbican/interior_copper.obj" id="o_interior_copper"]
+[ext_resource type="ArrayMesh" path="res://Assets/Models/barbican/interior_deck_fit.obj" id="o_interior_deck_fit"]
 [ext_resource type="ArrayMesh" path="res://Assets/Models/barbican/interior_fabric.obj" id="o_interior_fabric"]
 [ext_resource type="ArrayMesh" path="res://Assets/Models/barbican/interior_gun.obj" id="o_interior_gun"]
 [ext_resource type="ArrayMesh" path="res://Assets/Models/barbican/interior_in_dark.obj" id="o_interior_in_dark"]
@@ -72,6 +73,8 @@
 [ext_resource type="ArrayMesh" path="res://Assets/Models/barbican/interior_steel.obj" id="o_interior_steel"]
 [ext_resource type="ArrayMesh" path="res://Assets/Models/barbican/interior_strip.obj" id="o_interior_strip"]
 [ext_resource type="ArrayMesh" path="res://Assets/Models/barbican/interior_under.obj" id="o_interior_under"]
+[ext_resource type="ArrayMesh" path="res://Assets/Models/barbican/interior_wall_dark_fit.obj" id="o_interior_wall_dark_fit"]
+[ext_resource type="ArrayMesh" path="res://Assets/Models/barbican/interior_wall_fit.obj" id="o_interior_wall_fit"]
 [ext_resource type="ArrayMesh" path="res://Assets/Models/barbican/turret_gun.obj" id="o_turret_gun"]
 [ext_resource type="ArrayMesh" path="res://Assets/Models/barbican/turret_lens.obj" id="o_turret_lens"]
 [ext_resource type="ArrayMesh" path="res://Assets/Models/barbican/turret_plate.obj" id="o_turret_plate"]
@@ -365,48 +368,62 @@ roughness = 0.7
 material = SubResource("s57")
 size = Vector3(0.14, 0.45, 0.15)
 
-[sub_resource type="BoxMesh" id="s59"]
+[sub_resource type="ShaderMaterial" id="s59"]
+shader = ExtResource("surface")
+shader_parameter/base_color = Color(0.31, 0.335, 0.3, 1)
+shader_parameter/metallic = 0.2
+shader_parameter/roughness = 0.5
+shader_parameter/bevel_m = 0.012
+shader_parameter/wear = 0.5
+shader_parameter/grime = 0.5
+shader_parameter/plate_m = Vector2(0.5, 0.7)
+shader_parameter/seam_m = 0.008
+shader_parameter/fasteners = true
+shader_parameter/scratch_map = ExtResource("t_scratches003_color")
+shader_parameter/grime_map = ExtResource("t_surfaceimperfections015_color")
+
+[sub_resource type="BoxMesh" id="s60"]
 material = SubResource("s15")
 size = Vector3(0.9, 0.02, 0.9)
 
-[sub_resource type="BoxMesh" id="s60"]
+[sub_resource type="BoxMesh" id="s61"]
 material = SubResource("s57")
 size = Vector3(0.22, 0.02, 0.03)
 
-[sub_resource type="BoxShape3D" id="s61"]
+[sub_resource type="BoxShape3D" id="s62"]
 size = Vector3(4.1, 3.25, 23.1)
 
-[sub_resource type="BoxShape3D" id="s62"]
+[sub_resource type="BoxShape3D" id="s63"]
 size = Vector3(1.4, 0.65, 13)
 
-[sub_resource type="BoxShape3D" id="s63"]
+[sub_resource type="BoxShape3D" id="s64"]
 size = Vector3(2.2, 1.4, 3.6)
 
-[sub_resource type="BoxShape3D" id="s64"]
+[sub_resource type="BoxShape3D" id="s65"]
 size = Vector3(1.8, 0.8, 2.5)
 
-[sub_resource type="BoxShape3D" id="s65"]
+[sub_resource type="BoxShape3D" id="s66"]
 size = Vector3(1.7, 3.2, 18.7)
 
-[sub_resource type="BoxShape3D" id="s66"]
+[sub_resource type="BoxShape3D" id="s67"]
 size = Vector3(0.9, 0.9, 3.7)
 
-[sub_resource type="BoxShape3D" id="s67"]
+[sub_resource type="BoxShape3D" id="s68"]
 size = Vector3(4.45, 0.95, 5.9)
 
-[sub_resource type="BoxShape3D" id="s68"]
+[sub_resource type="BoxShape3D" id="s69"]
 size = Vector3(1.4, 2.35, 3.8)
 
-[sub_resource type="BoxShape3D" id="s69"]
+[sub_resource type="BoxShape3D" id="s70"]
 size = Vector3(1.9, 1.05, 2.2)
 
-[sub_resource type="BoxShape3D" id="s70"]
+[sub_resource type="BoxShape3D" id="s71"]
 size = Vector3(4.8, 0.4, 3.4)
 
-[sub_resource type="BoxShape3D" id="s71"]
+[sub_resource type="BoxShape3D" id="s72"]
 size = Vector3(0.5, 0.4, 1.8)
 
-[sub_resource type="ShaderMaterial" id="s72"]
+[sub_resource type="ShaderMaterial" id="s73"]
 shader = ExtResource("surface")
 shader_parameter/base_color = Color(0.36, 0.19, 0.11, 1)
 shader_parameter/metallic = 0.85
@@ -418,7 +435,7 @@ shader_parameter/free_form = true
 shader_parameter/scratch_map = ExtResource("t_scratches003_color")
 shader_parameter/grime_map = ExtResource("t_surfaceimperfections015_color")
 
-[sub_resource type="StandardMaterial3D" id="s73"]
+[sub_resource type="StandardMaterial3D" id="s74"]
 albedo_color = Color(0.3, 0.32, 0.22, 1)
 metallic = 0.0
 roughness = 0.5
@@ -426,7 +443,7 @@ emission_enabled = true
 emission = Color(0.75, 0.85, 0.45, 1)
 emission_energy_multiplier = 0.9
 
-[sub_resource type="StandardMaterial3D" id="s74"]
+[sub_resource type="StandardMaterial3D" id="s75"]
 albedo_color = Color(0.05, 0.05, 0.05, 1)
 metallic = 0.6
 roughness = 0.4
@@ -434,7 +451,7 @@ emission_enabled = true
 emission = Color(0.5, 0.75, 1, 1)
 emission_energy_multiplier = 5
 
-[sub_resource type="ShaderMaterial" id="s75"]
+[sub_resource type="ShaderMaterial" id="s76"]
 shader = ExtResource("surface")
 shader_parameter/base_color = Color(0.05, 0.052, 0.056, 1)
 shader_parameter/metallic = 0.85
@@ -446,7 +463,7 @@ shader_parameter/free_form = true
 shader_parameter/scratch_map = ExtResource("t_scratches003_color")
 shader_parameter/grime_map = ExtResource("t_surfaceimperfections015_color")
 
-[sub_resource type="StandardMaterial3D" id="s76"]
+[sub_resource type="StandardMaterial3D" id="s77"]
 albedo_color = Color(0.05, 0.5, 0.15, 1)
 metallic = 0.0
 roughness = 0.5
@@ -454,7 +471,7 @@ emission_enabled = true
 emission = Color(0.15, 1, 0.35, 1)
 emission_energy_multiplier = 3
 
-[sub_resource type="StandardMaterial3D" id="s77"]
+[sub_resource type="StandardMaterial3D" id="s78"]
 albedo_color = Color(0.5, 0.05, 0.03, 1)
 metallic = 0.0
 roughness = 0.5
@@ -462,7 +479,7 @@ emission_enabled = true
 emission = Color(1, 0.12, 0.08, 1)
 emission_energy_multiplier = 3
 
-[sub_resource type="StandardMaterial3D" id="s78"]
+[sub_resource type="StandardMaterial3D" id="s79"]
 albedo_color = Color(0.9, 0.9, 0.9, 1)
 metallic = 0.0
 roughness = 0.5
@@ -470,17 +487,17 @@ emission_enabled = true
 emission = Color(1, 0.95, 0.85, 1)
 emission_energy_multiplier = 2.5
 
-[sub_resource type="StandardMaterial3D" id="s79"]
+[sub_resource type="StandardMaterial3D" id="s80"]
 albedo_color = Color(0.02, 0.035, 0.04, 1)
 metallic = 0.9
 roughness = 0.08
 
-[sub_resource type="StandardMaterial3D" id="s80"]
+[sub_resource type="StandardMaterial3D" id="s81"]
 albedo_color = Color(0.55, 0.56, 0.51, 1)
 metallic = 0.0
 roughness = 0.75
 
-[sub_resource type="ShaderMaterial" id="s81"]
+[sub_resource type="ShaderMaterial" id="s82"]
 shader = ExtResource("surface")
 shader_parameter/base_color = Color(0.31, 0.335, 0.3, 1)
 shader_parameter/metallic = 0.2
@@ -492,7 +509,7 @@ shader_parameter/free_form = true
 shader_parameter/scratch_map = ExtResource("t_scratches003_color")
 shader_parameter/grime_map = ExtResource("t_surfaceimperfections015_color")
 
-[sub_resource type="ShaderMaterial" id="s82"]
+[sub_resource type="ShaderMaterial" id="s83"]
 shader = ExtResource("surface")
 shader_parameter/base_color = Color(0.19, 0.21, 0.2, 1)
 shader_parameter/metallic = 0.2
@@ -504,7 +521,7 @@ shader_parameter/free_form = true
 shader_parameter/scratch_map = ExtResource("t_scratches003_color")
 shader_parameter/grime_map = ExtResource("t_surfaceimperfections015_color")
 
-[sub_resource type="ShaderMaterial" id="s83"]
+[sub_resource type="ShaderMaterial" id="s84"]
 shader = ExtResource("surface")
 shader_parameter/base_color = Color(0.42, 0.07, 0.035, 1)
 shader_parameter/metallic = 0.15
@@ -516,7 +533,7 @@ shader_parameter/free_form = true
 shader_parameter/scratch_map = ExtResource("t_scratches003_color")
 shader_parameter/grime_map = ExtResource("t_surfaceimperfections015_color")
 
-[sub_resource type="ShaderMaterial" id="s84"]
+[sub_resource type="ShaderMaterial" id="s85"]
 shader = ExtResource("surface")
 shader_parameter/base_color = Color(0.33, 0.34, 0.35, 1)
 shader_parameter/metallic = 0.85
@@ -528,7 +545,7 @@ shader_parameter/free_form = true
 shader_parameter/scratch_map = ExtResource("t_scratches003_color")
 shader_parameter/grime_map = ExtResource("t_surfaceimperfections015_color")
 
-[sub_resource type="ShaderMaterial" id="s85"]
+[sub_resource type="ShaderMaterial" id="s86"]
 shader = ExtResource("surface")
 shader_parameter/base_color = Color(0.075, 0.08, 0.085, 1)
 shader_parameter/metallic = 0.5
@@ -540,7 +557,27 @@ shader_parameter/free_form = true
 shader_parameter/scratch_map = ExtResource("t_scratches003_color")
 shader_parameter/grime_map = ExtResource("t_surfaceimperfections015_color")
 
-[sub_resource type="ShaderMaterial" id="s86"]
+[sub_resource type="ShaderMaterial" id="s87"]
+shader = ExtResource("surface")
+shader_parameter/base_color = Color(0.75, 0.77, 0.77, 1)
+shader_parameter/metallic = 0.3
+shader_parameter/roughness = 0.85
+shader_parameter/bevel_m = 0.012
+shader_parameter/wear = 0.25
+shader_parameter/grime = 0.6
+shader_parameter/plate_m = Vector2(1.2, 1.2)
+shader_parameter/seam_m = 0.006
+shader_parameter/fasteners = false
+shader_parameter/map_m = 0.9
+shader_parameter/map_depth = 0.8
+shader_parameter/scratch_map = ExtResource("t_scratches003_color")
+shader_parameter/grime_map = ExtResource("t_surfaceimperfections015_color")
+shader_parameter/map_color = ExtResource("t_diamondplate008c_color")
+shader_parameter/map_normal = ExtResource("t_diamondplate008c_normalgl")
+shader_parameter/map_rough = ExtResource("t_diamondplate008c_roughness")
+shader_parameter/free_form = true
+
+[sub_resource type="ShaderMaterial" id="s88"]
 shader = ExtResource("surface")
 shader_parameter/base_color = Color(0.55, 0.57, 0.46, 1)
 shader_parameter/metallic = 0.0
@@ -557,7 +594,7 @@ shader_parameter/map_color = ExtResource("t_fabric030_color")
 shader_parameter/map_normal = ExtResource("t_fabric030_normalgl")
 shader_parameter/map_rough = ExtResource("t_fabric030_roughness")
 
-[sub_resource type="ShaderMaterial" id="s87"]
+[sub_resource type="ShaderMaterial" id="s89"]
 shader = ExtResource("surface")
 shader_parameter/base_color = Color(0.085, 0.092, 0.095, 1)
 shader_parameter/metallic = 0.1
@@ -569,7 +606,7 @@ shader_parameter/free_form = true
 shader_parameter/scratch_map = ExtResource("t_scratches003_color")
 shader_parameter/grime_map = ExtResource("t_surfaceimperfections015_color")
 
-[sub_resource type="ShaderMaterial" id="s88"]
+[sub_resource type="ShaderMaterial" id="s90"]
 shader = ExtResource("surface")
 shader_parameter/base_color = Color(0.55, 0.56, 0.52, 1)
 shader_parameter/metallic = 0.05
@@ -581,7 +618,7 @@ shader_parameter/free_form = true
 shader_parameter/scratch_map = ExtResource("t_scratches003_color")
 shader_parameter/grime_map = ExtResource("t_surfaceimperfections015_color")
 
-[sub_resource type="ShaderMaterial" id="s89"]
+[sub_resource type="ShaderMaterial" id="s91"]
 shader = ExtResource("surface")
 shader_parameter/base_color = Color(0.36, 0.39, 0.365, 1)
 shader_parameter/metallic = 0.05
@@ -593,7 +630,7 @@ shader_parameter/free_form = true
 shader_parameter/scratch_map = ExtResource("t_scratches003_color")
 shader_parameter/grime_map = ExtResource("t_surfaceimperfections015_color")
 
-[sub_resource type="StandardMaterial3D" id="s90"]
+[sub_resource type="StandardMaterial3D" id="s92"]
 albedo_color = Color(0.05, 0.05, 0.05, 1)
 metallic = 0.0
 roughness = 0.5
@@ -601,7 +638,7 @@ emission_enabled = true
 emission = Color(0.9, 0.65, 0.3, 1)
 emission_energy_multiplier = 0.6
 
-[sub_resource type="ShaderMaterial" id="s91"]
+[sub_resource type="ShaderMaterial" id="s93"]
 shader = ExtResource("surface")
 shader_parameter/base_color = Color(0.1, 0.1, 0.1, 1)
 shader_parameter/metallic = 0.0
@@ -618,7 +655,7 @@ shader_parameter/map_color = ExtResource("t_rubber004_color")
 shader_parameter/map_normal = ExtResource("t_rubber004_normalgl")
 shader_parameter/map_rough = ExtResource("t_rubber004_roughness")
 
-[sub_resource type="ShaderMaterial" id="s92"]
+[sub_resource type="ShaderMaterial" id="s94"]
 shader = ExtResource("surface")
 shader_parameter/base_color = Color(0.34, 0.27, 0.2, 1)
 shader_parameter/metallic = 0.0
@@ -635,7 +672,34 @@ shader_parameter/map_color = ExtResource("t_leather026_color")
 shader_parameter/map_normal = ExtResource("t_leather026_normalgl")
 shader_parameter/map_rough = ExtResource("t_leather026_roughness")
 
-[sub_resource type="StandardMaterial3D" id="s93"]
+[sub_resource type="ShaderMaterial" id="s95"]
+shader = ExtResource("surface")
+shader_parameter/base_color = Color(0.12, 0.13, 0.13, 1)
+shader_parameter/metallic = 0.1
+shader_parameter/roughness = 0.65
+shader_parameter/bevel_m = 0.012
+shader_parameter/wear = 0.06
+shader_parameter/grime = 0.3
+shader_parameter/scratch_map = ExtResource("t_scratches003_color")
+shader_parameter/grime_map = ExtResource("t_surfaceimperfections015_color")
+shader_parameter/free_form = true
+
+[sub_resource type="ShaderMaterial" id="s96"]
+shader = ExtResource("surface")
+shader_parameter/base_color = Color(0.36, 0.39, 0.365, 1)
+shader_parameter/metallic = 0.05
+shader_parameter/roughness = 0.6
+shader_parameter/bevel_m = 0.012
+shader_parameter/wear = 0.25
+shader_parameter/grime = 0.35
+shader_parameter/plate_m = Vector2(0.9, 0.7)
+shader_parameter/seam_m = 0.004
+shader_parameter/fasteners = true
+shader_parameter/scratch_map = ExtResource("t_scratches003_color")
+shader_parameter/grime_map = ExtResource("t_surfaceimperfections015_color")
+shader_parameter/free_form = true
+
+[sub_resource type="StandardMaterial3D" id="s97"]
 albedo_color = Color(0.45, 0.6, 0.62, 0.1)
 metallic = 0.9
 roughness = 0.04
@@ -652,63 +716,63 @@ DefinitionPath = "res://Data/Ships/im21_barbican.json"
 
 [node name="Body" type="CollisionShape3D" parent="."]
 position = Vector3(0, 0.375, 0.95)
-shape = SubResource("s61")
+shape = SubResource("s62")
 
 [node name="Spine" type="CollisionShape3D" parent="."]
 position = Vector3(0, 2.325, 2.5)
-shape = SubResource("s62")
+shape = SubResource("s63")
 
 [node name="Nose" type="CollisionShape3D" parent="."]
 position = Vector3(0, -0.5, -12.4)
-shape = SubResource("s63")
+shape = SubResource("s64")
 
 [node name="Dome" type="CollisionShape3D" parent="."]
 position = Vector3(0, 2.4, -5.45)
-shape = SubResource("s64")
+shape = SubResource("s65")
 
 [node name="CheekPort" type="CollisionShape3D" parent="."]
 position = Vector3(-2.9, 0.35, 3.75)
-shape = SubResource("s65")
+shape = SubResource("s66")
 
 [node name="CheekStbd" type="CollisionShape3D" parent="."]
 position = Vector3(2.9, 0.35, 3.75)
-shape = SubResource("s65")
+shape = SubResource("s66")
 
 [node name="GunPort" type="CollisionShape3D" parent="."]
 position = Vector3(-2.5, -0.05, -7.45)
-shape = SubResource("s66")
+shape = SubResource("s67")
 
 [node name="GunStbd" type="CollisionShape3D" parent="."]
 position = Vector3(2.5, -0.05, -7.45)
-shape = SubResource("s66")
+shape = SubResource("s67")
 
 [node name="WingPort" type="CollisionShape3D" parent="."]
 position = Vector3(-5.975, -0.375, 7.75)
-shape = SubResource("s67")
+shape = SubResource("s68")
 
 [node name="WingStbd" type="CollisionShape3D" parent="."]
 position = Vector3(5.975, -0.375, 7.75)
-shape = SubResource("s67")
+shape = SubResource("s68")
 
 [node name="FinPort" type="CollisionShape3D" parent="."]
 position = Vector3(-3.7, 3.125, 10.5)
-shape = SubResource("s68")
+shape = SubResource("s69")
 
 [node name="FinStbd" type="CollisionShape3D" parent="."]
 position = Vector3(3.7, 3.125, 10.5)
-shape = SubResource("s68")
+shape = SubResource("s69")
 
 [node name="Turret" type="CollisionShape3D" parent="."]
 position = Vector3(0, 3.175, 3.1)
-shape = SubResource("s69")
+shape = SubResource("s70")
 
 [node name="Skids" type="CollisionShape3D" parent="."]
 position = Vector3(0, -1.45, 5.2)
-shape = SubResource("s70")
+shape = SubResource("s71")
 
 [node name="NoseSkid" type="CollisionShape3D" parent="."]
 position = Vector3(0, -1.45, -9)
-shape = SubResource("s71")
+shape = SubResource("s72")
 
 [node name="Hull" type="Node3D" parent="." node_paths=PackedStringArray("SpawnPoint")]
 script = ExtResource("interior")
@@ -725,357 +789,357 @@ SpawnPoint = NodePath("SpawnPoint")
 [node name="Interior" type="Node3D" parent="Fittings"]
 
 [node name="FloorBridge" type="MeshInstance3D" parent="Hull/Interior"]
-cast_shadow = 0
+visible = false
 position = Vector3(0, -0.64, -6.625)
 mesh = SubResource("s2")
 
 [node name="FloorCrew" type="MeshInstance3D" parent="Hull/Interior"]
-cast_shadow = 0
+visible = false
 position = Vector3(0, -0.64, -1.6)
 mesh = SubResource("s3")
 
 [node name="FloorEng" type="MeshInstance3D" parent="Hull/Interior"]
-cast_shadow = 0
+visible = false
 position = Vector3(0, -0.64, 2.925)
 mesh = SubResource("s4")
 
 [node name="FloorAirlock" type="MeshInstance3D" parent="Hull/Interior"]
-cast_shadow = 0
+visible = false
 position = Vector3(-2.795, -0.64, -2.15)
 mesh = SubResource("s5")
 
 [node name="CeilingCrew" type="MeshInstance3D" parent="Hull/Interior"]
-cast_shadow = 0
+visible = false
 position = Vector3(0, 1.53, 0.3)
 mesh = SubResource("s7")
 
 [node name="CeilingAirlock" type="MeshInstance3D" parent="Hull/Interior"]
-cast_shadow = 0
+visible = false
 position = Vector3(-2.825, 1.53, -2.15)
 mesh = SubResource("s8")
 
 [node name="CeilingBridgeR" type="MeshInstance3D" parent="Hull/Interior"]
-cast_shadow = 0
+visible = false
 position = Vector3(1.425, 1.53, -5.45)
 mesh = SubResource("s9")
 
 [node name="CeilingBridgeL" type="MeshInstance3D" parent="Hull/Interior"]
-cast_shadow = 0
+visible = false
 position = Vector3(-1.425, 1.53, -5.45)
 mesh = SubResource("s9")
 
 [node name="DomeWellFwd" type="MeshInstance3D" parent="Hull/Interior"]
-cast_shadow = 0
+visible = false
 position = Vector3(0, 1.67, -6.7)
 mesh = SubResource("s10")
 
 [node name="DomeWellAft" type="MeshInstance3D" parent="Hull/Interior"]
-cast_shadow = 0
+visible = false
 position = Vector3(0, 1.71, -4.25)
 mesh = SubResource("s11")
 
 [node name="DomeWellR" type="MeshInstance3D" parent="Hull/Interior"]
-cast_shadow = 0
+visible = false
 position = Vector3(0.89, 1.7, -5.45)
 mesh = SubResource("s12")
 
 [node name="DomeWellL" type="MeshInstance3D" parent="Hull/Interior"]
-cast_shadow = 0
+visible = false
 position = Vector3(-0.89, 1.7, -5.45)
 mesh = SubResource("s12")
 
 [node name="BridgeWallR" type="MeshInstance3D" parent="Hull/Interior"]
-cast_shadow = 0
+visible = false
 position = Vector3(2, 0.45, -5.45)
 mesh = SubResource("s13")
 
 [node name="BridgeWallL" type="MeshInstance3D" parent="Hull/Interior"]
-cast_shadow = 0
+visible = false
 position = Vector3(-2, 0.45, -5.45)
 mesh = SubResource("s13")
 
 [node name="PilotWallR" type="MeshInstance3D" parent="Hull/Interior"]
-cast_shadow = 0
+visible = false
 position = Vector3(2, -0.18, -7.8)
 mesh = SubResource("s14")
 
 [node name="PilotWallL" type="MeshInstance3D" parent="Hull/Interior"]
-cast_shadow = 0
+visible = false
 position = Vector3(-2, -0.18, -7.8)
 mesh = SubResource("s14")
 
 [node name="PilotSillR" type="MeshInstance3D" parent="Hull/Interior"]
-cast_shadow = 0
+visible = false
 position = Vector3(2.06, 0.28, -7.5)
 mesh = SubResource("s16")
 
 [node name="PilotSillL" type="MeshInstance3D" parent="Hull/Interior"]
-cast_shadow = 0
+visible = false
 position = Vector3(-2.06, 0.28, -7.5)
 mesh = SubResource("s16")
 
 [node name="DashSideR" type="MeshInstance3D" parent="Hull/Interior"]
-cast_shadow = 0
+visible = false
 position = Vector3(1.65, -0.16, -9.085)
 mesh = SubResource("s17")
 
 [node name="DashSideL" type="MeshInstance3D" parent="Hull/Interior"]
-cast_shadow = 0
+visible = false
 position = Vector3(-1.65, -0.16, -9.085)
 mesh = SubResource("s17")
 
 [node name="DashOverR" type="MeshInstance3D" parent="Hull/Interior"]
-cast_shadow = 0
+visible = false
 position = Vector3(0.95, 0.065, -9.085)
 mesh = SubResource("s18")
 
 [node name="DashOverL" type="MeshInstance3D" parent="Hull/Interior"]
-cast_shadow = 0
+visible = false
 position = Vector3(-0.95, 0.065, -9.085)
 mesh = SubResource("s18")
 
 [node name="DashMid" type="MeshInstance3D" parent="Hull/Interior"]
-cast_shadow = 0
+visible = false
 position = Vector3(0, -0.16, -9.085)
 mesh = SubResource("s19")
 
 [node name="FootwellEndR" type="MeshInstance3D" parent="Hull/Interior"]
-cast_shadow = 0
+visible = false
 position = Vector3(0.95, -0.375, -9.25)
 mesh = SubResource("s20")
 
 [node name="FootwellEndL" type="MeshInstance3D" parent="Hull/Interior"]
-cast_shadow = 0
+visible = false
 position = Vector3(-0.95, -0.375, -9.25)
 mesh = SubResource("s20")
 
 [node name="SideConsoleR" type="MeshInstance3D" parent="Hull/Interior"]
-cast_shadow = 0
+visible = false
 position = Vector3(1.775, -0.21, -8.135)
 mesh = SubResource("s21")
 
 [node name="SideConsoleL" type="MeshInstance3D" parent="Hull/Interior"]
-cast_shadow = 0
+visible = false
 position = Vector3(-1.775, -0.21, -8.135)
 mesh = SubResource("s21")
 
 [node name="CentreConsole" type="MeshInstance3D" parent="Hull/Interior"]
-cast_shadow = 0
+visible = false
 position = Vector3(0, -0.21, -8.185)
 mesh = SubResource("s22")
 
 [node name="SeatBase" type="MeshInstance3D" parent="Hull/Interior"]
-cast_shadow = 0
+visible = false
 position = Vector3(-0.92, -0.23, -7.855)
 mesh = SubResource("s23")
 
 [node name="SeatBack" type="MeshInstance3D" parent="Hull/Interior"]
-cast_shadow = 0
+visible = false
 position = Vector3(-0.92, 0.32, -7.6)
 mesh = SubResource("s24")
 
 [node name="SeatBase2" type="MeshInstance3D" parent="Hull/Interior"]
-cast_shadow = 0
+visible = false
 position = Vector3(0.92, -0.23, -7.855)
 mesh = SubResource("s23")
 
 [node name="SeatBack2" type="MeshInstance3D" parent="Hull/Interior"]
-cast_shadow = 0
+visible = false
 position = Vector3(0.92, 0.32, -7.6)
 mesh = SubResource("s24")
 
 [node name="GunnerPlatform" type="MeshInstance3D" parent="Hull/Interior"]
-cast_shadow = 0
+visible = false
 position = Vector3(0, 0.61, -5.85)
 mesh = SubResource("s25")
 
 [node name="GunnerBase" type="MeshInstance3D" parent="Hull/Interior"]
-cast_shadow = 0
+visible = false
 position = Vector3(0, -0.015, -5.845)
 mesh = SubResource("s26")
 
 [node name="GunnerRest" type="MeshInstance3D" parent="Hull/Interior"]
-cast_shadow = 0
+visible = false
 position = Vector3(0, 0.775, -6.39)
 mesh = SubResource("s27")
 
 [node name="GunnerSeatBase" type="MeshInstance3D" parent="Hull/Interior"]
-cast_shadow = 0
+visible = false
 position = Vector3(0, 1.12, -5.9)
 mesh = SubResource("s28")
 
 [node name="GunnerSeatBack" type="MeshInstance3D" parent="Hull/Interior"]
-cast_shadow = 0
+visible = false
 position = Vector3(0, 1.595, -5.71)
 mesh = SubResource("s29")
 
 [node name="BulkheadBridgeL" type="MeshInstance3D" parent="Hull/Interior"]
-cast_shadow = 0
+visible = false
 position = Vector3(-0.64, 0.45, -4.25)
 mesh = SubResource("s30")
 
 [node name="BulkheadBridgeR" type="MeshInstance3D" parent="Hull/Interior"]
-cast_shadow = 0
+visible = false
 position = Vector3(1.83, 0.45, -4.25)
 mesh = SubResource("s31")
 
 [node name="BulkheadBridgeTop" type="MeshInstance3D" parent="Hull/Interior"]
-cast_shadow = 0
+visible = false
 position = Vector3(1.19, 1.41, -4.25)
 mesh = SubResource("s32")
 
 [node name="CrewWallStbd" type="MeshInstance3D" parent="Hull/Interior"]
-cast_shadow = 0
+visible = false
 position = Vector3(2, 0.45, -1.6)
 mesh = SubResource("s33")
 
 [node name="CrewWallPortFwd" type="MeshInstance3D" parent="Hull/Interior"]
-cast_shadow = 0
+visible = false
 position = Vector3(-2, 0.45, -3.425)
 mesh = SubResource("s34")
 
 [node name="CrewWallPortAft" type="MeshInstance3D" parent="Hull/Interior"]
-cast_shadow = 0
+visible = false
 position = Vector3(-2, 0.45, -0.325)
 mesh = SubResource("s35")
 
 [node name="CrewWallPortTop" type="MeshInstance3D" parent="Hull/Interior"]
-cast_shadow = 0
+visible = false
 position = Vector3(-2, 1.44, -2.15)
 mesh = SubResource("s36")
 
 [node name="BulkheadEngL" type="MeshInstance3D" parent="Hull/Interior"]
-cast_shadow = 0
+visible = false
 position = Vector3(-1.235, 0.45, 1.05)
 mesh = SubResource("s37")
 
 [node name="BulkheadEngR" type="MeshInstance3D" parent="Hull/Interior"]
-cast_shadow = 0
+visible = false
 position = Vector3(1.235, 0.45, 1.05)
 mesh = SubResource("s37")
 
 [node name="BulkheadEngTop" type="MeshInstance3D" parent="Hull/Interior"]
-cast_shadow = 0
+visible = false
 position = Vector3(0, 1.41, 1.05)
 mesh = SubResource("s32")
 
 [node name="EngWallR" type="MeshInstance3D" parent="Hull/Interior"]
-cast_shadow = 0
+visible = false
 position = Vector3(2, 0.45, 2.9)
 mesh = SubResource("s38")
 
 [node name="EngWallL" type="MeshInstance3D" parent="Hull/Interior"]
-cast_shadow = 0
+visible = false
 position = Vector3(-2, 0.45, 2.9)
 mesh = SubResource("s38")
 
 [node name="EngAft" type="MeshInstance3D" parent="Hull/Interior"]
-cast_shadow = 0
+visible = false
 position = Vector3(0, 0.45, 4.75)
 mesh = SubResource("s39")
 
 [node name="AirlockFwd" type="MeshInstance3D" parent="Hull/Interior"]
-cast_shadow = 0
+visible = false
 position = Vector3(-2.845, 0.45, -3.05)
 mesh = SubResource("s40")
 
 [node name="AirlockAft" type="MeshInstance3D" parent="Hull/Interior"]
-cast_shadow = 0
+visible = false
 position = Vector3(-2.845, 0.45, -1.25)
 mesh = SubResource("s40")
 
 [node name="AirlockOuterFwd" type="MeshInstance3D" parent="Hull/Interior"]
-cast_shadow = 0
+visible = false
 position = Vector3(-3.595, 0.45, -2.825)
 mesh = SubResource("s41")
 
 [node name="AirlockOuterAft" type="MeshInstance3D" parent="Hull/Interior"]
-cast_shadow = 0
+visible = false
 position = Vector3(-3.595, 0.45, -1.475)
 mesh = SubResource("s41")
 
 [node name="HatchSill" type="MeshInstance3D" parent="Hull/Interior"]
-cast_shadow = 0
+visible = false
 position = Vector3(-3.7, -0.64, -2.15)
 mesh = SubResource("s42")
 
 [node name="HatchLintel" type="MeshInstance3D" parent="Hull/Interior"]
-cast_shadow = 0
+visible = false
 position = Vector3(-3.655, 1.495, -2.15)
 mesh = SubResource("s43")
 
 [node name="SuitLockerBody" type="MeshInstance3D" parent="Hull/Interior"]
-cast_shadow = 0
+visible = false
 position = Vector3(-1.725, 0.375, -3.75)
 mesh = SubResource("s44")
 
 [node name="Bunk" type="MeshInstance3D" parent="Hull/Interior"]
-cast_shadow = 0
+visible = false
 position = Vector3(-1.575, -0.26, -0.09)
 mesh = SubResource("s45")
 
 [node name="Bunk2" type="MeshInstance3D" parent="Hull/Interior"]
-cast_shadow = 0
+visible = false
 position = Vector3(-1.575, 0.69, -0.09)
 mesh = SubResource("s45")
 
 [node name="BunkEnd" type="MeshInstance3D" parent="Hull/Interior"]
-cast_shadow = 0
+visible = false
 position = Vector3(-1.575, 0.45, -1.15)
 mesh = SubResource("s46")
 
 [node name="Galley" type="MeshInstance3D" parent="Hull/Interior"]
-cast_shadow = 0
+visible = false
 position = Vector3(1.675, -0.14, -2.65)
 mesh = SubResource("s47")
 
 [node name="GalleyUpper" type="MeshInstance3D" parent="Hull/Interior"]
-cast_shadow = 0
+visible = false
 position = Vector3(1.775, 1.185, -2.65)
 mesh = SubResource("s48")
 
 [node name="Table" type="MeshInstance3D" parent="Hull/Interior"]
-cast_shadow = 0
+visible = false
 position = Vector3(1.5, 0.145, -0.8)
 mesh = SubResource("s49")
 
 [node name="BenchFwd" type="MeshInstance3D" parent="Hull/Interior"]
-cast_shadow = 0
+visible = false
 position = Vector3(1.5, -0.365, -1.65)
 mesh = SubResource("s50")
 
 [node name="BenchAft" type="MeshInstance3D" parent="Hull/Interior"]
-cast_shadow = 0
+visible = false
 position = Vector3(1.5, -0.365, 0.05)
 mesh = SubResource("s50")
 
 [node name="Lockers" type="MeshInstance3D" parent="Hull/Interior"]
-cast_shadow = 0
+visible = false
 position = Vector3(1.725, 0.35, 0.65)
 mesh = SubResource("s51")
 
 [node name="EngConsole" type="MeshInstance3D" parent="Hull/Interior"]
-cast_shadow = 0
+visible = false
 position = Vector3(-1.7, -0.15, 2.4)
 mesh = SubResource("s52")
 
 [node name="EngConsoleUpper" type="MeshInstance3D" parent="Hull/Interior"]
-cast_shadow = 0
+visible = false
 position = Vector3(-1.865, 0.775, 2.4)
 mesh = SubResource("s53")
 
 [node name="LifeSupport" type="MeshInstance3D" parent="Hull/Interior"]
-cast_shadow = 0
+visible = false
 position = Vector3(-1.675, 0.25, 4.05)
 mesh = SubResource("s54")
 
 [node name="ShieldRack" type="MeshInstance3D" parent="Hull/Interior"]
-cast_shadow = 0
+visible = false
 position = Vector3(1.685, 0.35, 2.2)
 mesh = SubResource("s55")
 
 [node name="CapacitorRack" type="MeshInstance3D" parent="Hull/Interior"]
-cast_shadow = 0
+visible = false
 position = Vector3(1.685, 0.35, 3.775)
 mesh = SubResource("s56")
 
@@ -1086,57 +1150,57 @@ mesh = SubResource("s58")
 
 [node name="glass_front" type="MeshInstance3D" parent="Hull/Exterior"]
 cast_shadow = 0
-material_override = SubResource("s93")
+material_override = SubResource("s97")
 mesh = ExtResource("o_glass_front")
 
 [node name="glass_roof" type="MeshInstance3D" parent="Hull/Exterior"]
 cast_shadow = 0
-material_override = SubResource("s93")
+material_override = SubResource("s97")
 mesh = ExtResource("o_glass_roof")
 
 [node name="glass_quarter_r" type="MeshInstance3D" parent="Hull/Exterior"]
 cast_shadow = 0
-material_override = SubResource("s93")
+material_override = SubResource("s97")
 mesh = ExtResource("o_glass_quarter_r")
 
 [node name="glass_side_r" type="MeshInstance3D" parent="Hull/Exterior"]
 cast_shadow = 0
-material_override = SubResource("s93")
+material_override = SubResource("s97")
 mesh = ExtResource("o_glass_side_r")
 
 [node name="glass_quarter_l" type="MeshInstance3D" parent="Hull/Exterior"]
 cast_shadow = 0
-material_override = SubResource("s93")
+material_override = SubResource("s97")
 mesh = ExtResource("o_glass_quarter_l")
 
 [node name="glass_side_l" type="MeshInstance3D" parent="Hull/Exterior"]
 cast_shadow = 0
-material_override = SubResource("s93")
+material_override = SubResource("s97")
 mesh = ExtResource("o_glass_side_l")
 
 [node name="dome_front" type="MeshInstance3D" parent="Hull/Exterior"]
 cast_shadow = 0
-material_override = SubResource("s93")
+material_override = SubResource("s97")
 mesh = ExtResource("o_dome_front")
 
 [node name="dome_back" type="MeshInstance3D" parent="Hull/Exterior"]
 cast_shadow = 0
-material_override = SubResource("s93")
+material_override = SubResource("s97")
 mesh = ExtResource("o_dome_back")
 
 [node name="dome_top" type="MeshInstance3D" parent="Hull/Exterior"]
 cast_shadow = 0
-material_override = SubResource("s93")
+material_override = SubResource("s97")
 mesh = ExtResource("o_dome_top")
 
 [node name="dome_side_r" type="MeshInstance3D" parent="Hull/Exterior"]
 cast_shadow = 0
-material_override = SubResource("s93")
+material_override = SubResource("s97")
 mesh = ExtResource("o_dome_side_r")
 
 [node name="dome_side_l" type="MeshInstance3D" parent="Hull/Exterior"]
 cast_shadow = 0
-material_override = SubResource("s93")
+material_override = SubResource("s97")
 mesh = ExtResource("o_dome_side_l")
 
 [node name="SpawnPoint" type="Marker3D" parent="Hull"]
@@ -1147,6 +1211,7 @@ position = Vector3(3.73, 0.7, -0.2)
 rotation = Vector3(0, 1.5708, 0)
 pixel_size = 0.0035417
 double_sided = false
+cast_shadow = 0
 shaded = true
 modulate = Color(0.62, 0.63, 0.58, 0.9)
 outline_size = 0
@@ -1158,6 +1223,7 @@ position = Vector3(3.73, 0.32, -0.2)
 rotation = Vector3(0, 1.5708, 0)
 pixel_size = 0.0017708
 double_sided = false
+cast_shadow = 0
 shaded = true
 modulate = Color(0.62, 0.63, 0.58, 0.9)
 outline_size = 0
@@ -1169,6 +1235,7 @@ position = Vector3(-3.73, 0.7, 0.55)
 rotation = Vector3(0, -1.5708, 0)
 pixel_size = 0.0035417
 double_sided = false
+cast_shadow = 0
 shaded = true
 modulate = Color(0.62, 0.63, 0.58, 0.9)
 outline_size = 0
@@ -1180,6 +1247,7 @@ position = Vector3(-3.73, 0.36, 0.55)
 rotation = Vector3(0, -1.5708, 0)
 pixel_size = 0.0015625
 double_sided = false
+cast_shadow = 0
 shaded = true
 modulate = Color(0.62, 0.63, 0.58, 0.9)
 outline_size = 0
@@ -1191,6 +1259,7 @@ position = Vector3(-3.73, -0.4, -3.05)
 rotation = Vector3(0, -1.5708, 0)
 pixel_size = 0.00052083
 double_sided = false
+cast_shadow = 0
 shaded = true
 modulate = Color(0.8, 0.2, 0.12, 0.9)
 outline_size = 0
@@ -1202,6 +1271,7 @@ position = Vector3(-1.925, 1.05, -3)
 rotation = Vector3(0, 1.5708, 0)
 pixel_size = 0.00072917
 double_sided = false
+cast_shadow = 0
 shaded = true
 modulate = Color(0.62, 0.63, 0.58, 0.9)
 outline_size = 0
@@ -1213,6 +1283,7 @@ position = Vector3(1.39, 1.24, 2.2)
 rotation = Vector3(0, -1.5708, 0)
 pixel_size = 0.00052083
 double_sided = false
+cast_shadow = 0
 shaded = true
 modulate = Color(0.62, 0.63, 0.58, 0.9)
 outline_size = 0
@@ -1224,6 +1295,7 @@ position = Vector3(1.39, 1.24, 3.78)
 rotation = Vector3(0, -1.5708, 0)
 pixel_size = 0.00052083
 double_sided = false
+cast_shadow = 0
 shaded = true
 modulate = Color(0.62, 0.63, 0.58, 0.9)
 outline_size = 0
@@ -1235,6 +1307,7 @@ position = Vector3(0, 0, 4.652)
 rotation = Vector3(0, 3.1416, 0)
 pixel_size = 0.00052083
 double_sided = false
+cast_shadow = 0
 shaded = true
 modulate = Color(0.62, 0.63, 0.58, 0.9)
 outline_size = 0
@@ -1246,6 +1319,7 @@ position = Vector3(0, 1.44, 0.96)
 rotation = Vector3(0, 3.1416, 0)
 pixel_size = 0.00052083
 double_sided = false
+cast_shadow = 0
 shaded = true
 modulate = Color(0.62, 0.63, 0.58, 0.9)
 outline_size = 0
@@ -1257,6 +1331,7 @@ position = Vector3(1.19, 1.45, -4.19)
 rotation = Vector3(0, 0, 0)
 pixel_size = 0.00052083
 double_sided = false
+cast_shadow = 0
 shaded = true
 modulate = Color(0.62, 0.63, 0.58, 0.9)
 outline_size = 0
@@ -1268,6 +1343,7 @@ position = Vector3(0, 0.45, -5.135)
 rotation = Vector3(0, 0, 0)
 pixel_size = 0.00072917
 double_sided = false
+cast_shadow = 0
 shaded = true
 modulate = Color(0.62, 0.63, 0.58, 0.9)
 outline_size = 0
@@ -1279,6 +1355,7 @@ position = Vector3(-1.476, 0.8, -3.75)
 rotation = Vector3(0, 1.5708, 0)
 pixel_size = 0.00052083
 double_sided = false
+cast_shadow = 0
 shaded = true
 modulate = Color(0.62, 0.63, 0.58, 0.9)
 outline_size = 0
@@ -1319,6 +1396,7 @@ rotation = Vector3(-0.2, 0.25, 0)
 script = ExtResource("mfd")
 Page = 0
 SizeM = Vector2(0.44, 0.34)
+ActiveDistanceM = 5.0
 Ship = NodePath("..")
 
 [node name="MfdPilotRadar" type="Node3D" parent="." node_paths=PackedStringArray("Ship")]
@@ -1327,6 +1405,7 @@ rotation = Vector3(-0.2, -0.25, 0)
 script = ExtResource("mfd")
 Page = 1
 SizeM = Vector2(0.44, 0.34)
+ActiveDistanceM = 5.0
 Ship = NodePath("..")
 
 [node name="MfdCoPilotRadar" type="Node3D" parent="." node_paths=PackedStringArray("Ship")]
@@ -1335,6 +1414,7 @@ rotation = Vector3(-0.2, 0.25, 0)
 script = ExtResource("mfd")
 Page = 1
 SizeM = Vector2(0.44, 0.34)
+ActiveDistanceM = 5.0
 Ship = NodePath("..")
 
 [node name="MfdCoPilotNav" type="Node3D" parent="." node_paths=PackedStringArray("Ship")]
@@ -1343,6 +1423,7 @@ rotation = Vector3(-0.2, -0.25, 0)
 script = ExtResource("mfd")
 Page = 3
 SizeM = Vector2(0.44, 0.34)
+ActiveDistanceM = 5.0
 Ship = NodePath("..")
 
 [node name="MfdPilotDamage" type="Node3D" parent="." node_paths=PackedStringArray("Ship")]
@@ -1351,6 +1432,7 @@ rotation = Vector3(-0.45, 0, 0)
 script = ExtResource("mfd")
 Page = 2
 SizeM = Vector2(0.44, 0.34)
+ActiveDistanceM = 5.0
 Ship = NodePath("..")
 
 [node name="MfdCoPilotPower" type="Node3D" parent="." node_paths=PackedStringArray("Ship")]
@@ -1359,6 +1441,7 @@ rotation = Vector3(-0.45, 0, 0)
 script = ExtResource("mfd")
 Page = 4
 SizeM = Vector2(0.44, 0.34)
+ActiveDistanceM = 5.0
 Ship = NodePath("..")
 
 [node name="MfdTurretRadar" type="Node3D" parent="." node_paths=PackedStringArray("Ship")]
@@ -1367,6 +1450,7 @@ rotation = Vector3(-0.5, 0, 0)
 script = ExtResource("mfd")
 Page = 1
 SizeM = Vector2(0.4, 0.3)
+ActiveDistanceM = 5.0
 Ship = NodePath("..")
 
 [node name="MfdEngPower" type="Node3D" parent="." node_paths=PackedStringArray("Ship")]
@@ -1375,6 +1459,7 @@ rotation = Vector3(0, 1.5708, 0)
 script = ExtResource("mfd")
 Page = 4
 SizeM = Vector2(0.44, 0.34)
+ActiveDistanceM = 5.0
 Ship = NodePath("..")
 
 [node name="MfdEngDamage" type="Node3D" parent="." node_paths=PackedStringArray("Ship")]
@@ -1383,6 +1468,7 @@ rotation = Vector3(0, 1.5708, 0)
 script = ExtResource("mfd")
 Page = 2
 SizeM = Vector2(0.44, 0.34)
+ActiveDistanceM = 5.0
 Ship = NodePath("..")
 
 [node name="MfdEngSystems" type="Node3D" parent="." node_paths=PackedStringArray("Ship")]
@@ -1391,6 +1477,7 @@ rotation = Vector3(0, 1.5708, 0)
 script = ExtResource("mfd")
 Page = 0
 SizeM = Vector2(0.44, 0.34)
+ActiveDistanceM = 5.0
 Ship = NodePath("..")
 
 [node name="MfdCaution" type="Node3D" parent="." node_paths=PackedStringArray("Ship")]
@@ -1400,6 +1487,7 @@ script = ExtResource("mfd")
 Page = 5
 SizeM = Vector2(0.3, 0.12)
 Resolution = Vector2i(640, 256)
+ActiveDistanceM = 5.0
 Ship = NodePath("..")
 
 [node name="MasterCaution" type="Node3D" parent="." node_paths=PackedStringArray("Ship")]
@@ -1489,7 +1577,7 @@ Ship = NodePath("..")
 position = Vector3(0, 1.35, -7.2)
 light_color = Color(1, 0.9, 0.78, 1)
 light_energy = 0.9
-light_specular = 0.1
+light_specular = 0.0
 omni_range = 4.0
 script = ExtResource("light")
 Ship = NodePath("..")
@@ -1499,7 +1587,7 @@ Strips = SubResource("strip_mat")
 position = Vector3(0, 0.75, -8.3)
 light_color = Color(1, 0.9, 0.78, 1)
 light_energy = 0.3
-light_specular = 0.1
+light_specular = 0.0
 omni_range = 2.0
 script = ExtResource("light")
 Ship = NodePath("..")
@@ -1509,7 +1597,7 @@ Strips = SubResource("strip_mat")
 position = Vector3(1.2, 1.2, -5.3)
 light_color = Color(1, 0.9, 0.78, 1)
 light_energy = 0.8
-light_specular = 0.1
+light_specular = 0.0
 omni_range = 3.6
 script = ExtResource("light")
 Ship = NodePath("..")
@@ -1519,7 +1607,7 @@ Strips = SubResource("strip_mat")
 position = Vector3(0, 1.2, -3)
 light_color = Color(1, 0.9, 0.78, 1)
 light_energy = 1.2
-light_specular = 0.1
+light_specular = 0.0
 omni_range = 4.5
 script = ExtResource("light")
 Ship = NodePath("..")
@@ -1529,7 +1617,7 @@ Strips = SubResource("strip_mat")
 position = Vector3(0, 1.2, -0.4)
 light_color = Color(1, 0.9, 0.78, 1)
 light_energy = 1.1
-light_specular = 0.1
+light_specular = 0.0
 omni_range = 4.2
 script = ExtResource("light")
 Ship = NodePath("..")
@@ -1539,7 +1627,7 @@ Strips = SubResource("strip_mat")
 position = Vector3(0, 1.2, 2.9)
 light_color = Color(1, 0.9, 0.78, 1)
 light_energy = 1.2
-light_specular = 0.1
+light_specular = 0.0
 omni_range = 4.6
 script = ExtResource("light")
 Ship = NodePath("..")
@@ -1549,7 +1637,7 @@ Strips = SubResource("strip_mat")
 position = Vector3(-2.8, 1.2, -2.15)
 light_color = Color(1, 0.9, 0.78, 1)
 light_energy = 1.0
-light_specular = 0.1
+light_specular = 0.0
 omni_range = 2.8
 script = ExtResource("light")
 Ship = NodePath("..")
@@ -1559,7 +1647,7 @@ Strips = SubResource("strip_mat")
 position = Vector3(0, 2.55, -5)
 light_color = Color(1, 0.9, 0.78, 1)
 light_energy = 0.35
-light_specular = 0.1
+light_specular = 0.0
 omni_range = 1.6
 script = ExtResource("light")
 Ship = NodePath("..")
@@ -1587,6 +1675,7 @@ Prompt = "Open the outer hatch"
 OpeningCenter = Vector3(-3.79, 0.42, -2.15)
 OpeningNormal = Vector3(-1, 0, 0)
 OpeningSize = Vector2(1.0, 2.04)
+PanelMaterial = SubResource("s59")
 Ship = NodePath("..")
 
 [node name="AirlockPanel" type="Node3D" parent="." node_paths=PackedStringArray("Ship")]
@@ -1609,6 +1698,7 @@ script = ExtResource("door")
 Size = Vector3(1.04, 2.02, 0.05)
 SlideAxis = Vector3(1, 0, 0)
 PressureDoorId = "airlock_inner"
+PanelMaterial = SubResource("s6")
 Grid = NodePath("../Hull")
 Ship = NodePath("..")
 
@@ -1618,6 +1708,7 @@ script = ExtResource("door")
 Size = Vector3(0.98, 1.96, 0.05)
 SlideAxis = Vector3(-1, 0, 0)
 PressureDoorId = "bridge_door"
+PanelMaterial = SubResource("s6")
 Grid = NodePath("../Hull")
 Ship = NodePath("..")
 
@@ -1627,6 +1718,7 @@ script = ExtResource("door")
 Size = Vector3(0.98, 1.96, 0.05)
 SlideAxis = Vector3(1, 0, 0)
 PressureDoorId = "engineering_door"
+PanelMaterial = SubResource("s6")
 Grid = NodePath("../Hull")
 Ship = NodePath("..")
 
@@ -1642,12 +1734,14 @@ Prompt = "Patrol stores"
 Ship = NodePath("..")
 
 [node name="Plate" type="MeshInstance3D" parent="CargoAccess"]
+cast_shadow = 0
 position = Vector3(0, -0.045, 0)
-mesh = SubResource("s59")
+mesh = SubResource("s60")
 
 [node name="Handle" type="MeshInstance3D" parent="CargoAccess"]
+cast_shadow = 0
 position = Vector3(0, -0.03, 0.36)
-mesh = SubResource("s60")
+mesh = SubResource("s61")
 
 [node name="SuitLocker" type="Node3D" parent="."]
 position = Vector3(-1.45, 0.5, -3.75)
@@ -1659,141 +1753,178 @@ script = ExtResource("turret_view")
 Ship = NodePath("..")
 
 [node name="Exterior_copper" type="MeshInstance3D" parent="Fittings/Exterior"]
-material_override = SubResource("s72")
+material_override = SubResource("s73")
 mesh = ExtResource("o_exterior_copper")
 
 [node name="Exterior_form" type="MeshInstance3D" parent="Fittings/Exterior"]
-material_override = SubResource("s73")
+cast_shadow = 0
+material_override = SubResource("s74")
 mesh = ExtResource("o_exterior_form")
 
 [node name="Exterior_glow" type="MeshInstance3D" parent="Fittings/Exterior"]
-material_override = SubResource("s74")
+cast_shadow = 0
+material_override = SubResource("s75")
 mesh = ExtResource("o_exterior_glow")
 
 [node name="Exterior_gun" type="MeshInstance3D" parent="Fittings/Exterior"]
-material_override = SubResource("s75")
+material_override = SubResource("s76")
 mesh = ExtResource("o_exterior_gun")
 
 [node name="Exterior_lamp_green" type="MeshInstance3D" parent="Fittings/Exterior"]
-material_override = SubResource("s76")
+cast_shadow = 0
+material_override = SubResource("s77")
 mesh = ExtResource("o_exterior_lamp_green")
 
 [node name="Exterior_lamp_red" type="MeshInstance3D" parent="Fittings/Exterior"]
-material_override = SubResource("s77")
+cast_shadow = 0
+material_override = SubResource("s78")
 mesh = ExtResource("o_exterior_lamp_red")
 
 [node name="Exterior_lamp_white" type="MeshInstance3D" parent="Fittings/Exterior"]
-material_override = SubResource("s78")
+cast_shadow = 0
+material_override = SubResource("s79")
 mesh = ExtResource("o_exterior_lamp_white")
 
 [node name="Exterior_lens" type="MeshInstance3D" parent="Fittings/Exterior"]
-material_override = SubResource("s79")
+cast_shadow = 0
+material_override = SubResource("s80")
 mesh = ExtResource("o_exterior_lens")
 
 [node name="Exterior_mark" type="MeshInstance3D" parent="Fittings/Exterior"]
-material_override = SubResource("s80")
+cast_shadow = 0
+material_override = SubResource("s81")
 mesh = ExtResource("o_exterior_mark")
 
 [node name="Exterior_plate" type="MeshInstance3D" parent="Fittings/Exterior"]
-material_override = SubResource("s81")
+material_override = SubResource("s82")
 mesh = ExtResource("o_exterior_plate")
 
 [node name="Exterior_plate2" type="MeshInstance3D" parent="Fittings/Exterior"]
-material_override = SubResource("s82")
+material_override = SubResource("s83")
 mesh = ExtResource("o_exterior_plate2")
 
 [node name="Exterior_red" type="MeshInstance3D" parent="Fittings/Exterior"]
-material_override = SubResource("s83")
+material_override = SubResource("s84")
 mesh = ExtResource("o_exterior_red")
 
 [node name="Exterior_steel" type="MeshInstance3D" parent="Fittings/Exterior"]
-material_override = SubResource("s84")
+material_override = SubResource("s85")
 mesh = ExtResource("o_exterior_steel")
 
 [node name="Exterior_under" type="MeshInstance3D" parent="Fittings/Exterior"]
-material_override = SubResource("s85")
+material_override = SubResource("s86")
 mesh = ExtResource("o_exterior_under")
 
 [node name="Interior_copper" type="MeshInstance3D" parent="Fittings/Interior"]
-material_override = SubResource("s72")
+cast_shadow = 0
+material_override = SubResource("s73")
 mesh = ExtResource("o_interior_copper")
 
+[node name="Interior_deck_fit" type="MeshInstance3D" parent="Fittings/Interior"]
+cast_shadow = 0
+material_override = SubResource("s87")
+mesh = ExtResource("o_interior_deck_fit")
+
 [node name="Interior_fabric" type="MeshInstance3D" parent="Fittings/Interior"]
-material_override = SubResource("s86")
+cast_shadow = 0
+material_override = SubResource("s88")
 mesh = ExtResource("o_interior_fabric")
 
 [node name="Interior_gun" type="MeshInstance3D" parent="Fittings/Interior"]
-material_override = SubResource("s75")
+cast_shadow = 0
+material_override = SubResource("s76")
 mesh = ExtResource("o_interior_gun")
 
 [node name="Interior_in_dark" type="MeshInstance3D" parent="Fittings/Interior"]
-material_override = SubResource("s87")
+cast_shadow = 0
+material_override = SubResource("s89")
 mesh = ExtResource("o_interior_in_dark")
 
 [node name="Interior_in_light" type="MeshInstance3D" parent="Fittings/Interior"]
-material_override = SubResource("s88")
+cast_shadow = 0
+material_override = SubResource("s90")
 mesh = ExtResource("o_interior_in_light")
 
 [node name="Interior_in_panel" type="MeshInstance3D" parent="Fittings/Interior"]
-material_override = SubResource("s89")
+cast_shadow = 0
+material_override = SubResource("s91")
 mesh = ExtResource("o_interior_in_panel")
 
 [node name="Interior_keys" type="MeshInstance3D" parent="Fittings/Interior"]
-material_override = SubResource("s90")
+cast_shadow = 0
+material_override = SubResource("s92")
 mesh = ExtResource("o_interior_keys")
 
 [node name="Interior_mark" type="MeshInstance3D" parent="Fittings/Interior"]
-material_override = SubResource("s80")
+cast_shadow = 0
+material_override = SubResource("s81")
 mesh = ExtResource("o_interior_mark")
 
 [node name="Interior_red" type="MeshInstance3D" parent="Fittings/Interior"]
-material_override = SubResource("s83")
+cast_shadow = 0
+material_override = SubResource("s84")
 mesh = ExtResource("o_interior_red")
 
 [node name="Interior_rubber" type="MeshInstance3D" parent="Fittings/Interior"]
-material_override = SubResource("s91")
+cast_shadow = 0
+material_override = SubResource("s93")
 mesh = ExtResource("o_interior_rubber")
 
 [node name="Interior_seat" type="MeshInstance3D" parent="Fittings/Interior"]
-material_override = SubResource("s92")
+cast_shadow = 0
+material_override = SubResource("s94")
 mesh = ExtResource("o_interior_seat")
 
 [node name="Interior_steel" type="MeshInstance3D" parent="Fittings/Interior"]
-material_override = SubResource("s84")
+cast_shadow = 0
+material_override = SubResource("s85")
 mesh = ExtResource("o_interior_steel")
 
 [node name="Interior_strip" type="MeshInstance3D" parent="Fittings/Interior"]
+cast_shadow = 0
 material_override = SubResource("strip_mat")
 mesh = ExtResource("o_interior_strip")
 
 [node name="Interior_under" type="MeshInstance3D" parent="Fittings/Interior"]
-material_override = SubResource("s85")
+cast_shadow = 0
+material_override = SubResource("s86")
 mesh = ExtResource("o_interior_under")
 
+[node name="Interior_wall_dark_fit" type="MeshInstance3D" parent="Fittings/Interior"]
+cast_shadow = 0
+material_override = SubResource("s95")
+mesh = ExtResource("o_interior_wall_dark_fit")
+
+[node name="Interior_wall_fit" type="MeshInstance3D" parent="Fittings/Interior"]
+cast_shadow = 0
+material_override = SubResource("s96")
+mesh = ExtResource("o_interior_wall_fit")
+
 [node name="Turret_gun" type="MeshInstance3D" parent="TurretHead"]
-material_override = SubResource("s75")
+material_override = SubResource("s76")
 mesh = ExtResource("o_turret_gun")
 
 [node name="Turret_lens" type="MeshInstance3D" parent="TurretHead"]
-material_override = SubResource("s79")
+cast_shadow = 0
+material_override = SubResource("s80")
 mesh = ExtResource("o_turret_lens")
 
 [node name="Turret_plate" type="MeshInstance3D" parent="TurretHead"]
-material_override = SubResource("s81")
+material_override = SubResource("s82")
 mesh = ExtResource("o_turret_plate")
 
 [node name="Turret_plate2" type="MeshInstance3D" parent="TurretHead"]
-material_override = SubResource("s82")
+material_override = SubResource("s83")
 mesh = ExtResource("o_turret_plate2")
 
 [node name="Turret_red" type="MeshInstance3D" parent="TurretHead"]
-material_override = SubResource("s83")
+material_override = SubResource("s84")
 mesh = ExtResource("o_turret_red")
 
 [node name="Turret_steel" type="MeshInstance3D" parent="TurretHead"]
-material_override = SubResource("s84")
+material_override = SubResource("s85")
 mesh = ExtResource("o_turret_steel")
 
 [node name="Turret_under" type="MeshInstance3D" parent="TurretHead"]
-material_override = SubResource("s85")
+material_override = SubResource("s86")
 mesh = ExtResource("o_turret_under")
