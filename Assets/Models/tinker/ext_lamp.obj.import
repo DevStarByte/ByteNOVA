@@ -1,0 +1,25 @@
+[remap]
+
+importer="wavefront_obj"
+importer_version=1
+type="Mesh"
+uid="uid://cl5h8daasp3fk"
+path="res://.godot/imported/ext_lamp.obj-1b2cd60309e099593a4ebade948233e0.mesh"
+
+[deps]
+
+files=["res://.godot/imported/ext_lamp.obj-1b2cd60309e099593a4ebade948233e0.mesh"]
+
+source_file="res://Assets/Models/tinker/ext_lamp.obj"
+dest_files=["res://.godot/imported/ext_lamp.obj-1b2cd60309e099593a4ebade948233e0.mesh", "res://.godot/imported/ext_lamp.obj-1b2cd60309e099593a4ebade948233e0.mesh"]
+
+[params]
+
+generate_tangents=true
+generate_lods=true
+generate_shadow_mesh=true
+generate_lightmap_uv2=false
+generate_lightmap_uv2_texel_size=0.2
+scale_mesh=Vector3(1, 1, 1)
+offset_mesh=Vector3(0, 0, 0)
+force_disable_mesh_compression=false

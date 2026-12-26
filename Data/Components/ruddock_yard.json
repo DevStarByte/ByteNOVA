@@ -1,0 +1,69 @@
+[
+  {
+    "type": "reactor",
+    "id": "ry_potbelly_reactor",
+    "name": "Potbelly 14 Fusion Plant",
+    "massKg": 1900,
+    "integrity": 170,
+    "powerDrawW": 0,
+    "outputW": 1400000,
+    "conversionEfficiency": 0.55,
+    "idleHeatW": 150000
+  },
+  {
+    "type": "engine",
+    "id": "ry_mule320_drive",
+    "name": "Mule 320 Magnetic Fusion Drive",
+    "massKg": 1100,
+    "integrity": 170,
+    "powerDrawW": 520000,
+    "thrustN": 320000,
+    "ispS": 18000,
+    "driveHeatW": 380000
+  },
+  {
+    "type": "rcs",
+    "id": "ry_nudge_rcs",
+    "name": "Nudge Plasma RCS Set",
+    "massKg": 380,
+    "integrity": 100,
+    "powerDrawW": 200000,
+    "reverseN": 130000,
+    "lateralN": 140000,
+    "verticalN": 170000,
+    "pitchNm": 360000,
+    "yawNm": 360000,
+    "rollNm": 170000,
+    "ispS": 7500,
+    "driveHeatW": 130000
+  },
+  {
+    "type": "radiator",
+    "id": "ry_sail_radiator",
+    "name": "Sail Radiator, single fin",
+    "massKg": 420,
+    "integrity": 110,
+    "powerDrawW": 6000,
+    "rejectionW": 2400000,
+    "referenceTemperatureK": 400
+  },
+  {
+    "type": "shield",
+    "id": "ry_tarp_shield",
+    "name": "Tarp Deflector",
+    "massKg": 190,
+    "integrity": 70,
+    "powerDrawW": 150000,
+    "capacity": 160,
+    "regenPerSecond": 4
+  },
+  {
+    "type": "cargo",
+    "id": "ry_underfloor_cargo",
+    "name": "Underfloor Locker",
+    "massKg": 120,
+    "integrity": 80,
+    "powerDrawW": 0,
+    "capacityM3": 4
+  }
+]
