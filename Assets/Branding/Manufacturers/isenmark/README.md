@@ -60,7 +60,19 @@ Behind the seat is a pressurised ready bay with a cot, a galley and hand access 
 | Shield / hull | 400 / 480 |
 | Hold | 1 m³ kit locker |
 
-What you give up: fuel, magazine depth, hull strength and cargo. Hold the trigger and the capacitor empties before the drums do.
+**Who flies one:** station defence pilots on alert, convoy outriders, and bounty hunters who work alone.
+
+**Good at:** getting there. Nothing else we build accelerates or turns like it, and its sloped nose is a small thing to aim at.
+
+**Bad at:** staying there. It gives up fuel, magazine depth, hull strength and cargo. Hold the trigger and the capacitor empties before the drums do.
+
+**How it came to be.** The first Ravelin was a target. The proof house needed something quick to test tracking guns against, so the
+apprentices bolted two drives to a scrapped armour test section and flew it by wire. In a season of trials off Veyra the gunners
+hit it eleven times and never stopped it. The foreman had the holes plugged, cut a seat into the middle and sent the drawings upstairs
+with one line: *"Put guns on it before someone else does."* Seven rebuilds later it was the IM-7.
+
+Every Ravelin still leaves the yard with eleven plugged holes drawn on the inside of its log book cover. Pilots add their own.
+Their saying: *"Eleven is free. Twelve you explain."*
 
 ![From astern](ravelin_rear.jpg)
 ![The ready bay](ravelin_bay.jpg)
@@ -85,7 +97,21 @@ mess table, then an engineering room where every rack opens to a hand.
 | Shield / hull | 1,200 / 1,600 |
 | Hold | 8 m³ patrol stores |
 
-What you give up: a freight hold and the last word in armour. A gunship carries more of both, and turns like it.
+**Who flies one:** patrol crews on the long legs between Veyra Highport and the Kessin belt, convoy escorts, and small outfits that
+can pay three wages but not six.
+
+**Good at:** being out there. Bunks, two pilots to share the watch, and a turret that covers what the nose guns cannot.
+
+**Bad at:** hauling and slugging. It has no freight hold and not the last word in armour. A gunship carries more of both, and turns like it.
+Flown by one, the turret sits idle and half the ship is wasted.
+
+**How it came to be.** Ravelin pilots on the Kessin run kept coming home with empty tanks and a pirate still behind them. One pair took
+to flying in company, one asleep in the ready bay cot while the other stood guard, and wrote to the yard asking for *"the same ship, but with someone in it to talk to."*
+The letter was meant as a joke. The drawing office framed it, then answered it: two seats, two bunks, and a third chair up in the glass
+for whoever drew the short straw. A barbican is the gatehouse behind the ravelin, so the name was settled before the keel was.
+
+The dome is the coldest seat aboard and the one crews argue over, because it has the only view. The rule on most ships is that the
+gunner never cooks. Their saying: *"Ravelins win the race. We hold the gate."*
 
 ![From astern](barbican_rear.jpg)
 ![The crew deck](barbican_crew.jpg)
