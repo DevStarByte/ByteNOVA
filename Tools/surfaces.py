@@ -14,7 +14,7 @@ MAPS = {
 SHARED = {   # file: parameters
     "hull_plates": dict(rgb=(0.52, 0.53, 0.54), metallic=0.15, rough=0.48, plate=(1.6, 0.9), fasteners=True, wear=0.45, grime=0.55),
     "interior_panels": dict(rgb=(0.50, 0.51, 0.51), metallic=0.0, rough=0.55, plate=(1.1, 0.75), fasteners=True, wear=0.25, grime=0.35, seam=0.004),
-    "deck_plate": dict(rgb=(0.62, 0.63, 0.65), metallic=0.55, rough=0.85, plate=(1.5, 1.5), wear=0.2, grime=0.6, tile="tread"),
+    "deck_plate": dict(rgb=(1.0, 1.0, 1.02), metallic=0.35, rough=0.85, plate=(1.5, 1.5), wear=0.2, grime=0.6, tile="tread"),
 }
 
 

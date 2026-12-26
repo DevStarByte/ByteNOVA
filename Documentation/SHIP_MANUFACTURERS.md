@@ -6,10 +6,16 @@ Names, logos and shapes are our own: nothing copied from Star Citizen, other gam
 | Manufacturer | Niche | Ships |
 |---|---|---|
 | Halden Orbital Works | sturdy general-purpose working ships | Kestrel Mk I, Petrel GS-1 |
+| Tarnholt Heavy Works | heavy haulage and mining | Drover, Auger (in work) |
+| Averline Coachworks | elegant touring and exploration | Solenne, Longmere (in work) |
+| Isenmark Arsenal | military | IM-7 Ravelin, IM-21 Barbican (in work) |
+| Ruddock Yard | cheap, rugged frontier craft | Tinker (in work) |
 
 ## A brand has
 - A name, a two-sentence history in the Halden system, a palette (hull, armour, accent, interior), and three shape rules
   you can recognise in silhouette from 500 m (Halden: boxy pressure hull, wrap-on armour, exposed engine drums).
+- `Assets/Branding/Manufacturers/<brand>/`: its logo (`logo.svg`, and `logo.png` 1024 x 1024 with transparency) and a `README.md`
+  in its own voice: history, design, palette, logo use, line-up with pictures. The logo is painted on its ships.
 - Painted markings: brand name, model, registry. Interior style follows the brand too.
 
 ## A ship is these files (one brand never edits another's)
