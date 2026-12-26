@@ -27,9 +27,9 @@ Click a manufacturer for its story, its ships and their lore.
 
 ### [Averline Coachworks](Assets/Branding/Manufacturers/averline/README.md)
 
-| Solenne: elegant tourer |
-|---|
-| ![Solenne](Assets/Branding/Manufacturers/averline/solenne.jpg) |
+| Solenne: elegant tourer | Longmere: long-range explorer |
+|---|---|
+| ![Solenne](Assets/Branding/Manufacturers/averline/solenne.jpg) | ![Longmere](Assets/Branding/Manufacturers/averline/longmere.jpg) |
 
 ### [Isenmark Arsenal](Assets/Branding/Manufacturers/isenmark/README.md)
 
