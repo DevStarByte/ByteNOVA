@@ -26,6 +26,11 @@ Names, logos and shapes are our own: nothing copied from Star Citizen, other gam
   untouched. In-world only (no screen overlay), physically plausible, and safe in co-op: a feature that changes game state (cargo,
   damage, motion, credits) needs the lead's OK on a short plan first.
 
+- Sounds: a gun of your own needs its own sound, `Assets/Audio/Guns/<weapon id>.wav` (mono, 16-bit, 44.1 kHz, under 0.5 s, first sample
+  loud; heard through the hull, so more thump than crack). Synthesise it with your own script.
+- Voice (premium brands only): `Assets/Audio/Startup/<ship id>.wav`, one short line the ship speaks when its systems start. Voices:
+  `~/Develop/assets/tts` (Piper, offline, trained on public-domain recordings). Never imitate a real person or another game's ship.
+
 ## A ship is these files (one brand never edits another's)
 - `Data/Ships/<id>.json`: same format as `petrel_gs1.json` / `kestrel_mk1.json` (cabin zones, doors, airlocks, seats, components, thrusters).
   Mass, thrust, heat, power and size must be plausible: metres, kilograms, newtons. File name = `id`.

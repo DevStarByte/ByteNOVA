@@ -9,6 +9,52 @@ First-person only: you live in your ship, walk it, sit in its pilot seat and fly
 component-based ship (power, heat, shields, hull, damage). Phase 3 in progress: guns, projectiles, target drone,
 sensors and lock, ship save/load. See [Documentation/SYSTEM_STATUS.md](Documentation/SYSTEM_STATUS.md).
 
+## Ships
+
+Click a manufacturer for its story, its ships and their lore.
+
+### [Halden Orbital Works](Assets/Branding/Manufacturers/halden/README.md)
+
+| Kestrel Mk I: first ship | Petrel GS-1: gunship and freighter |
+|---|---|
+| ![Kestrel Mk I](Assets/Branding/Manufacturers/halden/kestrel.jpg) | ![Petrel GS-1](Assets/Branding/Manufacturers/halden/petrel.jpg) |
+
+### [Tarnholt Heavy Works](Assets/Branding/Manufacturers/tarnholt/README.md)
+
+| Drover H-96: heavy hauler | Auger M-80: mining ship |
+|---|---|
+| ![Drover H-96](Assets/Branding/Manufacturers/tarnholt/drover.jpg) | ![Auger M-80](Assets/Branding/Manufacturers/tarnholt/auger.jpg) |
+
+### [Averline Coachworks](Assets/Branding/Manufacturers/averline/README.md)
+
+| Solenne: elegant tourer |
+|---|
+| ![Solenne](Assets/Branding/Manufacturers/averline/solenne.jpg) |
+
+### [Isenmark Arsenal](Assets/Branding/Manufacturers/isenmark/README.md)
+
+| IM-7 Ravelin: fighter | IM-21 Barbican: gunboat |
+|---|---|
+| ![IM-7 Ravelin](Assets/Branding/Manufacturers/isenmark/ravelin.jpg) | ![IM-21 Barbican](Assets/Branding/Manufacturers/isenmark/barbican.jpg) |
+
+### [Ruddock Yard](Assets/Branding/Manufacturers/ruddock/README.md)
+
+| Tinker: starter ship | Bollard: salvage and rescue tug |
+|---|---|
+| ![Tinker](Assets/Branding/Manufacturers/ruddock/tinker.jpg) | ![Bollard](Assets/Branding/Manufacturers/ruddock/bollard.jpg) |
+
+### [Celandine Institute](Assets/Branding/Manufacturers/celandine/README.md)
+
+| Comfrey RA-2: ambulance | Eyebright SV-4: survey ship |
+|---|---|
+| ![Comfrey RA-2](Assets/Branding/Manufacturers/celandine/comfrey.jpg) | ![Eyebright SV-4](Assets/Branding/Manufacturers/celandine/eyebright.jpg) |
+
+### [Skerrow Speedworks](Assets/Branding/Manufacturers/skerrow/README.md)
+
+| Squall SR-1: racer | Courant SC-2: fast courier |
+|---|---|
+| ![Squall SR-1](Assets/Branding/Manufacturers/skerrow/squall_hero.jpg) | ![Courant SC-2](Assets/Branding/Manufacturers/skerrow/courant_hero.jpg) |
+
 ## Requirements
 
 - Godot 4.8 **Mono** (`godot-mono`), the version this project is developed and tested with
