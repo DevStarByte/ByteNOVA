@@ -25,9 +25,9 @@ W("FloorAirlock", (-4.05, D - 0.1, 2.0), (-2.35, D, 4.8), "grating")
 W("CeilingMess", (-2.35, C, -5.3), (2.35, C + 0.1, 0.2), "cream")
 W("CeilingBay", (-2.35, C, 0.2), (2.35, C + 0.1, 6.4), "cream")
 W("CeilingEngineering", (-1.9, C, 6.4), (1.9, C + 0.1, 9.0), "cream")
-W("CeilingCockpit", (-4.35, CP, -7.9), (-0.05, CP + 0.1, -5.3), "cream")
+W("CeilingCockpit", (-4.3, CP, -7.9), (-0.05, CP + 0.1, -5.3), "cream")
 W("CeilingAirlock", (-3.95, C, 2.0), (-2.35, C + 0.1, 4.8), "cream")
-for x0, x1 in ((-4.35, -4.2), (-0.2, -0.05)):
+for x0, x1 in ((-4.3, -4.2), (-0.2, -0.05)):
     W("CockpitWallLow", (x0, D, -8.2), (x1, 0.18, -5.2), "sage")
     W("CockpitWallAft", (x0, 0.18, -6.5), (x1, CP, -5.2), "sage")
     W("CockpitGlazing", (x0 * 0.5 + x1 * 0.5 - 0.03, 0.18, -8.2), (x0 * 0.5 + x1 * 0.5 + 0.03, CP, -6.5), "dark", hidden=True)
