@@ -1,0 +1,25 @@
+[remap]
+
+importer="wavefront_obj"
+importer_version=1
+type="Mesh"
+uid="uid://baia66riipagt"
+path="res://.godot/imported/turret_dark.obj-39a2f70964e46e1dca4c7479b324b32f.mesh"
+
+[deps]
+
+files=["res://.godot/imported/turret_dark.obj-39a2f70964e46e1dca4c7479b324b32f.mesh"]
+
+source_file="res://Assets/Models/petrel/turret_dark.obj"
+dest_files=["res://.godot/imported/turret_dark.obj-39a2f70964e46e1dca4c7479b324b32f.mesh", "res://.godot/imported/turret_dark.obj-39a2f70964e46e1dca4c7479b324b32f.mesh"]
+
+[params]
+
+generate_tangents=true
+generate_lods=true
+generate_shadow_mesh=true
+generate_lightmap_uv2=false
+generate_lightmap_uv2_texel_size=0.2
+scale_mesh=Vector3(1, 1, 1)
+offset_mesh=Vector3(0, 0, 0)
+force_disable_mesh_compression=false

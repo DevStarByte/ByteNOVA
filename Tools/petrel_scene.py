@@ -7,6 +7,9 @@ Every MeshInstance3D under Hull becomes walkable collision (ShipInterior), so th
 """
 import math
 
+import petrel_detail
+import surfaces
+
 OUT = "Scenes/Ships/Petrel.tscn"
 DECK = -0.5          # deck top
 CEIL = 1.9           # crew/bridge/engineering ceiling underside
@@ -32,7 +35,10 @@ def color(r, g, b, a=1.0):
     return f"Color({r}, {g}, {b}, {a})"
 
 
-def mat(r, g, b, metallic=0.5, rough=0.6, emit=None, energy=1.0, alpha=None):
+def mat(r, g, b, metallic=0.5, rough=0.6, emit=None, energy=1.0, alpha=None, **surface):
+    """Plain material for lights and glass; everything solid is a worn built surface (surfaces.py), one id per mesh shape."""
+    if emit is None and alpha is None:
+        return tuple(sub("ShaderMaterial", surfaces.params((r, g, b), metallic, rough, round_part=rp, **surface)) for rp in (False, True))
     p = {"albedo_color": color(r, g, b, 1.0 if alpha is None else alpha), "metallic": metallic, "roughness": rough}
     if alpha is not None:
         p["transparency"] = 1
@@ -46,14 +52,14 @@ def mat(r, g, b, metallic=0.5, rough=0.6, emit=None, energy=1.0, alpha=None):
 EXT = {"hull": 'ExtResource("m_hull")', "deck": 'ExtResource("m_deck")', "panel": 'ExtResource("m_panel")'}
 M = {
     "hull": None, "deck": None, "panel": None,
-    "hull2": mat(0.42, 0.44, 0.46, 0.6, 0.55),
-    "armor": mat(0.30, 0.32, 0.34, 0.7, 0.5),
+    "hull2": mat(0.42, 0.44, 0.46, 0.2, 0.5, plate=(1.2, 0.8), fasteners=True),
+    "armor": mat(0.30, 0.32, 0.34, 0.25, 0.5, plate=(1.4, 1.0), fasteners=True, bevel=0.02, wear=0.55),
     "dark": mat(0.10, 0.11, 0.12, 0.6, 0.6),
     "trim": mat(0.18, 0.19, 0.2, 0.7, 0.45),
     "frame": mat(0.24, 0.25, 0.27, 0.8, 0.4),
     "glass": mat(0.5, 0.7, 0.8, 0.9, 0.03, alpha=0.08),
-    "seat": mat(0.12, 0.12, 0.13, 0.0, 0.85),
-    "console": mat(0.08, 0.09, 0.1, 0.3, 0.5, emit=(0.2, 0.55, 0.7), energy=0.04),
+    "seat": mat(0.95, 0.90, 0.84, 0.0, 0.8, tile="leather", wear=0, grime=0.2, bevel=0.03),
+    "console": mat(0.08, 0.09, 0.1, 0.3, 0.5, plate=(0.4, 0.3), seam=0.003, bevel=0.008, wear=0.3),
     "screen": mat(0.02, 0.04, 0.05, 0.2, 0.3, emit=(0.25, 0.6, 0.8), energy=0.25),
     "warn": mat(0.85, 0.62, 0.1, 0.2, 0.6),
     "red": mat(0.7, 0.08, 0.06, 0.2, 0.5),
@@ -66,17 +72,23 @@ M = {
     "radiator": mat(0.55, 0.38, 0.22, 0.8, 0.35),
     "crate": mat(0.36, 0.40, 0.30, 0.1, 0.8),
     "crate2": mat(0.50, 0.33, 0.18, 0.1, 0.8),
-    "fabric": mat(0.20, 0.24, 0.30, 0.0, 0.95),
-    "rubber": mat(0.05, 0.05, 0.05, 0.0, 0.95),
+    "fabric": mat(0.55, 0.65, 0.80, 0.0, 0.95, tile="fabric", wear=0, grime=0.2, bevel=0.03),
+    "rubber": mat(0.35, 0.35, 0.35, 0.0, 0.95, tile="rubber", wear=0),
     "pipe": mat(0.45, 0.40, 0.30, 0.8, 0.4),
 }
 M["strip"] = "strip_mat"
 
 
-def matref(name):
-    if name in EXT:
+FILES = {"hull": "hull_plates", "deck": "deck_plate", "panel": "interior_panels"}
+
+
+def matref(name, round_part=False):
+    if name in EXT and not round_part:
         return EXT[name]
-    return f'SubResource("{M[name]}")'
+    if name in EXT:
+        return f'SubResource("{sub("ShaderMaterial", surfaces.params(**surfaces.SHARED[FILES[name]], round_part=True))}")'
+    m = M[name]
+    return f'SubResource("{m[round_part] if isinstance(m, tuple) else m}")'
 
 
 def vec(v):
@@ -114,7 +126,10 @@ aabbs = []          # (parent, name, lo, hi) for the walkable-space self-check
 def box(parent, name, center, size, m="hull", rot=None):
     if not rot:
         aabbs.append((parent, name, [c - s / 2 for c, s in zip(center, size)], [c + s / 2 for c, s in zip(center, size)]))
-    sid = sub("BoxMesh", {"material": matref(m), "size": vec(size)})
+    props = {"material": matref(m), "size": vec(size)}
+    if m == "strip":
+        props["resource_local_to_scene"] = "true"   # each ship's strips follow its own alarm light (as strip_mat does)
+    sid = sub("BoxMesh", props)
     mesh_node(parent, uniq(name), sid, center, rot)
 
 
@@ -129,7 +144,7 @@ def cyl(parent, name, center, radius, height, m="hull", rot=None, top=None, segm
     r = max(radius, radius if top is None else top)
     half = [r, height / 2, r] if not rot else ([r, r, height / 2] if rot == ALONG_Z else [height / 2, r, r])
     aabbs.append((parent, name, [c - h for c, h in zip(center, half)], [c + h for c, h in zip(center, half)]))
-    sid = sub("CylinderMesh", {"material": matref(m), "top_radius": f"{radius if top is None else top:.4g}",
+    sid = sub("CylinderMesh", {"material": matref(m, True), "top_radius": f"{radius if top is None else top:.4g}",
                                "bottom_radius": f"{radius:.4g}", "height": f"{height:.4g}", "radial_segments": segments})
     mesh_node(parent, uniq(name), sid, center, rot)
 
@@ -518,7 +533,7 @@ def tbox(name, center, size, m):
 
 
 def tcyl(name, center, radius, height, m, rot=None):
-    sid = sub("CylinderMesh", {"material": matref(m), "top_radius": f"{radius:.4g}", "bottom_radius": f"{radius:.4g}", "height": f"{height:.4g}", "radial_segments": 12})
+    sid = sub("CylinderMesh", {"material": matref(m, True), "top_radius": f"{radius:.4g}", "bottom_radius": f"{radius:.4g}", "height": f"{height:.4g}", "radial_segments": 12})
     r = f"\nrotation = {vec(rot)}" if rot else ""
     turret.append(f'[node name="{name}" type="MeshInstance3D" parent="TurretHead"]\nposition = {vec([c - p for c, p in zip(center, TP)])}{r}\nmesh = SubResource("{sid}")\n')
 
@@ -585,10 +600,10 @@ def script_node(name, script, pos, props, rot=None, paths=("Ship",)):
     return "\n".join(lines) + "\n"
 
 
-def light(name, pos, rng):
+def light(name, pos, rng, energy=1.1, strips=True):
     return (f'[node name="{name}" type="OmniLight3D" parent="." node_paths=PackedStringArray("Ship")]\nposition = {vec(pos)}\n'
-            f'light_color = Color(1, 0.9, 0.78, 1)\nlight_energy = 0.6\nomni_range = {rng}\nscript = ExtResource("8_light")\n'
-            f'Ship = NodePath("..")\nStrips = SubResource("strip_mat")\n')
+            f'light_color = Color(1, 0.9, 0.78, 1)\nlight_energy = {energy}\nomni_range = {rng}\nscript = ExtResource("8_light")\n'
+            f'Ship = NodePath("..")\n' + ('Strips = SubResource("strip_mat")\n' if strips else ""))
 
 
 Y90 = (0, math.pi / 2, 0)
@@ -631,6 +646,10 @@ tail.append('[node name="CabinFires" type="Node3D" parent="." node_paths=PackedS
 for name, pos, rng in (("BridgeLight", (0, 1.6, -12.5), 6.0), ("CrewLight", (0, 1.6, -6.0), 7.0), ("CargoLight", (0, 2.1, 2.5), 8.0),
                        ("EngineeringLight", (0, 1.6, 9.2), 6.0), ("AirlockLight", (-3.1, 1.6, -5.2), 3.0), ("TurretLight", (0, 3.3, -4.0), 2.5)):
     tail.append(light(name, pos, rng))
+# Dim practical lamps at the ends of the rooms; the room lights above already drive the shared strip material
+for name, pos, rng in (("BridgeLampAft", (0, 1.75, -11.3), 3.5), ("CrewLampFwd", (0, 1.75, -8.4), 3.5), ("CrewLampAft", (0, 1.75, -4.4), 3.5),
+                       ("CargoLampFwd", (0, 2.2, -0.5), 4.5), ("CargoLampAft", (0, 2.2, 5.5), 4.5), ("EngineeringLampAft", (0, 1.75, 10.4), 3.0)):
+    tail.append(light(name, pos, rng, 0.6, strips=False))
 # Airlock: outer hatch handle (EVA), cycle panel, inner pressure door
 tail.append(script_node("Airlock", "9_airlock", (-3.72, 0.6, -5.2), {"OuterOffset": "Vector3(-5.3, 0.4, -5.2)", "InnerStandPoint": "Vector3(-3.1, -0.5, -5.2)",
                                                                       "AirlockId": '"port_airlock"', "Prompt": '"Open the outer hatch"',
@@ -652,6 +671,8 @@ tail.append(f'[node name="TurretLift" type="Node3D" parent="." node_paths=Packed
 tail.append('[node name="RideButton" type="Node3D" parent="TurretLift" node_paths=PackedStringArray("Lift")]\nposition = Vector3(0.38, 1.05, 0.35)\nscript = ExtResource("16_lift_button")\nLift = NodePath("..")\nLevel = -1\n')
 tail.append(f'[node name="LiftCallLow" type="Node3D" parent="." node_paths=PackedStringArray("Lift")]\nposition = Vector3(0.62, 0.7, -3.75)\nscript = ExtResource("16_lift_button")\nLift = NodePath("../TurretLift")\nLevel = 0\n')
 tail.append(f'[node name="LiftCallHigh" type="Node3D" parent="." node_paths=PackedStringArray("Lift")]\nposition = Vector3(0.9, {TF + 0.9}, -3.2)\nscript = ExtResource("16_lift_button")\nLift = NodePath("../TurretLift")\nLevel = 1\n')
+# Fleet command console on the bridge (TD-097)
+tail.append('[node name="FleetConsole" type="Node3D" parent="."]\nposition = Vector3(0.35, 0.25, -14.2)\nrotation = Vector3(-0.35, 0, 0)\nscript = ExtResource("fleet_console")\nSizeM = Vector2(0.4, 0.26)\n')
 # Rotating turret head
 tail.append(f'[node name="TurretHead" type="Node3D" parent="." node_paths=PackedStringArray("Ship")]\nposition = {vec(TP)}\nscript = ExtResource("17_turret_view")\nShip = NodePath("..")\n')
 
@@ -674,8 +695,9 @@ header_ext = '''[ext_resource type="Script" path="res://Gameplay/Ships/ShipContr
 [ext_resource type="Material" path="res://Assets/Materials/hull_plates.tres" id="m_hull"]
 [ext_resource type="Material" path="res://Assets/Materials/deck_plate.tres" id="m_deck"]
 [ext_resource type="Material" path="res://Assets/Materials/interior_panels.tres" id="m_panel"]
-'''
-strip = '[sub_resource type="StandardMaterial3D" id="strip_mat"]\nalbedo_color = Color(0.9, 0.85, 0.7, 1)\nemission_enabled = true\nemission = Color(1, 0.9, 0.75, 1)\nemission_energy_multiplier = 1.5\n'
+[ext_resource type="Script" path="res://Gameplay/Interaction/FleetConsole.cs" id="fleet_console"]
+''' + surfaces.ext_resources()
+strip = '[sub_resource type="StandardMaterial3D" id="strip_mat"]\nresource_local_to_scene = true\nalbedo_color = Color(0.9, 0.85, 0.7, 1)\nemission_enabled = true\nemission = Color(1, 0.9, 0.75, 1)\nemission_energy_multiplier = 1.5\n'
 # Self-check: no exterior part may cut into a walkable compartment (zone boxes from the ship data, shrunk 5 cm).
 import json
 zones = json.load(open("Data/Ships/petrel_gs1.json"))["cabin"]["zones"]
@@ -691,6 +713,8 @@ for parent, name, lo, hi in aabbs:
 if bad:
     raise SystemExit("exterior parts inside the walkable space:\n  " + "\n  ".join(bad))
 
+fit_ext, fittings = petrel_detail.build(zones, sub)
+header_ext += fit_ext
 n_ext = header_ext.count("[ext_resource")
 with open(OUT, "w") as f:
     f.write(f'[gd_scene load_steps={n_ext + len(subs) + 2} format=3]\n\n')
@@ -701,5 +725,6 @@ with open(OUT, "w") as f:
     f.write("\n".join(nodes) + "\n")
     f.write(marker + "\n")
     f.write("\n".join(tail) + "\n")
+    f.write(fittings + "\n")
     f.write("\n".join(turret))
 print(f"{OUT}: {count['n']} hull meshes, {len(turret)} turret meshes, {len(subs)} sub-resources")

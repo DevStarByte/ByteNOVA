@@ -34,6 +34,8 @@ Names, logos and shapes are our own: nothing copied from Star Citizen, other gam
   Keep doors, walkways (1.9 m headroom), hatches, canopy view, guns and thrusters clear.
 - Must fit the hangar: mouth 50 m wide, 18 m high; pad 16 x 18 m. Up to about 40 m long, 24 m wide, 10 m high.
 - Budget per ship: 350 draw calls, 200k triangles. Few small lights without shadows; one ReflectionProbe per main room.
+- Ceiling strips follow the alarm light per ship only if both `strip_mat` and every BoxMesh using it have
+  `resource_local_to_scene = true` (see `box()` in `Tools/petrel_scene.py`); without it one ship's alarm lights them all, or none.
 - No HUD: information only on displays in the world.
 - Do not edit `Scenes/Main.tscn`, `Data/Economy`, C#, `surface.gdshader`, `surfaces.py`, `meshes.py`, `Program.cs` or this table:
   the lead session registers ships (world, shipyard, docs) at merge. Need something there? Ask the lead.
