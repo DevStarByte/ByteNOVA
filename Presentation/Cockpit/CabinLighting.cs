@@ -15,7 +15,9 @@ public partial class CabinLighting : OmniLight3D
     /// <summary>The cabin's ceiling light strips: they glow with this light's colour and strength.</summary>
     [Export] public StandardMaterial3D? Strips { get; set; }
 
-    static readonly Color Normal = new(1f, 0.9f, 0.78f);
+    /// <summary>The cabin light in normal running; alarms are red in every ship.</summary>
+    [Export] public Color Normal { get; set; } = new(1f, 0.9f, 0.78f);
+
     static readonly Color Emergency = new(1f, 0.12f, 0.08f);
     float _baseEnergy;
     float _time;

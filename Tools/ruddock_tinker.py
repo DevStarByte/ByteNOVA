@@ -6,6 +6,7 @@ The cockpit pod sits to port with the propellant beside it, the airlock is a por
 """
 import math
 
+import ruddock_parts as parts
 from ruddock import Ship, add3, lerp, octagon
 
 D, C = -0.65, 1.45      # deck top, ceiling
@@ -56,52 +57,13 @@ for z in (-1.66, 0.36, 2.5, 3.46):      # hoop frames outside the skin
     for k, (a, b) in enumerate(zip(hoop, hoop[1:] + hoop[:1])):
         if not (z == -1.66 and k in (3, 4, 5, 6)):
             s.tube("umber", [a, b], 0.045, n=6)
-# Cockpit pod: a stack of plan outlines, glazed between the belt and the brow
-plan = [(-1.85, -0.35), (-2.6, -1.5), (-2.6, -2.9), (-2.6, -4.7), (-1.95, -5.4), (-0.45, -5.4), (0.2, -4.7), (0.2, -2.9), (0.2, -1.72)]
-def pod(y, grow=0.0, nose=0.0, rear=None):
-    """The pod's outline at height y, grown outward and its nose pushed forward."""
-    out = []
-    for i, (x, z) in enumerate(plan):
-        side = -1 if x < -1.2 else 1
-        out.append((x + side * grow * (0 if i == 0 else 1), y, z - (nose if i in (4, 5) else nose * 0.35 if i in (3, 6) else 0) - (grow if 3 <= i <= 6 else 0)))
-    return out
-belt, brow = pod(0.2), [(-1.85, 1.5, -0.35), (-2.52, 1.5, -1.5), (-2.52, 1.5, -2.9), (-2.52, 1.5, -4.4), (-1.88, 1.5, -4.78), (-0.52, 1.5, -4.78), (0.12, 1.5, -4.4), (0.12, 1.5, -2.9), (0.12, 1.5, -1.72)]
-s.loft("putty", [pod(-1.15, -0.45, -0.1), pod(-0.95, -0.12, 0.2), pod(-0.55, 0.0, 0.42)], (True, False), closed=False, smooth=25)
-s.loft("robin", [pod(-0.55, 0.0, 0.42), pod(-0.2, 0.0, 0.42)], (False, False), closed=False)      # the robin's breast: Ruddock's red band round the nose
-s.loft("putty", [pod(-0.2, 0.0, 0.42), pod(0.08, 0.0, 0.16), belt], (False, False), closed=False, smooth=25)
-panes = {(0, k) for k in (2, 3, 4, 5, 6)}
-s.loft("putty", [belt, brow], (False, False), closed=False, skip=panes)
-for k in (2, 3, 4, 5, 6):
-    s.add("glass", [(brow[k], brow[k + 1], belt[k + 1], belt[k])], outward=False)
-s.loft("putty", [[add3(p, (0, -0.02, 0)) for p in brow], *[[(-1.2 + (x + 1.2) * f, y, -2.6 + (z + 2.6) * g) for x, _, z in brow] for y, f, g in ((1.5, 1.05, 1.07), (1.6, 1.05, 1.07), (1.74, 0.94, 0.95), (1.82, 0.7, 0.8))]], (True, True), smooth=20)
-for k in range(2, 8):      # window frame, seals and corner castings
-    s.tube("umber", [belt[k], brow[k]], 0.05, n=8)
-    s.ball("umber", belt[k], 0.065, 8)
-for k in range(2, 7):
-    s.tube("umber", [belt[k], belt[k + 1]], 0.045, n=8)
-    s.tube("umber", [brow[k], brow[k + 1]], 0.045, n=8)
-for a, b in ((4, 5),):      # bar guard and wiper on the big pane
-    for t in (0.33, 0.67):
-        s.tube("umber", [add3(lerp(belt[a], belt[b], t), (0, 0, -0.03)), add3(lerp(brow[a], brow[b], t), (0, 0, -0.03))], 0.014, n=6)
-# nose: bumper, tow eyes, floodlights, handrails
-s.tube("umber", [(-2.55, -0.9, -4.5), (-2.4, -0.8, -5.5), (-1.95, -0.75, -6.1), (-0.45, -0.75, -6.1), (0.05, -0.8, -5.5), (0.15, -0.9, -4.5)], 0.055, 0.15, 10)
-for x in (-1.75, -0.65):
-    s.tube("umber", [(x, -0.75, -6.1), (x, -0.9, -5.4)], 0.04)
-    s.ring("hazard", (x, -0.86, -6.14), (1, 0, 0), 0.07, 0.022, 14, 6)
-    s.cyl("dark", (x, -0.36, -5.72), (x, -0.36, -5.92), 0.11, 0.13, 16, 0.01)
-    s.cyl("flood", (x, -0.36, -5.915), (x, -0.36, -5.925), 0.105, n=16)
-s.box("umber", (-1.75, 1.62, -4.95), (-0.65, 1.7, -4.75))      # light bar on the brow
-for k in range(4):
-    x = -1.62 + k * 0.28
-    s.box("dark", (x - 0.11, 1.69, -4.98), (x + 0.11, 1.86, -4.8), 0.02)
-    s.box("flood" if k != 2 else "dark", (x - 0.09, 1.71, -4.99), (x + 0.09, 1.84, -4.975), 0)     # one lamp is dead
+parts.cockpit_pod(s)
 
 # Airlock pod
 air = lambda x, i: [(x, y, z) for y, z in ((-0.85 + i, 0.75), (-0.4, 0.33 + i), (1.3, 0.33 + i), (1.72 - i, 0.7), (1.72 - i, 2.1), (1.3, 2.47 - i), (-0.4, 2.47 - i), (-0.85 + i, 2.05))]
-s.loft("putty", [air(-1.6, 0), air(-2.85, 0), air(-3.06, 0.06)], (False, False))
-rim = air(-3.06, 0.06)
+s.loft("putty", [air(-1.6, 0), air(-2.85, 0)], (False, False))
 hole = [(-3.06, D, 0.9), (-3.06, D, 0.9), (-3.06, 1.3, 0.9), (-3.06, 1.3, 0.9), (-3.06, 1.3, 1.9), (-3.06, 1.3, 1.9), (-3.06, D, 1.9), (-3.06, D, 1.9)]
-s.loft("robin", [rim, hole], (False, False))
+s.loft("robin", [air(-2.85, 0), air(-3.06, 0.06), hole], (False, False))
 for y in (D - 0.02, 1.38):      # the hatch hangs on rails like a barn door
     s.box("umber", (-3.19, y - 0.04, 0.8), (-3.06, y + 0.02 if y < 0 else y + 0.05, 3.15), 0.01)
 for z in (2.75, 3.1):
@@ -115,14 +77,7 @@ s.box("lamp", (-3.165, 1.52, 1.23), (-3.155, 1.6, 1.57), 0)
 # --------------------------------------------------------------------------------------------- what hangs outside
 # Starboard flank: two long tanks in cradles, the lower a second-hand replacement
 for y, m, band, z0, z1 in ((0.78, "tank", "robin", -1.55, 2.75), (-0.22, "teal", "hazard", -1.2, 2.95)):
-    s.tank(m, (2.36, y, z0), (2.36, y, z1), 0.45, 28)
-    for z in (-0.75, 0.75, 2.2):
-        s.ring("steel", (2.36, y, z), (0, 0, 1), 0.455, 0.016, 28, 6)
-        s.box("steel", (1.82, y - 0.09, z - 0.05), (2.0, y + 0.09, z + 0.05))
-    s.turned(band, (2.36, y, 0), (2.36, y, 0.4), [(0, 0.45), (0.002, 0.454), (0.398, 0.454), (0.4, 0.45)], 28)
-    s.cyl("steel", (2.36, y, z0 - 0.1), (2.36, y, z0 + 0.06), 0.07, n=12, c=0.01)      # valve head and wheel
-    s.ring("robin", (2.36, y, z0 - 0.14), (0, 0, 1), 0.09, 0.012, 16, 6)
-    s.bars("steel", [((2.27, y, z0 - 0.14), (2.45, y, z0 - 0.14)), ((2.36, y - 0.09, z0 - 0.14), (2.36, y + 0.09, z0 - 0.14))], 0.008)
+    parts.flank_tank(s, m, band, 2.36, y, z0, z1, (-0.75, 0.75, 2.2))
     s.tube("copper", [(2.36, y, z1 - 0.05), (2.36, y, 3.35), (2.05, y, 3.75), (1.2, 0.35 + y * 0.3, 3.95), (0.9, 0.35 + y * 0.3, 4.2)], 0.035, 0.12)
 s.bars("umber", [((1.85, 1.36, z), (2.85, 1.3, z)) for z in (-0.75, 0.75, 2.2)] + [((2.85, 1.3, z), (2.85, -0.75, z)) for z in (-0.75, 0.75, 2.2)] +
        [((2.85, -0.75, z), (1.6, -0.85, z)) for z in (-0.75, 0.75, 2.2)] + [((2.85, y, -0.75), (2.85, y, 2.2)) for y in (1.3, -0.75)] + [((2.85, -0.75, -0.75), (2.85, 1.3, 0.75))], 0.032)
@@ -152,22 +107,7 @@ s.bars("umber", [((1.1, -0.72, -3.3), (1.2, far[0][1], -4.05)), ((1.1, -0.72, -3
 
 # The one radiator fin, canted to starboard
 with s.at((1.35, 1.72, 2.0), (0, 0, -0.38)):
-    trap = lambda x, i: [(x, 0.2 + i, -1.55 + i), (x, 2.5 - i, -0.75 + i), (x, 2.5 - i, 1.55 - i), (x, 0.2 + i, 1.55 - i)]
-    s.loft("fin", [trap(-0.035, 0.05), trap(-0.02, 0.0), trap(0.02, 0.0), trap(0.035, 0.05)])
-    edge = trap(0, -0.01)
-    for a, b in zip(edge, edge[1:] + edge[:1]):
-        s.tube("umber", [a, b], 0.05, n=8)
-        s.ball("umber", a, 0.055, 8)
-    for x in (-0.06, 0.06):
-        for y in (0.45, 0.95, 1.45, 1.95, 2.3):      # coolant runs
-            z0 = -1.55 + 0.8 * (y - 0.2) / 2.3
-            s.tube("copper", [(x, y, z0 + 0.08), (x, y, 1.45)], 0.018, n=6)
-        s.tube("copper", [(x, 0.0, 1.4), (x, 2.3, 1.4)], 0.028)
-        s.tube("copper", [(x, 0.0, -1.35), (x, 0.45, -1.38), (x, 2.3, -0.68)], 0.028, 0.06)
-    with s.at((0.036, 1.2, 0.55), (0, PI / 2, 0)):      # a patched leak
-        s.plate("bare", [(-0.35, -0.3, 0), (0.33, -0.28, 0), (0.35, 0.3, 0), (-0.33, 0.27, 0)], 0.012, "steel", 0.16)
-    for z in (-1.1, 0.0, 1.1):
-        s.box("umber", (-0.09, -0.12, z - 0.12), (0.09, 0.26, z + 0.12), 0.02)
+    parts.fin(s)
 s.bars("umber", [((0.75, 1.86, z), (1.95, 3.05, z)) for z in (1.3, 3.0)], 0.035)
 
 # Port roof: a rack with the owner's cargo under a tarpaulin, whip aerials, vents
@@ -212,55 +152,13 @@ s.tube("rubber", [(0.7, 1.91, -1.5), (0.7, 1.91, 3.3), (0.6, 1.6, 3.7), (0.45, 1
 s.tube("copper", [(0.82, 1.91, -1.5), (0.82, 1.91, 3.3), (0.75, 1.6, 3.7), (0.6, 0.9, 4.3)], 0.03, 0.15)
 
 # --------------------------------------------------------------------------------------------- engine: an open thrust frame, potbelly reactor, one bell
-Y = 0.35
-corners = [(-1.15, -0.75), (1.15, -0.75), (1.15, 1.45), (-1.15, 1.45)]
-a4, b4 = [(x, y, 3.65) for x, y in corners], [(x * 0.72, Y + (y - Y) * 0.72, 5.35) for x, y in corners]
-s.bars("umber", [(a4[k], b4[k]) for k in range(4)] + [(b4[k], b4[(k + 1) % 4]) for k in range(4)] + [(a4[k], b4[(k + 1) % 4]) for k in range(4)], 0.055, 8)
-for p in a4 + b4:
-    s.ball("umber", p, 0.085, 8)
-s.turned("steel", (0, Y, 3.75), (0, Y, 5.3), [(0, 0.35), (0.1, 0.55), (0.3, 0.74), (0.6, 0.8), (0.95, 0.76), (1.25, 0.6), (1.5, 0.4)], 32)
-for t, r in ((0.35, 0.77), (0.65, 0.81), (0.95, 0.78)):
-    s.ring("copper", (0, Y, 3.75 + t), (0, 0, 1), r, 0.035, 36, 8)
-for k in range(8):
-    a = k * PI / 4 + 0.2
-    s.tube("burnt", [(0.5 * math.cos(a), Y + 0.5 * math.sin(a), 3.8), (0.86 * math.cos(a), Y + 0.86 * math.sin(a), 4.2), (0.86 * math.cos(a), Y + 0.86 * math.sin(a), 4.6), (0.42 * math.cos(a), Y + 0.42 * math.sin(a), 5.3)], 0.022, 0.12, 6)
-s.box("dark", (-0.35, -0.75, 3.95), (0.35, -0.4, 5.0), 0.03)      # long-range drive core
-s.box("hazard", (-0.36, -0.62, 4.2), (0.36, -0.56, 4.3), 0)
-s.box("primer", (-1.45, -0.75, 3.7), (-1.1, -0.42, 4.15), 0.02)      # decoy dispenser
-for k in range(4):
-    s.cyl("dark", (-1.37 + k * 0.065, -0.58, 4.14), (-1.37 + k * 0.065, -0.58, 4.19), 0.024, n=10)
-s.cyl("umber", (0, Y, 5.25), (0, Y, 5.45), 1.0, n=36, c=0.04)      # thrust plate
-for k in range(12):
-    a = k * math.tau / 12
-    s.cyl("steel", (0.9 * math.cos(a), Y + 0.9 * math.sin(a), 5.44), (0.9 * math.cos(a), Y + 0.9 * math.sin(a), 5.49), 0.035, n=6)
-s.turned("burnt", (0, Y, 5.45), (0, Y, 7.1), [(0, 0.42), (0.15, 0.36), (0.35, 0.44), (0.7, 0.68), (1.1, 0.86), (1.6, 0.97), (1.63, 0.97), (1.63, 0.92), (1.1, 0.80), (0.7, 0.62), (0.4, 0.4), (0.38, 0.0)], 40)
-s.cyl("plume", (0, Y, 5.86), (0, Y, 5.88), 0.38, n=28)
-for z, r in ((5.95, 0.66), (6.35, 0.89), (6.8, 1.02)):      # magnetic nozzle coils on stand-offs
-    s.ring("copper" if z != 6.35 else "teal", (0, Y, z), (0, 0, 1), r + 0.06, 0.06, 40, 8)
-for k in range(6):
-    a = k * math.tau / 6 + 0.26
-    p = lambda r, z: (r * math.cos(a), Y + r * math.sin(a), z)
-    s.tube("umber", [p(0.9, 5.4), p(0.98, 5.9), p(1.17, 6.8)], 0.032, 0.1)
-s.tube("copper", [(-0.85, 0.9, 3.7), (-1.05, 0.95, 4.2), (-1.0, 0.8, 5.2), (-0.62, 0.6, 5.65)], 0.05, 0.15, 10)
-s.tube("foil", [(-0.6, 1.3, 3.7), (-0.75, 1.3, 4.6), (-0.6, 1.0, 5.3)], 0.07, 0.2, 10)
-s.hose("rubber", (0.9, 1.2, 3.7), (0.75, 1.0, 5.3), 0.12, 0.022)
-s.hose("rubber", (1.0, 1.0, 3.7), (0.85, 0.75, 5.3), 0.16, 0.018)
+parts.engine(s)
 
 # RCS quads on outriggers, and four legs with round pads
-for x, y, z, base in ((-2.72, 0.95, -4.05, (-2.5, 1.52, -4.05)), (2.25, 1.28, -3.75, (1.9, 1.15, -3.7)), (-1.98, 1.2, 3.35, (-1.7, 1.4, 3.35)), (2.0, -0.95, 3.3, (1.6, -0.9, 3.3))):
-    side = 1 if x > 0 else -1
-    if (x, z) == (-2.72, -4.05):
-        x, y, base = -2.66, 1.72, (-2.3, 1.68, -4.05)
-    s.tube("umber", [base, (x, y, z)], 0.045)
-    s.box("umber", (x - 0.1, y - 0.12, z - 0.14), (x + 0.1, y + 0.12, z + 0.14), 0.025)
-    for d in ((side, 0, 0), (0, 1, 0), (0, 0, 1), (0, 0, -1)):
-        p = add3((x, y, z), tuple(v * h for v, h in zip(d, (0.09, 0.11, 0.13))))
-        s.cyl("burnt", p, add3(p, tuple(v * 0.1 for v in d)), 0.03, 0.055, 12)
+for x, y, z, base in ((-2.66, 1.72, -4.05, (-2.3, 1.68, -4.05)), (2.25, 1.28, -3.75, (1.9, 1.15, -3.7)), (-1.98, 1.2, 3.35, (-1.7, 1.4, 3.35)), (2.0, -0.95, 3.3, (1.6, -0.9, 3.3))):
+    parts.thrusters(s, (x, y, z), base)
 for x, z, hx, hy in ((-1.2, -4.3, -1.2, -1.05), (1.4, -2.6, 1.25, -0.72), (-1.95, 2.95, -1.35, -0.95), (1.95, 2.6, 1.35, -0.95)):
-    s.cyl("bare", (x, -1.45, z), (hx, hy, z), 0.05, n=12)
-    s.cyl("umber", lerp((x, -1.45, z), (hx, hy, z), 0.45), (hx, hy + 0.05, z), 0.085, n=12)
-    s.tube("umber", [(x, -1.42, z), (hx, hy - 0.02, z + 0.65)], 0.032)
-    s.turned("umber", (x, -1.62, z), (x, -1.42, z), [(0, 0.24), (0.04, 0.27), (0.08, 0.24), (0.14, 0.1), (0.2, 0.07)], 20)
+    parts.leg(s, x, z, hx, hy)
 s.box("umber", (1.2, -0.98, 1.9), (1.75, -0.88, 3.2))
 for x in (-0.6, 0.6):      # keel rails and belly pan
     s.box("umber", (x - 0.07, -1.24, -1.5), (x + 0.07, -1.12, 3.4), 0.02)
@@ -272,17 +170,14 @@ s.box("flood", (-0.05, 1.86, 3.42), (0.05, 1.92, 3.48), 0)
 # --------------------------------------------------------------------------------------------- cockpit
 SX, SZ = -1.2, -3.3      # the seat
 with s.inside():
-    s.loft("dark", [[(x, y, z) for x, y, z in pod(0.13)[3:7]] + [(0.1, 0.13, -4.3), (-2.5, 0.13, -4.3)], [(x, y, z) for x, y, z in pod(0.17)[3:7]] + [(0.1, 0.17, -4.32), (-2.5, 0.17, -4.32)]])      # glare shield
+    s.loft("dark", [[(x, y, z) for x, y, z in parts.ring(parts.outline(), 0.13)[3:7]] + [(0.1, 0.13, -4.3), (-2.5, 0.13, -4.3)], [(x, y, z) for x, y, z in parts.ring(parts.outline(), 0.17)[3:7]] + [(0.1, 0.17, -4.32), (-2.5, 0.17, -4.32)]])      # glare shield
     s.tube("leather", [(-2.3, 0.16, -4.31), (-0.1, 0.16, -4.31)], 0.035)
     s.loft("sage", [[(x, 0.13, -4.42), (x, 0.13, -4.33), (x, -0.32, -4.12), (x, -0.4, -4.16), (x, -0.4, -4.5)] for x in (-2.29, -0.11)])      # instrument panel
     face = lambda x, t: (x, 0.13 - 0.45 * t, -4.33 + 0.21 * t)
     tilt = -0.437
     for k, x in enumerate((-2.17, -2.03, -0.37, -0.23)):      # steam gauges either side of the screens
         for t in (0.2,):
-            with s.at(face(x, t), (tilt, 0, 0)):
-                s.cyl("dark", (0, 0, 0), (0, 0, 0.02), 0.058, n=18, c=0.004)
-                s.cyl("dial", (0, 0, 0.018), (0, 0, 0.022), 0.047, n=18)
-                s.cbox("robin", (0.012, 0.012, 0.024), (0.045, 0.005, 0.003), 0, (0, 0, 0.6 + k + t * 4))
+            parts.gauge(s, face(x, t), (tilt, 0, 0), 0.6 + k + t * 4)
     for k in range(15):      # toggles under the screens
         if k % 5 != 4:
             with s.at(face(-1.83 + k * 0.09, 0.87), (tilt, 0, 0)):
@@ -302,11 +197,8 @@ with s.inside():
     for x0, x1 in ((-2.3, -1.86), (-0.54, -0.1)):
         s.loft("sage", [[(x, D, z0), (x, 0.0, z0), (x, 0.05, z0 + 0.08), (x, 0.05, -3.1), (x, -0.05, -2.95), (x, D, -2.95)] for x in (x0, x1) for z0 in (-4.2,)])
         s.box("leather", (x0 + 0.06, 0.05, -3.4), (x1 - 0.06, 0.09, -3.02), 0.018)
-    s.box("dark", (-2.14, 0.05, -3.62), (-1.96, 0.075, -3.42))
-    s.tube("steel", [(-2.05, 0.07, -3.5), (-2.05, 0.2, -3.36)], 0.012)
-    s.cyl("robin", (-2.12, 0.22, -3.345), (-1.98, 0.22, -3.345), 0.026, n=12, c=0.008)
-    s.turned("rubber", (-0.35, 0.05, -3.32), (-0.35, 0.13, -3.32), [(0, 0.06), (0.02, 0.05), (0.04, 0.055), (0.06, 0.035), (0.08, 0.03)], 14)
-    s.tube("dark", [(-0.35, 0.12, -3.32), (-0.35, 0.2, -3.31), (-0.35, 0.33, -3.34)], 0.021, 0.03, 10)
+    parts.throttle(s)
+    parts.stick(s)
     for k in range(6):
         s.box("dark", (-2.24, 0.048, -4.05 + k * 0.07), (-1.92, 0.056, -4.0 + k * 0.07), 0)
         s.cyl("chalk", (-0.45 + (k % 3) * 0.12, 0.05, -4.0 + (k // 3) * 0.14), (-0.45 + (k % 3) * 0.12, 0.075, -4.0 + (k // 3) * 0.14), 0.022, 0.018, 12)
@@ -321,22 +213,7 @@ with s.inside():
         s.ball("ply", (0, 0.092, -0.035), 0.021, 10)
         s.cyl("dark", (0, 0.092, -0.055), (0, 0.09, -0.072), 0.005, 0.001, 6)
         s.bars("steel", [((x, 0, -0.005), (x, 0.03, -0.005)) for x in (-0.012, 0.012)], 0.002, 5)
-    # pilot's seat: sprung pedestal, patched leather
-    s.turned("umber", (SX, D, -3.12), (SX, -0.2, -3.12), [(0, 0.2), (0.03, 0.2), (0.05, 0.09), (0.45, 0.075)], 20)
-    s.box("umber", (SX - 0.24, -0.23, -3.38), (SX + 0.24, -0.17, -2.86), 0.015)
-    cushion = lambda y, i: [(SX + x * (1 - i), y, -3.12 + z * (1 - i)) for x, z in ((0.26, -0.26), (0.28, 0.1), (0.24, 0.27), (-0.24, 0.27), (-0.28, 0.1), (-0.26, -0.26), (-0.18, -0.31), (0.18, -0.31))]
-    s.loft("leather", [cushion(-0.17, 0.06), cushion(-0.13, 0), cushion(-0.08, 0.01), cushion(-0.045, 0.14)], smooth=60)
-    with s.at((SX, -0.06, -2.87), (0.14, 0, 0)):
-        back = lambda z, i: [(x * (1 - i), 0.42 + (y - 0.42) * (1 - i), z) for x, y in ((0.25, 0.02), (0.27, 0.4), (0.2, 0.74), (0.12, 0.8), (-0.12, 0.8), (-0.2, 0.74), (-0.27, 0.4), (-0.25, 0.02))]
-        s.loft("leather", [back(0.02, 0.0), back(-0.05, 0.02), back(-0.09, 0.14)], smooth=60)
-        s.loft("umber", [back(0.02, 0.02), back(0.05, 0.05)])
-        s.tank("leather", (-0.13, 0.92, -0.02), (0.13, 0.92, -0.02), 0.075, 14)
-        s.bars("steel", [((x, 0.72, 0.0), (x, 0.92, 0.0)) for x in (-0.07, 0.07)], 0.01)
-        s.cbox("robin", (0.1, 0.3, -0.093), (0.14, 0.12, 0.006), 0.002, (0.0, 0, 0.2))      # patch
-        for x in (-0.13, 0.13):      # harness
-            s.tube("canvas", [(x, 0.78, -0.02), (x, 0.6, -0.1), (x * 0.6, 0.1, -0.13)], 0.016, 0.05, 6)
-    s.box("canvas", (SX - 0.17, 0.02, -2.83), (SX + 0.17, 0.27, -2.79), 0.015)      # pocket with a rolled chart
-    s.cyl("paper", (SX - 0.08, 0.1, -2.795), (SX - 0.05, 0.42, -2.79), 0.02, n=10)
+    parts.seat(s)
     # aft of the seat: chart locker, a net with charts, conduit
     s.tube("copper", [(-2.27, C - 0.12, -4.2), (-2.27, C - 0.12, -1.65)], 0.022)
     s.tube("rubber", [(-2.27, C - 0.2, -4.0), (-2.27, C - 0.2, -1.65)], 0.018)
@@ -541,11 +418,11 @@ N("ExtinguisherStation", "extinguisher", (-0.05, 0.3, -1.5), None, {"Ship": ".."
 s.tail.append(f'[node name="Bottle" type="MeshInstance3D" parent="ExtinguisherStation"]\nposition = Vector3(-0.19, 0.02, -0.02)\nmesh = {s.sub("CylinderMesh", {"material": s.material("robin", "round_part"), "top_radius": 0.07, "bottom_radius": 0.07, "height": 0.44, "radial_segments": 16})}\n')
 N("CabinFires", "fires", links={"Ship": "..", "Extinguisher": "../ExtinguisherStation"})
 N("Airlock", "airlock", (-2.8, 0.55, 0.72), OuterOffset="Vector3(-4.3, 0.35, 1.4)", InnerStandPoint="Vector3(-2.3, -0.65, 1.4)", AirlockId='"port_airlock"',
-  OpeningCenter="Vector3(-3.12, 0.33, 1.4)", OpeningNormal="Vector3(-1, 0, 0)", OpeningSize="Vector2(1, 1.95)")
+  OpeningCenter="Vector3(-3.12, 0.33, 1.4)", OpeningNormal="Vector3(-1, 0, 0)", OpeningSize="Vector2(1, 1.95)", PanelMaterial=s.material("teal", None))
 N("AirlockPanel", "airlock_panel", (-2.2, 0.6, 0.63), AirlockId='"port_airlock"')
 N("AirlockPanelCabin", "airlock_panel", (-1.47, 0.55, 2.15), (0, PI / 2, 0), AirlockId='"port_airlock"')
-N("CockpitDoor", "door", (-0.8, 0.35, -1.7), None, {"Grid": "../Hull", "Ship": ".."}, Size="Vector3(0.9, 1.98, 0.05)", SlideAxis="Vector3(1, 0, 0)", PressureDoorId='"cockpit_door"')
-N("AirlockInnerDoor", "door", (-1.6, 0.35, 1.4), (0, PI / 2, 0), {"Grid": "../Hull", "Ship": ".."}, Size="Vector3(0.9, 1.98, 0.05)", SlideAxis="Vector3(1, 0, 0)", PressureDoorId='"airlock_inner"')
+N("CockpitDoor", "door", (-0.8, 0.35, -1.7), None, {"Grid": "../Hull", "Ship": ".."}, Size="Vector3(0.9, 1.98, 0.05)", SlideAxis="Vector3(1, 0, 0)", PressureDoorId='"cockpit_door"', PanelMaterial=s.material("sage", None))
+N("AirlockInnerDoor", "door", (-1.6, 0.35, 1.4), (0, PI / 2, 0), {"Grid": "../Hull", "Ship": ".."}, Size="Vector3(0.9, 1.98, 0.05)", SlideAxis="Vector3(1, 0, 0)", PressureDoorId='"airlock_inner"', PanelMaterial=s.material("sage", None))
 N("CargoAccess", "cargo", (0.0, D + 0.1, 0.55), Prompt='"Cargo bay"')
 N("SuitLocker", "locker", (0.75, 0.35, -1.2), links={})
 with s.inside():

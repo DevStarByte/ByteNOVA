@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Generates Scenes/Ships/Squall.tscn: Skerrow's Squall SR-1, a single-seat racer (data: Data/Ships/squall_sr1.json).
 
+The Courant (skerrow_courant.py) carries the same nose, cockpit and tail: mount() puts them on another hull.
 Run from the repo root: python3 Tools/skerrow_squall.py, then import (godot-mono --headless --path . --import).
 Ship frame: +X starboard, +Y up, -Z forward. Deck top at y = -0.95; the pad is at y = -1.66, so nothing hangs lower.
 """
@@ -29,6 +30,47 @@ def sill(z):
 SILL = (0, -1, 0.10, -(0.10 - GLASS_FWD * 0.10))  # y above the sill line, as a split plane
 
 
+class _Moved:
+    """A ship or hull seen from the Squall's frame, dz along the other ship's length."""
+
+    def __init__(self, target, dz):
+        self.target, self.dz = target, dz
+
+    def _at(self, p):
+        return (p[0], p[1], p[2] + self.dz)
+
+    def add(self, group, material, faces, both=False):
+        self.target.add(group, material, [[(self._at(p), n) for p, n in f] for f in smooth(faces)], both)
+
+    def span(self, parent, name, lo, hi, material="liner"):
+        self.target.span(parent, name, self._at(lo), self._at(hi), material)
+
+    def script(self, name, script, pos, *args, **kw):
+        self.target.script(name, script, self._at(pos), *args, **kw)
+
+    def light(self, name, pos, *args, **kw):
+        self.target.light(name, self._at(pos), *args, **kw)
+
+    def x(self, y, z):
+        return self.target.x(y, z + self.dz)
+
+    def top(self, z):
+        return self.target.top(z + self.dz)
+
+    def section(self, z):
+        return [(x, y, w - self.dz) for x, y, w in self.target.section(z + self.dz)]
+
+    @property
+    def faces(self):
+        return [[((p[0], p[1], p[2] - self.dz), n) for p, n in f] for f in self.target.faces]
+
+
+def mount(other_ship, other_hull, dz):
+    """From here on the parts below are built onto another ship, dz further aft."""
+    global ship, hull
+    ship, hull = _Moved(other_ship, dz), _Moved(other_hull, dz)
+
+
 def ext(material, faces, both=False):
     ship.add("ext", material, faces, both)
 
@@ -39,13 +81,8 @@ def inn(material, faces, both=False):
 
 # --- exterior -------------------------------------------------------------------------------------------------------
 
-def fuselage():
-    opening = region(-9, 0, DECK, DECK + 1.9, HATCH_Z - HATCH_HALF, HATCH_Z + HATCH_HALF)
-    frame, skin = split(hull.faces, region(-9, 0, DECK - 0.09, DECK + 1.99, HATCH_Z - HATCH_HALF - 0.09, HATCH_Z + HATCH_HALF + 0.09))
-    _, frame = split(frame, opening)
-    ext("citron", frame)
-
-    # Canopy: glass cut from the hull's own surface, with bows and a sill rail a little proud of it
+def canopy_cut(skin):
+    """Glass cut from the hull's own surface, with bows and a sill rail a little proud of it; returns the rest of the skin."""
     canopy, skin = split(skin, [SILL, (0, 0, -1, -GLASS_FWD), (0, 0, 1, GLASS_AFT)])
     bows = []
     for z, lean, w in ((-2.76, 0.0, 0.06), (-3.42, 0.25, 0.035)):
@@ -55,6 +92,16 @@ def fuselage():
     ext("graphite", grown(bows + rail, 0.014))
     ext("dark", flipped(grown(bows + rail, -0.012)))
     ext("glass", canopy), ext("glass_in", flipped(grown(canopy, -0.02)))
+    return skin
+
+
+def fuselage():
+    opening = region(-9, 0, DECK, DECK + 1.9, HATCH_Z - HATCH_HALF, HATCH_Z + HATCH_HALF)
+    frame, skin = split(hull.faces, region(-9, 0, DECK - 0.09, DECK + 1.99, HATCH_Z - HATCH_HALF - 0.09, HATCH_Z + HATCH_HALF + 0.09))
+    _, frame = split(frame, opening)
+    ext("citron", frame)
+
+    skin = canopy_cut(skin)
 
     # Panel gaps, then livery, all as cuts through the same surface
     for z in (-5.15, -1.05, 1.92, 4.36):
@@ -113,37 +160,40 @@ def nose():
     for i in range(5):
         ext("dark", box(0.198, -1.32, -4.5 - i * 0.13, 0.012, 0.15, 0.05, 0.003), True)
     quad_rcs(ship, hull.x(-0.52, -4.85) + 0.0, -0.52, -4.85)
-    quad_rcs(ship, hull.x(0.12, 4.95) + 0.01, 0.12, 4.95)
     for y, m in ((-0.30, "lamp_white"),):
         ext(m, box(hull.x(y, -6.2) - 0.005, y, -6.2, 0.03, 0.035, 0.22, 0.008), True)
 
 
-def hatch():
+def hatch(centre=HATCH_Z, wall=0.0):
     """What shows in the port doorway between the pressure wall and the skin: jambs, with the slot the panel slides into."""
-    z0, z1, y1 = HATCH_Z - HATCH_HALF, HATCH_Z + HATCH_HALF, DECK + 1.9
-    ext("graphite", box(-1.27, DECK + 0.95, z0 - 0.03, 0.22, 1.94, 0.06, 0.006))
-    ext("graphite", box(-1.18, DECK + 0.95, z1 + 0.03, 0.055, 1.94, 0.06, 0.006) + box(-1.335, DECK + 0.95, z1 + 0.02, 0.06, 1.90, 0.04, 0.006))
-    ext("graphite", box(-1.22, y1 + 0.03, HATCH_Z, 0.18, 0.06, 0.98, 0.006))
+    z0, z1, y1 = centre - HATCH_HALF, centre + HATCH_HALF, DECK + 1.9
+    ext("graphite", box(-1.27 - wall, DECK + 0.95, z0 - 0.03, 0.22, 1.94, 0.06, 0.006))
+    ext("graphite", box(-1.18 - wall, DECK + 0.95, z1 + 0.03, 0.055, 1.94, 0.06, 0.006) + box(-1.335 - wall, DECK + 0.95, z1 + 0.02, 0.06, 1.90, 0.04, 0.006))
+    ext("graphite", box(-1.22 - wall, y1 + 0.03, centre, 0.18, 0.06, 0.98, 0.006))
     rail = [(-hull.x(y, z1 + 0.22) - 0.07, y, z1 + 0.22) for y in (-0.35, 0.0, 0.35, 0.6)]
     ext("citron", tube(rail, 0.017, 10))
     for p in (rail[0], rail[-1]):
         ext("trim", tube([p, (p[0] + 0.09, p[1], p[2])], 0.014, 8))
-    ext("lamp_green", box(-hull.x(1.12, HATCH_Z) - 0.0, 1.12, HATCH_Z, 0.05, 0.03, 0.4, 0.008))
+    ext("lamp_green", box(-hull.x(1.12, centre) - 0.0, 1.12, centre, 0.05, 0.03, 0.4, 0.008))
+
+
+def wishbone(root, tip, cuff_x, cap_x, middle):
+    """One arm from hull to pod: graphite cuffs inside cuff_x and outside cap_x, a citron line at the pod."""
+    arm = smooth(blade(root, tip, (0, 1, 0), 8))
+    cuff, arm = split(arm, region(x1=cuff_x))
+    cap, arm = split(arm, region(x0=cap_x))
+    line, arm = split(arm, region(x0=cap_x - 0.07))
+    ext("graphite", cuff + cap, True), ext("citron", line, True), ext(middle, arm, True)
 
 
 def outriggers():
     ex, ey, ez = ENGINE
     nacelle(ship, ex, ey, ez)
-    up = (0, 1, 0)
     arms = [(((0.75, 0.80, 3.05), (0.75, 0.80, 4.35), 0.17), ((2.78, 0.36, 2.75), (2.78, 0.36, 3.65), 0.13)),
             (((0.75, -0.68, 3.05), (0.75, -0.68, 4.25), 0.15), ((2.78, -0.34, 2.75), (2.78, -0.34, 3.55), 0.12)),
             (((0.45, 0.10, 5.0), (0.45, 0.10, 5.75), 0.14), ((2.62, 0.02, 4.7), (2.62, 0.02, 5.35), 0.11))]
     for k, (root, tip) in enumerate(arms):
-        arm = smooth(blade(root, tip, up, 8))
-        cuff, arm = split(arm, region(x1=1.45 if k < 2 else 1.05))
-        cap, arm = split(arm, region(x0=2.40))
-        line, arm = split(arm, region(x0=2.33))
-        ext("graphite", cuff + cap, True), ext("citron", line, True), ext("white" if k == 0 else "graphite", arm, True)
+        wishbone(root, tip, 1.45 if k < 2 else 1.05, 2.40, "white" if k == 0 else "graphite")
     # Services along the lower arm: propellant, coolant, bus bar, clamped every 30 cm
     for dz, r, m in ((0.0, 0.032, "foil"), (0.09, 0.024, "metal"), (0.16, 0.018, "rubber"), (0.21, 0.018, "copper")):
         ext(m, tube([(0.9, -0.70, 4.32 + dz), (1.25, -0.62, 4.27 + dz), (2.35, -0.39, 3.76 + dz), (2.62, -0.30, 3.75 + dz)], r, 10), True)
@@ -151,19 +201,23 @@ def outriggers():
         t = 0.1 + i * 0.27
         ext("trim", box(1.25 + 1.1 * t, -0.62 + 0.23 * t, 4.36 - 0.51 * t, 0.045, 0.10, 0.34, 0.012), True)
 
-    # Radiator blades on each pod, up and out, down and out, raked forward
+    pod_blades(ex, ey, ez)
+
+
+def pod_blades(ex, ey, ez, k=1.0):
+    """Radiator blades on a pod at ex, ey whose ogive starts at ez, scaled with it: up and out, down and out, raked forward."""
     for deg, reach, chord in ((52, 2.62, (3.35, 5.55, 2.55, 3.6)), (-42, 1.75, (3.7, 5.35, 3.25, 4.1))):
         a = math.radians(deg)
         d, n = (math.cos(a), math.sin(a), 0), (-math.sin(a), math.cos(a), 0)
 
         def at(r, z, off=0.0):
-            return (ex + d[0] * r + n[0] * off, ey + d[1] * r + n[1] * off, z)
+            return (ex + k * (d[0] * r + n[0] * off), ey + k * (d[1] * r + n[1] * off), ez + k * (z - 1.8))
         lead0, trail0, lead1, trail1 = (c + 0.0 for c in chord)
         fin = smooth(blade((at(0.82, lead0), at(0.82, trail0), 0.15), (at(reach, lead1), at(reach, trail1), 0.05), n, 10, 0.12))
         base = ex * d[0] + ey * d[1]
 
         def beyond(r):
-            return [(-d[0], -d[1], 0, -(base + r))]
+            return [(-d[0], -d[1], 0, -(base + k * r))]
         tip, fin = split(fin, beyond(reach - 0.32))
         line, fin = split(fin, beyond(reach - 0.38))
         panel, root = split(fin, beyond(1.12))
@@ -188,6 +242,7 @@ def outriggers():
 
 
 def tail():
+    quad_rcs(ship, hull.x(0.12, 4.95) + 0.01, 0.12, 4.95)
     fin = smooth(blade(((0, 0.75, 4.05), (0, 0.45, 6.05), 0.17), ((0, 2.28, 3.25), (0, 2.28, 4.35), 0.05), (1, 0, 0), 10, 0.10))
     tip, fin = split(fin, region(y0=1.98))
     line, fin = split(fin, region(y0=1.92))
@@ -204,22 +259,44 @@ def tail():
         x = -0.21 + i * 0.14
         ext("trim", cyl(x, -0.42, 5.98, 0.055, 0.34, n=16))
         ext("dark", cyl(x, -0.42, 6.152, 0.043, 0.006, n=16))
-    # Docking shoes: the pad's clamps take the ship by these
-    for z in (-2.6, 2.3):
+
+
+def shoes(*zs):
+    """Docking shoes: the pad's clamps take the ship by these."""
+    for z in zs:
         ext("trim", solid([side(z + 0.55, 0.52, 0.72, -1.42, -1.2, 0.03), side(z + 0.40, 0.50, 0.74, -1.60, -1.2, 0.03), side(z - 0.40, 0.50, 0.74, -1.60, -1.2, 0.03),
                            side(z - 0.55, 0.52, 0.72, -1.42, -1.2, 0.03)]), True)
         ext("citron", box(0.745, -1.53, z, 0.008, 0.06, 0.6, 0.002), True)
+
+
+def whips():
     ext("metal", tube([(0.62, 1.30, 0.9), (0.62, 1.95, 1.02)], 0.011, 8) + tube([(-0.62, 1.30, 0.6), (-0.62, 1.75, 0.69)], 0.011, 8))
     ext("trim", cyl(0.62, 1.40, 0.92, 0.035, 0.10, "y", 12) + cyl(-0.62, 1.40, 0.62, 0.035, 0.10, "y", 12))
 
 
 # --- interior -------------------------------------------------------------------------------------------------------
 
+def cockpit_structure():
+    ship.span(S, "FloorCockpit", (-0.90, DECK - 0.1, -4.5), (0.90, DECK, -3.9), "deck")
+    ship.span(S, "FloorFootwell", (-0.60, DECK - 0.1, -5.15), (0.60, DECK, -4.5), "deck")
+    ship.span(S, "CanopyGuardTop", (-1.0, 1.05, -3.9), (1.0, 1.13, -2.75), None)
+    ship.span(S, "FootwellFront", (-0.67, DECK, -5.2), (0.67, -0.05, -5.15), "graphite")
+    ship.span(I, "Dash", (-0.86, -0.42, -5.10), (0.86, -0.02, -4.78), "graphite")
+    ship.span(I, "SeatBase", (-0.33, -0.66, -4.30), (0.33, -0.54, -3.62), None)
+    ship.span(I, "SeatBack", (-0.35, -0.62, -3.70), (0.35, 0.44, -3.54), None)
+    ship.span(I, "SeatPlinth", (-0.20, DECK, -4.15), (0.20, -0.72, -3.72), "graphite")
+    for s in (-1, 1):
+        ship.span(S, "CockpitWall", (s * WALL, DECK, -4.0), (s * 1.07, sill(-3.95), -2.75), "graphite")
+        ship.span(S, "CockpitWallFwd", (s * 0.88, DECK, -4.55), (s * 0.94, 0.12, -4.0), "graphite")
+        ship.span(S, "FootwellStep", (s * 0.62, DECK, -4.55), (s * 0.88, -0.02, -4.5), "graphite")
+        ship.span(S, "FootwellWall", (s * 0.62, DECK, -5.2), (s * 0.67, -0.10, -4.55), "graphite")
+        ship.span(S, "CanopyGuard", (s * 1.0, sill(-3.95), -4.6), (s * 1.1, 1.05, -2.75), None)     # the glass, for whoever leans on it
+        ship.span(I, "SideConsole", (s * 0.62, DECK, -4.40), (s * 0.94, -0.44, -3.62), "graphite")
+
+
 def structure():
     z0, z1 = HATCH_Z - HATCH_HALF, HATCH_Z + HATCH_HALF
     ship.span(S, "Floor", (-1.05, DECK - 0.1, -3.9), (1.05, DECK, 1.55), "deck")
-    ship.span(S, "FloorCockpit", (-0.90, DECK - 0.1, -4.5), (0.90, DECK, -3.9), "deck")
-    ship.span(S, "FloorFootwell", (-0.60, DECK - 0.1, -5.15), (0.60, DECK, -4.5), "deck")
     ship.span(S, "FloorSill", (-1.32, DECK - 0.06, z0), (-1.05, DECK, z1), "graphite")
     ship.span(S, "Ceiling", (-1.07, CEIL, -2.75), (1.07, CEIL + 0.08, 1.55), "liner")
     ship.span(S, "WallStbd", (WALL, DECK, -2.75), (1.07, CEIL, 1.55), "liner")
@@ -227,23 +304,11 @@ def structure():
     ship.span(S, "WallPortAft", (-1.07, DECK, z1), (-WALL, CEIL, 1.55), "liner")
     ship.span(S, "WallPortHeader", (-1.07, DECK + 1.9, z0), (-WALL, CEIL, z1), "liner")
     for s in (-1, 1):
-        ship.span(S, "CockpitWall", (s * WALL, DECK, -4.0), (s * 1.07, sill(-3.95), -2.75), "graphite")
-        ship.span(S, "CockpitWallFwd", (s * 0.88, DECK, -4.55), (s * 0.94, 0.12, -4.0), "graphite")
-        ship.span(S, "FootwellStep", (s * 0.62, DECK, -4.55), (s * 0.88, -0.02, -4.5), "graphite")
-        ship.span(S, "FootwellWall", (s * 0.62, DECK, -5.2), (s * 0.67, -0.10, -4.55), "graphite")
-        ship.span(S, "CanopyGuard", (s * 1.0, sill(-3.95), -4.6), (s * 1.1, 1.05, -2.75), None)     # the glass, for whoever leans on it
         ship.span(S, "BulkheadLock", (s * 0.42, DECK, -0.05), (s * 1.07, CEIL, 0.05), "liner")
-        ship.span(I, "SideConsole", (s * 0.62, DECK, -4.40), (s * 0.94, -0.44, -3.62), "graphite")
         ship.span(I, "LightStrip", (s * 0.50, CEIL - 0.02, -2.55), (s * 0.58, CEIL, -0.2), "strip")
         ship.span(I, "LockLightStrip", (s * 0.50, CEIL - 0.02, 0.2), (s * 0.58, CEIL, 1.3), "strip")
-    ship.span(S, "CanopyGuardTop", (-1.0, 1.05, -3.9), (1.0, 1.13, -2.75), None)
-    ship.span(S, "FootwellFront", (-0.67, DECK, -5.2), (0.67, -0.05, -5.15), "graphite")
     ship.span(S, "BulkheadLockHeader", (-0.42, DECK + 1.9, -0.05), (0.42, CEIL, 0.05), "liner")
     ship.span(S, "BulkheadAft", (-1.07, DECK, 1.45), (1.07, CEIL, 1.55), "liner")
-    ship.span(I, "Dash", (-0.86, -0.42, -5.10), (0.86, -0.02, -4.78), "graphite")
-    ship.span(I, "SeatBase", (-0.33, -0.66, -4.30), (0.33, -0.54, -3.62), None)
-    ship.span(I, "SeatBack", (-0.35, -0.62, -3.70), (0.35, 0.44, -3.54), None)
-    ship.span(I, "SeatPlinth", (-0.20, DECK, -4.15), (0.20, -0.72, -3.72), "graphite")
     ship.span(I, "SuitCabinet", (0.52, DECK, -1.30), (WALL, 0.92, -0.42), "graphite")
     ship.span(I, "LifeSupportBench", (-WALL, DECK, -1.55), (-0.58, -0.42, -0.35), "graphite")
     ext_mesh = ship.sub("CylinderMesh", {"material": f'SubResource("{ship.material("red", False)}")', "top_radius": "0.055", "bottom_radius": "0.055", "height": "0.36"})
@@ -278,7 +343,7 @@ def canopy_lining():
     inn("graphite", [tuple(reversed(f)) for f in ring_faces])
 
 
-def rib(z, w=0.07):
+def rib(z, w=0.07, WALL=WALL):
     """A structural hoop round the cabin."""
     path = [(WALL, DECK), (WALL, 0.74), (0.66, CEIL), (-0.66, CEIL), (-WALL, 0.74), (-WALL, DECK)]
     d = 0.06
@@ -378,7 +443,7 @@ def cockpit():
             inn("trim", box(s * 0.93, 0.025, z, 0.05, 0.12, 0.03, 0.006))
 
 
-def scripted():
+def cockpit_scripts():
     ship.script("PilotSeat", "seat", (0, -0.5, -4.0), {"EyeOffset": "Vector3(0, 0.85, 0.1)", "ExitOffset": "Vector3(0, -0.45, 1.05)"})
     for name, pos, rot, page, size in (("MfdCenter", (0, -0.20, -4.755), (-0.20, 0, 0), 2, (0.38, 0.29)), ("MfdLeft", (-0.425, -0.19, -4.73), (-0.20, 0.30, 0), 0, (0.36, 0.29)),
                                        ("MfdRight", (0.425, -0.19, -4.73), (-0.20, -0.30, 0), 1, (0.36, 0.29))):
@@ -388,6 +453,11 @@ def scripted():
     ship.script("MasterCaution", "caution", (-0.16, 0.095, -4.80), rot=(-0.25, 0, 0))
     ship.script("CanopyHud", "hud", (0, 0.36, -4.55), rot=(0.1, 0, 0))
     ship.script("FleetConsole", "fleet", (-0.745, -0.27, -4.47), {"SizeM": "Vector2(0.24, 0.17)"}, (-0.35, 0.35, 0), {})
+    ship.light("CockpitLight", (0, 0.92, -3.15), 3.6, 1.3)
+    ship.light("DashLight", (0, -0.10, -4.35), 1.5, 0.35)
+
+
+def scripted():
     half = math.pi / 2
     ship.script("AvionicsPanel", "repair", (-0.92, -0.05, -1.95), {"Title": '"Avionics access"', "Slots": 'PackedStringArray("sensors", "capacitor", "hardpoint_nose", "weapon_nose", "cargo")'}, (0, half, 0))
     ship.script("EngineeringPanel", "repair", (0.45, 0.0, 1.42), {"Title": '"Engineering access"', "Slots": 'PackedStringArray("reactor", "main_engine_port", "main_engine_starboard", "rcs", '
@@ -402,8 +472,6 @@ def scripted():
     ship.script("AirlockPanelCabin", "lockpanel", (-0.70, 0.30, -0.075), {"AirlockId": '"port_airlock"'}, (0, math.pi, 0))
     ship.script("SuitLocker", "locker", (0.52, 0.1, -0.86), paths={})
     ship.script("CargoAccess", "cargo", (0, -0.88, -2.35), {"Prompt": '"Cabin locker"'})
-    ship.light("CockpitLight", (0, 0.92, -3.15), 3.6, 1.3)
-    ship.light("DashLight", (0, -0.10, -4.35), 1.5, 0.35)
     ship.light("CabinLight", (0, 0.80, -1.6), 3.6, 0.8, strips=True)
     ship.light("AirlockLight", (0, 0.80, 0.75), 2.4, 0.7)
     ship.probe("CabinProbe", (-1.0, -1.0, -5.0), (1.0, 1.1, 0.0))
@@ -428,8 +496,8 @@ def paint():
 
 
 def main():
-    fuselage(), nose(), hatch(), outriggers(), tail()
-    structure(), canopy_lining(), cabin(), cockpit(), scripted(), paint()
+    fuselage(), nose(), hatch(), outriggers(), tail(), shoes(-2.6, 2.3), whips()
+    cockpit_structure(), structure(), canopy_lining(), cabin(), cockpit(), cockpit_scripts(), scripted(), paint()
     with open(DATA) as f:
         zones = json.load(f)["cabin"]["zones"]
     ship.check(zones, lambda p: p[2] < GLASS_AFT + 0.01 and p[1] > sill(p[2]) - 0.02)

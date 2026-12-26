@@ -1,0 +1,538 @@
+{
+  "id": "eyebright_sv4",
+  "manufacturer": "Celandine Institute",
+  "model": "Eyebright SV-4",
+  "classification": "ScienceVessel",
+  "hull": {
+    "structureMassKg": 44000,
+    "integrity": 1700,
+    "width": 10.9,
+    "height": 8.8,
+    "length": 34.0,
+    "heatCapacityJPerK": 6200000,
+    "maxTemperatureK": 450,
+    "overheatDamagePerKelvinSecond": 0.05,
+    "signature": 2.2
+  },
+  "propellantCapacityKg": 14000,
+  "interiorGravity": 9.81,
+  "extinguisherAgentKg": 6,
+  "weaponConvergenceM": 600,
+  "cabin": {
+    "volumeM3": 238,
+    "min": [
+      -3.8,
+      -0.5,
+      -12.25
+    ],
+    "max": [
+      3.2,
+      1.85,
+      8.6
+    ],
+    "zones": [
+      {
+        "id": "cockpit",
+        "name": "Flight deck",
+        "volumeM3": 18,
+        "min": [
+          -1.6,
+          -0.5,
+          -12.25
+        ],
+        "max": [
+          1.6,
+          1.6,
+          -9.85
+        ]
+      },
+      {
+        "id": "quarters",
+        "name": "Quarters",
+        "volumeM3": 56,
+        "min": [
+          -2.9,
+          -0.5,
+          -9.65
+        ],
+        "max": [
+          2.9,
+          1.85,
+          -5.4
+        ]
+      },
+      {
+        "id": "laboratory",
+        "name": "Laboratory",
+        "volumeM3": 106,
+        "min": [
+          -3.2,
+          -0.5,
+          -5.3
+        ],
+        "max": [
+          3.2,
+          1.85,
+          1.9
+        ]
+      },
+      {
+        "id": "prep",
+        "name": "Sample preparation",
+        "volumeM3": 36,
+        "min": [
+          -1.0,
+          -0.5,
+          2.0
+        ],
+        "max": [
+          2.9,
+          1.85,
+          5.9
+        ]
+      },
+      {
+        "id": "airlock",
+        "name": "Field airlock",
+        "volumeM3": 15.9,
+        "min": [
+          -3.8,
+          -0.5,
+          2.3
+        ],
+        "max": [
+          -1.1,
+          1.6,
+          5.1
+        ]
+      },
+      {
+        "id": "engineering",
+        "name": "Engineering",
+        "volumeM3": 25,
+        "min": [
+          -2.2,
+          -0.5,
+          6.0
+        ],
+        "max": [
+          2.2,
+          1.7,
+          8.6
+        ]
+      }
+    ],
+    "doors": [
+      {
+        "id": "cockpit_door",
+        "zones": [
+          "cockpit",
+          "quarters"
+        ],
+        "areaM2": 1.8,
+        "openS": 1.2,
+        "autoClose": true,
+        "open": true
+      },
+      {
+        "id": "laboratory_door",
+        "zones": [
+          "quarters",
+          "laboratory"
+        ],
+        "areaM2": 1.8,
+        "openS": 1.2,
+        "autoClose": true,
+        "open": true
+      },
+      {
+        "id": "prep_door",
+        "zones": [
+          "laboratory",
+          "prep"
+        ],
+        "areaM2": 2.8,
+        "openS": 1.2,
+        "autoClose": true,
+        "open": true
+      },
+      {
+        "id": "airlock_inner",
+        "zones": [
+          "prep",
+          "airlock"
+        ],
+        "areaM2": 2.8,
+        "openS": 1.2,
+        "autoClose": true,
+        "open": false
+      },
+      {
+        "id": "engineering_door",
+        "zones": [
+          "prep",
+          "engineering"
+        ],
+        "areaM2": 1.8,
+        "openS": 1.2,
+        "autoClose": true,
+        "open": true
+      }
+    ],
+    "airlocks": [
+      {
+        "id": "field_airlock",
+        "zone": "airlock",
+        "innerDoor": "airlock_inner",
+        "pumpKgPerS": 0.6,
+        "ventBelowPa": 5000,
+        "repressKgPerS": 1.4
+      }
+    ]
+  },
+  "assist": {
+    "maxForwardSpeed": 190,
+    "maxReverseSpeed": 50,
+    "maxLateralSpeed": 50,
+    "maxVerticalSpeed": 50,
+    "maxPitchRateDeg": 25,
+    "maxYawRateDeg": 25,
+    "maxRollRateDeg": 45,
+    "linearGain": 2.0,
+    "angularGain": 5
+  },
+  "components": [
+    {
+      "slot": "reactor",
+      "component": "hw_fr5_reactor",
+      "position": [
+        0,
+        0.4,
+        10.4
+      ]
+    },
+    {
+      "slot": "main_engine_port",
+      "component": "hw_md900_drive",
+      "position": [
+        -0.72,
+        0.55,
+        13.4
+      ]
+    },
+    {
+      "slot": "main_engine_starboard",
+      "component": "hw_md900_drive",
+      "position": [
+        0.72,
+        0.55,
+        13.4
+      ]
+    },
+    {
+      "slot": "rcs",
+      "component": "hw_rcs_pack_h",
+      "position": [
+        0,
+        -1.1,
+        -1.0
+      ]
+    },
+    {
+      "slot": "radiator_port_upper",
+      "component": "hw_rad_panel_l",
+      "position": [
+        -2.7,
+        2.8,
+        13.6
+      ]
+    },
+    {
+      "slot": "radiator_port_lower",
+      "component": "hw_rad_panel_l",
+      "position": [
+        -3.5,
+        0.2,
+        13.6
+      ]
+    },
+    {
+      "slot": "radiator_starboard_upper",
+      "component": "hw_rad_panel_l",
+      "position": [
+        2.7,
+        2.8,
+        13.6
+      ]
+    },
+    {
+      "slot": "radiator_starboard_lower",
+      "component": "hw_rad_panel_l",
+      "position": [
+        3.5,
+        0.2,
+        13.6
+      ]
+    },
+    {
+      "slot": "shield",
+      "component": "hw_sg1_shield",
+      "position": [
+        2.0,
+        0.2,
+        8.2
+      ]
+    },
+    {
+      "slot": "sensors",
+      "component": "ci_sr9_array",
+      "position": [
+        0,
+        4.8,
+        -4.6
+      ]
+    },
+    {
+      "slot": "cargo",
+      "component": "hw_cg48_cargo_grid",
+      "position": [
+        0,
+        -1.0,
+        2.0
+      ]
+    },
+    {
+      "slot": "decoy_port",
+      "component": "hw_cd16_decoy_dispenser",
+      "position": [
+        -2.0,
+        -0.7,
+        11.2
+      ]
+    },
+    {
+      "slot": "decoy_starboard",
+      "component": "hw_cd16_decoy_dispenser",
+      "position": [
+        2.0,
+        -0.7,
+        11.2
+      ]
+    },
+    {
+      "slot": "life_support",
+      "component": "hw_ls6_life_support",
+      "position": [
+        -1.8,
+        0.2,
+        7.4
+      ]
+    },
+    {
+      "slot": "long_range_drive",
+      "component": "hw_lr3_drive",
+      "position": [
+        0,
+        0.5,
+        12.0
+      ]
+    }
+  ],
+  "hullSections": [
+    {
+      "name": "nose",
+      "min": [
+        -1.9,
+        -1.4,
+        -18.8
+      ],
+      "max": [
+        1.9,
+        1.2,
+        -13.7
+      ],
+      "slots": []
+    },
+    {
+      "name": "cockpit",
+      "min": [
+        -3.0,
+        -0.8,
+        -13.7
+      ],
+      "max": [
+        3.0,
+        2.4,
+        -9.75
+      ],
+      "slots": [],
+      "pressurized": true
+    },
+    {
+      "name": "quarters",
+      "min": [
+        -3.9,
+        -0.8,
+        -9.75
+      ],
+      "max": [
+        3.9,
+        2.65,
+        -5.35
+      ],
+      "slots": [],
+      "pressurized": true
+    },
+    {
+      "name": "laboratory",
+      "min": [
+        -4.15,
+        -0.8,
+        -5.35
+      ],
+      "max": [
+        4.15,
+        2.7,
+        1.95
+      ],
+      "slots": [],
+      "pressurized": true
+    },
+    {
+      "name": "prep",
+      "min": [
+        -1.0,
+        -0.8,
+        1.95
+      ],
+      "max": [
+        4.15,
+        2.7,
+        6.0
+      ],
+      "slots": [],
+      "pressurized": true
+    },
+    {
+      "name": "airlock",
+      "min": [
+        -4.2,
+        -0.8,
+        1.95
+      ],
+      "max": [
+        -1.0,
+        2.7,
+        6.0
+      ],
+      "slots": [],
+      "pressurized": true
+    },
+    {
+      "name": "engineering",
+      "min": [
+        -4.0,
+        -0.8,
+        6.0
+      ],
+      "max": [
+        4.0,
+        2.7,
+        8.7
+      ],
+      "slots": [
+        "life_support",
+        "shield"
+      ],
+      "pressurized": true
+    },
+    {
+      "name": "keel",
+      "min": [
+        -3.9,
+        -1.6,
+        -13.7
+      ],
+      "max": [
+        3.9,
+        -0.8,
+        8.7
+      ],
+      "slots": [
+        "rcs",
+        "cargo"
+      ]
+    },
+    {
+      "name": "engine",
+      "min": [
+        -3.6,
+        -1.5,
+        8.7
+      ],
+      "max": [
+        3.6,
+        2.6,
+        15.5
+      ],
+      "slots": [
+        "reactor",
+        "main_engine_port",
+        "main_engine_starboard",
+        "long_range_drive",
+        "decoy_port",
+        "decoy_starboard"
+      ]
+    },
+    {
+      "name": "array",
+      "min": [
+        -4.7,
+        2.7,
+        -6.0
+      ],
+      "max": [
+        4.7,
+        7.2,
+        -3.4
+      ],
+      "slots": [
+        "sensors"
+      ]
+    },
+    {
+      "name": "petals_port",
+      "min": [
+        -5.5,
+        -0.6,
+        12.0
+      ],
+      "max": [
+        -1.5,
+        4.5,
+        15.6
+      ],
+      "slots": [
+        "radiator_port_upper",
+        "radiator_port_lower"
+      ]
+    },
+    {
+      "name": "petals_starboard",
+      "min": [
+        1.5,
+        -0.6,
+        12.0
+      ],
+      "max": [
+        5.5,
+        4.5,
+        15.6
+      ],
+      "slots": [
+        "radiator_starboard_upper",
+        "radiator_starboard_lower"
+      ]
+    }
+  ]
+}

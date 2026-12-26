@@ -1,0 +1,1951 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://Gameplay/Ships/ShipController.cs" id="ctrl"]
+[ext_resource type="Script" path="res://Gameplay/Ships/ShipInterior.cs" id="interior"]
+[ext_resource type="Script" path="res://Gameplay/Interaction/PilotSeat.cs" id="seat"]
+[ext_resource type="Script" path="res://Presentation/Cockpit/CockpitMfd.cs" id="mfd"]
+[ext_resource type="Script" path="res://Gameplay/Interaction/RepairPanel.cs" id="repair"]
+[ext_resource type="Script" path="res://Gameplay/Ships/CabinBreaches.cs" id="breaches"]
+[ext_resource type="Script" path="res://Presentation/Cockpit/CabinLighting.cs" id="light"]
+[ext_resource type="Script" path="res://Gameplay/Interaction/Airlock.cs" id="airlock"]
+[ext_resource type="Script" path="res://Gameplay/Interaction/Door.cs" id="door"]
+[ext_resource type="Script" path="res://Gameplay/Interaction/ExtinguisherStation.cs" id="extinguisher"]
+[ext_resource type="Script" path="res://Gameplay/Ships/CabinFires.cs" id="fires"]
+[ext_resource type="Script" path="res://Gameplay/Interaction/CargoAccess.cs" id="cargo"]
+[ext_resource type="Script" path="res://Gameplay/Interaction/AirlockPanel.cs" id="lockpanel"]
+[ext_resource type="Script" path="res://Gameplay/Interaction/SuitLocker.cs" id="locker"]
+[ext_resource type="Script" path="res://Presentation/Diegetic/CanopyHud.cs" id="hud"]
+[ext_resource type="Script" path="res://Presentation/Cockpit/MasterCaution.cs" id="caution"]
+[ext_resource type="Script" path="res://Gameplay/Interaction/FleetConsole.cs" id="fleet"]
+[ext_resource type="Shader" path="res://Assets/Materials/surface.gdshader" id="surface"]
+[ext_resource type="Texture2D" path="res://Assets/Textures/DiamondPlate008C/DiamondPlate008C_Color.jpg" id="t_diamondplate008c_color"]
+[ext_resource type="Texture2D" path="res://Assets/Textures/DiamondPlate008C/DiamondPlate008C_NormalGL.jpg" id="t_diamondplate008c_normalgl"]
+[ext_resource type="Texture2D" path="res://Assets/Textures/DiamondPlate008C/DiamondPlate008C_Roughness.jpg" id="t_diamondplate008c_roughness"]
+[ext_resource type="Texture2D" path="res://Assets/Textures/Fabric030/Fabric030_Color.jpg" id="t_fabric030_color"]
+[ext_resource type="Texture2D" path="res://Assets/Textures/Fabric030/Fabric030_NormalGL.jpg" id="t_fabric030_normalgl"]
+[ext_resource type="Texture2D" path="res://Assets/Textures/Fabric030/Fabric030_Roughness.jpg" id="t_fabric030_roughness"]
+[ext_resource type="Texture2D" path="res://Assets/Textures/Foil002/Foil002_Color.jpg" id="t_foil002_color"]
+[ext_resource type="Texture2D" path="res://Assets/Textures/Foil002/Foil002_NormalGL.jpg" id="t_foil002_normalgl"]
+[ext_resource type="Texture2D" path="res://Assets/Textures/Foil002/Foil002_Roughness.jpg" id="t_foil002_roughness"]
+[ext_resource type="Texture2D" path="res://Assets/Textures/Rubber004/Rubber004_Color.jpg" id="t_rubber004_color"]
+[ext_resource type="Texture2D" path="res://Assets/Textures/Rubber004/Rubber004_NormalGL.jpg" id="t_rubber004_normalgl"]
+[ext_resource type="Texture2D" path="res://Assets/Textures/Rubber004/Rubber004_Roughness.jpg" id="t_rubber004_roughness"]
+[ext_resource type="Texture2D" path="res://Assets/Textures/Scratches003/Scratches003_Color.jpg" id="t_scratches003_color"]
+[ext_resource type="Texture2D" path="res://Assets/Textures/SurfaceImperfections015/SurfaceImperfections015_Color.jpg" id="t_surfaceimperfections015_color"]
+[ext_resource type="ArrayMesh" path="res://Assets/Models/courant/ext_citron.obj" id="ext_citron"]
+[ext_resource type="ArrayMesh" path="res://Assets/Models/courant/ext_copper.obj" id="ext_copper"]
+[ext_resource type="ArrayMesh" path="res://Assets/Models/courant/ext_dark.obj" id="ext_dark"]
+[ext_resource type="ArrayMesh" path="res://Assets/Models/courant/ext_foil.obj" id="ext_foil"]
+[ext_resource type="ArrayMesh" path="res://Assets/Models/courant/ext_glass.obj" id="ext_glass"]
+[ext_resource type="ArrayMesh" path="res://Assets/Models/courant/ext_glass_in.obj" id="ext_glass_in"]
+[ext_resource type="ArrayMesh" path="res://Assets/Models/courant/ext_graphite.obj" id="ext_graphite"]
+[ext_resource type="ArrayMesh" path="res://Assets/Models/courant/ext_heat.obj" id="ext_heat"]
+[ext_resource type="ArrayMesh" path="res://Assets/Models/courant/ext_lamp_green.obj" id="ext_lamp_green"]
+[ext_resource type="ArrayMesh" path="res://Assets/Models/courant/ext_lamp_red.obj" id="ext_lamp_red"]
+[ext_resource type="ArrayMesh" path="res://Assets/Models/courant/ext_lamp_white.obj" id="ext_lamp_white"]
+[ext_resource type="ArrayMesh" path="res://Assets/Models/courant/ext_metal.obj" id="ext_metal"]
+[ext_resource type="ArrayMesh" path="res://Assets/Models/courant/ext_plume.obj" id="ext_plume"]
+[ext_resource type="ArrayMesh" path="res://Assets/Models/courant/ext_radiator.obj" id="ext_radiator"]
+[ext_resource type="ArrayMesh" path="res://Assets/Models/courant/ext_rubber.obj" id="ext_rubber"]
+[ext_resource type="ArrayMesh" path="res://Assets/Models/courant/ext_teal.obj" id="ext_teal"]
+[ext_resource type="ArrayMesh" path="res://Assets/Models/courant/ext_trim.obj" id="ext_trim"]
+[ext_resource type="ArrayMesh" path="res://Assets/Models/courant/ext_white.obj" id="ext_white"]
+[ext_resource type="ArrayMesh" path="res://Assets/Models/courant/int_citron.obj" id="int_citron"]
+[ext_resource type="ArrayMesh" path="res://Assets/Models/courant/int_copper.obj" id="int_copper"]
+[ext_resource type="ArrayMesh" path="res://Assets/Models/courant/int_dark.obj" id="int_dark"]
+[ext_resource type="ArrayMesh" path="res://Assets/Models/courant/int_foil.obj" id="int_foil"]
+[ext_resource type="ArrayMesh" path="res://Assets/Models/courant/int_graphite.obj" id="int_graphite"]
+[ext_resource type="ArrayMesh" path="res://Assets/Models/courant/int_lamp_citron.obj" id="int_lamp_citron"]
+[ext_resource type="ArrayMesh" path="res://Assets/Models/courant/int_lamp_green.obj" id="int_lamp_green"]
+[ext_resource type="ArrayMesh" path="res://Assets/Models/courant/int_lamp_white.obj" id="int_lamp_white"]
+[ext_resource type="ArrayMesh" path="res://Assets/Models/courant/int_leather.obj" id="int_leather"]
+[ext_resource type="ArrayMesh" path="res://Assets/Models/courant/int_metal.obj" id="int_metal"]
+[ext_resource type="ArrayMesh" path="res://Assets/Models/courant/int_pad.obj" id="int_pad"]
+[ext_resource type="ArrayMesh" path="res://Assets/Models/courant/int_red.obj" id="int_red"]
+[ext_resource type="ArrayMesh" path="res://Assets/Models/courant/int_rubber.obj" id="int_rubber"]
+[ext_resource type="ArrayMesh" path="res://Assets/Models/courant/int_screen.obj" id="int_screen"]
+[ext_resource type="ArrayMesh" path="res://Assets/Models/courant/int_teal.obj" id="int_teal"]
+[ext_resource type="ArrayMesh" path="res://Assets/Models/courant/int_trim.obj" id="int_trim"]
+[ext_resource type="ArrayMesh" path="res://Assets/Models/courant/int_white.obj" id="int_white"]
+[ext_resource type="Texture2D" path="res://Assets/Branding/Manufacturers/skerrow/wordmark.png" id="p_wordmark"]
+[ext_resource type="Texture2D" path="res://Assets/Branding/Manufacturers/skerrow/courant.png" id="p_courant"]
+[ext_resource type="Texture2D" path="res://Assets/Branding/Manufacturers/skerrow/number_24.png" id="p_number_24"]
+[ext_resource type="Texture2D" path="res://Assets/Branding/Manufacturers/skerrow/logo.png" id="p_logo"]
+
+[sub_resource type="StandardMaterial3D" id="strip_mat"]
+resource_local_to_scene = true
+albedo_color = Color(0.9, 0.9, 0.85, 1)
+emission_enabled = true
+emission = Color(1, 0.94, 0.84, 1)
+emission_energy_multiplier = 1.5
+
+[sub_resource type="ShaderMaterial" id="s0"]
+shader = ExtResource("surface")
+shader_parameter/base_color = Color(0.8, 0.82, 0.84, 1)
+shader_parameter/metallic = 0.35
+shader_parameter/roughness = 0.85
+shader_parameter/bevel_m = 0.012
+shader_parameter/wear = 0.2
+shader_parameter/grime = 0.5
+shader_parameter/map_m = 0.9
+shader_parameter/map_depth = 0.8
+shader_parameter/scratch_map = ExtResource("t_scratches003_color")
+shader_parameter/grime_map = ExtResource("t_surfaceimperfections015_color")
+shader_parameter/map_color = ExtResource("t_diamondplate008c_color")
+shader_parameter/map_normal = ExtResource("t_diamondplate008c_normalgl")
+shader_parameter/map_rough = ExtResource("t_diamondplate008c_roughness")
+
+[sub_resource type="BoxMesh" id="s1"]
+size = Vector3(1.8, 0.1, 0.6)
+material = SubResource("s0")
+
+[sub_resource type="BoxMesh" id="s2"]
+size = Vector3(1.2, 0.1, 0.65)
+material = SubResource("s0")
+
+[sub_resource type="BoxMesh" id="s3"]
+size = Vector3(2, 0.08, 1.15)
+
+[sub_resource type="ShaderMaterial" id="s4"]
+shader = ExtResource("surface")
+shader_parameter/base_color = Color(0.25, 0.26, 0.27, 1)
+shader_parameter/metallic = 0.35
+shader_parameter/roughness = 0.42
+shader_parameter/bevel_m = 0.012
+shader_parameter/wear = 0.35
+shader_parameter/grime = 0.3
+shader_parameter/plate_m = Vector2(0.9, 0.5)
+shader_parameter/seam_m = 0.004
+shader_parameter/fasteners = true
+shader_parameter/scratch_map = ExtResource("t_scratches003_color")
+shader_parameter/grime_map = ExtResource("t_surfaceimperfections015_color")
+
+[sub_resource type="BoxMesh" id="s5"]
+size = Vector3(1.34, 0.9, 0.05)
+material = SubResource("s4")
+
+[sub_resource type="BoxMesh" id="s6"]
+size = Vector3(1.72, 0.4, 0.32)
+material = SubResource("s4")
+
+[sub_resource type="BoxMesh" id="s7"]
+size = Vector3(0.66, 0.12, 0.68)
+
+[sub_resource type="BoxMesh" id="s8"]
+size = Vector3(0.7, 1.06, 0.16)
+
+[sub_resource type="BoxMesh" id="s9"]
+size = Vector3(0.4, 0.23, 0.43)
+material = SubResource("s4")
+
+[sub_resource type="BoxMesh" id="s10"]
+size = Vector3(0.12, 1.22, 1.25)
+material = SubResource("s4")
+
+[sub_resource type="BoxMesh" id="s11"]
+size = Vector3(0.06, 1.07, 0.55)
+material = SubResource("s4")
+
+[sub_resource type="BoxMesh" id="s12"]
+size = Vector3(0.26, 0.93, 0.05)
+material = SubResource("s4")
+
+[sub_resource type="BoxMesh" id="s13"]
+size = Vector3(0.05, 0.85, 0.65)
+material = SubResource("s4")
+
+[sub_resource type="BoxMesh" id="s14"]
+size = Vector3(0.1, 0.78, 1.85)
+
+[sub_resource type="BoxMesh" id="s15"]
+size = Vector3(0.32, 0.51, 0.78)
+material = SubResource("s4")
+
+[sub_resource type="BoxMesh" id="s16"]
+size = Vector3(2.1, 0.1, 2)
+material = SubResource("s0")
+
+[sub_resource type="ShaderMaterial" id="s17"]
+shader = ExtResource("surface")
+shader_parameter/base_color = Color(0.62, 0.65, 0.65, 1)
+shader_parameter/metallic = 0.0
+shader_parameter/roughness = 0.5
+shader_parameter/bevel_m = 0.012
+shader_parameter/wear = 0.15
+shader_parameter/grime = 0.25
+shader_parameter/plate_m = Vector2(0.85, 0.66)
+shader_parameter/seam_m = 0.004
+shader_parameter/fasteners = true
+shader_parameter/scratch_map = ExtResource("t_scratches003_color")
+shader_parameter/grime_map = ExtResource("t_surfaceimperfections015_color")
+
+[sub_resource type="BoxMesh" id="s18"]
+size = Vector3(2.14, 0.08, 0.9)
+material = SubResource("s17")
+
+[sub_resource type="BoxMesh" id="s19"]
+size = Vector3(0.12, 2, 0.85)
+material = SubResource("s17")
+
+[sub_resource type="BoxMesh" id="s20"]
+size = Vector3(0.9, 2, 0.1)
+material = SubResource("s17")
+
+[sub_resource type="BoxMesh" id="s21"]
+size = Vector3(0.84, 0.1, 0.1)
+material = SubResource("s17")
+
+[sub_resource type="BoxMesh" id="s22"]
+size = Vector3(2.64, 0.1, 8.7)
+material = SubResource("s0")
+
+[sub_resource type="BoxMesh" id="s23"]
+size = Vector3(2.64, 0.08, 8.65)
+material = SubResource("s17")
+
+[sub_resource type="BoxMesh" id="s24"]
+size = Vector3(0.12, 2, 0.5)
+material = SubResource("s17")
+
+[sub_resource type="BoxMesh" id="s25"]
+size = Vector3(0.12, 1.17, 0.85)
+material = SubResource("s17")
+
+[sub_resource type="BoxMesh" id="s26"]
+size = Vector3(0.12, 0.39, 0.85)
+material = SubResource("s17")
+
+[sub_resource type="BoxMesh" id="s27"]
+size = Vector3(0.12, 2, 7.3)
+material = SubResource("s17")
+
+[sub_resource type="BoxMesh" id="s28"]
+size = Vector3(0.05, 0.44, 0.85)
+
+[sub_resource type="BoxMesh" id="s29"]
+size = Vector3(0.12, 2, 3.55)
+material = SubResource("s17")
+
+[sub_resource type="BoxMesh" id="s30"]
+size = Vector3(0.22, 2, 0.5)
+material = SubResource("s17")
+
+[sub_resource type="BoxMesh" id="s31"]
+size = Vector3(0.22, 2, 0.55)
+material = SubResource("s17")
+
+[sub_resource type="BoxMesh" id="s32"]
+size = Vector3(0.22, 0.1, 0.9)
+material = SubResource("s17")
+
+[sub_resource type="BoxMesh" id="s33"]
+size = Vector3(0.12, 2, 3.15)
+material = SubResource("s17")
+
+[sub_resource type="BoxMesh" id="s34"]
+size = Vector3(0.28, 0.06, 0.9)
+material = SubResource("s4")
+
+[sub_resource type="BoxMesh" id="s35"]
+size = Vector3(1.25, 2, 0.1)
+material = SubResource("s17")
+
+[sub_resource type="BoxMesh" id="s36"]
+size = Vector3(0.1, 2, 0.88)
+material = SubResource("s17")
+
+[sub_resource type="BoxMesh" id="s37"]
+size = Vector3(0.1, 2, 0.05)
+material = SubResource("s17")
+
+[sub_resource type="BoxMesh" id="s38"]
+size = Vector3(0.1, 0.1, 0.82)
+material = SubResource("s17")
+
+[sub_resource type="BoxMesh" id="s39"]
+size = Vector3(1.41, 2, 0.1)
+material = SubResource("s4")
+
+[sub_resource type="BoxMesh" id="s40"]
+size = Vector3(0.15, 2, 0.1)
+material = SubResource("s4")
+
+[sub_resource type="BoxMesh" id="s41"]
+size = Vector3(0.84, 0.1, 0.1)
+material = SubResource("s4")
+
+[sub_resource type="BoxMesh" id="s42"]
+size = Vector3(2.4, 2, 0.1)
+material = SubResource("s17")
+
+[sub_resource type="BoxMesh" id="s43"]
+size = Vector3(0.62, 1.73, 2.7)
+material = SubResource("s4")
+
+[sub_resource type="BoxMesh" id="s44"]
+size = Vector3(0.62, 1.73, 1.8)
+material = SubResource("s4")
+
+[sub_resource type="BoxMesh" id="s45"]
+size = Vector3(0.36, 0.14, 1.32)
+material = SubResource("s4")
+
+[sub_resource type="BoxMesh" id="s46"]
+size = Vector3(0.36, 0.59, 0.34)
+material = SubResource("s4")
+
+[sub_resource type="BoxMesh" id="s47"]
+size = Vector3(0.36, 0.59, 0.24)
+material = SubResource("s4")
+
+[sub_resource type="BoxMesh" id="s48"]
+size = Vector3(0.64, 0.12, 0.66)
+
+[sub_resource type="BoxMesh" id="s49"]
+size = Vector3(0.16, 1.06, 0.7)
+
+[sub_resource type="BoxMesh" id="s50"]
+size = Vector3(0.4, 0.29, 0.36)
+material = SubResource("s4")
+
+[sub_resource type="BoxMesh" id="s51"]
+size = Vector3(0.74, 0.43, 1.9)
+material = SubResource("s4")
+
+[sub_resource type="BoxMesh" id="s52"]
+size = Vector3(0.74, 0.77, 0.08)
+material = SubResource("s4")
+
+[sub_resource type="BoxMesh" id="s53"]
+size = Vector3(0.5, 0.9, 0.87)
+material = SubResource("s4")
+
+[sub_resource type="BoxMesh" id="s54"]
+size = Vector3(0.34, 0.56, 0.87)
+material = SubResource("s4")
+
+[sub_resource type="BoxMesh" id="s55"]
+size = Vector3(0.5, 1.87, 0.84)
+material = SubResource("s4")
+
+[sub_resource type="ShaderMaterial" id="s56"]
+shader = ExtResource("surface")
+shader_parameter/base_color = Color(0.62, 0.05, 0.04, 1)
+shader_parameter/metallic = 0.0
+shader_parameter/roughness = 0.45
+shader_parameter/bevel_m = 0.012
+shader_parameter/wear = 0.4
+shader_parameter/grime = 0.4
+shader_parameter/scratch_map = ExtResource("t_scratches003_color")
+shader_parameter/grime_map = ExtResource("t_surfaceimperfections015_color")
+
+[sub_resource type="CylinderMesh" id="s57"]
+material = SubResource("s56")
+top_radius = 0.06
+bottom_radius = 0.06
+height = 0.42
+
+[sub_resource type="BoxMesh" id="s58"]
+size = Vector3(0.08, 0.02, 3.35)
+material = SubResource("strip_mat")
+resource_local_to_scene = true
+
+[sub_resource type="BoxMesh" id="s59"]
+size = Vector3(0.08, 0.02, 1.7)
+material = SubResource("strip_mat")
+resource_local_to_scene = true
+
+[sub_resource type="BoxMesh" id="s60"]
+size = Vector3(0.08, 0.02, 1.55)
+material = SubResource("strip_mat")
+resource_local_to_scene = true
+
+[sub_resource type="BoxMesh" id="s61"]
+size = Vector3(0.08, 0.02, 2.85)
+material = SubResource("strip_mat")
+resource_local_to_scene = true
+
+[sub_resource type="BoxMesh" id="s62"]
+size = Vector3(0.08, 0.02, 0.6)
+material = SubResource("strip_mat")
+resource_local_to_scene = true
+
+[sub_resource type="ShaderMaterial" id="s63"]
+shader = ExtResource("surface")
+shader_parameter/base_color = Color(0.055, 0.4, 0.46, 1)
+shader_parameter/metallic = 0.25
+shader_parameter/roughness = 0.26
+shader_parameter/bevel_m = 0.012
+shader_parameter/wear = 0.18
+shader_parameter/grime = 0.2
+shader_parameter/plate_m = Vector2(1.9, 1.1)
+shader_parameter/seam_m = 0.004
+shader_parameter/fasteners = false
+shader_parameter/scratch_map = ExtResource("t_scratches003_color")
+shader_parameter/grime_map = ExtResource("t_surfaceimperfections015_color")
+
+[sub_resource type="ShaderMaterial" id="s64"]
+shader = ExtResource("surface")
+shader_parameter/base_color = Color(0.91, 0.92, 0.9, 1)
+shader_parameter/metallic = 0.0
+shader_parameter/roughness = 0.28
+shader_parameter/bevel_m = 0.012
+shader_parameter/wear = 0.2
+shader_parameter/grime = 0.25
+shader_parameter/plate_m = Vector2(1.9, 1.1)
+shader_parameter/seam_m = 0.004
+shader_parameter/fasteners = false
+shader_parameter/scratch_map = ExtResource("t_scratches003_color")
+shader_parameter/grime_map = ExtResource("t_surfaceimperfections015_color")
+
+[sub_resource type="ShaderMaterial" id="s65"]
+shader = ExtResource("surface")
+shader_parameter/base_color = Color(0.85, 0.88, 0.13, 1)
+shader_parameter/metallic = 0.0
+shader_parameter/roughness = 0.32
+shader_parameter/bevel_m = 0.012
+shader_parameter/wear = 0.25
+shader_parameter/grime = 0.2
+shader_parameter/free_form = true
+shader_parameter/scratch_map = ExtResource("t_scratches003_color")
+shader_parameter/grime_map = ExtResource("t_surfaceimperfections015_color")
+
+[sub_resource type="ShaderMaterial" id="s66"]
+shader = ExtResource("surface")
+shader_parameter/base_color = Color(0.78, 0.5, 0.33, 1)
+shader_parameter/metallic = 0.95
+shader_parameter/roughness = 0.32
+shader_parameter/bevel_m = 0.012
+shader_parameter/wear = 0.4
+shader_parameter/grime = 0.3
+shader_parameter/free_form = true
+shader_parameter/scratch_map = ExtResource("t_scratches003_color")
+shader_parameter/grime_map = ExtResource("t_surfaceimperfections015_color")
+
+[sub_resource type="ShaderMaterial" id="s67"]
+shader = ExtResource("surface")
+shader_parameter/base_color = Color(0.07, 0.072, 0.076, 1)
+shader_parameter/metallic = 0.2
+shader_parameter/roughness = 0.65
+shader_parameter/bevel_m = 0.012
+shader_parameter/wear = 0.1
+shader_parameter/grime = 0.4
+shader_parameter/free_form = true
+shader_parameter/scratch_map = ExtResource("t_scratches003_color")
+shader_parameter/grime_map = ExtResource("t_surfaceimperfections015_color")
+
+[sub_resource type="ShaderMaterial" id="s68"]
+shader = ExtResource("surface")
+shader_parameter/base_color = Color(0.86, 0.72, 0.45, 1)
+shader_parameter/metallic = 0.8
+shader_parameter/roughness = 0.5
+shader_parameter/bevel_m = 0.012
+shader_parameter/wear = 0.0
+shader_parameter/grime = 0.2
+shader_parameter/free_form = true
+shader_parameter/map_m = 0.7
+shader_parameter/map_depth = 1.0
+shader_parameter/scratch_map = ExtResource("t_scratches003_color")
+shader_parameter/grime_map = ExtResource("t_surfaceimperfections015_color")
+shader_parameter/map_color = ExtResource("t_foil002_color")
+shader_parameter/map_normal = ExtResource("t_foil002_normalgl")
+shader_parameter/map_rough = ExtResource("t_foil002_roughness")
+
+[sub_resource type="StandardMaterial3D" id="s69"]
+albedo_color = Color(0.05, 0.22, 0.25, 0.62)
+metallic = 0.8
+roughness = 0.05
+transparency = 1
+cull_mode = 0
+
+[sub_resource type="StandardMaterial3D" id="s70"]
+albedo_color = Color(0.25, 0.45, 0.48, 0.05)
+metallic = 0.2
+roughness = 0.03
+transparency = 1
+cull_mode = 0
+
+[sub_resource type="ShaderMaterial" id="s71"]
+shader = ExtResource("surface")
+shader_parameter/base_color = Color(0.25, 0.26, 0.27, 1)
+shader_parameter/metallic = 0.35
+shader_parameter/roughness = 0.42
+shader_parameter/bevel_m = 0.012
+shader_parameter/wear = 0.35
+shader_parameter/grime = 0.3
+shader_parameter/plate_m = Vector2(0.9, 0.5)
+shader_parameter/seam_m = 0.004
+shader_parameter/fasteners = true
+shader_parameter/free_form = true
+shader_parameter/scratch_map = ExtResource("t_scratches003_color")
+shader_parameter/grime_map = ExtResource("t_surfaceimperfections015_color")
+
+[sub_resource type="ShaderMaterial" id="s72"]
+shader = ExtResource("surface")
+shader_parameter/base_color = Color(0.56, 0.46, 0.4, 1)
+shader_parameter/metallic = 0.95
+shader_parameter/roughness = 0.36
+shader_parameter/bevel_m = 0.012
+shader_parameter/wear = 0.4
+shader_parameter/grime = 0.5
+shader_parameter/free_form = true
+shader_parameter/scratch_map = ExtResource("t_scratches003_color")
+shader_parameter/grime_map = ExtResource("t_surfaceimperfections015_color")
+
+[sub_resource type="StandardMaterial3D" id="s73"]
+albedo_color = Color(0.1, 0.8, 0.3, 1)
+metallic = 0.0
+roughness = 0.5
+emission_enabled = true
+emission = Color(0.2, 1.0, 0.4, 1)
+emission_energy_multiplier = 3.0
+
+[sub_resource type="StandardMaterial3D" id="s74"]
+albedo_color = Color(0.8, 0.1, 0.1, 1)
+metallic = 0.0
+roughness = 0.5
+emission_enabled = true
+emission = Color(1.0, 0.12, 0.08, 1)
+emission_energy_multiplier = 3.0
+
+[sub_resource type="StandardMaterial3D" id="s75"]
+albedo_color = Color(0.9, 0.9, 0.9, 1)
+metallic = 0.0
+roughness = 0.5
+emission_enabled = true
+emission = Color(1.0, 0.96, 0.88, 1)
+emission_energy_multiplier = 3.0
+
+[sub_resource type="ShaderMaterial" id="s76"]
+shader = ExtResource("surface")
+shader_parameter/base_color = Color(0.68, 0.67, 0.65, 1)
+shader_parameter/metallic = 0.95
+shader_parameter/roughness = 0.3
+shader_parameter/bevel_m = 0.012
+shader_parameter/wear = 0.4
+shader_parameter/grime = 0.4
+shader_parameter/free_form = true
+shader_parameter/scratch_map = ExtResource("t_scratches003_color")
+shader_parameter/grime_map = ExtResource("t_surfaceimperfections015_color")
+
+[sub_resource type="StandardMaterial3D" id="s77"]
+albedo_color = Color(0.05, 0.05, 0.05, 1)
+metallic = 0.2
+roughness = 0.4
+emission_enabled = true
+emission = Color(0.35, 0.85, 1.0, 1)
+emission_energy_multiplier = 7.0
+
+[sub_resource type="ShaderMaterial" id="s78"]
+shader = ExtResource("surface")
+shader_parameter/base_color = Color(0.17, 0.175, 0.185, 1)
+shader_parameter/metallic = 0.5
+shader_parameter/roughness = 0.5
+shader_parameter/bevel_m = 0.012
+shader_parameter/wear = 0.15
+shader_parameter/grime = 0.4
+shader_parameter/plate_m = Vector2(0.3, 0.12)
+shader_parameter/seam_m = 0.003
+shader_parameter/fasteners = false
+shader_parameter/free_form = true
+shader_parameter/scratch_map = ExtResource("t_scratches003_color")
+shader_parameter/grime_map = ExtResource("t_surfaceimperfections015_color")
+
+[sub_resource type="ShaderMaterial" id="s79"]
+shader = ExtResource("surface")
+shader_parameter/base_color = Color(0.3, 0.3, 0.31, 1)
+shader_parameter/metallic = 0.0
+shader_parameter/roughness = 0.8
+shader_parameter/bevel_m = 0.012
+shader_parameter/wear = 0.0
+shader_parameter/grime = 0.4
+shader_parameter/free_form = true
+shader_parameter/map_m = 0.5
+shader_parameter/map_depth = 0.6
+shader_parameter/scratch_map = ExtResource("t_scratches003_color")
+shader_parameter/grime_map = ExtResource("t_surfaceimperfections015_color")
+shader_parameter/map_color = ExtResource("t_rubber004_color")
+shader_parameter/map_normal = ExtResource("t_rubber004_normalgl")
+shader_parameter/map_rough = ExtResource("t_rubber004_roughness")
+
+[sub_resource type="ShaderMaterial" id="s80"]
+shader = ExtResource("surface")
+shader_parameter/base_color = Color(0.055, 0.4, 0.46, 1)
+shader_parameter/metallic = 0.25
+shader_parameter/roughness = 0.26
+shader_parameter/bevel_m = 0.012
+shader_parameter/wear = 0.18
+shader_parameter/grime = 0.2
+shader_parameter/plate_m = Vector2(1.9, 1.1)
+shader_parameter/seam_m = 0.004
+shader_parameter/fasteners = false
+shader_parameter/free_form = true
+shader_parameter/scratch_map = ExtResource("t_scratches003_color")
+shader_parameter/grime_map = ExtResource("t_surfaceimperfections015_color")
+
+[sub_resource type="ShaderMaterial" id="s81"]
+shader = ExtResource("surface")
+shader_parameter/base_color = Color(0.33, 0.34, 0.35, 1)
+shader_parameter/metallic = 0.6
+shader_parameter/roughness = 0.4
+shader_parameter/bevel_m = 0.012
+shader_parameter/wear = 0.4
+shader_parameter/grime = 0.4
+shader_parameter/free_form = true
+shader_parameter/scratch_map = ExtResource("t_scratches003_color")
+shader_parameter/grime_map = ExtResource("t_surfaceimperfections015_color")
+
+[sub_resource type="ShaderMaterial" id="s82"]
+shader = ExtResource("surface")
+shader_parameter/base_color = Color(0.91, 0.92, 0.9, 1)
+shader_parameter/metallic = 0.0
+shader_parameter/roughness = 0.28
+shader_parameter/bevel_m = 0.012
+shader_parameter/wear = 0.2
+shader_parameter/grime = 0.25
+shader_parameter/plate_m = Vector2(1.9, 1.1)
+shader_parameter/seam_m = 0.004
+shader_parameter/fasteners = false
+shader_parameter/free_form = true
+shader_parameter/scratch_map = ExtResource("t_scratches003_color")
+shader_parameter/grime_map = ExtResource("t_surfaceimperfections015_color")
+
+[sub_resource type="StandardMaterial3D" id="s83"]
+albedo_color = Color(0.6, 0.7, 0.1, 1)
+metallic = 0.0
+roughness = 0.5
+emission_enabled = true
+emission = Color(0.75, 0.9, 0.08, 1)
+emission_energy_multiplier = 1.6
+
+[sub_resource type="ShaderMaterial" id="s84"]
+shader = ExtResource("surface")
+shader_parameter/base_color = Color(0.4, 0.41, 0.42, 1)
+shader_parameter/metallic = 0.0
+shader_parameter/roughness = 0.62
+shader_parameter/bevel_m = 0.012
+shader_parameter/wear = 0.0
+shader_parameter/grime = 0.2
+shader_parameter/free_form = true
+shader_parameter/scratch_map = ExtResource("t_scratches003_color")
+shader_parameter/grime_map = ExtResource("t_surfaceimperfections015_color")
+
+[sub_resource type="ShaderMaterial" id="s85"]
+shader = ExtResource("surface")
+shader_parameter/base_color = Color(0.24, 0.56, 0.6, 1)
+shader_parameter/metallic = 0.0
+shader_parameter/roughness = 0.9
+shader_parameter/bevel_m = 0.012
+shader_parameter/wear = 0.0
+shader_parameter/grime = 0.2
+shader_parameter/free_form = true
+shader_parameter/map_m = 0.35
+shader_parameter/map_depth = 0.8
+shader_parameter/scratch_map = ExtResource("t_scratches003_color")
+shader_parameter/grime_map = ExtResource("t_surfaceimperfections015_color")
+shader_parameter/map_color = ExtResource("t_fabric030_color")
+shader_parameter/map_normal = ExtResource("t_fabric030_normalgl")
+shader_parameter/map_rough = ExtResource("t_fabric030_roughness")
+
+[sub_resource type="ShaderMaterial" id="s86"]
+shader = ExtResource("surface")
+shader_parameter/base_color = Color(0.62, 0.05, 0.04, 1)
+shader_parameter/metallic = 0.0
+shader_parameter/roughness = 0.45
+shader_parameter/bevel_m = 0.012
+shader_parameter/wear = 0.4
+shader_parameter/grime = 0.4
+shader_parameter/free_form = true
+shader_parameter/scratch_map = ExtResource("t_scratches003_color")
+shader_parameter/grime_map = ExtResource("t_surfaceimperfections015_color")
+
+[sub_resource type="StandardMaterial3D" id="s87"]
+albedo_color = Color(0.01, 0.03, 0.03, 1)
+metallic = 0.2
+roughness = 0.3
+emission_enabled = true
+emission = Color(0.2, 0.75, 0.7, 1)
+emission_energy_multiplier = 0.5
+
+[sub_resource type="BoxShape3D" id="s88"]
+size = Vector3(3.48, 3.02, 9.8)
+
+[sub_resource type="BoxShape3D" id="s89"]
+size = Vector3(2.84, 2.86, 2.8)
+
+[sub_resource type="BoxShape3D" id="s90"]
+size = Vector3(1.7, 1.25, 2.9)
+
+[sub_resource type="BoxShape3D" id="s91"]
+size = Vector3(2.2, 2.4, 4.6)
+
+[sub_resource type="BoxShape3D" id="s92"]
+size = Vector3(2.4, 2.4, 7.1)
+
+[sub_resource type="BoxShape3D" id="s93"]
+size = Vector3(1.9, 1.8, 3.8)
+
+[sub_resource type="BoxShape3D" id="s94"]
+size = Vector3(0.16, 1.08, 1.9)
+
+[node name="Courant" type="RigidBody3D"]
+can_sleep = false
+gravity_scale = 0.0
+center_of_mass_mode = 1
+linear_damp_mode = 1
+angular_damp_mode = 1
+script = ExtResource("ctrl")
+DefinitionPath = "res://Data/Ships/courant_sc2.json"
+
+[node name="Fuselage" type="CollisionShape3D" parent="."]
+position = Vector3(0, 0.03, -0.3)
+shape = SubResource("s88")
+
+[node name="Cockpit" type="CollisionShape3D" parent="."]
+position = Vector3(0, 0.03, -6.6)
+shape = SubResource("s89")
+
+[node name="Nose" type="CollisionShape3D" parent="."]
+position = Vector3(0, -0.525, -9.45)
+shape = SubResource("s90")
+
+[node name="Tail" type="CollisionShape3D" parent="."]
+position = Vector3(0, 0.1, 6.9)
+shape = SubResource("s91")
+
+[node name="NacellePort" type="CollisionShape3D" parent="."]
+position = Vector3(-4.2, 0, 5.85)
+shape = SubResource("s92")
+
+[node name="NacelleStarboard" type="CollisionShape3D" parent="."]
+position = Vector3(4.2, 0, 5.85)
+shape = SubResource("s92")
+
+[node name="ArmsPort" type="CollisionShape3D" parent="."]
+position = Vector3(-2.05, 0.05, 5.3)
+shape = SubResource("s93")
+
+[node name="ArmsStarboard" type="CollisionShape3D" parent="."]
+position = Vector3(2.05, 0.05, 5.3)
+shape = SubResource("s93")
+
+[node name="Fin" type="CollisionShape3D" parent="."]
+position = Vector3(0, 1.74, 6.75)
+shape = SubResource("s94")
+
+[node name="Hull" type="Node3D" parent="." node_paths=PackedStringArray("SpawnPoint")]
+script = ExtResource("interior")
+SpawnPoint = NodePath("SpawnPoint")
+
+[node name="Exterior" type="Node3D" parent="Hull"]
+
+[node name="Interior" type="Node3D" parent="Hull"]
+
+[node name="SpawnPoint" type="Marker3D" parent="Hull"]
+position = Vector3(0.2, -0.95, -2.6)
+
+[node name="Fittings" type="Node3D" parent="."]
+
+[node name="FloorCockpit" type="MeshInstance3D" parent="Hull"]
+position = Vector3(0, -1, -7.6)
+mesh = SubResource("s1")
+
+[node name="FloorFootwell" type="MeshInstance3D" parent="Hull"]
+position = Vector3(0, -1, -8.225)
+mesh = SubResource("s2")
+
+[node name="CanopyGuardTop" type="MeshInstance3D" parent="Hull"]
+position = Vector3(0, 1.09, -6.725)
+visible = false
+mesh = SubResource("s3")
+
+[node name="FootwellFront" type="MeshInstance3D" parent="Hull"]
+position = Vector3(0, -0.5, -8.575)
+mesh = SubResource("s5")
+
+[node name="Dash" type="MeshInstance3D" parent="Hull/Interior"]
+position = Vector3(0, -0.22, -8.34)
+mesh = SubResource("s6")
+
+[node name="SeatBase" type="MeshInstance3D" parent="Hull/Interior"]
+position = Vector3(0, -0.6, -7.36)
+visible = false
+mesh = SubResource("s7")
+
+[node name="SeatBack" type="MeshInstance3D" parent="Hull/Interior"]
+position = Vector3(0, -0.09, -7.02)
+visible = false
+mesh = SubResource("s8")
+
+[node name="SeatPlinth" type="MeshInstance3D" parent="Hull/Interior"]
+position = Vector3(0, -0.835, -7.335)
+mesh = SubResource("s9")
+
+[node name="CockpitWall" type="MeshInstance3D" parent="Hull"]
+position = Vector3(-1.01, -0.34, -6.775)
+mesh = SubResource("s10")
+
+[node name="CockpitWallFwd" type="MeshInstance3D" parent="Hull"]
+position = Vector3(-0.91, -0.415, -7.675)
+mesh = SubResource("s11")
+
+[node name="FootwellStep" type="MeshInstance3D" parent="Hull"]
+position = Vector3(-0.75, -0.485, -7.925)
+mesh = SubResource("s12")
+
+[node name="FootwellWall" type="MeshInstance3D" parent="Hull"]
+position = Vector3(-0.645, -0.525, -8.275)
+mesh = SubResource("s13")
+
+[node name="CanopyGuard" type="MeshInstance3D" parent="Hull"]
+position = Vector3(-1.05, 0.66, -7.075)
+visible = false
+mesh = SubResource("s14")
+
+[node name="SideConsole" type="MeshInstance3D" parent="Hull/Interior"]
+position = Vector3(-0.78, -0.695, -7.41)
+mesh = SubResource("s15")
+
+[node name="CockpitWall2" type="MeshInstance3D" parent="Hull"]
+position = Vector3(1.01, -0.34, -6.775)
+mesh = SubResource("s10")
+
+[node name="CockpitWallFwd2" type="MeshInstance3D" parent="Hull"]
+position = Vector3(0.91, -0.415, -7.675)
+mesh = SubResource("s11")
+
+[node name="FootwellStep2" type="MeshInstance3D" parent="Hull"]
+position = Vector3(0.75, -0.485, -7.925)
+mesh = SubResource("s12")
+
+[node name="FootwellWall2" type="MeshInstance3D" parent="Hull"]
+position = Vector3(0.645, -0.525, -8.275)
+mesh = SubResource("s13")
+
+[node name="CanopyGuard2" type="MeshInstance3D" parent="Hull"]
+position = Vector3(1.05, 0.66, -7.075)
+visible = false
+mesh = SubResource("s14")
+
+[node name="SideConsole2" type="MeshInstance3D" parent="Hull/Interior"]
+position = Vector3(0.78, -0.695, -7.41)
+mesh = SubResource("s15")
+
+[node name="FloorNeck" type="MeshInstance3D" parent="Hull"]
+position = Vector3(0, -1, -6.3)
+mesh = SubResource("s16")
+
+[node name="CeilingNeck" type="MeshInstance3D" parent="Hull"]
+position = Vector3(0, 1.09, -5.7)
+mesh = SubResource("s18")
+
+[node name="WallNeck" type="MeshInstance3D" parent="Hull"]
+position = Vector3(-1.01, 0.05, -5.725)
+mesh = SubResource("s19")
+
+[node name="BulkheadCockpit" type="MeshInstance3D" parent="Hull"]
+position = Vector3(-0.87, 0.05, -5.3)
+mesh = SubResource("s20")
+
+[node name="WallNeck2" type="MeshInstance3D" parent="Hull"]
+position = Vector3(1.01, 0.05, -5.725)
+mesh = SubResource("s19")
+
+[node name="BulkheadCockpit2" type="MeshInstance3D" parent="Hull"]
+position = Vector3(0.87, 0.05, -5.3)
+mesh = SubResource("s20")
+
+[node name="BulkheadCockpitHeader" type="MeshInstance3D" parent="Hull"]
+position = Vector3(0, 1, -5.3)
+mesh = SubResource("s21")
+
+[node name="Floor" type="MeshInstance3D" parent="Hull"]
+position = Vector3(0, -1, -0.95)
+mesh = SubResource("s22")
+
+[node name="Ceiling" type="MeshInstance3D" parent="Hull"]
+position = Vector3(0, 1.09, -0.925)
+mesh = SubResource("s23")
+
+[node name="WallStbdFwd" type="MeshInstance3D" parent="Hull"]
+position = Vector3(1.26, 0.05, -5)
+mesh = SubResource("s24")
+
+[node name="WallStbdLow" type="MeshInstance3D" parent="Hull"]
+position = Vector3(1.26, -0.365, -4.325)
+mesh = SubResource("s25")
+
+[node name="WallStbdHigh" type="MeshInstance3D" parent="Hull"]
+position = Vector3(1.26, 0.855, -4.325)
+mesh = SubResource("s26")
+
+[node name="WallStbdAft" type="MeshInstance3D" parent="Hull"]
+position = Vector3(1.26, 0.05, -0.25)
+mesh = SubResource("s27")
+
+[node name="WindowGuard" type="MeshInstance3D" parent="Hull"]
+position = Vector3(1.345, 0.44, -4.325)
+visible = false
+mesh = SubResource("s28")
+
+[node name="WallPortFwd" type="MeshInstance3D" parent="Hull"]
+position = Vector3(-1.26, 0.05, -3.475)
+mesh = SubResource("s29")
+
+[node name="WallPortLockFwd" type="MeshInstance3D" parent="Hull"]
+position = Vector3(-1.31, 0.05, -1.45)
+mesh = SubResource("s30")
+
+[node name="WallPortLockAft" type="MeshInstance3D" parent="Hull"]
+position = Vector3(-1.31, 0.05, -0.025)
+mesh = SubResource("s31")
+
+[node name="WallPortLockHeader" type="MeshInstance3D" parent="Hull"]
+position = Vector3(-1.31, 1, -0.75)
+mesh = SubResource("s32")
+
+[node name="WallPortAft" type="MeshInstance3D" parent="Hull"]
+position = Vector3(-1.26, 0.05, 1.825)
+mesh = SubResource("s33")
+
+[node name="FloorSill" type="MeshInstance3D" parent="Hull"]
+position = Vector3(-1.46, -0.98, -0.75)
+mesh = SubResource("s34")
+
+[node name="LockWallFwd" type="MeshInstance3D" parent="Hull"]
+position = Vector3(-0.575, 0.05, -1.65)
+mesh = SubResource("s35")
+
+[node name="LockPartition" type="MeshInstance3D" parent="Hull"]
+position = Vector3(0, 0.05, -1.16)
+mesh = SubResource("s36")
+
+[node name="LockPartitionAft" type="MeshInstance3D" parent="Hull"]
+position = Vector3(0, 0.05, 0.125)
+mesh = SubResource("s37")
+
+[node name="LockPartitionHeader" type="MeshInstance3D" parent="Hull"]
+position = Vector3(0, 1, -0.31)
+mesh = SubResource("s38")
+
+[node name="BulkheadHold" type="MeshInstance3D" parent="Hull"]
+position = Vector3(-0.495, 0.05, 0.2)
+mesh = SubResource("s39")
+
+[node name="BulkheadHoldStbd" type="MeshInstance3D" parent="Hull"]
+position = Vector3(1.125, 0.05, 0.2)
+mesh = SubResource("s40")
+
+[node name="BulkheadHoldHeader" type="MeshInstance3D" parent="Hull"]
+position = Vector3(0.63, 1, 0.2)
+mesh = SubResource("s41")
+
+[node name="BulkheadAft" type="MeshInstance3D" parent="Hull"]
+position = Vector3(0, 0.05, 3.35)
+mesh = SubResource("s42")
+
+[node name="SafePort" type="MeshInstance3D" parent="Hull/Interior"]
+position = Vector3(-0.89, -0.085, 1.77)
+mesh = SubResource("s43")
+
+[node name="SafeStbd" type="MeshInstance3D" parent="Hull/Interior"]
+position = Vector3(0.89, -0.085, 2.22)
+mesh = SubResource("s44")
+
+[node name="NavConsole" type="MeshInstance3D" parent="Hull/Interior"]
+position = Vector3(-1.02, -0.29, -4.44)
+mesh = SubResource("s45")
+
+[node name="NavCabinet" type="MeshInstance3D" parent="Hull/Interior"]
+position = Vector3(-1.02, -0.655, -4.93)
+mesh = SubResource("s46")
+
+[node name="NavCabinet2" type="MeshInstance3D" parent="Hull/Interior"]
+position = Vector3(-1.02, -0.655, -3.9)
+mesh = SubResource("s47")
+
+[node name="NavSeatBase" type="MeshInstance3D" parent="Hull/Interior"]
+position = Vector3(-0.42, -0.6, -4.38)
+visible = false
+mesh = SubResource("s48")
+
+[node name="NavSeatBack" type="MeshInstance3D" parent="Hull/Interior"]
+position = Vector3(-0.08, -0.09, -4.38)
+visible = false
+mesh = SubResource("s49")
+
+[node name="NavSeatPlinth" type="MeshInstance3D" parent="Hull/Interior"]
+position = Vector3(-0.37, -0.805, -4.38)
+mesh = SubResource("s50")
+
+[node name="BunkBox" type="MeshInstance3D" parent="Hull/Interior"]
+position = Vector3(-0.83, -0.735, -2.67)
+mesh = SubResource("s51")
+
+[node name="BunkHead" type="MeshInstance3D" parent="Hull/Interior"]
+position = Vector3(-0.83, -0.565, -3.66)
+mesh = SubResource("s52")
+
+[node name="Galley" type="MeshInstance3D" parent="Hull/Interior"]
+position = Vector3(0.95, -0.5, -3.185)
+mesh = SubResource("s53")
+
+[node name="GalleyUpper" type="MeshInstance3D" parent="Hull/Interior"]
+position = Vector3(1.03, 0.7, -3.185)
+mesh = SubResource("s54")
+
+[node name="SuitCabinet" type="MeshInstance3D" parent="Hull/Interior"]
+position = Vector3(0.95, -0.015, -2.28)
+mesh = SubResource("s55")
+
+[node name="Extinguisher" type="MeshInstance3D" parent="Hull/Interior"]
+position = Vector3(1.11, -0.42, -1.45)
+mesh = SubResource("s57")
+
+[node name="LightStrip" type="MeshInstance3D" parent="Hull/Interior"]
+position = Vector3(0.7, 1.04, -3.475)
+mesh = SubResource("s58")
+
+[node name="LightStrip2" type="MeshInstance3D" parent="Hull/Interior"]
+position = Vector3(-0.7, 1.04, -3.475)
+mesh = SubResource("s58")
+
+[node name="LightStrip3" type="MeshInstance3D" parent="Hull/Interior"]
+position = Vector3(0.62, 1.04, -0.8)
+mesh = SubResource("s59")
+
+[node name="LightStrip4" type="MeshInstance3D" parent="Hull/Interior"]
+position = Vector3(-0.62, 1.04, -0.725)
+mesh = SubResource("s60")
+
+[node name="LightStrip5" type="MeshInstance3D" parent="Hull/Interior"]
+position = Vector3(0.4, 1.04, 1.775)
+mesh = SubResource("s61")
+
+[node name="LightStrip6" type="MeshInstance3D" parent="Hull/Interior"]
+position = Vector3(-0.4, 1.04, 1.775)
+mesh = SubResource("s61")
+
+[node name="LightStrip7" type="MeshInstance3D" parent="Hull/Interior"]
+position = Vector3(0.54, 1.04, -5.7)
+mesh = SubResource("s62")
+
+[node name="LightStrip8" type="MeshInstance3D" parent="Hull/Interior"]
+position = Vector3(-0.54, 1.04, -5.7)
+mesh = SubResource("s62")
+
+[node name="ExtCitron" type="MeshInstance3D" parent="Fittings"]
+mesh = ExtResource("ext_citron")
+material_override = SubResource("s65")
+
+[node name="ExtCopper" type="MeshInstance3D" parent="Fittings"]
+mesh = ExtResource("ext_copper")
+material_override = SubResource("s66")
+cast_shadow = 0
+
+[node name="ExtDark" type="MeshInstance3D" parent="Fittings"]
+mesh = ExtResource("ext_dark")
+material_override = SubResource("s67")
+cast_shadow = 0
+
+[node name="ExtFoil" type="MeshInstance3D" parent="Fittings"]
+mesh = ExtResource("ext_foil")
+material_override = SubResource("s68")
+cast_shadow = 0
+
+[node name="ExtGlass" type="MeshInstance3D" parent="Fittings"]
+mesh = ExtResource("ext_glass")
+material_override = SubResource("s69")
+cast_shadow = 0
+
+[node name="ExtGlassIn" type="MeshInstance3D" parent="Fittings"]
+mesh = ExtResource("ext_glass_in")
+material_override = SubResource("s70")
+cast_shadow = 0
+
+[node name="ExtGraphite" type="MeshInstance3D" parent="Fittings"]
+mesh = ExtResource("ext_graphite")
+material_override = SubResource("s71")
+
+[node name="ExtHeat" type="MeshInstance3D" parent="Fittings"]
+mesh = ExtResource("ext_heat")
+material_override = SubResource("s72")
+cast_shadow = 0
+
+[node name="ExtLampGreen" type="MeshInstance3D" parent="Fittings"]
+mesh = ExtResource("ext_lamp_green")
+material_override = SubResource("s73")
+cast_shadow = 0
+
+[node name="ExtLampRed" type="MeshInstance3D" parent="Fittings"]
+mesh = ExtResource("ext_lamp_red")
+material_override = SubResource("s74")
+cast_shadow = 0
+
+[node name="ExtLampWhite" type="MeshInstance3D" parent="Fittings"]
+mesh = ExtResource("ext_lamp_white")
+material_override = SubResource("s75")
+cast_shadow = 0
+
+[node name="ExtMetal" type="MeshInstance3D" parent="Fittings"]
+mesh = ExtResource("ext_metal")
+material_override = SubResource("s76")
+cast_shadow = 0
+
+[node name="ExtPlume" type="MeshInstance3D" parent="Fittings"]
+mesh = ExtResource("ext_plume")
+material_override = SubResource("s77")
+cast_shadow = 0
+
+[node name="ExtRadiator" type="MeshInstance3D" parent="Fittings"]
+mesh = ExtResource("ext_radiator")
+material_override = SubResource("s78")
+
+[node name="ExtRubber" type="MeshInstance3D" parent="Fittings"]
+mesh = ExtResource("ext_rubber")
+material_override = SubResource("s79")
+cast_shadow = 0
+
+[node name="ExtTeal" type="MeshInstance3D" parent="Fittings"]
+mesh = ExtResource("ext_teal")
+material_override = SubResource("s80")
+
+[node name="ExtTrim" type="MeshInstance3D" parent="Fittings"]
+mesh = ExtResource("ext_trim")
+material_override = SubResource("s81")
+cast_shadow = 0
+
+[node name="ExtWhite" type="MeshInstance3D" parent="Fittings"]
+mesh = ExtResource("ext_white")
+material_override = SubResource("s82")
+
+[node name="IntCitron" type="MeshInstance3D" parent="Fittings"]
+mesh = ExtResource("int_citron")
+material_override = SubResource("s65")
+cast_shadow = 0
+visibility_range_end = 60.0
+
+[node name="IntCopper" type="MeshInstance3D" parent="Fittings"]
+mesh = ExtResource("int_copper")
+material_override = SubResource("s66")
+cast_shadow = 0
+visibility_range_end = 60.0
+
+[node name="IntDark" type="MeshInstance3D" parent="Fittings"]
+mesh = ExtResource("int_dark")
+material_override = SubResource("s67")
+cast_shadow = 0
+visibility_range_end = 60.0
+
+[node name="IntFoil" type="MeshInstance3D" parent="Fittings"]
+mesh = ExtResource("int_foil")
+material_override = SubResource("s68")
+cast_shadow = 0
+visibility_range_end = 60.0
+
+[node name="IntGraphite" type="MeshInstance3D" parent="Fittings"]
+mesh = ExtResource("int_graphite")
+material_override = SubResource("s71")
+cast_shadow = 0
+visibility_range_end = 60.0
+
+[node name="IntLampCitron" type="MeshInstance3D" parent="Fittings"]
+mesh = ExtResource("int_lamp_citron")
+material_override = SubResource("s83")
+cast_shadow = 0
+visibility_range_end = 60.0
+
+[node name="IntLampGreen" type="MeshInstance3D" parent="Fittings"]
+mesh = ExtResource("int_lamp_green")
+material_override = SubResource("s73")
+cast_shadow = 0
+visibility_range_end = 60.0
+
+[node name="IntLampWhite" type="MeshInstance3D" parent="Fittings"]
+mesh = ExtResource("int_lamp_white")
+material_override = SubResource("s75")
+cast_shadow = 0
+visibility_range_end = 60.0
+
+[node name="IntLeather" type="MeshInstance3D" parent="Fittings"]
+mesh = ExtResource("int_leather")
+material_override = SubResource("s84")
+cast_shadow = 0
+visibility_range_end = 60.0
+
+[node name="IntMetal" type="MeshInstance3D" parent="Fittings"]
+mesh = ExtResource("int_metal")
+material_override = SubResource("s76")
+cast_shadow = 0
+visibility_range_end = 60.0
+
+[node name="IntPad" type="MeshInstance3D" parent="Fittings"]
+mesh = ExtResource("int_pad")
+material_override = SubResource("s85")
+cast_shadow = 0
+visibility_range_end = 60.0
+
+[node name="IntRed" type="MeshInstance3D" parent="Fittings"]
+mesh = ExtResource("int_red")
+material_override = SubResource("s86")
+cast_shadow = 0
+visibility_range_end = 60.0
+
+[node name="IntRubber" type="MeshInstance3D" parent="Fittings"]
+mesh = ExtResource("int_rubber")
+material_override = SubResource("s79")
+cast_shadow = 0
+visibility_range_end = 60.0
+
+[node name="IntScreen" type="MeshInstance3D" parent="Fittings"]
+mesh = ExtResource("int_screen")
+material_override = SubResource("s87")
+cast_shadow = 0
+visibility_range_end = 60.0
+
+[node name="IntTeal" type="MeshInstance3D" parent="Fittings"]
+mesh = ExtResource("int_teal")
+material_override = SubResource("s80")
+cast_shadow = 0
+visibility_range_end = 60.0
+
+[node name="IntTrim" type="MeshInstance3D" parent="Fittings"]
+mesh = ExtResource("int_trim")
+material_override = SubResource("s81")
+cast_shadow = 0
+visibility_range_end = 60.0
+
+[node name="IntWhite" type="MeshInstance3D" parent="Fittings"]
+mesh = ExtResource("int_white")
+material_override = SubResource("s82")
+cast_shadow = 0
+visibility_range_end = 60.0
+
+[node name="PilotSeat" type="Node3D" parent="." node_paths=PackedStringArray("Ship")]
+position = Vector3(0, -0.5, -7.4)
+script = ExtResource("seat")
+Ship = NodePath("..")
+EyeOffset = Vector3(0, 0.85, 0.1)
+ExitOffset = Vector3(0, -0.45, 1.05)
+
+[node name="MfdCenter" type="Node3D" parent="." node_paths=PackedStringArray("Ship")]
+position = Vector3(0, -0.2, -8.155)
+rotation = Vector3(-0.2, 0, 0)
+script = ExtResource("mfd")
+Ship = NodePath("..")
+Page = 2
+SizeM = Vector2(0.38, 0.29)
+
+[node name="MfdLeft" type="Node3D" parent="." node_paths=PackedStringArray("Ship")]
+position = Vector3(-0.425, -0.19, -8.13)
+rotation = Vector3(-0.2, 0.3, 0)
+script = ExtResource("mfd")
+Ship = NodePath("..")
+Page = 0
+SizeM = Vector2(0.36, 0.29)
+
+[node name="MfdRight" type="Node3D" parent="." node_paths=PackedStringArray("Ship")]
+position = Vector3(0.425, -0.19, -8.13)
+rotation = Vector3(-0.2, -0.3, 0)
+script = ExtResource("mfd")
+Ship = NodePath("..")
+Page = 1
+SizeM = Vector2(0.36, 0.29)
+
+[node name="MfdPower" type="Node3D" parent="." node_paths=PackedStringArray("Ship")]
+position = Vector3(0.745, -0.27, -7.87)
+rotation = Vector3(-0.35, -0.35, 0)
+script = ExtResource("mfd")
+Ship = NodePath("..")
+Page = 4
+SizeM = Vector2(0.24, 0.19)
+
+[node name="MfdCaution" type="Node3D" parent="." node_paths=PackedStringArray("Ship")]
+position = Vector3(0.03, 0.095, -8.2)
+rotation = Vector3(-0.25, 0, 0)
+script = ExtResource("mfd")
+Ship = NodePath("..")
+Page = 5
+SizeM = Vector2(0.26, 0.10)
+Resolution = Vector2i(640, 256)
+
+[node name="MasterCaution" type="Node3D" parent="." node_paths=PackedStringArray("Ship")]
+position = Vector3(-0.16, 0.095, -8.2)
+rotation = Vector3(-0.25, 0, 0)
+script = ExtResource("caution")
+Ship = NodePath("..")
+
+[node name="CanopyHud" type="Node3D" parent="." node_paths=PackedStringArray("Ship")]
+position = Vector3(0, 0.36, -7.95)
+rotation = Vector3(0.1, 0, 0)
+script = ExtResource("hud")
+Ship = NodePath("..")
+
+[node name="FleetConsole" type="Node3D" parent="."]
+position = Vector3(-0.745, -0.27, -7.87)
+rotation = Vector3(-0.35, 0.35, 0)
+script = ExtResource("fleet")
+SizeM = Vector2(0.24, 0.17)
+
+[node name="CockpitLight" type="OmniLight3D" parent="." node_paths=PackedStringArray("Ship")]
+position = Vector3(0, 0.92, -6.55)
+script = ExtResource("light")
+Ship = NodePath("..")
+light_color = Color(1, 0.94, 0.86, 1)
+light_energy = 1.3
+omni_range = 3.6
+light_specular = 0.15
+
+[node name="DashLight" type="OmniLight3D" parent="." node_paths=PackedStringArray("Ship")]
+position = Vector3(0, -0.1, -7.75)
+script = ExtResource("light")
+Ship = NodePath("..")
+light_color = Color(1, 0.94, 0.86, 1)
+light_energy = 0.35
+omni_range = 1.5
+light_specular = 0.15
+
+[node name="Label" type="Label3D" parent="Fittings"]
+position = Vector3(-0.542, -0.515, 0.62)
+rotation = Vector3(0, 1.5708, 0)
+visibility_range_end = 12.0
+cast_shadow = 0
+pixel_size = 0.001094
+shaded = true
+double_sided = false
+alpha_cut = 1
+modulate = Color(0.72, 0.8, 0.1, 1)
+text = "01"
+font_size = 64
+outline_size = 0
+
+[node name="Label2" type="Label3D" parent="Fittings"]
+position = Vector3(-0.542, 0.055, 0.62)
+rotation = Vector3(0, 1.5708, 0)
+visibility_range_end = 12.0
+cast_shadow = 0
+pixel_size = 0.001094
+shaded = true
+double_sided = false
+alpha_cut = 1
+modulate = Color(0.72, 0.8, 0.1, 1)
+text = "02"
+font_size = 64
+outline_size = 0
+
+[node name="Label3" type="Label3D" parent="Fittings"]
+position = Vector3(-0.542, 0.625, 0.62)
+rotation = Vector3(0, 1.5708, 0)
+visibility_range_end = 12.0
+cast_shadow = 0
+pixel_size = 0.001094
+shaded = true
+double_sided = false
+alpha_cut = 1
+modulate = Color(0.72, 0.8, 0.1, 1)
+text = "03"
+font_size = 64
+outline_size = 0
+
+[node name="Label4" type="Label3D" parent="Fittings"]
+position = Vector3(-0.542, -0.515, 1.52)
+rotation = Vector3(0, 1.5708, 0)
+visibility_range_end = 12.0
+cast_shadow = 0
+pixel_size = 0.001094
+shaded = true
+double_sided = false
+alpha_cut = 1
+modulate = Color(0.72, 0.8, 0.1, 1)
+text = "04"
+font_size = 64
+outline_size = 0
+
+[node name="Label5" type="Label3D" parent="Fittings"]
+position = Vector3(-0.542, 0.055, 1.52)
+rotation = Vector3(0, 1.5708, 0)
+visibility_range_end = 12.0
+cast_shadow = 0
+pixel_size = 0.001094
+shaded = true
+double_sided = false
+alpha_cut = 1
+modulate = Color(0.72, 0.8, 0.1, 1)
+text = "05"
+font_size = 64
+outline_size = 0
+
+[node name="Label6" type="Label3D" parent="Fittings"]
+position = Vector3(-0.542, 0.625, 1.52)
+rotation = Vector3(0, 1.5708, 0)
+visibility_range_end = 12.0
+cast_shadow = 0
+pixel_size = 0.001094
+shaded = true
+double_sided = false
+alpha_cut = 1
+modulate = Color(0.72, 0.8, 0.1, 1)
+text = "06"
+font_size = 64
+outline_size = 0
+
+[node name="Label7" type="Label3D" parent="Fittings"]
+position = Vector3(-0.542, -0.515, 2.42)
+rotation = Vector3(0, 1.5708, 0)
+visibility_range_end = 12.0
+cast_shadow = 0
+pixel_size = 0.001094
+shaded = true
+double_sided = false
+alpha_cut = 1
+modulate = Color(0.72, 0.8, 0.1, 1)
+text = "07"
+font_size = 64
+outline_size = 0
+
+[node name="Label8" type="Label3D" parent="Fittings"]
+position = Vector3(-0.542, 0.055, 2.42)
+rotation = Vector3(0, 1.5708, 0)
+visibility_range_end = 12.0
+cast_shadow = 0
+pixel_size = 0.001094
+shaded = true
+double_sided = false
+alpha_cut = 1
+modulate = Color(0.72, 0.8, 0.1, 1)
+text = "08"
+font_size = 64
+outline_size = 0
+
+[node name="Label9" type="Label3D" parent="Fittings"]
+position = Vector3(-0.542, 0.625, 2.42)
+rotation = Vector3(0, 1.5708, 0)
+visibility_range_end = 12.0
+cast_shadow = 0
+pixel_size = 0.001094
+shaded = true
+double_sided = false
+alpha_cut = 1
+modulate = Color(0.72, 0.8, 0.1, 1)
+text = "09"
+font_size = 64
+outline_size = 0
+
+[node name="Label10" type="Label3D" parent="Fittings"]
+position = Vector3(0.542, -0.515, 1.52)
+rotation = Vector3(0, -1.5708, 0)
+visibility_range_end = 12.0
+cast_shadow = 0
+pixel_size = 0.001094
+shaded = true
+double_sided = false
+alpha_cut = 1
+modulate = Color(0.72, 0.8, 0.1, 1)
+text = "10"
+font_size = 64
+outline_size = 0
+
+[node name="Label11" type="Label3D" parent="Fittings"]
+position = Vector3(0.542, 0.055, 1.52)
+rotation = Vector3(0, -1.5708, 0)
+visibility_range_end = 12.0
+cast_shadow = 0
+pixel_size = 0.001094
+shaded = true
+double_sided = false
+alpha_cut = 1
+modulate = Color(0.72, 0.8, 0.1, 1)
+text = "11"
+font_size = 64
+outline_size = 0
+
+[node name="Label12" type="Label3D" parent="Fittings"]
+position = Vector3(0.542, 0.625, 1.52)
+rotation = Vector3(0, -1.5708, 0)
+visibility_range_end = 12.0
+cast_shadow = 0
+pixel_size = 0.001094
+shaded = true
+double_sided = false
+alpha_cut = 1
+modulate = Color(0.72, 0.8, 0.1, 1)
+text = "12"
+font_size = 64
+outline_size = 0
+
+[node name="Label13" type="Label3D" parent="Fittings"]
+position = Vector3(0.542, -0.515, 2.42)
+rotation = Vector3(0, -1.5708, 0)
+visibility_range_end = 12.0
+cast_shadow = 0
+pixel_size = 0.001094
+shaded = true
+double_sided = false
+alpha_cut = 1
+modulate = Color(0.72, 0.8, 0.1, 1)
+text = "13"
+font_size = 64
+outline_size = 0
+
+[node name="Label14" type="Label3D" parent="Fittings"]
+position = Vector3(0.542, 0.055, 2.42)
+rotation = Vector3(0, -1.5708, 0)
+visibility_range_end = 12.0
+cast_shadow = 0
+pixel_size = 0.001094
+shaded = true
+double_sided = false
+alpha_cut = 1
+modulate = Color(0.72, 0.8, 0.1, 1)
+text = "14"
+font_size = 64
+outline_size = 0
+
+[node name="Label15" type="Label3D" parent="Fittings"]
+position = Vector3(0.542, 0.625, 2.42)
+rotation = Vector3(0, -1.5708, 0)
+visibility_range_end = 12.0
+cast_shadow = 0
+pixel_size = 0.001094
+shaded = true
+double_sided = false
+alpha_cut = 1
+modulate = Color(0.72, 0.8, 0.1, 1)
+text = "15"
+font_size = 64
+outline_size = 0
+
+[node name="NavigatorSeat" type="Node3D" parent="." node_paths=PackedStringArray("Ship")]
+position = Vector3(-0.42, -0.5, -4.38)
+rotation = Vector3(0, 1.5708, 0)
+script = ExtResource("seat")
+Ship = NodePath("..")
+EyeOffset = Vector3(0, 0.85, 0.1)
+ExitOffset = Vector3(0.95, -0.45, 0.75)
+Role = 1
+Prompt = "Sit at the navigator's station"
+
+[node name="MfdNavChart" type="Node3D" parent="." node_paths=PackedStringArray("Ship")]
+position = Vector3(-1.13, 0.24, -4.44)
+rotation = Vector3(0, 1.5708, 0)
+script = ExtResource("mfd")
+Ship = NodePath("..")
+Page = 3
+SizeM = Vector2(0.5, 0.4)
+
+[node name="MfdNavRadar" type="Node3D" parent="." node_paths=PackedStringArray("Ship")]
+position = Vector3(-1.13, 0.24, -4.885)
+rotation = Vector3(0, 1.5708, 0)
+script = ExtResource("mfd")
+Ship = NodePath("..")
+Page = 1
+SizeM = Vector2(0.34, 0.27)
+
+[node name="MfdNavSystems" type="Node3D" parent="." node_paths=PackedStringArray("Ship")]
+position = Vector3(-1.13, 0.24, -3.995)
+rotation = Vector3(0, 1.5708, 0)
+script = ExtResource("mfd")
+Ship = NodePath("..")
+Page = 0
+SizeM = Vector2(0.34, 0.27)
+
+[node name="AvionicsPanel" type="Node3D" parent="." node_paths=PackedStringArray("Ship")]
+position = Vector3(0.92, -0.05, -5.75)
+rotation = Vector3(0, -1.5708, 0)
+script = ExtResource("repair")
+Ship = NodePath("..")
+Title = "Avionics access"
+Slots = PackedStringArray("sensors", "capacitor", "hardpoint_nose", "weapon_nose")
+
+[node name="SystemsPanel" type="Node3D" parent="." node_paths=PackedStringArray("Ship")]
+position = Vector3(1.17, -0.1, -0.62)
+rotation = Vector3(0, -1.5708, 0)
+script = ExtResource("repair")
+Ship = NodePath("..")
+Title = "Life support and shield access"
+Slots = PackedStringArray("life_support", "shield", "rcs", "cargo", "radiator_port_upper", "radiator_port_lower", "radiator_starboard_upper", "radiator_starboard_lower")
+
+[node name="EngineeringPanel" type="Node3D" parent="." node_paths=PackedStringArray("Ship")]
+position = Vector3(0, 0, 3.27)
+rotation = Vector3(0, 3.1416, 0)
+script = ExtResource("repair")
+Ship = NodePath("..")
+Title = "Engineering access"
+Slots = PackedStringArray("reactor", "main_engine_port", "main_engine_starboard", "decoy_port", "decoy_starboard", "long_range_drive")
+
+[node name="CabinBreaches" type="Node3D" parent="." node_paths=PackedStringArray("Ship")]
+position = Vector3(0, 0, 0)
+script = ExtResource("breaches")
+Ship = NodePath("..")
+
+[node name="ExtinguisherStation" type="Node3D" parent="." node_paths=PackedStringArray("Ship", "Mesh")]
+position = Vector3(1.11, -0.42, -1.45)
+script = ExtResource("extinguisher")
+Ship = NodePath("..")
+Mesh = NodePath("../Hull/Interior/Extinguisher")
+
+[node name="CabinFires" type="Node3D" parent="." node_paths=PackedStringArray("Ship", "Extinguisher")]
+position = Vector3(0, 0, 0)
+script = ExtResource("fires")
+Ship = NodePath("..")
+Extinguisher = NodePath("../ExtinguisherStation")
+
+[node name="Airlock" type="Node3D" parent="." node_paths=PackedStringArray("Ship")]
+position = Vector3(-1.17, 0.15, -0.14)
+script = ExtResource("airlock")
+Ship = NodePath("..")
+OuterOffset = Vector3(-2.7, -0.1, -0.75)
+InnerStandPoint = Vector3(-0.62, -0.95, -0.75)
+AirlockId = "port_airlock"
+Prompt = "Open the outer hatch"
+OpeningCenter = Vector3(-1.52, 0, -0.75)
+OpeningNormal = Vector3(-1, 0, 0)
+OpeningSize = Vector2(0.9, 1.9)
+PanelMaterial = SubResource("s63")
+
+[node name="CockpitDoor" type="Node3D" parent="." node_paths=PackedStringArray("Grid", "Ship")]
+position = Vector3(0, 0, -5.3)
+script = ExtResource("door")
+Grid = NodePath("../Hull")
+Ship = NodePath("..")
+Size = Vector3(0.84, 1.9, 0.05)
+SlideAxis = Vector3(1, 0, 0)
+PressureDoorId = "cockpit_door"
+PanelMaterial = SubResource("s64")
+
+[node name="AirlockInnerDoor" type="Node3D" parent="." node_paths=PackedStringArray("Grid", "Ship")]
+position = Vector3(0, 0, -0.31)
+rotation = Vector3(0, 1.5708, 0)
+script = ExtResource("door")
+Grid = NodePath("../Hull")
+Ship = NodePath("..")
+Size = Vector3(0.82, 1.9, 0.05)
+SlideAxis = Vector3(1, 0, 0)
+PressureDoorId = "airlock_inner"
+PanelMaterial = SubResource("s64")
+
+[node name="HoldDoor" type="Node3D" parent="." node_paths=PackedStringArray("Grid", "Ship")]
+position = Vector3(0.63, 0, 0.2)
+script = ExtResource("door")
+Grid = NodePath("../Hull")
+Ship = NodePath("..")
+Size = Vector3(0.84, 1.9, 0.07)
+SlideAxis = Vector3(-1, 0, 0)
+PressureDoorId = "hold_door"
+PanelMaterial = SubResource("s4")
+
+[node name="AirlockPanel" type="Node3D" parent="." node_paths=PackedStringArray("Ship")]
+position = Vector3(-0.62, 0.25, -1.575)
+script = ExtResource("lockpanel")
+Ship = NodePath("..")
+AirlockId = "port_airlock"
+
+[node name="AirlockPanelPassage" type="Node3D" parent="." node_paths=PackedStringArray("Ship")]
+position = Vector3(0.075, 0.25, -0.95)
+rotation = Vector3(0, 1.5708, 0)
+script = ExtResource("lockpanel")
+Ship = NodePath("..")
+AirlockId = "port_airlock"
+
+[node name="SuitLocker" type="Node3D" parent="."]
+position = Vector3(0.7, 0.1, -2.28)
+script = ExtResource("locker")
+
+[node name="CargoAccess" type="Node3D" parent="." node_paths=PackedStringArray("Ship")]
+position = Vector3(0, -0.88, 1.9)
+script = ExtResource("cargo")
+Ship = NodePath("..")
+Prompt = "Secure hold"
+
+[node name="NeckLight" type="OmniLight3D" parent="." node_paths=PackedStringArray("Ship")]
+position = Vector3(0, 0.8, -5.7)
+script = ExtResource("light")
+Ship = NodePath("..")
+light_color = Color(1, 0.94, 0.86, 1)
+light_energy = 0.5
+omni_range = 2.0
+light_specular = 0.15
+
+[node name="CabinLight" type="OmniLight3D" parent="." node_paths=PackedStringArray("Ship")]
+position = Vector3(0.1, 0.8, -4.3)
+script = ExtResource("light")
+Ship = NodePath("..")
+light_color = Color(1, 0.94, 0.86, 1)
+light_energy = 0.9
+omni_range = 3.2
+light_specular = 0.15
+Strips = SubResource("strip_mat")
+
+[node name="CabinLightAft" type="OmniLight3D" parent="." node_paths=PackedStringArray("Ship")]
+position = Vector3(0.1, 0.8, -2.5)
+script = ExtResource("light")
+Ship = NodePath("..")
+light_color = Color(1, 0.94, 0.86, 1)
+light_energy = 0.8
+omni_range = 3.0
+light_specular = 0.15
+
+[node name="PassageLight" type="OmniLight3D" parent="." node_paths=PackedStringArray("Ship")]
+position = Vector3(0.62, 0.8, -0.8)
+script = ExtResource("light")
+Ship = NodePath("..")
+light_color = Color(1, 0.94, 0.86, 1)
+light_energy = 0.7
+omni_range = 2.4
+light_specular = 0.15
+
+[node name="AirlockLight" type="OmniLight3D" parent="." node_paths=PackedStringArray("Ship")]
+position = Vector3(-0.6, 0.8, -0.75)
+script = ExtResource("light")
+Ship = NodePath("..")
+light_color = Color(1, 0.94, 0.86, 1)
+light_energy = 0.7
+omni_range = 2.2
+light_specular = 0.15
+
+[node name="HoldLight" type="OmniLight3D" parent="." node_paths=PackedStringArray("Ship")]
+position = Vector3(0, 0.75, 1.8)
+script = ExtResource("light")
+Ship = NodePath("..")
+light_color = Color(1, 0.94, 0.86, 1)
+light_energy = 1.0
+omni_range = 3.4
+light_specular = 0.15
+
+[node name="CockpitProbe" type="ReflectionProbe" parent="."]
+position = Vector3(0, 0.05, -6.85)
+size = Vector3(2, 2.1, 3.1)
+interior = true
+ambient_mode = 2
+ambient_color = Color(1, 0.95, 0.88, 1)
+ambient_color_energy = 0.08
+
+[node name="CabinProbe" type="ReflectionProbe" parent="."]
+position = Vector3(0, 0.05, -3.475)
+size = Vector3(2.5, 2.1, 3.65)
+interior = true
+ambient_mode = 2
+ambient_color = Color(1, 0.95, 0.88, 1)
+ambient_color_energy = 0.08
+
+[node name="PassageProbe" type="ReflectionProbe" parent="."]
+position = Vector3(0.625, 0.05, -0.725)
+size = Vector3(1.25, 2.1, 1.85)
+interior = true
+ambient_mode = 2
+ambient_color = Color(1, 0.95, 0.88, 1)
+ambient_color_energy = 0.08
+
+[node name="AirlockProbe" type="ReflectionProbe" parent="."]
+position = Vector3(-0.725, 0.05, -0.725)
+size = Vector3(1.45, 2.1, 1.85)
+interior = true
+ambient_mode = 2
+ambient_color = Color(1, 0.95, 0.88, 1)
+ambient_color_energy = 0.08
+
+[node name="HoldProbe" type="ReflectionProbe" parent="."]
+position = Vector3(0, 0.05, 1.775)
+size = Vector3(2.5, 2.1, 3.15)
+interior = true
+ambient_mode = 2
+ambient_color = Color(1, 0.95, 0.88, 1)
+ambient_color_energy = 0.08
+
+[node name="Paint" type="Decal" parent="Fittings"]
+transform = Transform3D(0, -1, 0, 0, 0, -1, 1, 0, 0, -1.7, 0.62, -3.1)
+size = Vector3(2.7, 0.5, 0.544)
+texture_albedo = ExtResource("p_wordmark")
+upper_fade = 0.05
+lower_fade = 0.05
+normal_fade = 0.3
+distance_fade_enabled = true
+distance_fade_begin = 120.0
+
+[node name="Paint2" type="Decal" parent="Fittings"]
+transform = Transform3D(0, -1, 0, 0, 0, -1, 1, 0, 0, -1.72, 0.17, -3.1)
+size = Vector3(1.75, 0.5, 0.2145)
+texture_albedo = ExtResource("p_courant")
+upper_fade = 0.05
+lower_fade = 0.05
+normal_fade = 0.3
+distance_fade_enabled = true
+distance_fade_begin = 60.0
+
+[node name="Paint3" type="Decal" parent="Fittings"]
+transform = Transform3D(0, -1, 0, 0, 0, -1, 1, 0, 0, -5.4, 0.07, 5.98)
+size = Vector3(1.3, 0.6, 0.743)
+texture_albedo = ExtResource("p_number_24")
+upper_fade = 0.05
+lower_fade = 0.05
+normal_fade = 0.3
+distance_fade_enabled = true
+distance_fade_begin = 120.0
+
+[node name="Paint4" type="Decal" parent="Fittings"]
+transform = Transform3D(0, -1, 0, 0, 0, -1, 1, 0, 0, -0.08, 1.42, 6.85)
+size = Vector3(0.62, 0.16, 0.62)
+texture_albedo = ExtResource("p_logo")
+upper_fade = 0.05
+lower_fade = 0.05
+normal_fade = 0.3
+distance_fade_enabled = true
+distance_fade_begin = 120.0
+
+[node name="Label16" type="Label3D" parent="Fittings"]
+position = Vector3(-1.6567, 0.15, -5)
+rotation = Vector3(0, -1.5708, 0)
+visibility_range_end = 30.0
+cast_shadow = 0
+pixel_size = 0.001094
+shaded = true
+double_sided = false
+alpha_cut = 1
+modulate = Color(0.72, 0.8, 0.1, 1)
+text = "RESCUE"
+font_size = 64
+outline_size = 0
+
+[node name="Paint5" type="Decal" parent="Fittings"]
+transform = Transform3D(0, 1, 0, 0, 0, -1, -1, 0, 0, 1.7, 0.62, -2.2)
+size = Vector3(2.7, 0.5, 0.544)
+texture_albedo = ExtResource("p_wordmark")
+upper_fade = 0.05
+lower_fade = 0.05
+normal_fade = 0.3
+distance_fade_enabled = true
+distance_fade_begin = 120.0
+
+[node name="Paint6" type="Decal" parent="Fittings"]
+transform = Transform3D(0, 1, 0, 0, 0, -1, -1, 0, 0, 1.72, 0.17, -2.2)
+size = Vector3(1.75, 0.5, 0.2145)
+texture_albedo = ExtResource("p_courant")
+upper_fade = 0.05
+lower_fade = 0.05
+normal_fade = 0.3
+distance_fade_enabled = true
+distance_fade_begin = 60.0
+
+[node name="Paint7" type="Decal" parent="Fittings"]
+transform = Transform3D(0, 1, 0, 0, 0, -1, -1, 0, 0, 5.4, 0.07, 5.98)
+size = Vector3(1.3, 0.6, 0.743)
+texture_albedo = ExtResource("p_number_24")
+upper_fade = 0.05
+lower_fade = 0.05
+normal_fade = 0.3
+distance_fade_enabled = true
+distance_fade_begin = 120.0
+
+[node name="Paint8" type="Decal" parent="Fittings"]
+transform = Transform3D(0, 1, 0, 0, 0, -1, -1, 0, 0, 0.08, 1.42, 6.85)
+size = Vector3(0.62, 0.16, 0.62)
+texture_albedo = ExtResource("p_logo")
+upper_fade = 0.05
+lower_fade = 0.05
+normal_fade = 0.3
+distance_fade_enabled = true
+distance_fade_begin = 120.0
+
+[node name="Label17" type="Label3D" parent="Fittings"]
+position = Vector3(1.6567, 0.15, -5)
+rotation = Vector3(0, 1.5708, 0)
+visibility_range_end = 30.0
+cast_shadow = 0
+pixel_size = 0.001094
+shaded = true
+double_sided = false
+alpha_cut = 1
+modulate = Color(0.72, 0.8, 0.1, 1)
+text = "RESCUE"
+font_size = 64
+outline_size = 0
+
+[node name="Paint9" type="Decal" parent="Fittings"]
+transform = Transform3D(0, 1, 0, 0, 0, -1, -1, 0, 0, 1.7, 0.36, 1.75)
+size = Vector3(0.95, 0.5, 0.95)
+texture_albedo = ExtResource("p_logo")
+upper_fade = 0.05
+lower_fade = 0.05
+normal_fade = 0.3
+distance_fade_enabled = true
+distance_fade_begin = 120.0
+
+[node name="Paint10" type="Decal" parent="Fittings"]
+transform = Transform3D(-0.9945, 0, -0, 0, 0.93, -0.35802, 0, -0.36, -0.92489, 0, -0.087697, -9.4)
+size = Vector3(0.72, 0.5, 0.41)
+texture_albedo = ExtResource("p_number_24")
+upper_fade = 0.05
+lower_fade = 0.05
+normal_fade = 0.3
+distance_fade_enabled = true
+distance_fade_begin = 120.0
+
+[node name="Label18" type="Label3D" parent="Fittings"]
+position = Vector3(0, 0.99, -5.235)
+rotation = Vector3(0, 0, 0)
+visibility_range_end = 12.0
+cast_shadow = 0
+pixel_size = 0.000703
+shaded = true
+double_sided = false
+alpha_cut = 1
+modulate = Color(0.72, 0.8, 0.1, 1)
+text = "COCKPIT"
+font_size = 64
+outline_size = 0
+
+[node name="Label19" type="Label3D" parent="Fittings"]
+position = Vector3(-0.4, 0.62, 0.262)
+rotation = Vector3(0, 0, 0)
+visibility_range_end = 12.0
+cast_shadow = 0
+pixel_size = 0.000703
+shaded = true
+double_sided = false
+alpha_cut = 1
+modulate = Color(0.72, 0.8, 0.1, 1)
+text = "SECURE HOLD\nCOURIER'S SEAL REQUIRED"
+font_size = 64
+outline_size = 0
+
+[node name="Label20" type="Label3D" parent="Fittings"]
+position = Vector3(0.63, 0.995, 0.137)
+rotation = Vector3(0, 3.1416, 0)
+visibility_range_end = 12.0
+cast_shadow = 0
+pixel_size = 0.000625
+shaded = true
+double_sided = false
+alpha_cut = 1
+modulate = Color(0.72, 0.8, 0.1, 1)
+text = "SECURE HOLD"
+font_size = 64
+outline_size = 0
+
+[node name="Label21" type="Label3D" parent="Fittings"]
+position = Vector3(0.056, 0.995, -0.31)
+rotation = Vector3(0, 1.5708, 0)
+visibility_range_end = 12.0
+cast_shadow = 0
+pixel_size = 0.000625
+shaded = true
+double_sided = false
+alpha_cut = 1
+modulate = Color(0.72, 0.8, 0.1, 1)
+text = "AIRLOCK"
+font_size = 64
+outline_size = 0
+
+[node name="Label22" type="Label3D" parent="Fittings"]
+position = Vector3(0.681, 0.28, -2.49)
+rotation = Vector3(0, -1.5708, 0)
+visibility_range_end = 12.0
+cast_shadow = 0
+pixel_size = 0.000859
+shaded = true
+double_sided = false
+alpha_cut = 1
+modulate = Color(0.72, 0.8, 0.1, 1)
+text = "SUITS"
+font_size = 64
+outline_size = 0
