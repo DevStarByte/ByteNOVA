@@ -38,6 +38,7 @@
 [ext_resource type="Script" path="res://World/Agents/AgentDirector.cs" id="34_agents"]
 [ext_resource type="Script" path="res://Gameplay/Ships/MinerPilot.cs" id="35_minerpilot"]
 [ext_resource type="PackedScene" path="res://Scenes/Ships/Petrel.tscn" id="36_petrel"]
+[ext_resource type="PackedScene" path="res://Scenes/Ships/Squall.tscn" id="ship_squall"]
 [ext_resource type="PackedScene" path="res://Scenes/Ships/Tinker.tscn" id="ship_tinker"]
 [ext_resource type="PackedScene" path="res://Scenes/Ships/Ravelin.tscn" id="ship_ravelin"]
 [ext_resource type="Script" path="res://Gameplay/Ships/PlayerShipSwap.cs" id="37_swap"]
@@ -212,6 +213,10 @@ Faction = "player"
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -7000, 0)
 Faction = "player"
 
+[node name="PlayerSquall" parent="." instance=ExtResource("ship_squall")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -7500, 0)
+Faction = "player"
+
 [node name="EnemyShip" parent="." instance=ExtResource("2_ship")]
 transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 2000, 150, -24000)
 Faction = "pirates"
@@ -333,7 +338,7 @@ Eva = NodePath("../PlayerEva")
 [node name="ShipSwap" type="Node" parent="." node_paths=PackedStringArray("Player", "Hulls")]
 script = ExtResource("37_swap")
 Player = NodePath("../Player")
-Hulls = [NodePath("../PlayerShip"), NodePath("../PlayerPetrel"), NodePath("../PlayerTinker"), NodePath("../PlayerRavelin")]
+Hulls = [NodePath("../PlayerShip"), NodePath("../PlayerPetrel"), NodePath("../PlayerTinker"), NodePath("../PlayerRavelin"), NodePath("../PlayerSquall")]
 
 [node name="PlayerEva" type="CharacterBody3D" parent="." node_paths=PackedStringArray("Player", "Eyes") groups=["world_space"]]
 script = ExtResource("19_eva")

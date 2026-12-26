@@ -114,7 +114,7 @@ public partial class MultiCrewSmokeTest : Node
     {
         if (Elapsed < 0.5f) return false;
         var kiosk = GetNode<ShipyardKiosk>("../VeyraHighport/Highport/ShipyardKiosk");
-        var offer = _eco.Data.Shipyard.Single();
+        var offer = _eco.Data.Shipyard.Single(o => o.Ship == "petrel_gs1");
         Check(kiosk.Buy(_player, offer).StartsWith("Not enough credits"), $"the kiosk refuses a buyer with {_eco.Account.Credits:N0} cr");
         _eco.Account.Credits = offer.Price + 1000;
         int fleet = _eco.Fleet.Count();
