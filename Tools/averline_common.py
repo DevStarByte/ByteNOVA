@@ -580,13 +580,13 @@ class Coach:
                     if side < 0 and a == self.door[0]:
                         self.skin("pearl", a, b, self.at_y(self.door[2], side), sheer, nt=1)
                         self.skin("pearl", a, b, arc, self.at_y(self.door[3], side), nt=5)
-                        continue
-                    self.skin("pearl", a, b, *pair(sheer, y1), nt=6)
-                    if (a, b) in self.windows[side]:
-                        self.M.panel("glass", self.HULL.at, a + 0.05, b - 0.05, *pair(y1, y2), 8, 4, gap=0.03, depth=0.0, lift=-0.02)
                     else:
-                        self.skin("pearl", a, b, *pair(y1, y2), nt=4)
-                    self.skin("pearl", a, b, *pair(y2, arc), nt=6)
+                        self.skin("pearl", a, b, *pair(sheer, y1), nt=6)
+                        if (a, b) in self.windows[side]:
+                            self.M.panel("glass", self.HULL.at, a + 0.05, b - 0.05, *pair(y1, y2), 8, 4, gap=0.03, depth=0.0, lift=-0.02)
+                        else:
+                            self.skin("pearl", a, b, *pair(y1, y2), nt=4)
+                        self.skin("pearl", a, b, *pair(y2, arc), nt=6)
                 else:
                     self.skin("pearl", a, b, *pair(sheer, arc), nt=10)
                 # the lower body, night teal
@@ -706,8 +706,11 @@ class Coach:
         return P
 
     def paint_fin(self, P, out, under):
-        self.M.panel("void", P, 0.02, 0.98, 0.1, TAU - 0.1, 14, 16, gap=0, depth=0, lift=-0.014, out=out)
+        def core(k, v):         # dark behind the joints: a sheet at mid thickness, so it cannot come through a thin or twisted fin
+            return tuple((p + q) / 2 for p, q in zip(P(k, v), P(k, -v)))
         for k0, k1 in ((0.0, 0.42), (0.42, 1.0)):
+            for o in (1, -1):       # the skin's own divisions, so the facets cannot cross on a curved fin
+                self.M.panel("void", core, k0, k1, 0.35, PI - 0.4, 10, 10, gap=0, depth=0, out=o)
             self.M.panel("pearl", P, k0, k1, 0.35, PI - 0.4, 10, 10, out=out)
             self.M.panel(under, P, k0, k1, PI + 0.4, TAU - 0.35, 10, 10, out=out)
             self.M.panel("teal", P, k0, k1, -0.35, 0.35, 10, 4, out=out)

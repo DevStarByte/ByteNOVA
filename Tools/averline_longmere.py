@@ -51,7 +51,7 @@ R_POD = curve((8.5, 0.10), (8.8, 0.36), (9.6, 0.66), (11.2, 0.86), (12.8, 0.88),
 for s in (-1, 1):
     def pod(z, t, s=s):
         return (s * RX + R_POD(z) * math.cos(t), POD + R_POD(z) * math.sin(t), z)
-    M.panel("void", pod, 8.7, 15.98, 0, TAU, 24, 32, gap=0, depth=0, lift=-0.022)
+    M.panel("void", pod, 8.7, 15.98, 0, TAU, 20, 24, gap=0, depth=0, lift=-0.022)
     for a, b in ((8.8, 10.4), (10.4, 12.6), (12.6, 14.6), (14.6, 16.0)):
         M.panel("pearl", pod, a, b, 0, PI / 2, 7, 8, depth=0.025)
         M.panel("pearl", pod, a, b, PI / 2, PI, 7, 8, depth=0.025)
@@ -70,7 +70,7 @@ for s in (-1, 1):
 Y_BLISTER = HULL.top(-4.6) - 0.10
 M.pillow("gunmetal", (0, Y_BLISTER + 0.02, -4.6), (1.72, 0.40, 4.70), 2.4, seg=(8, 36))
 M.pillow("copper", (0, Y_BLISTER + 0.06, -4.6), (1.60, 0.42, 4.54), 2.4, seg=(8, 36))
-M.pillow("lens", (0, Y_BLISTER + 0.05, -4.6), (1.46, 1.16, 4.36), 2.2, seg=(18, 44))
+M.pillow("lens", (0, Y_BLISTER + 0.05, -4.6), (1.46, 1.16, 4.36), 2.2, seg=(16, 36))
 M.pillow("pearl", (0, RC + RY + 0.26, 14.0), (1.10, 0.72, 2.9), 2.2, seg=(16, 32))        # long-wave radome on the hoop's crown
 M.pillow("copper", (0, RC + RY + 0.20, 14.0), (1.13, 0.10, 2.93), 2.2, seg=(8, 32))
 M.pillow("white_light", (0, RC + RY + 0.24, 15.50), (0.30, 0.09, 0.14), 2.4)
@@ -380,7 +380,7 @@ M.lathe("white", (1.96, 0.436, 2.05), [(0, 0.025), (0.055, 0.032), (0.055, 0.026
 M.box("walnut", (1.86, 0.435, 4.30), (2.36, 0.53, 4.92), 0.008)
 for k in range(70):          # herbs: small leaves on short stems
     a, d = 2.4 * k, math.sqrt((k + 0.5) / 70)
-    M.pillow("leaf", (2.11 + 0.20 * d * math.cos(a), 0.56 + 0.13 * (1 - d * d) + 0.025 * (k % 3), 4.61 + 0.26 * d * math.sin(a)), (0.055, 0.022, 0.045), 2.0, seg=(4, 7))
+    M.pillow("leaf", (2.11 + 0.20 * d * math.cos(a), 0.56 + 0.13 * (1 - d * d) + 0.025 * (k % 3), 4.61 + 0.26 * d * math.sin(a)), (0.055, 0.022, 0.045), 2.0, seg=(3, 6))
 # the owner's shelf on the forward bulkhead, and a hold hatch in the floor
 for s in (-1, 1):
     M.box("walnut", (s * 0.78, 0.55, SALOON + 0.06), (s * 2.0, 0.58, SALOON + 0.24), 0.006)
