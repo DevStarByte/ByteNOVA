@@ -10867,6 +10867,27 @@ Port = NodePath("../DockingPort")
 ShipId = "squall_sr1"
 ScreenM = Vector2(1.12, 0.8)
 
+[node name="Showroom_comfrey_ra2" type="Node3D" parent="." node_paths=PackedStringArray("Port")]
+position = Vector3(9.5, 1.5, -54.88)
+script = ExtResource("12_yard")
+Port = NodePath("../DockingPort")
+ShipId = "comfrey_ra2"
+ScreenM = Vector2(1.12, 0.8)
+
+[node name="Showroom_tarnholt_drover" type="Node3D" parent="." node_paths=PackedStringArray("Port")]
+position = Vector3(11.2, 1.5, -54.88)
+script = ExtResource("12_yard")
+Port = NodePath("../DockingPort")
+ShipId = "tarnholt_drover"
+ScreenM = Vector2(1.12, 0.8)
+
+[node name="Showroom_averline_solenne" type="Node3D" parent="." node_paths=PackedStringArray("Port")]
+position = Vector3(12.9, 1.5, -54.88)
+script = ExtResource("12_yard")
+Port = NodePath("../DockingPort")
+ShipId = "averline_solenne"
+ScreenM = Vector2(1.12, 0.8)
+
 [node name="HangarLight" type="OmniLight3D" parent="."]
 position = Vector3(0, 15, -25)
 light_energy = 8.0

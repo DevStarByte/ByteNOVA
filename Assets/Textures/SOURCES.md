@@ -10,6 +10,7 @@ Only the maps a material uses are copied in. The full local library lives outsid
 | DiamondPlate008C | Decks — `deck_plate.tres` |
 | MetalWalkway010, Fabric030, Leather026, Rubber004, SolarPanel003, Foil002 | Tiled materials named in `Tools/surfaces.py` |
 | MetalPlates006, MetalPlates001, DiamondPlate003 | No longer used (replaced by the surface shader) |
+| AverlineWalnut | Averline interiors; drawn by our own script (`Tools/averline_common.py`), not from ambientCG |
 | Rock050 | Asteroids — `asteroid_rock.tres` |
 
 Import settings: VRAM compressed with mipmaps (3D use); `*_NormalGL.jpg` imported as normal maps.
