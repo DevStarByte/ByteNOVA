@@ -6,7 +6,7 @@ Names, logos and shapes are our own: nothing copied from Star Citizen, other gam
 | Manufacturer | Niche | Ships |
 |---|---|---|
 | Halden Orbital Works | sturdy general-purpose working ships | Kestrel Mk I, Petrel GS-1 |
-| Tarnholt Heavy Works | heavy haulage and mining | Drover H-96; Auger (in work) |
+| Tarnholt Heavy Works | heavy haulage and mining | Drover H-96, Auger M-80 |
 | Averline Coachworks | elegant touring and exploration | Solenne; Longmere (in work) |
 | Isenmark Arsenal | military | IM-7 Ravelin, IM-21 Barbican |
 | Ruddock Yard | cheap, rugged frontier craft | Tinker, Bollard |

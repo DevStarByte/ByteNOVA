@@ -10916,6 +10916,13 @@ Port = NodePath("../DockingPort")
 ShipId = "eyebright_sv4"
 ScreenM = Vector2(1.12, 0.8)
 
+[node name="Showroom_tarnholt_auger" type="Node3D" parent="." node_paths=PackedStringArray("Port")]
+position = Vector3(21.4, 1.5, -54.88)
+script = ExtResource("12_yard")
+Port = NodePath("../DockingPort")
+ShipId = "tarnholt_auger"
+ScreenM = Vector2(1.12, 0.8)
+
 [node name="HangarLight" type="OmniLight3D" parent="."]
 position = Vector3(0, 15, -25)
 light_energy = 8.0
