@@ -1,0 +1,13 @@
+[
+  {
+    "type": "sensor",
+    "id": "ci_sr9_array",
+    "name": "SR-9 Survey Ring",
+    "massKg": 1400,
+    "integrity": 140,
+    "powerDrawW": 300000,
+    "rangeM": 40000,
+    "lockTimeS": 2.4,
+    "lockConeDeg": 30
+  }
+]
