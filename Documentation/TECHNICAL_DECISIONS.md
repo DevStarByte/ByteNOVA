@@ -1881,4 +1881,6 @@ x1.08, cool shadows and warm highlights, a soft vignette and fine film grain tha
 cards stay crisp on top. `TRAILER_LOOK=0` turns the finish off. It adds about 0.12 s per 1080p frame to the build.
 **Check:** a 900p sample built from the earlier 900p frames (`/tmp/sample/ByteNOVA_trailer_sample_900p.mp4`, 4m13
 build) was inspected frame by frame: cards are crisp, stations and engines bloom softly, the interiors read warmer,
-the grain is subtle; the final full HD build with the finish is the remaining step.
+the grain is subtle. **Final build (2026-12-26):** `Tools/make_trailer.sh` ran end to end in full HD in about 17
+minutes (RC=0): 1920x1080, 30 fps, 65.1 s, H.264 + AAC, 223.7 MB; poster 520 KB, GIF preview 14.8 MB; frames pulled
+from the MP4 show crisp cards over the graded picture; the website was rebuilt from the 1080p frames and poster.
