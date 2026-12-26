@@ -166,12 +166,22 @@ def seat(s, SX=-1.2):
     s.cyl("paper", (SX - 0.08, 0.1, -2.795), (SX - 0.05, 0.42, -2.79), 0.02, n=10)
 
 
-def gauge(s, pos, rot, needle):
-    """A steam gauge on a panel facing local +Z."""
+GAUGES = ("FUEL", "AIR", "HEAT", "CHARGE", "HOLD")      # NeedleGauge.Reading
+
+
+def gauge(s, pos, rot, reads):
+    """A steam gauge on a panel facing local +Z, with a live needle."""
     with s.at(pos, rot):
         s.cyl("dark", (0, 0, 0), (0, 0, 0.02), 0.058, n=18, c=0.004)
         s.cyl("dial", (0, 0, 0.018), (0, 0, 0.022), 0.047, n=18)
-        s.cbox("robin", (0.012, 0.012, 0.024), (0.045, 0.005, 0.003), 0, (0, 0, needle))
+        for k in range(7):      # ticks over the needle's 270 degrees
+            a = PI * (1.25 - 1.5 * k / 6)
+            s.cbox("dark", (0.04 * math.cos(a), 0.04 * math.sin(a), 0.0225), (0.009, 0.0025, 0.001), 0, (0, 0, a))
+    s.node(s.uniq("Gauge"), "gauge", pos, rot, Reads=GAUGES.index(reads))
+    down, out = -0.027, 0.0235      # the label, low on the dial
+    tilt, turn = rot[0], rot[1]
+    y, z = down * math.cos(tilt) - out * math.sin(tilt), down * math.sin(tilt) + out * math.cos(tilt)
+    s.text(reads, (pos[0] + z * math.sin(turn), pos[1] + y, pos[2] + z * math.cos(turn)), 0.0075, rot)
 
 
 def throttle(s):
