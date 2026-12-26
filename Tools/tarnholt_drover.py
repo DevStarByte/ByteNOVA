@@ -83,10 +83,12 @@ x.box("grating", (-0.46, 3.2, -3.3), (0.46, 3.235, 5.3), 0)
 
 # name boards on the upper longerons, crane fashion
 for sx in (-1, 1):
-    x.box("bone2", (sx * 4.24, 2.18, -2.7), (sx * 4.29, 2.72, 4.7), 0.012)
-    s.text("TARNHOLT", (sx * 4.295, 2.44, 1.0), (sx, 0, 0), 0.5, (0.045, 0.045, 0.048))
-    th.emblem(x, (sx * 4.293, 2.45, -2.25), (0, 0, -sx), ALONG_Y, 0.46, "black")
-    th.emblem(x, (sx * 4.293, 2.45, 4.25), (0, 0, -sx), ALONG_Y, 0.46, "black")
+    x.box("bone2", (sx * 4.56, 2.18, -2.7), (sx * 4.61, 2.72, 4.7), 0.012)
+    for z in (-2.0, -0.95, 0.9, 2.95, 4.2):          # stand-offs, clear of the portal corners
+        x.beam("frame", (sx * 4.2, 2.45, z), (sx * 4.57, 2.45, z), 0.06, 0.1)
+    s.text("TARNHOLT", (sx * 4.615, 2.44, 1.0), (sx, 0, 0), 0.5, (0.045, 0.045, 0.048))
+    th.emblem(x, (sx * 4.613, 2.45, -2.25), (0, 0, -sx), ALONG_Y, 0.46, "black")
+    th.emblem(x, (sx * 4.613, 2.45, 4.25), (0, 0, -sx), ALONG_Y, 0.46, "black")
 
 for sx, side_name in ((-1, "Port"), (1, "Stbd")):
     s.lamp(f"BinLight{side_name}", (sx * 5.2, 3.4, 1.0), 6.5, 1.2)
@@ -102,7 +104,7 @@ for sx in (-1, 1):
     for z0, z1 in ((-3.45, -2.5), (-2.4, -1.1), (-1.0, 0.3), (0.4, 1.7), (1.8, 3.1), (3.2, 4.5), (4.6, 5.25)):
         th.wall_dress(n, sx * 0.75, -sx, z0, z1, pitch=1.3, rail=False)
     for k, z in enumerate((-1.75, 1.05, 3.85)):              # hatches into the ore bins
-        mod.bin_hatch(n, s, sx, z, 2 * k + (1 if sx < 0 else 2), 4 + k % 2)
+        mod.bin_hatch(n, s, sx, z, 2 * k + (1 if sx < 0 else 2), 3)
 n.box("grating", (-0.36, DECK, -3.4), (0.36, DECK + 0.008, 5.25), 0)
 for z in (-3.0, -0.35, 2.45, 5.0):
     n.box("frame2", (-0.2, CEIL - 0.05, z - 0.14), (0.2, CEIL, z + 0.14), 0.012)

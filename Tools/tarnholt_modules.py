@@ -393,6 +393,8 @@ def crew_module(x, n, s, label, registry, spine_name="SPINE WALK"):
     n.stripes((-3.42, DECK + 0.002, PC + 0.55), (0, 0, -1), (1, 0, 0), 1.1, 0.12, 9, 0.002)
 
     # ---- scripted nodes
+    s.hud((-0.72, 1.05, -11.05))
+    n.rod("frame", (-0.72, 0.55, -11.3), (-0.72, 0.92, -11.06), 0.012, 8)
     s.seat("PilotSeat", (-0.72, 0.25, SEAT_Z), 0, exit=(0.45, -0.75, 0.85))
     s.seat("CoPilotSeat", (0.72, 0.25, SEAT_Z), 1, "Sit in the second seat", exit=(-0.45, -0.75, 0.85))
     TILT = (-math.atan2(0.792, 0.61), 0, 0)
@@ -621,9 +623,8 @@ def bins_module(x, s, portals, plate, outline=BIN):
             # level gauge: a column of lamps beside the number board
             gz = z0 + 0.1 + (z1 - z0 - 0.2) * 0.13
             x.box("dark", (4.0, board - 0.72, gz - 0.05), (4.07, board + 0.63, gz + 0.05), 0.01)
-            fill = (7, 5, 8)[n]
             for i in range(10):
-                x.box("amber" if i < fill else "frame2", (4.06, board - 0.66 + 0.128 * i, gz - 0.03), (4.082, board - 0.6 + 0.128 * i, gz + 0.03), 0.004)
+                s.gauge((sx * 4.06, board - 0.66 + 0.128 * i, gz - 0.03), (sx * 4.082, board - 0.6 + 0.128 * i, gz + 0.03), (n + (i + 0.5) / 10) / (len(portals) - 1))
             s.text(f"{2 * n + (1 if sx < 0 else 2)}", (sx * 4.056, board + 0.23, (z0 + z1) / 2), (sx, 0, 0), 0.62, (0.05, 0.05, 0.05))
             s.text(plate, (sx * 4.056, board - 0.27, (z0 + z1) / 2), (sx, 0, 0), 0.1, (0.05, 0.05, 0.05))
 
@@ -631,8 +632,8 @@ def bins_module(x, s, portals, plate, outline=BIN):
     both(x, bins)
 
 
-def bin_hatch(n, s, sx, z, number, level):
-    """The hand-wheel hatch from the spine walk into a bin, with its fill lamps (level of 6)."""
+def bin_hatch(n, s, sx, z, number, pairs):
+    """The hand-wheel hatch from the spine walk into a bin, with its fill lamps; pairs: bin pairs aboard."""
     X = sx * 0.72
     n.box("frame", (X, -0.02, z - 0.36), (X - sx * 0.03, 1.12, z + 0.36), 0.03)
     n.box("ochre2", (X - sx * 0.02, 0.05, z - 0.29), (X - sx * 0.055, 1.05, z + 0.29), 0.03)
@@ -646,4 +647,5 @@ def bin_hatch(n, s, sx, z, number, level):
             n.box("steel", (X - sx * 0.02, y - 0.05, z + q - 0.03), (X - sx * 0.07, y + 0.05, z + q + 0.03), 0.008)
     s.text(f"BIN {number}", (X - sx * 0.058, 0.86, z), (-sx, 0, 0), 0.11, (0.05, 0.05, 0.05))
     for i in range(6):
-        n.box("amber" if i < level else "frame2", (X - sx * 0.03, 1.2, z - 0.2 + 0.07 * i), (X - sx * 0.045, 1.23, z - 0.15 + 0.07 * i), 0.002)
+        s.gauge((X - sx * 0.03, 1.2, z - 0.2 + 0.07 * i), (X - sx * 0.045, 1.23, z - 0.15 + 0.07 * i), ((number - 1) // 2 + (i + 0.5) / 6) / pairs)
+    n.box("frame", (X, 1.185, z - 0.22), (X - sx * 0.032, 1.245, z + 0.22), 0.004)

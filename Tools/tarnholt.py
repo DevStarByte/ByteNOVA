@@ -701,6 +701,7 @@ SCRIPTS = {
     "mfd": "Presentation/Cockpit/CockpitMfd.cs", "repair": "Gameplay/Interaction/RepairPanel.cs", "breaches": "Gameplay/Ships/CabinBreaches.cs",
     "light": "Presentation/Cockpit/CabinLighting.cs", "airlock": "Gameplay/Interaction/Airlock.cs", "door": "Gameplay/Interaction/Door.cs",
     "extinguisher": "Gameplay/Interaction/ExtinguisherStation.cs", "fires": "Gameplay/Ships/CabinFires.cs",
+    "hud": "Presentation/Diegetic/CanopyHud.cs", "gauges": "Gameplay/Ships/Brands/Tarnholt/BinGauges.cs", "cutter": "Gameplay/Ships/Brands/Tarnholt/CutterRig.cs",
     "airlock_panel": "Gameplay/Interaction/AirlockPanel.cs", "cargo": "Gameplay/Interaction/CargoAccess.cs",
 }
 
@@ -708,11 +709,17 @@ SCRIPTS = {
 def vec(v): return "Vector{}({})".format(len(v), ", ".join(f"{x:.5g}" for x in v))
 
 
+DISPLAY = "Color(0.9, 0.92, 0.84, 1)"       # bone-white figures; amber and red are left to warnings
+BEZEL = "Color(0.04, 0.042, 0.046, 1)"
+CABIN = "Color(1, 0.94, 0.86, 1)"           # plain work light
+
+
 class Scene:
     def __init__(self, name, model_dir, ship_json):
         self.name, self.dir, self.json = name, model_dir, ship_json
         self.subs, self.ids, self.hull, self.fit, self.tail, self.shapes, self.names = [], {}, [], [], [], [], set()
         self.used = set()
+        self.lamps = []              # bin gauge lamps: centre, size, share of the hold that lights them
         self.offset = (0, 0, 0)      # where placed() puts the module being built
 
     def on(self, p): return add(p, self.offset)
@@ -775,7 +782,14 @@ class Scene:
         self.node(name, "seat", pos, {"EyeOffset": "Vector3(0, 0.85, 0.15)", "ExitOffset": vec(exit), "Role": role} | ({"Prompt": f'"{prompt}"'} if prompt else {}), rot)
 
     def mfd(self, name, pos, rot, page, wh=(0.42, 0.32)):
-        self.node(name, "mfd", pos, {"Page": page, "SizeM": vec(wh)}, rot)
+        self.node(name, "mfd", pos, {"Page": page, "SizeM": vec(wh), "Tint": DISPLAY, "Background": "Color(0.018, 0.02, 0.022, 1)", "Bezel": BEZEL}, rot)
+
+    def hud(self, pos):
+        self.node("CanopyHud", "hud", pos, {"Tint": DISPLAY, "Bezel": BEZEL}, (0.12, 0, 0))
+
+    def gauge(self, lo, hi, level):
+        """One fill lamp, lit from this share of the whole hold on."""
+        self.lamps.append((self.on(mul(add(lo, hi), 0.5)), tuple(abs(v) for v in sub(hi, lo)), level))
 
     def panel(self, name, pos, yaw, title, slots):
         self.node(name, "repair", pos, {"Title": f'"{title}"', "Slots": f"PackedStringArray({', '.join(json.dumps(s) for s in slots)})"}, (0, yaw, 0))
@@ -786,7 +800,7 @@ class Scene:
 
     def cabin_light(self, name, pos, rng, energy=0.7):
         self.used.add("light")
-        self.tail.append(f'[node name="{name}" type="OmniLight3D" parent="." node_paths=PackedStringArray("Ship")]\nposition = {vec(self.on(pos))}\nlight_color = Color(1, 0.9, 0.78, 1)\n'
+        self.tail.append(f'[node name="{name}" type="OmniLight3D" parent="." node_paths=PackedStringArray("Ship")]\nposition = {vec(self.on(pos))}\nlight_color = {CABIN}\nNormal = {CABIN}\n'
                          f'light_energy = {energy}\nomni_range = {rng}\nscript = ExtResource("light")\nShip = NodePath("..")\nStrips = SubResource("strip_mat")\n')
 
     def lamp(self, name, pos, rng, energy, rgb=(1, 0.93, 0.8)):
@@ -812,8 +826,13 @@ class Scene:
         self.node("ExtinguisherStation", "extinguisher", extinguisher, {"Mesh": 'NodePath("../Fittings/Extinguisher")'}, paths=("Ship", "Mesh"))
         self.tail.append('[node name="CabinFires" type="Node3D" parent="." node_paths=PackedStringArray("Ship", "Extinguisher")]\nscript = ExtResource("fires")\nShip = NodePath("..")\nExtinguisher = NodePath("../ExtinguisherStation")\n')
 
-    def write(self, models, spawn):
-        """models: {prefix: Model}. Writes the .obj files and the scene; stops if exterior parts reach into the cabin."""
+    def group(self, name, pos, rot=(0, 0, 0), parent="Fittings"):
+        """An empty node for moving parts; returns its path."""
+        self.fit.append(f'[node name="{name}" type="Node3D" parent="{parent}"]\nposition = {vec(pos)}\nrotation = {vec(rot)}\n')
+        return f"{parent}/{name}"
+
+    def write(self, models, spawn, moving={}):
+        """models: {prefix: Model}; moving: {prefix: (Model in its own frame, [groups that carry a copy])}. Writes the .obj files and the scene; stops if exterior parts reach into the cabin."""
         data = json.load(open(self.json))
         bad = [b for p, m in models.items() if p == "ext_" for b in m.intruders(data["cabin"]["zones"])]
         if bad:
@@ -829,6 +848,16 @@ class Scene:
                 ext.append(f'[ext_resource type="ArrayMesh" path="res://{folder}/{prefix}{m}.obj" id="{rid}"]\n')
                 shadow = "" if prefix == "ext_" and m not in ("glass", "lamp", "plasma") else "cast_shadow = 0\n"
                 self.fit.append(f'[node name="{prefix}{m}" type="MeshInstance3D" parent="Fittings"]\n{shadow}material_override = {self.material(m, True)}\nmesh = ExtResource("{rid}")\n')
+        for prefix, (model, parents) in moving.items():
+            tris += model.write(folder, prefix) * len(parents)
+            for m in model.faces:
+                ext.append(f'[ext_resource type="ArrayMesh" path="res://{folder}/{prefix}{m}.obj" id="o_{prefix}{m}"]\n')
+                self.fit += [f'[node name="{prefix}{m}" type="MeshInstance3D" parent="{p}"]\nmaterial_override = {self.material(m, True)}\nmesh = ExtResource("o_{prefix}{m}")\n' for p in parents]
+        if self.lamps:
+            pack = lambda i: "PackedVector3Array(" + ", ".join(f"{v:.4g}" for l in self.lamps for v in l[i]) + ")"
+            self.used.add("gauges")
+            self.tail.append('[node name="BinGauges" type="Node3D" parent="." node_paths=PackedStringArray("Ship")]\nscript = ExtResource("gauges")\nShip = NodePath("..")\n'
+                             f'At = {pack(0)}\nSize = {pack(1)}\nLevel = PackedFloat32Array({", ".join(f"{l[2]:.4g}" for l in self.lamps)})\nLit = {DISPLAY}\n')
         self.used |= {"ctrl", "interior"}
         scripts = "".join(f'[ext_resource type="Script" path="res://{SCRIPTS[s]}" id="{s}"]\n' for s in SCRIPTS if s in self.used)
         head = scripts + surfaces.ext_resources() + '[ext_resource type="Material" path="res://Assets/Materials/deck_plate.tres" id="m_deck"]\n' + "".join(ext)

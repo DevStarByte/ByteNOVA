@@ -20,6 +20,11 @@ and drives at the other. It is still working. Everything we have sold since is t
 2. **Chisel cab:** a raked glass wedge held low between two tusks and a push bar.
 3. **Standing sails:** the radiators rise from the stern in a V.
 
+## What you read
+- **Bone-white displays** on near-black, in every seat. Amber and red mean something is wrong, so we use them for nothing else.
+- **Bin gauges you can trust.** A column of lamps on each bin and a row at each hatch show the real hold. Bins fill in pairs, port
+  and starboard, front pair first. All lamps amber: full.
+
 ## Paint
 | Name | Hex | Where |
 |---|---|---|
@@ -107,5 +112,8 @@ fix the second part."* We fixed it by giving the drill its own arm and lifting t
 idea too. On their old rig, somebody had to open a hatch to see whether the crusher was jammed, and the crews have a saying about
 that: *"Look through the glass. You'll want the fingers later."*
 
-> **What works in the game today:** the cutter does. In Mining mode the beam fires from the boom tip and the ore goes into the bins.
-> The boom, the jaws and the crusher don't move yet, and the fill lamps on both ships' bins don't follow the load.
+**On the job.** The jaws stay shut over the lens in flight and open when you switch to Mining. While the beam cuts they bite, the
+crusher rolls turn, and the light under the sight glass goes amber. When it is white, the rolls are still.
+
+> **What works in the game today:** the cutter. In Mining mode the beam fires from the boom tip and the ore goes into the bins.
+> The boom itself is locked dead ahead, and the jaws and crusher show what the laser is doing; they don't speed it up or hurt anyone.

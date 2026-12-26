@@ -76,6 +76,21 @@ def spine(_):
 CRUSH0, CRUSH1 = -2.3, -1.1        # the crusher's sight glass in the spine floor
 
 
+ROLLS, JAWS = [], []               # scene paths of the moving parts
+roll, claw, barrel, rod = th.Model(), th.Model(), th.Model(), th.Model()      # each in its own frame
+HINGE, PIN, EYE = (0, 0.8, 0.68), (0, 0.68, 0.05), (0, 0.4, 0.27)             # jaw frame: +Y out, +Z ahead; eye from the hinge
+
+
+def crusher_roll():
+    roll.drum("steel", (0, 0, -1.025), (0, 0, 1.025), 0.24, 16)
+    for i in range(9):
+        for k in range(8):
+            a = 2 * math.pi * (k + 0.5 * (i % 2)) / 8
+            r = (math.cos(a), math.sin(a), 0)
+            p = add((0, 0, -0.895 + 0.225 * i), th.mul(r, 0.22))
+            roll.beam("bell", p, add(p, th.mul(r, 0.13)), 0.08, 0.1, up=ALONG_Z, c=0)
+
+
 def crusher():
     """Two toothed rolls in an open-topped housing under the sight glass, chutes to the first bins."""
     for sx in (-1, 1):
@@ -84,13 +99,7 @@ def crusher():
             x.box("frame", (sx * 1.09, -1.12, z - 0.05), (sx * 1.17, 0.34, z + 0.05), 0.012)
         x.beam("frame2", (sx * 1.1, -0.35, -1.75), (sx * 1.75, -0.75, -1.75), 0.8, 0.3)
         c = (sx * 0.36, -0.12)
-        x.drum("steel", (*c, -2.75), (*c, -0.7), 0.24, 16)
-        for i in range(9):
-            for k in range(8):
-                a = 2 * math.pi * (k + 0.5 * (i % 2)) / 8
-                r = (math.cos(a), math.sin(a), 0)
-                p = add((*c, -2.62 + 0.225 * i), th.mul(r, 0.22))
-                x.beam("bell", p, add(p, th.mul(r, 0.13)), 0.08, 0.1, up=ALONG_Z, c=0)
+        ROLLS.append(s.group("Roll" + ("Port" if sx < 0 else "Stbd"), s.on((*c, -1.725))))
         x.drum("frame2", (*c, -0.7), (*c, -0.35), 0.2, 18)      # gear motors
         x.box("lamp", (sx * 0.96, 0.18, -2.2), (sx * 1.0, 0.24, -1.2), 0.008)
     for z in (-2.85, -0.7):
@@ -149,6 +158,7 @@ def boom():
 
 def head():
     """The CL-2 cutter: main lens, four pre-heaters, dust shroud, three toothed jaws. Local Z points ahead."""
+    s.group("CutterHead", s.on((WRIST[0], WRIST[1], WRIST[2] - 0.1)), (0, math.pi, 0))
     with x.at((WRIST[0], WRIST[1], WRIST[2] - 0.1), (-1, 0, 0), (0, 1, 0), (0, 0, -1)):
         x.lathe("frame", (0, 0, 0), ALONG_Z, [(-0.3, 0), (-0.3, 0.3), (-0.2, 0.40), (0.12, 0.40), (0.12, 0.47), (0.24, 0.47)], 32)
         x.bolts("steel", [(0.435 * math.cos(a), 0.435 * math.sin(a), 0.24) for a in (math.pi * k / 6 for k in range(12))], ALONG_Z, 0.02, 0.02)
@@ -172,19 +182,31 @@ def head():
             for off in (-0.13, 0.13):
                 x.beam("frame", at(0.6, 0.65, off), at(0.86, 0.68, off), 0.05, 0.22, up=ALONG_Z)
             x.drum("steel", at(0.8, 0.68, -0.19), at(0.8, 0.68, 0.19), 0.055, 14)
-            pts = [at(0.8, 0.68), at(1.12, 1.15), at(1.2, 1.65), at(1.02, 2.1)]
-            for (p, q), wide in zip(zip(pts, pts[1:]), (0.2, 0.26, 0.24)):
-                x.beam("frame2", p, add(q, th.mul(th.unit(th.sub(q, p)), 0.04)), wide, 0.13, up=r, c=0.03)
-                x.beam("ochre2", add(lerp(p, q, 0.15), th.mul(r, 0.07)), add(lerp(p, q, 0.85), th.mul(r, 0.07)), wide * 0.6, 0.03, up=r, c=0.012)
-            for off in (-0.1, 0.0, 0.1):        # teeth
-                p, q = at(1.05, 2.0, off), at(0.74, 2.42, off * 1.15)
-                x.lathe("steel", p, th.sub(q, p), [(0, 0.055), (0.22, 0.05), (th.size(th.sub(q, p)), 0.008), (th.size(th.sub(q, p)), 0)], 8)
-            x.drum("frame", at(0.66, 0.05), at(0.92, 0.6), 0.055, 14)
-            x.rod("steel", at(0.85, 0.45), at(1.1, 1.0), 0.03, 10)
-            x.drum("frame", at(0.68, 0.05, -0.1), at(0.68, 0.05, 0.1), 0.07, 12)
+            for off in (-0.1, 0.1):
+                x.beam("frame", at(0.42, 0.05, off), at(0.72, 0.05, off), 0.05, 0.14, up=ALONG_Z)
+            jaw = s.group(f"Jaw{k + 1}", (0, 0, 0), (0, 0, a - math.pi / 2), "Fittings/CutterHead")
+            JAWS.append([s.group(name, p, parent=jaw) for name, p in (("Claw", HINGE), ("Barrel", PIN), ("Rod", add(HINGE, EYE)))])
         for k in range(8):                      # coolant lines round the body
             a = 2 * math.pi * (k + 0.25) / 8
             x.tube("copper", [(math.cos(a) * q, math.sin(a) * q, z) for z, q in ((0.2, 0.46), (0.36, 0.63), (0.95, 0.665), (1.05, 0.62))], 0.016, 6)
+
+
+def jaw_parts():
+    pts = [th.sub((0, r, z), HINGE) for r, z in ((0.8, 0.68), (1.12, 1.15), (1.2, 1.65), (1.02, 2.1))]
+    for (p, q), wide in zip(zip(pts, pts[1:]), (0.2, 0.26, 0.24)):
+        claw.beam("frame2", p, add(q, th.mul(th.unit(th.sub(q, p)), 0.04)), wide, 0.13, up=ALONG_Y, c=0.03)
+        claw.beam("ochre2", add(lerp(p, q, 0.15), (0, 0.07, 0)), add(lerp(p, q, 0.85), (0, 0.07, 0)), wide * 0.6, 0.03, up=ALONG_Y, c=0.012)
+    for off in (-0.1, 0.0, 0.1):        # teeth
+        p, q = th.sub((off, 1.05, 2.0), HINGE), th.sub((off * 1.15, 0.74, 2.42), HINGE)
+        size = th.size(th.sub(q, p))
+        claw.lathe("steel", p, th.sub(q, p), [(0, 0.055), (0.22, 0.05), (size, 0.008), (size, 0)], 8)
+    for off in (-0.06, 0.06):           # lugs for the ram
+        claw.beam("frame2", (off, 0.2, 0.3), (off, 0.43, 0.27), 0.035, 0.12, up=ALONG_Z)
+    claw.drum("steel", (-0.09, *EYE[1:]), (0.09, *EYE[1:]), 0.03, 10)
+    barrel.drum("frame", (0, 0, -0.06), (0, 0, 0.72), 0.055, 14)
+    barrel.drum("frame", (-0.09, 0, 0), (0.09, 0, 0), 0.07, 12)
+    rod.rod("steel", (0, 0, -0.62), (0, 0, 0), 0.03, 10)
+    rod.drum("steel", (-0.04, 0, 0), (0.04, 0, 0), 0.05, 12)
 
 
 def survey_array():
@@ -215,7 +237,7 @@ def spine_walk():
         for z0, z1 in ((-3.45, -2.5), (-2.4, -1.1), (-1.0, 0.3), (0.4, 1.7), (1.8, 2.45)):
             th.wall_dress(n, sx * 0.75, -sx, z0, z1, pitch=1.3, rail=False)
         for k, z in enumerate((-1.75, 1.05)):
-            mod.bin_hatch(n, s, sx, z, 2 * k + (1 if sx < 0 else 2), 3 + 2 * k)
+            mod.bin_hatch(n, s, sx, z, 2 * k + (1 if sx < 0 else 2), 2)
     for z in (CRUSH0, CRUSH1):
         n.box("frame", (-0.4, DECK - 0.16, z - 0.03), (0.4, DECK + 0.006, z + 0.03), 0.004)
     for t in (-1.9, -1.5):
@@ -249,8 +271,13 @@ with placed((x, n), s, (0, 0, SHIFT)):
         th.portal(x, z, line=LINE)
     both(x, frame)
     both(x, spine)
+    crusher_roll()
+    jaw_parts()
     crusher()
     boom()
+    def to(paths): return "[" + ", ".join(f'NodePath("../{p}")' for p in paths) + "]"
+    s.node("CutterRig", "cutter", (0, 0, -16), {"Claws": to(j[0] for j in JAWS), "Barrels": to(j[1] for j in JAWS), "Rods": to(j[2] for j in JAWS), "Eye": th.vec(EYE), "ClosedRad": 0.355,
+                                                "Rolls": to(ROLLS), "CrusherLight": 'NodePath("../Fittings/CrusherGlow")'}, paths=("Ship", "Claws", "Barrels", "Rods", "Rolls", "CrusherLight"))
     survey_array()
     for sx, side_name in ((-1, "Port"), (1, "Stbd")):       # name boards
         x.box("bone2", (sx * 4.56, 3.43, -2.85), (sx * 4.61, 3.97, 2.05), 0.012)
@@ -266,4 +293,5 @@ with placed((x, n), s, (0, 0, SHIFT)):
         s.hull_shape(name, lo, hi)
 
 if __name__ == "__main__":
-    s.write({"ext_": x, "int_": n}, (0, DECK + LIFT, SHIFT - 6.3))
+    s.write({"ext_": x, "int_": n}, (0, DECK + LIFT, SHIFT - 6.3),
+            {"roll_": (roll, ROLLS), "claw_": (claw, [j[0] for j in JAWS]), "barrel_": (barrel, [j[1] for j in JAWS]), "rod_": (rod, [j[2] for j in JAWS])})
