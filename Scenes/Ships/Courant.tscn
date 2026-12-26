@@ -17,6 +17,7 @@
 [ext_resource type="Script" path="res://Presentation/Diegetic/CanopyHud.cs" id="hud"]
 [ext_resource type="Script" path="res://Presentation/Cockpit/MasterCaution.cs" id="caution"]
 [ext_resource type="Script" path="res://Gameplay/Interaction/FleetConsole.cs" id="fleet"]
+[ext_resource type="Script" path="res://Gameplay/Ships/Brands/Skerrow/SplitBoard.cs" id="splits"]
 [ext_resource type="Shader" path="res://Assets/Materials/surface.gdshader" id="surface"]
 [ext_resource type="Texture2D" path="res://Assets/Textures/DiamondPlate008C/DiamondPlate008C_Color.jpg" id="t_diamondplate008c_color"]
 [ext_resource type="Texture2D" path="res://Assets/Textures/DiamondPlate008C/DiamondPlate008C_NormalGL.jpg" id="t_diamondplate008c_normalgl"]
@@ -78,6 +79,13 @@ albedo_color = Color(0.9, 0.9, 0.85, 1)
 emission_enabled = true
 emission = Color(1, 0.94, 0.84, 1)
 emission_energy_multiplier = 1.5
+
+[sub_resource type="SystemFont" id="mono"]
+font_names = PackedStringArray("JetBrains Mono", "DejaVu Sans Mono", "Liberation Mono", "monospace")
+
+[sub_resource type="FontVariation" id="leaning_mono"]
+base_font = SubResource("mono")
+variation_transform = Transform2D(1, 0.18, 0, 1, 0, 0)
 
 [sub_resource type="ShaderMaterial" id="s0"]
 shader = ExtResource("surface")
@@ -1229,42 +1237,62 @@ EyeOffset = Vector3(0, 0.85, 0.1)
 ExitOffset = Vector3(0, -0.45, 1.05)
 
 [node name="MfdCenter" type="Node3D" parent="." node_paths=PackedStringArray("Ship")]
-position = Vector3(0, -0.2, -8.155)
+position = Vector3(0, -0.222, -8.155)
 rotation = Vector3(-0.2, 0, 0)
 script = ExtResource("mfd")
 Ship = NodePath("..")
+Tint = Color(0.4, 0.95, 0.9, 1)
+Background = Color(0.004, 0.03, 0.034, 1)
+Bezel = Color(0.25, 0.255, 0.27, 1)
+Typeface = SubResource("leaning_mono")
 Page = 2
-SizeM = Vector2(0.38, 0.29)
+SizeM = Vector2(0.335, 0.268)
 
 [node name="MfdLeft" type="Node3D" parent="." node_paths=PackedStringArray("Ship")]
-position = Vector3(-0.425, -0.19, -8.13)
+position = Vector3(-0.425, -0.215, -8.075)
 rotation = Vector3(-0.2, 0.3, 0)
 script = ExtResource("mfd")
 Ship = NodePath("..")
+Tint = Color(0.4, 0.95, 0.9, 1)
+Background = Color(0.004, 0.03, 0.034, 1)
+Bezel = Color(0.25, 0.255, 0.27, 1)
+Typeface = SubResource("leaning_mono")
 Page = 0
-SizeM = Vector2(0.36, 0.29)
+SizeM = Vector2(0.335, 0.268)
 
 [node name="MfdRight" type="Node3D" parent="." node_paths=PackedStringArray("Ship")]
-position = Vector3(0.425, -0.19, -8.13)
+position = Vector3(0.425, -0.215, -8.075)
 rotation = Vector3(-0.2, -0.3, 0)
 script = ExtResource("mfd")
 Ship = NodePath("..")
+Tint = Color(0.4, 0.95, 0.9, 1)
+Background = Color(0.004, 0.03, 0.034, 1)
+Bezel = Color(0.25, 0.255, 0.27, 1)
+Typeface = SubResource("leaning_mono")
 Page = 1
-SizeM = Vector2(0.36, 0.29)
+SizeM = Vector2(0.335, 0.268)
 
 [node name="MfdPower" type="Node3D" parent="." node_paths=PackedStringArray("Ship")]
-position = Vector3(0.745, -0.27, -7.87)
+position = Vector3(0.735, -0.255, -7.785)
 rotation = Vector3(-0.35, -0.35, 0)
 script = ExtResource("mfd")
 Ship = NodePath("..")
+Tint = Color(0.4, 0.95, 0.9, 1)
+Background = Color(0.004, 0.03, 0.034, 1)
+Bezel = Color(0.25, 0.255, 0.27, 1)
+Typeface = SubResource("leaning_mono")
 Page = 4
 SizeM = Vector2(0.24, 0.19)
 
 [node name="MfdCaution" type="Node3D" parent="." node_paths=PackedStringArray("Ship")]
-position = Vector3(0.03, 0.095, -8.2)
+position = Vector3(0.03, 0.106, -8.2)
 rotation = Vector3(-0.25, 0, 0)
 script = ExtResource("mfd")
 Ship = NodePath("..")
+Tint = Color(0.4, 0.95, 0.9, 1)
+Background = Color(0.004, 0.03, 0.034, 1)
+Bezel = Color(0.25, 0.255, 0.27, 1)
+Typeface = SubResource("leaning_mono")
 Page = 5
 SizeM = Vector2(0.26, 0.10)
 Resolution = Vector2i(640, 256)
@@ -1275,14 +1303,24 @@ rotation = Vector3(-0.25, 0, 0)
 script = ExtResource("caution")
 Ship = NodePath("..")
 
+[node name="SplitBoard" type="Node3D" parent="." node_paths=PackedStringArray("Ship")]
+position = Vector3(0.352, 0.112, -8.2)
+rotation = Vector3(-0.25, -0.12, 0)
+script = ExtResource("splits")
+Ship = NodePath("..")
+Tint = Color(0.4, 0.95, 0.9, 1)
+Background = Color(0.004, 0.03, 0.034, 1)
+
 [node name="CanopyHud" type="Node3D" parent="." node_paths=PackedStringArray("Ship")]
 position = Vector3(0, 0.36, -7.95)
 rotation = Vector3(0.1, 0, 0)
 script = ExtResource("hud")
 Ship = NodePath("..")
+Tint = Color(0.4, 0.95, 0.9, 1)
+Bezel = Color(0.25, 0.255, 0.27, 1)
 
 [node name="FleetConsole" type="Node3D" parent="."]
-position = Vector3(-0.745, -0.27, -7.87)
+position = Vector3(-0.735, -0.255, -7.785)
 rotation = Vector3(-0.35, 0.35, 0)
 script = ExtResource("fleet")
 SizeM = Vector2(0.24, 0.17)
@@ -1291,7 +1329,8 @@ SizeM = Vector2(0.24, 0.17)
 position = Vector3(0, 0.92, -6.55)
 script = ExtResource("light")
 Ship = NodePath("..")
-light_color = Color(1, 0.94, 0.86, 1)
+Normal = Color(0.95, 0.98, 1, 1)
+light_color = Color(0.95, 0.98, 1, 1)
 light_energy = 1.3
 omni_range = 3.6
 light_specular = 0.15
@@ -1300,7 +1339,8 @@ light_specular = 0.15
 position = Vector3(0, -0.1, -7.75)
 script = ExtResource("light")
 Ship = NodePath("..")
-light_color = Color(1, 0.94, 0.86, 1)
+Normal = Color(0.95, 0.98, 1, 1)
+light_color = Color(0.95, 0.98, 1, 1)
 light_energy = 0.35
 omni_range = 1.5
 light_specular = 0.15
@@ -1530,6 +1570,10 @@ position = Vector3(-1.13, 0.24, -4.44)
 rotation = Vector3(0, 1.5708, 0)
 script = ExtResource("mfd")
 Ship = NodePath("..")
+Tint = Color(0.4, 0.95, 0.9, 1)
+Background = Color(0.004, 0.03, 0.034, 1)
+Bezel = Color(0.25, 0.255, 0.27, 1)
+Typeface = SubResource("leaning_mono")
 Page = 3
 SizeM = Vector2(0.5, 0.4)
 
@@ -1538,6 +1582,10 @@ position = Vector3(-1.13, 0.24, -4.885)
 rotation = Vector3(0, 1.5708, 0)
 script = ExtResource("mfd")
 Ship = NodePath("..")
+Tint = Color(0.4, 0.95, 0.9, 1)
+Background = Color(0.004, 0.03, 0.034, 1)
+Bezel = Color(0.25, 0.255, 0.27, 1)
+Typeface = SubResource("leaning_mono")
 Page = 1
 SizeM = Vector2(0.34, 0.27)
 
@@ -1546,6 +1594,10 @@ position = Vector3(-1.13, 0.24, -3.995)
 rotation = Vector3(0, 1.5708, 0)
 script = ExtResource("mfd")
 Ship = NodePath("..")
+Tint = Color(0.4, 0.95, 0.9, 1)
+Background = Color(0.004, 0.03, 0.034, 1)
+Bezel = Color(0.25, 0.255, 0.27, 1)
+Typeface = SubResource("leaning_mono")
 Page = 0
 SizeM = Vector2(0.34, 0.27)
 
@@ -1661,7 +1713,8 @@ Prompt = "Secure hold"
 position = Vector3(0, 0.8, -5.7)
 script = ExtResource("light")
 Ship = NodePath("..")
-light_color = Color(1, 0.94, 0.86, 1)
+Normal = Color(0.95, 0.98, 1, 1)
+light_color = Color(0.95, 0.98, 1, 1)
 light_energy = 0.5
 omni_range = 2.0
 light_specular = 0.15
@@ -1670,7 +1723,8 @@ light_specular = 0.15
 position = Vector3(0.1, 0.8, -4.3)
 script = ExtResource("light")
 Ship = NodePath("..")
-light_color = Color(1, 0.94, 0.86, 1)
+Normal = Color(0.95, 0.98, 1, 1)
+light_color = Color(0.95, 0.98, 1, 1)
 light_energy = 0.9
 omni_range = 3.2
 light_specular = 0.15
@@ -1680,7 +1734,8 @@ Strips = SubResource("strip_mat")
 position = Vector3(0.1, 0.8, -2.5)
 script = ExtResource("light")
 Ship = NodePath("..")
-light_color = Color(1, 0.94, 0.86, 1)
+Normal = Color(0.95, 0.98, 1, 1)
+light_color = Color(0.95, 0.98, 1, 1)
 light_energy = 0.8
 omni_range = 3.0
 light_specular = 0.15
@@ -1689,7 +1744,8 @@ light_specular = 0.15
 position = Vector3(0.62, 0.8, -0.8)
 script = ExtResource("light")
 Ship = NodePath("..")
-light_color = Color(1, 0.94, 0.86, 1)
+Normal = Color(0.95, 0.98, 1, 1)
+light_color = Color(0.95, 0.98, 1, 1)
 light_energy = 0.7
 omni_range = 2.4
 light_specular = 0.15
@@ -1698,7 +1754,8 @@ light_specular = 0.15
 position = Vector3(-0.6, 0.8, -0.75)
 script = ExtResource("light")
 Ship = NodePath("..")
-light_color = Color(1, 0.94, 0.86, 1)
+Normal = Color(0.95, 0.98, 1, 1)
+light_color = Color(0.95, 0.98, 1, 1)
 light_energy = 0.7
 omni_range = 2.2
 light_specular = 0.15
@@ -1707,7 +1764,8 @@ light_specular = 0.15
 position = Vector3(0, 0.75, 1.8)
 script = ExtResource("light")
 Ship = NodePath("..")
-light_color = Color(1, 0.94, 0.86, 1)
+Normal = Color(0.95, 0.98, 1, 1)
+light_color = Color(0.95, 0.98, 1, 1)
 light_energy = 1.0
 omni_range = 3.4
 light_specular = 0.15

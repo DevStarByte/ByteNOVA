@@ -445,14 +445,15 @@ def cockpit():
 
 def cockpit_scripts():
     ship.script("PilotSeat", "seat", (0, -0.5, -4.0), {"EyeOffset": "Vector3(0, 0.85, 0.1)", "ExitOffset": "Vector3(0, -0.45, 1.05)"})
-    for name, pos, rot, page, size in (("MfdCenter", (0, -0.20, -4.755), (-0.20, 0, 0), 2, (0.38, 0.29)), ("MfdLeft", (-0.425, -0.19, -4.73), (-0.20, 0.30, 0), 0, (0.36, 0.29)),
-                                       ("MfdRight", (0.425, -0.19, -4.73), (-0.20, -0.30, 0), 1, (0.36, 0.29))):
+    for name, pos, rot, page, size in (("MfdCenter", (0, -0.222, -4.755), (-0.20, 0, 0), 2, (0.335, 0.268)), ("MfdLeft", (-0.425, -0.215, -4.675), (-0.20, 0.30, 0), 0, (0.335, 0.268)),
+                                       ("MfdRight", (0.425, -0.215, -4.675), (-0.20, -0.30, 0), 1, (0.335, 0.268))):
         ship.script(name, "mfd", pos, {"Page": page, "SizeM": "Vector2({}, {})".format(*size)}, rot)
-    ship.script("MfdPower", "mfd", (0.745, -0.27, -4.47), {"Page": 4, "SizeM": "Vector2(0.24, 0.19)"}, (-0.35, -0.35, 0))
-    ship.script("MfdCaution", "mfd", (0.03, 0.095, -4.80), {"Page": 5, "SizeM": "Vector2(0.26, 0.10)", "Resolution": "Vector2i(640, 256)"}, (-0.25, 0, 0))
+    ship.script("MfdPower", "mfd", (0.735, -0.255, -4.385), {"Page": 4, "SizeM": "Vector2(0.24, 0.19)"}, (-0.35, -0.35, 0))
+    ship.script("MfdCaution", "mfd", (0.03, 0.106, -4.80), {"Page": 5, "SizeM": "Vector2(0.26, 0.10)", "Resolution": "Vector2i(640, 256)"}, (-0.25, 0, 0))
     ship.script("MasterCaution", "caution", (-0.16, 0.095, -4.80), rot=(-0.25, 0, 0))
+    ship.script("SplitBoard", "splits", (0.352, 0.112, -4.80), rot=(-0.25, -0.12, 0))
     ship.script("CanopyHud", "hud", (0, 0.36, -4.55), rot=(0.1, 0, 0))
-    ship.script("FleetConsole", "fleet", (-0.745, -0.27, -4.47), {"SizeM": "Vector2(0.24, 0.17)"}, (-0.35, 0.35, 0), {})
+    ship.script("FleetConsole", "fleet", (-0.735, -0.255, -4.385), {"SizeM": "Vector2(0.24, 0.17)"}, (-0.35, 0.35, 0), {})
     ship.light("CockpitLight", (0, 0.92, -3.15), 3.6, 1.3)
     ship.light("DashLight", (0, -0.10, -4.35), 1.5, 0.35)
 

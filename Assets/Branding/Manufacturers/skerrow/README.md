@@ -28,6 +28,18 @@ hit; buy one of ours if you do not.
 
 Hull white and marker citron in the lettering files are `#E9EAE6` and `#D8E021`.
 
+## Displays
+Our screens are aqua on deep teal, in graphite frames, and the lettering leans forward like our name. Citron stays off them: it is too
+close to the amber of a caution, and amber and red mean the same in our ships as in everyone's. The cabin light is a shade cooler
+than most yards', to keep you awake.
+
+**The split board** sits on the glare shield of both ships, right of the caution strip. No buttons:
+- **Left:** a g-dial. The dot shows which way you are being pushed (full scale 6 g), with the total and the peak below it.
+- **Right:** a standing-start clock. Come to rest against the station you are near, or in open space, and it reads ARMED. Move off, and
+  it notes the time to 50, 150 and 250 m/s, next to your best.
+- Docking, a long-range jump, a crash or a change of reference voids the run. Best times are not saved with the game, and
+  a co-op crew member sees "SPLITS AT THE HELM ONLY": the clock runs where the ship is flown.
+
 ## The mark
 `logo.svg` / `logo.png`: two blades leaning forward, with the gap we slip through between them. It is also an S.
 - One colour only: citron on teal, white on dark, or black on light.
@@ -73,7 +85,7 @@ wishbone over the yard door. Pilots still touch it on the way out.
 
 *"If you had time to be scared, you were slow."* (Squall pilots)
 
-**Not in the game yet:** there are no organised races, and the Skerrow gap is a story, not a place on the map. The rows of small
+**Not in the game yet:** there are no organised races or lap gates (the split board times standing starts only), and the Skerrow gap is a story, not a place on the map. The rows of small
 switches on the side consoles are detail only; the seat, displays, access panels, locker, suit locker and airlock work.
 
 ### Courant SC-2: fast courier, crew of one or two

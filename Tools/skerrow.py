@@ -257,7 +257,14 @@ SCRIPTS = {
     "extinguisher": "Gameplay/Interaction/ExtinguisherStation.cs", "fires": "Gameplay/Ships/CabinFires.cs", "cargo": "Gameplay/Interaction/CargoAccess.cs",
     "lockpanel": "Gameplay/Interaction/AirlockPanel.cs", "locker": "Gameplay/Interaction/SuitLocker.cs", "hud": "Presentation/Diegetic/CanopyHud.cs",
     "caution": "Presentation/Cockpit/MasterCaution.cs", "fleet": "Gameplay/Interaction/FleetConsole.cs",
+    "splits": "Gameplay/Ships/Brands/Skerrow/SplitBoard.cs",
 }
+# Displays: aqua on deep teal in graphite frames (citron would read as the amber caution colour). Cabin light a little cooler than Halden's.
+AQUA, DEEP, FRAME, CABIN = "Color(0.4, 0.95, 0.9, 1)", "Color(0.004, 0.03, 0.034, 1)", "Color(0.25, 0.255, 0.27, 1)", "Color(0.95, 0.98, 1, 1)"
+LOOK = {"mfd": {"Tint": AQUA, "Background": DEEP, "Bezel": FRAME, "Typeface": 'SubResource("leaning_mono")'}, "hud": {"Tint": AQUA, "Bezel": FRAME},
+        "splits": {"Tint": AQUA, "Background": DEEP}, "light": {"Normal": CABIN}}
+FONT = ('[sub_resource type="SystemFont" id="mono"]\nfont_names = PackedStringArray("JetBrains Mono", "DejaVu Sans Mono", "Liberation Mono", "monospace")\n\n'
+        '[sub_resource type="FontVariation" id="leaning_mono"]\nbase_font = SubResource("mono")\nvariation_transform = Transform2D(1, 0.18, 0, 1, 0, 0)\n')
 STRIP = ('[sub_resource type="StandardMaterial3D" id="strip_mat"]\nresource_local_to_scene = true\nalbedo_color = Color(0.9, 0.9, 0.85, 1)\n'
          'emission_enabled = true\nemission = Color(1, 0.94, 0.84, 1)\nemission_energy_multiplier = 1.5\n')
 
@@ -316,6 +323,8 @@ class Ship:
         if script in ("door", "airlock"):       # panels in the brand's paint; "panel" names another
             props = dict(props or {})
             props["PanelMaterial"] = f'SubResource("{self.material(props.pop("panel", "white" if script == "door" else "teal"), False)}")'
+        if script in LOOK:
+            props = LOOK[script] | (props or {})
         linked = f' node_paths=PackedStringArray({", ".join(chr(34) + p + chr(34) for p in paths)})' if paths else ""
         lines = [f'[node name="{name}" type="{kind}" parent="."{linked}]', f"position = {vec(pos)}"]
         if rot:
@@ -325,7 +334,7 @@ class Ship:
         self.tail.append("\n".join(lines) + "\n")
 
     def light(self, name, pos, reach, energy=0.7, strips=False):
-        self.script(name, "light", pos, {"light_color": "Color(1, 0.94, 0.86, 1)", "light_energy": energy, "omni_range": reach, "light_specular": 0.15}
+        self.script(name, "light", pos, {"light_color": CABIN, "light_energy": energy, "omni_range": reach, "light_specular": 0.15}
                     | ({"Strips": 'SubResource("strip_mat")'} if strips else {}), kind="OmniLight3D")
 
     def probe(self, name, lo, hi):
@@ -394,7 +403,7 @@ class Ship:
         ext += [f'[ext_resource type="Texture2D" path="{p}" id="{i}"]' for p, i in self.textures.items()]
         used = [line for line in ext if f'ExtResource("{line.split(chr(34))[-2]}")' in subs + body]
         with open(self.scene, "w") as f:
-            f.write("[gd_scene format=3]\n\n" + "\n".join(used) + "\n\n" + STRIP + "\n" + subs + "\n" + body)
+            f.write("[gd_scene format=3]\n\n" + "\n".join(used) + "\n\n" + STRIP + "\n" + FONT + "\n" + subs + "\n" + body)
         print(f"{self.scene}: {len(self.boxes)} walked boxes, {len(meshes)} merged meshes, {triangles} triangles in them")
 
 
