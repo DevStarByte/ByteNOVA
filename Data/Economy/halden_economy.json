@@ -349,6 +349,7 @@
   "shipyard": [
     { "ship": "petrel_gs1", "name": "Petrel GS-1 gunship", "price": 110000, "stations": ["veyra_highport"] },
     { "ship": "ruddock_tinker", "name": "Ruddock Tinker runabout", "price": 14500, "stations": ["veyra_highport"] },
+    { "ship": "ruddock_dray", "name": "Ruddock Dray hauler", "price": 34000, "stations": ["veyra_highport"] },
     { "ship": "im7_ravelin", "name": "IM-7 Ravelin interceptor", "price": 46000, "stations": ["veyra_highport"] },
     { "ship": "squall_sr1", "name": "Skerrow Squall SR-1 racer", "price": 58000, "stations": ["veyra_highport"] },
     { "ship": "comfrey_ra2", "name": "Celandine Comfrey RA-2 ambulance", "price": 78000, "stations": ["veyra_highport"] },

@@ -1253,9 +1253,9 @@ button_mat = sub("StandardMaterial3D", {"shading_mode": 0, "albedo_color": col(0
 TAIL = TAIL.replace("MESH_button", sub("BoxMesh", {"material": f'SubResource("{button_mat}")', "size": vec((0.25, 0.35, 0.1))}))
 # Shipyard showroom on the hangar's back wall: a screen for every ship Highport sells but the first (the ops room kiosk's)
 OFFERS = [o["ship"] for o in json.load(open("Data/Economy/halden_economy.json"))["shipyard"] if "veyra_highport" in o["stations"]][1:]
-assert len(OFFERS) <= 12, "the showroom wall is full"
+assert len(OFFERS) <= 13, "the showroom wall is full"
 TAIL = TAIL.replace("SHOWROOM", "\n".join(f'''[node name="Showroom_{ship}" type="Node3D" parent="." node_paths=PackedStringArray("Port")]
-position = Vector3({4.4 + 1.7 * i:.4g}, 1.5, -54.88)
+position = Vector3({4.4 + 1.62 * i:.4g}, 1.5, -54.88)
 script = ExtResource("12_yard")
 Port = NodePath("../DockingPort")
 ShipId = "{ship}"

@@ -9,7 +9,7 @@ Names, logos and shapes are our own: nothing copied from Star Citizen, other gam
 | Tarnholt Heavy Works | heavy haulage and mining | Drover H-96, Auger M-80 |
 | Averline Coachworks | elegant touring and exploration | Solenne, Longmere |
 | Isenmark Arsenal | military | IM-7 Ravelin, IM-21 Barbican |
-| Ruddock Yard | cheap, rugged frontier craft | Tinker, Bollard |
+| Ruddock Yard | cheap, rugged frontier craft | Tinker, Dray, Bollard |
 | Celandine Institute | science and medical | Comfrey RA-2, Eyebright SV-4 |
 | Skerrow Speedworks | racing and fast couriers | Squall SR-1, Courant SC-2 |
 

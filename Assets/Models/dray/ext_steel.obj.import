@@ -1,0 +1,25 @@
+[remap]
+
+importer="wavefront_obj"
+importer_version=1
+type="Mesh"
+uid="uid://duik5oh4l1ish"
+path="res://.godot/imported/ext_steel.obj-2528a1ef9210ccb9cf6298f734f68de8.mesh"
+
+[deps]
+
+files=["res://.godot/imported/ext_steel.obj-2528a1ef9210ccb9cf6298f734f68de8.mesh"]
+
+source_file="res://Assets/Models/dray/ext_steel.obj"
+dest_files=["res://.godot/imported/ext_steel.obj-2528a1ef9210ccb9cf6298f734f68de8.mesh", "res://.godot/imported/ext_steel.obj-2528a1ef9210ccb9cf6298f734f68de8.mesh"]
+
+[params]
+
+generate_tangents=true
+generate_lods=true
+generate_shadow_mesh=true
+generate_lightmap_uv2=false
+generate_lightmap_uv2_texel_size=0.2
+scale_mesh=Vector3(1, 1, 1)
+offset_mesh=Vector3(0, 0, 0)
+force_disable_mesh_compression=false

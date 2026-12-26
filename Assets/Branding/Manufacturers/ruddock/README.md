@@ -78,6 +78,38 @@ A one-person runabout: cockpit, one good cabin and a real airlock. The hatch sli
 
 There's a custom that you don't paint over the last owner's patches. Tinker pilots meeting on a pad count each other's, and the one with fewer buys the tea.
 
+### Dray
+
+*The working middle.*
+
+![Dray](dray.jpg)
+
+A two-seat cargo hauler for people who have outgrown a Tinker and can't yet justify a Bollard. The wheelhouse sits to port, with a mess, galley, proper bunk and a table behind it. Aft of the bulkhead is an 18 m³ hold with a cargo hatch in the floor, and the roof rack carries whatever didn't fit below under a tarp and a net.
+
+**Who flies it.** Two-person freight crews, claim runners and station suppliers who need to move a real load without paying tug money.
+
+**Good at:** hauling and living aboard. It pulls 1.9 g with full tanks, has 18 m³ inside plus the roof rack, a roomy cabin with a bunk, galley and table, and the same LR-1 long-range drive as the Tinker.
+
+**Bad at:** fitting a standard pad (20.3 m is 2 m too long), and fighting. The Wedge deflector and one AC-20 are enough to scare off a lone pirate, not a crew. The roof rack is outside the hull, so the load there isn't covered by the deflector.
+
+![The Dray's cabin, looking forward](dray_cabin.jpg)
+
+| | |
+|---|---|
+| Class | Hauler, crew of 2 |
+| Length × width × height | 20.3 × 8.2 × 7.0 m |
+| Mass | 22.8 t dry, 27.6 t with full tanks |
+| Drive | Mule 520 magnetic fusion drive, 520 kN (1.9 g with full tanks) |
+| Reactor | Potbelly 24, 2.4 MW |
+| Propellant | 4,800 kg |
+| Cargo | 18 m³ hold, plus the roof rack |
+| Long range | LR-1 Long-Range Drive |
+| Protection | Wedge Deflector, one AC-20 autocannon, one CD-16 decoy dispenser |
+
+**How it came to be.** Tinker owners kept coming back to the slip asking for a Tinker that could carry a real load, and the answer couldn't be a Bollard because they couldn't afford one. So the crew stretched the cabin, hung a flatbed on the roof, put a Potbelly 24 and a Mule 520 in the back, and cut a cargo hatch in the floor. The first Dray went out with a load of pump parts and a note under the windscreen wiper that said "DON'T OVERLOAD THE ROOF".
+
+Every Dray leaves with the same roof net and the same warning: the fin is one piece, the radiator is underneath it, and if the roof rack is empty the ship is slab-sided in a crosswind. Owners say you can tell a Dray pilot because they check the lashings before they check the fuel.
+
 ### Bollard
 
 *Something to tie up to.*

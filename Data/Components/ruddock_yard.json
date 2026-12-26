@@ -122,5 +122,56 @@
     "integrity": 160,
     "powerDrawW": 0,
     "capacityM3": 26
+  },
+  {
+    "type": "reactor",
+    "id": "ry_potbelly24_reactor",
+    "name": "Potbelly 24 Fusion Plant",
+    "massKg": 3200,
+    "integrity": 260,
+    "powerDrawW": 0,
+    "outputW": 2400000,
+    "conversionEfficiency": 0.55,
+    "idleHeatW": 260000
+  },
+  {
+    "type": "engine",
+    "id": "ry_mule520_drive",
+    "name": "Mule 520 Magnetic Fusion Drive",
+    "massKg": 1900,
+    "integrity": 240,
+    "powerDrawW": 900000,
+    "thrustN": 520000,
+    "ispS": 18000,
+    "driveHeatW": 620000
+  },
+  {
+    "type": "radiator",
+    "id": "ry_coolfin_radiator",
+    "name": "Coolfin Radiator, single fin",
+    "massKg": 700,
+    "integrity": 150,
+    "powerDrawW": 9000,
+    "rejectionW": 4200000,
+    "referenceTemperatureK": 400
+  },
+  {
+    "type": "shield",
+    "id": "ry_wedge_shield",
+    "name": "Wedge Deflector",
+    "massKg": 260,
+    "integrity": 85,
+    "powerDrawW": 220000,
+    "capacity": 260,
+    "regenPerSecond": 5
+  },
+  {
+    "type": "cargo",
+    "id": "ry_flatbed_hold",
+    "name": "Flatbed Hold and Lashings",
+    "massKg": 650,
+    "integrity": 150,
+    "powerDrawW": 0,
+    "capacityM3": 18
   }
 ]
