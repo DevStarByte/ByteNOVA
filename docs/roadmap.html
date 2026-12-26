@@ -1,0 +1,230 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Roadmap — ByteNOVA</title>
+<meta name="description" content="The ByteNOVA development roadmap: phases 1 to 11, completed milestones, deliverables and what comes next.">
+<meta name="theme-color" content="#03070f">
+<meta property="og:title" content="Roadmap — ByteNOVA">
+<meta property="og:description" content="The ByteNOVA development roadmap: phases 1 to 11, completed milestones, deliverables and what comes next.">
+<meta property="og:image" content="assets/video/poster.jpg">
+<link rel="icon" href="assets/img/favicon.png" type="image/png">
+<link rel="apple-touch-icon" href="assets/img/icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=Barlow:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/site.css">
+</head>
+<body class="page-roadmap">
+<header class="site-head" data-header>
+  <div class="wrap">
+    <a class="brand" href="index.html" aria-label="ByteNOVA home"><svg class="brand-mark" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10.5" fill="none" stroke="#ff6a2b" stroke-width="1.8"/><path d="M12 4.5 13.7 10.3 19.5 12 13.7 13.7 12 19.5 10.3 13.7 4.5 12 10.3 10.3Z" fill="#f6f1e7"/></svg><span>ByteNOVA</span></a>
+    <button type="button" class="nav-toggle" aria-expanded="false" aria-controls="siteNav" aria-label="Open menu" data-nav-toggle>
+      <span class="nav-toggle-label">Menu</span>
+      <span class="nav-toggle-bars" aria-hidden="true"><i></i><i></i></span>
+    </button>
+    <nav id="siteNav" aria-label="Main">
+      <ul class="nav-links">
+        <li><a href="index.html#trailer">Trailer</a></li>
+        <li><a href="index.html#cockpit">Inside</a></li>
+        <li><a href="index.html#screens">Screens</a></li>
+        <li><a href="ships.html">Ships</a></li>
+        <li><a href="roadmap.html" aria-current="page">Roadmap</a></li>
+        <li><a href="project.html">Project</a></li>
+        <li><a href="index.html#build">Build</a></li>
+        <li><a href="https://github.com/DevStarByte/ByteNOVA" class="ext" target="_blank" rel="noopener">GitHub</a></li>
+      </ul>
+    </nav>
+  </div>
+</header>
+
+<section class="page-head page-head-roadmap">
+  <div class="wrap">
+    <nav class="crumbs" aria-label="Breadcrumb"><a href="index.html">ByteNOVA</a><span aria-hidden="true">/</span><span>Roadmap</span></nav>
+    <div class="page-head-grid">
+      <h1>From cockpit<br>to empire.</h1>
+      <div class="page-head-side">
+        <p class="lede">ByteNOVA is built in phases. Each phase ends with a working, launchable game. This page is generated from the public roadmap in the repository, so it shows exactly what is complete, what is in progress and what comes next.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="roadmap-page">
+  <div class="wrap">
+    <div class="stat-strip"><div><b>11</b><span>phases</span></div><div class="is-done"><b>4</b><span>complete</span></div><div class="is-active"><b>5</b><span>in progress</span></div><div><b>2</b><span>not started</span></div><div><b>61</b><span>milestones logged</span></div></div>
+    <div class="roadmap-list">
+<article class="phase-card is-done" id="phase-01">
+  <div class="phase-rail">
+    <span class="phase-num">01</span>
+    <span class="phase-state"><i></i>Complete</span>
+  </div>
+  <div class="phase-main">
+    <h2><span class="phase-kicker">Phase 1</span>Flight foundation</h2>
+    <p class="phase-intro">6DOF Newtonian flight model, flight assist, propellant, data-driven ship spec, environment, HUD. (The original third-person chase camera was removed in the vision correction.)</p>
+    
+    
+  </div>
+</article>
+<article class="phase-card is-done" id="phase-02">
+  <div class="phase-rail">
+    <span class="phase-num">02</span>
+    <span class="phase-state"><i></i>Complete</span>
+  </div>
+  <div class="phase-main">
+    <h2><span class="phase-kicker">Phase 2</span>First-person foundation</h2>
+    <p class="phase-intro">First-person character controller (walk, run, jump, look, head bob); walkable Kestrel interior generated from the hull meshes; ship-grid proxy so walking is stable inside a moving ship, with thrust acceleration felt by the character; look-at interaction system; physical pilot seat (sit, fly, free look, stand up); unattended ship coasts with attitude hold; removal of all third-person camera code. Modular ship foundation: data-driven ship + component definitions (reactor, engine, RCS, radiators, shield, sensors, cargo, hardpoints) with integrity and an efficiency degradation hook; engine-free <code>ShipState</code> with power bus, lumped thermal model, shields, hull, damage routing; thrust derived from components; diegetic console status display; debug damage/repair keys.</p>
+    <p class="deliverable"><span class="deliverable-label">Deliverable</span>walk your ship, sit down, fly it, stand up while it coasts; damage to components visibly changes how it flies and heats.</p>
+    
+  </div>
+</article>
+<article class="phase-card is-done" id="phase-03">
+  <div class="phase-rail">
+    <span class="phase-num">03</span>
+    <span class="phase-state"><i></i>Complete</span>
+  </div>
+  <div class="phase-main">
+    <h2><span class="phase-kicker">Phase 3</span>Combat foundation</h2>
+    
+    <p class="deliverable"><span class="deliverable-label">Deliverable</span>first-person dogfight against an AI ship, with component damage felt in flight. ✓ reached; items above deepen it.</p>
+    <details class="phase-done"><summary><span>Milestones logged</span><span class="phase-done-count">8</span></summary><ol class="milestones"><li class="done"><span class="milestone-tag">Done<em>Step 3, 19 Dec 2026</em></span><p>prioritised power tiers, weapon capacitor, AC-20 ballistic autocannon on hardpoints with gun convergence, deterministic projectiles with swept hit tests, hull-section → component damage routing, target drone, sensor contacts scaled by integrity/power/signature, target lock, lead marker, ship save v1 (atomic, backup, versioned).</p></li><li class="done"><span class="milestone-tag">Done<em>Step 4, 19 Dec 2026</em></span><p>simulation event stream; shield ripple, hull sparks, explosion + debris; cockpit shake, HUD master-caution warnings, damage flash, hit-confirm pip, kill notice; procedural cockpit audio with mute; guns converge at lock range.</p></li><li class="done"><span class="milestone-tag">Done<em>Step 5, 19 Dec 2026</em></span><p>AI-flown Kestrel that locks, attacks and shoots back through the player&#x27;s own controls (TD-032); the special target drone was removed.</p></li><li class="done"><span class="milestone-tag">Done<em>19 Dec 2026</em></span><p>player respawn and score, AI aim skill, solid asteroids with collision damage and cover, pilot power modes (balanced / shields / weapons, keys 1–3, saved), factions so AI wingmen fly together, three pirate Kestrels.</p></li><li class="done"><span class="milestone-tag">Done<em>19 Dec 2026</em></span><p>PC-5 nose plasma cannon (capacitor-fed, no ammo) and weapon groups (G: all / guns / plasma) (TD-037).</p></li><li class="done"><span class="milestone-tag">Done<em>19 Dec 2026</em></span><p>guided missiles (R) and decoys (X) for player and AI, incoming-missile warning (TD-038).</p></li><li class="done"><span class="milestone-tag">Done<em>19 Dec 2026</em></span><p>AI steers around asteroids and jinks away from incoming missiles (TD-039).</p></li><li class="done"><span class="milestone-tag">Done<em>19 Dec 2026</em></span><p>physical cockpit displays: systems, radar and damage screens (TD-040). Phase 3 list complete.</p></li></ol></details>
+  </div>
+</article>
+<article class="phase-card is-active" id="phase-04">
+  <div class="phase-rail">
+    <span class="phase-num">04</span>
+    <span class="phase-state"><i></i>In progress</span>
+  </div>
+  <div class="phase-main">
+    <h2><span class="phase-kicker">Phase 4</span>Interior consequences, EVA and boarding</h2>
+    <p class="phase-intro">Doors, hatches, airlocks; per-compartment atmosphere and pressure; hull breaches; fire/heat hazards; repair interactions on physical components; EVA outside the ship (zero-g movement, thrusters); boarding and leaving ships; escape and evacuation. Interior-gravity design decision (see GDD open questions).</p>
+    <p class="deliverable"><span class="deliverable-label">Deliverable</span>survive a damaged ship from the inside.</p>
+    <details class="phase-done"><summary><span>Milestones logged</span><span class="phase-done-count">12</span></summary><ol class="milestones"><li class="done"><span class="milestone-tag">Done<em>19 Dec 2026</em></span><p>field repair at physical access panels, up to 60 % (TD-041).</p></li><li class="done"><span class="milestone-tag">Done<em>19 Dec 2026</em></span><p>cabin atmosphere, hull breaches you seal by hand, life support, suit oxygen and hypoxia (TD-042).</p></li><li class="done"><span class="milestone-tag">Done<em>19 Dec 2026</em></span><p>reactive cabin lighting; EVA through the dorsal hatch with a Newtonian suit thruster pack (TD-043).</p></li><li class="done"><span class="milestone-tag">Done<em>21 Dec 2026</em></span><p>Kestrel cockpit and cabin are separate pressure zones with a pressure door that shuts on a breach (TD-070).</p></li><li class="done"><span class="milestone-tag">Done<em>21 Dec 2026</em></span><p>fires from overheating, heavy hits and brownout faults; spread, smoke, extinguisher, venting (TD-072).</p></li><li class="done"><span class="milestone-tag">Done<em>21 Dec 2026</em></span><p>salvage by hand: your drifting wreck and adrift ships are boarded at the hatch on EVA, cargo carried crate by crate to your own hold; robbing traders costs standing (TD-075).</p></li><li class="done"><span class="milestone-tag">Done<em>21 Dec 2026</em></span><p>AI ships leave wrecks with their real cargo; pirates carry stolen loot; let-go crates float (TD-081).</p></li><li class="done"><span class="milestone-tag">Done<em>25 Dec 2026</em></span><p>your own articulated body in first person: walk/run/crouch with planted feet, hands on the controls, reaching for what you use, carried things in hand, floating on EVA; the same body for co-op crew (TD-082).</p></li><li class="done"><span class="milestone-tag">Done<em>25 Dec 2026</em></span><p>character creator on a new game; suits as data with real oxygen, pack and mass figures, changed at lockers and bought at the Highport outfitter; peers see your character and suit (TD-088).</p></li><li class="done"><span class="milestone-tag">Done<em>25 Dec 2026</em></span><p>emote wheel on the visor (hold B): wave, point, salute, sit, lean and more, on your own body in first person, seen in sync by co-op crew; NPCs wave and nod (TD-094).</p></li><li class="done"><span class="milestone-tag">Done<em>25 Dec 2026</em></span><p>walk inside boarded ships and wrecks (own grid, gravity only with power, real air, cargo from the real hold); bail out of a doomed ship on EVA, the suit beacon calls a patrol pickup (TD-083). Interior gravity decided: artificial plating on the Essential bus.</p></li><li class="done"><span class="milestone-tag">Done<em>26 Dec 2026</em></span><p>no teleporting at hatches: physical outer hatches, a ladder up into the Kestrel&#x27;s dorsal airlock pod, walk out into EVA and float back in with the same position and velocity, a ramp down to the hangar deck when docked; the same Airlock component serves the Petrel and wrecks (TD-083).</p></li></ol></details>
+  </div>
+</article>
+<article class="phase-card is-active" id="phase-05">
+  <div class="phase-rail">
+    <span class="phase-num">05</span>
+    <span class="phase-state"><i></i>In progress</span>
+  </div>
+  <div class="phase-main">
+    <h2><span class="phase-kicker">Phase 5</span>Universe foundation</h2>
+    <p class="phase-intro">Double-precision hierarchical coordinates, floating origin, star system data, celestial bodies with analytic orbits, gravity, streaming of sectors/asteroid fields, navigation, quantum/long-range travel concept.</p>
+    <p class="deliverable"><span class="deliverable-label">Deliverable</span>navigable star system without loading screens.</p>
+    <details class="phase-done"><summary><span>Milestones logged</span><span class="phase-done-count">9</span></summary><ol class="milestones"><li class="done"><span class="milestone-tag">Done<em>19 Dec 2026</em></span><p>double-precision universe positions and a floating origin (TD-045).</p></li><li class="done"><span class="milestone-tag">Done<em>19 Dec 2026</em></span><p>Halden star system data with Kepler orbits, drawn at true angular size (TD-046).</p></li><li class="done"><span class="milestone-tag">Done<em>19 Dec 2026</em></span><p>parking of far-away content; long-range drive and navigation between bodies (TD-047).</p></li><li class="done"><span class="milestone-tag">Done<em>19 Dec 2026</em></span><p>pirates live in a den down the belt, patrol, engage what they detect, leash home (TD-048).</p></li><li class="done"><span class="milestone-tag">Done<em>19 Dec 2026</em></span><p>gravity with patched frames: ride with a planet inside its sphere of influence (TD-049).</p></li><li class="done"><span class="milestone-tag">Done<em>21 Dec 2026</em></span><p>open-world respawn: wake in the last docked station&#x27;s infirmary, the wreck stays where you died (TD-066).</p></li><li class="done"><span class="milestone-tag">Done<em>21 Dec 2026</em></span><p>ship modes: Nav mode pre-spools the drive, aim at a destination marker and jump; Scan mode (TD-067).</p></li><li class="done"><span class="milestone-tag">Done<em>21 Dec 2026</em></span><p>navigation display on a cockpit screen: system map, destinations, distance and drive ETA (TD-064).</p></li><li class="done"><span class="milestone-tag">Done<em>25 Dec 2026</em></span><p>sector streaming: belt fields generated per seed on the belt&#x27;s orbit, loaded and unloaded by distance with hysteresis off the main thread; cut rocks persist as deltas (TD-084).</p></li></ol></details>
+  </div>
+</article>
+<article class="phase-card is-active" id="phase-06">
+  <div class="phase-rail">
+    <span class="phase-num">06</span>
+    <span class="phase-state"><i></i>In progress</span>
+  </div>
+  <div class="phase-main">
+    <h2><span class="phase-kicker">Phase 6</span>Stations and places</h2>
+    <p class="phase-intro">Station interiors (grids), docking and hangars, elevators, landing pads, walkable trading areas and shipyards, NPCs present in the world.</p>
+    <p class="deliverable"><span class="deliverable-label">Deliverable</span>fly to a station, dock, walk around it.</p>
+    <details class="phase-done"><summary><span>Milestones logged</span><span class="phase-done-count">11</span></summary><ol class="milestones"><li class="done"><span class="milestone-tag">Done<em>19 Dec 2026</em></span><p>Veyra Highport: fly there, dock (K), walk down onto the hangar deck, board again (TD-050).</p></li><li class="done"><span class="milestone-tag">Done<em>19 Dec 2026</em></span><p>station interior: door, corridor, operations room, lift, observation deck; mining debris (TD-051).</p></li><li class="done"><span class="milestone-tag">Done<em>25 Dec 2026</em></span><p>Highport detail (TD-096): docking rings, solar wings, radiators, antennas, window strips and hull greebles outside; catwalks, trusses, rails, racks, floor markings and lighting inside; scene generated only by Tools/highport_scene.py.</p></li><li class="done"><span class="milestone-tag">Done<em>25 Dec 2026</em></span><p>station life: a walkable trading concourse with staffed exchange, contracts and services counters (their pages on in-world screens), infirmary, mess and crew quarters; staff on 12-hour rotas walking routes; trader crews walk in and out with their ships (TD-085).</p></li><li class="done"><span class="milestone-tag">Done<em>26 Dec 2026</em></span><p>station designs (TD-105): their own paint, signs and outer structures for the Ores Mining Outpost, Kessin Claim and Aurax Refinery, generated by Tools/station_designs.py on the shared Highport layout.</p></li><li class="done"><span class="milestone-tag">Done<em>26 Dec 2026</em></span><p>multiple docks and the west wing (TD-106): four extra landing pads with their own gantries and PAD 2..5 marks in every station hangar, and three new rooms off the concourse (the Long Haul cantina, the Green Bay hydroponics garden and the machine shop).</p></li><li class="done"><span class="milestone-tag">Done<em>26 Dec 2026</em></span><p>full HD trailer and YouTube upload (TD-111): <code>Tools/make_trailer.sh</code> renders and encodes 1920x1080 by default (scaled cards and bars, temporary <code>override.cfg</code> for the live captures; 2560x1440 and 3840x2160 via WIDTH/HEIGHT), and the website embeds the trailer from YouTube instead of keeping the MP4 in git.</p></li><li class="done"><span class="milestone-tag">Done<em>26 Dec 2026</em></span><p>project website on GitHub Pages (TD-110): <code>Tools/build_site.py</code> generates <code>docs/</code> from the real ship and component data: an intro page with the trailer, interiors and stills, and a shipyard list of all 21 ships with filters, search and full spec dialogs; <code>.github/workflows/pages.yml</code> publishes it.</p></li><li class="done"><span class="milestone-tag">Done<em>26 Dec 2026</em></span><p>station interior shots and an epic score for the trailer (TD-109): <code>--trailer-interior</code> records a dolly through Veyra Highport&#x27;s concourse and the Long Haul cantina, and the soundtrack gained taiko drums, cymbals, a bass pulse, a lead motif, stabs and risers.</p></li><li class="done"><span class="milestone-tag">Done<em>26 Dec 2026</em></span><p>battle shot in the trailer (TD-108): <code>--trailer-battle</code> flies a Petrel GS-1 against a Redwake Mako and a Thel Nym in the belt under real AI pilots and Movie Maker records it into the trailer as &quot;Pirates in the belt&quot;.</p></li><li class="done"><span class="milestone-tag">Done<em>26 Dec 2026</em></span><p>generated cinematic trailer (TD-107): <code>Tools/trailer.gd</code> renders ten camera shots from the real station, ship and hangar scenes and <code>Tools/build_trailer.py</code> composites titles, a procedural soundtrack and the end card into <code>Trailer/ByteNOVA_trailer.mp4</code> (46 s, 1600x900, 30 fps) with a poster frame.</p></li></ol></details>
+  </div>
+</article>
+<article class="phase-card is-active" id="phase-07">
+  <div class="phase-rail">
+    <span class="phase-num">07</span>
+    <span class="phase-state"><i></i>In progress</span>
+  </div>
+  <div class="phase-main">
+    <h2><span class="phase-kicker">Phase 7</span>Economy</h2>
+    <p class="phase-intro">Commodities, inventories, production chains, dynamic pricing, mining and refining, trading through terminals and physical markets, cargo you can see in the cargo bay.</p>
+    <p class="deliverable"><span class="deliverable-label">Deliverable</span>earn money trading and mining.</p>
+    <details class="phase-done"><summary><span>Milestones logged</span><span class="phase-done-count">9</span></summary><ol class="milestones"><li class="done"><span class="milestone-tag">Done<em>20 Dec 2026</em></span><p>commodities, station markets with supply-driven prices, trade terminal, cargo with real mass and volume; Ores Mining Outpost (TD-055).</p></li><li class="done"><span class="milestone-tag">Done<em>20 Dec 2026</em></span><p>six independent traders, simulated on game time, keep stock moving; shown on station screens (TD-057).</p></li><li class="done"><span class="milestone-tag">Done<em>20 Dec 2026</em></span><p>station-relative flight assist; trader arrivals and departures fly as real ships near you (TD-058, TD-059).</p></li><li class="done"><span class="milestone-tag">Done<em>20 Dec 2026</em></span><p>world save v1: time, credits, cargo, markets, traders, ship and its place (TD-060).</p></li><li class="done"><span class="milestone-tag">Done<em>20 Dec 2026</em></span><p>pirate raids on trade routes through the belt; Kessin Claim market (TD-061).</p></li><li class="done"><span class="milestone-tag">Done<em>20 Dec 2026</em></span><p>raids near you are physical: jammed trader, mayday, pirates board or are driven off (TD-062).</p></li><li class="done"><span class="milestone-tag">Done<em>21 Dec 2026</em></span><p>buy a ship and hire a captain to trade for you with your credits (TD-063).</p></li><li class="done"><span class="milestone-tag">Done<em>21 Dec 2026</em></span><p>mining: belt rocks hold ore and ice from data; a mining laser in Mining mode cuts them into the hold; Scan reads a rock&#x27;s make-up; depletion saved (world save v4) (TD-073).</p></li><li class="done"><span class="milestone-tag">Done<em>21 Dec 2026</em></span><p>production chains: data-driven station recipes; the outpost smelts ore into metal, Highport&#x27;s fab turns metal and water into electronics; they starve or fill up and move prices (TD-076).</p></li></ol></details>
+  </div>
+</article>
+<article class="phase-card is-done" id="phase-08">
+  <div class="phase-rail">
+    <span class="phase-num">08</span>
+    <span class="phase-state"><i></i>Complete</span>
+  </div>
+  <div class="phase-main">
+    <h2><span class="phase-kicker">Phase 8</span>NPCs and factions</h2>
+    <p class="phase-intro">NPC professions and AI pilots, autonomous trade/mining/patrol, three simulation detail levels, factions, diplomacy, military behaviour visible in space.</p>
+    <p class="deliverable"><span class="deliverable-label">Deliverable</span>autonomous universe.</p>
+    <details class="phase-done"><summary><span>Milestones logged</span><span class="phase-done-count">8</span></summary><ol class="milestones"><li class="started"><span class="milestone-tag">Started<em>21 Dec 2026</em></span><p>factions in data (station authority, independent traders, Kessin pirates) and player standing; hostility follows standing (TD-065).</p></li><li class="done"><span class="milestone-tag">Done<em>21 Dec 2026</em></span><p>Halden Authority patrol in the belt: flies a route, fights pirates (and a hostile player), answers maydays (TD-069).</p></li><li class="done"><span class="milestone-tag">Done<em>21 Dec 2026</em></span><p>AI ships use the long-range drive: patrol duty between the belt and Veyra Highport; traffic drops in and jumps out (TD-071).</p></li><li class="done"><span class="milestone-tag">Done<em>21 Dec 2026</em></span><p>AI avoidance of rocks, ships and stations; situational evasion; pilot skill per faction (TD-074).</p></li><li class="done"><span class="milestone-tag">Done<em>21 Dec 2026</em></span><p>refuel, rearm and repair at stations; AI ships resupply at their base (TD-078).</p></li><li class="done"><span class="milestone-tag">Done<em>21 Dec 2026</em></span><p>contracts from the live simulation at station terminals: delivery and bounty (TD-080).</p></li><li class="done"><span class="milestone-tag">Done<em>25 Dec 2026</em></span><p>three simulation detail levels for NPC miners (full physics, coarse, abstract) with seamless, conserving transitions; NPC miners deplete belt rocks and sell ore; haulers keep the production chains supplied (TD-087).</p></li><li class="done"><span class="milestone-tag">Done<em>25 Dec 2026</em></span><p>pirates and patrols on the agent detail levels; factions with money, yards, losses and strategy: patrols follow raid heat, escort, strike the den; pirates shift zones, lie low, rebuild from loot (TD-091).</p></li></ol></details>
+  </div>
+</article>
+<article class="phase-card is-next" id="phase-09">
+  <div class="phase-rail">
+    <span class="phase-num">09</span>
+    <span class="phase-state"><i></i>Not started</span>
+  </div>
+  <div class="phase-main">
+    <h2><span class="phase-kicker">Phase 9</span>Crew, fleets and larger ships</h2>
+    <p class="phase-intro">Multi-crew ships with functional stations (pilot, co-pilot, turret, engineering), NPC crew, fleet command through terminals/comms, logistics.</p>
+    <p class="deliverable"><span class="deliverable-label">Deliverable</span>command a crewed ship and a small fleet.</p>
+    <details class="phase-done"><summary><span>Milestones logged</span><span class="phase-done-count">1</span></summary><ol class="milestones"><li class="done"><span class="milestone-tag">Done<em>25 Dec 2026</em></span><p>fleet command through in-world comms consoles in the Kestrel, Petrel and Highport; typed orders trade, mine-and-sell, escort, come-to and dock-and-wait; fleet agents run on all three detail levels and report on comms (TD-097).</p></li></ol></details>
+  </div>
+</article>
+<article class="phase-card is-active" id="phase-10">
+  <div class="phase-rail">
+    <span class="phase-num">10</span>
+    <span class="phase-state"><i></i>In progress</span>
+  </div>
+  <div class="phase-main">
+    <h2><span class="phase-kicker">Phase 10</span>Industrial empire</h2>
+    <p class="phase-intro">Station construction, modules, production networks, shipyards, corporate and territory management, all operated through physical interfaces.</p>
+    <p class="deliverable"><span class="deliverable-label">Deliverable</span>player-owned industry.</p>
+    <details class="phase-done"><summary><span>Milestones logged</span><span class="phase-done-count">1</span></summary><ol class="milestones"><li class="done"><span class="milestone-tag">Done<em>25 Dec 2026</em></span><p>buy a construction kit at a station terminal, fly it to an orbit you pick around a system body, place a core from the cockpit and build station modules from data (core, habitat, docking ring, storage, solar/radiator, smelter) from metal and electronics you deliver or haulers bring; a finished station has a walkable ship-grid interior, its own market and production; saved in the optional v7 station field (TD-100).</p></li></ol></details>
+  </div>
+</article>
+<article class="phase-card is-next" id="phase-11">
+  <div class="phase-rail">
+    <span class="phase-num">11</span>
+    <span class="phase-state"><i></i>Not started</span>
+  </div>
+  <div class="phase-main">
+    <h2><span class="phase-kicker">Phase 11</span>Multiplayer</h2>
+    <p class="phase-intro">Steam (evaluate GodotSteam vs Steamworks.NET against the installed Godot version), lobbies, invites, transport adapter for MultiplayerAPI, host authority, replication of grids/characters/ships, multiplayer persistence, shared crew stations.</p>
+    <p class="deliverable"><span class="deliverable-label">Deliverable</span>player-hosted Steam multiplayer.</p>
+    <details class="phase-done"><summary><span>Milestones logged</span><span class="phase-done-count">2</span></summary><ol class="milestones"><li class="done"><span class="milestone-tag">Done / first slice<em>21 Dec 2026</em></span><p>Steam co-op as crew in the host&#x27;s ship: Steamworks.NET (AppID 480) lobbies, invites and P2P under Godot&#x27;s MultiplayerAPI, ENet for tests, host authority, replicated ship/crew/nearby ships (TD-077).</p></li><li class="done"><span class="milestone-tag">Done / slice 2<em>21 Dec 2026</em></span><p>crew see gunfire, missiles, hits and explosions, fires, breaches and mined rocks; nearby ships drawn with their own scene and definition (TD-079). Client-owned ships are still to come.</p></li></ol></details>
+  </div>
+</article>
+<article class="phase-card is-ongoing cross-card" id="cross-cutting">
+  <div class="phase-rail">
+    <span class="phase-num">++</span>
+    <span class="phase-state"><i></i>Ongoing</span>
+  </div>
+  <div class="phase-main">
+    <h2><span class="phase-kicker">Across every phase</span>Cross-cutting (start when the first consumer exists)</h2>
+    <ul class="cross-list"><li>Immersion (2026-12-25, TD-089): no screen-space HUD. Visor projection, canopy HUD glass, caution strip and master caution, wrist device, terminals on their own screens; an optional one-time briefing in the world.</li><li>Persistence: versioned saves, migrations, atomic writes, backups. First slice in Phase 3 (ship component state).</li><li>Release builds (2026-12-25, TD-101): <code>export_presets.cfg</code> for Linux x86_64 and Windows x86_64, <code>Tools/build_release.sh</code> builds both into <code>build/</code> with Steamworks.NET/native Steam library, DiscordRPC, <code>steam_appid.txt</code>, icon and Data folder.</li><li>Profiling before optimisation.</li></ul>
+  </div>
+</article>
+    </div>
+    <p class="roadmap-foot">Each milestone points to a technical decision in <a href="https://github.com/DevStarByte/ByteNOVA/tree/master/Documentation" target="_blank" rel="noopener">Documentation</a>. This page is rebuilt with the site from <code>Documentation/DEVELOPMENT_ROADMAP.md</code>.</p>
+  </div>
+</section>
+
+<footer class="site-foot">
+  <div class="wrap">
+    <div class="foot-top">
+      <div class="foot-brand">
+        <a class="brand" href="index.html" aria-label="ByteNOVA home"><svg class="brand-mark" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10.5" fill="none" stroke="#ff6a2b" stroke-width="1.8"/><path d="M12 4.5 13.7 10.3 19.5 12 13.7 13.7 12 19.5 10.3 13.7 4.5 12 10.3 10.3Z" fill="#f6f1e7"/></svg><span>ByteNOVA</span></a>
+        <p>A hard sci-fi space simulation by DevStarByte. Built in the open with Godot 4.8 and .NET 10 for Linux and Windows.</p>
+      </div>
+      <nav class="foot-links" aria-label="Footer">
+        <a href="ships.html">Shipyard list</a>
+        <a href="roadmap.html">Roadmap</a>
+        <a href="project.html">Project</a>
+        <a href="index.html#trailer">Trailer</a>
+        <a href="index.html#build">Build</a>
+        <a href="https://github.com/DevStarByte/ByteNOVA" target="_blank" rel="noopener">GitHub</a>
+      </nav>
+    </div>
+    <div class="foot-meta">
+      <span>ByteNOVA at Veyra Highport, Halden system</span>
+      <span>In development for Linux and Windows</span>
+    </div>
+  </div>
+  <div class="foot-word" aria-hidden="true">ByteNOVA</div>
+</footer>
+<script src="assets/js/app.js" defer></script>
+</body>
+</html>

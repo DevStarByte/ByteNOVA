@@ -383,10 +383,187 @@ def copy_assets():
     open(os.path.join(DOCS, ".nojekyll"), "w").close()
 
 
+# ---------------------------------------------------------------- project docs
+def read_doc(name):
+    with open(os.path.join(ROOT, "Documentation", name), encoding="utf-8") as f:
+        return f.read()
+
+
+def md_inline(s):
+    """Small inline Markdown renderer: `code`, **bold**, ~~strike~~ and http links. Everything else is escaped."""
+    s = str(s).replace("✅", "✓").replace("🟡", "~").replace("⬜", "·")
+    stash = []
+
+    def keep(fragment):
+        stash.append(fragment)
+        return "\x00%d\x00" % (len(stash) - 1)
+
+    s = re.sub(r"`([^`]+)`", lambda m: keep("<code>" + html.escape(m.group(1)) + "</code>"), s)
+    s = html.escape(s, quote=True)
+    s = re.sub(r"\*\*(.+?)\*\*", r"<strong>\1</strong>", s)
+    s = re.sub(r"~~(.+?)~~", r"<s>\1</s>", s)
+
+    def link(m):
+        label, url = m.group(1), m.group(2).replace("&amp;", "&")
+        if url.startswith(("http://", "https://")):
+            return '<a href="%s" target="_blank" rel="noopener">%s</a>' % (html.escape(url, quote=True), label)
+        return label
+
+    s = re.sub(r"\[([^\]]+)\]\(([^)]+)\)", link, s)
+    return re.sub(r"\x00(\d+)\x00", lambda m: stash[int(m.group(1))], s)
+
+
+MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
+
+
+def pretty_date(s):
+    return re.sub(r"(\d{4})-(\d{2})-(\d{2})",
+                  lambda m: f"{int(m.group(3))} {MONTHS[int(m.group(2)) - 1]} {m.group(1)}", str(s))
+
+
+STATUS_LABEL = {"done": "Complete", "active": "In progress", "next": "Not started", "ongoing": "Ongoing"}
+
+
+def parse_roadmap():
+    """Parse Documentation/DEVELOPMENT_ROADMAP.md into phases, milestones and deliverables."""
+    phases, cross = [], None
+    current = None
+    for raw in read_doc("DEVELOPMENT_ROADMAP.md").splitlines():
+        if not raw.strip() or raw.startswith("# "):
+            continue
+        if raw.startswith("## "):
+            heading = raw[3:].strip()
+            status = "done" if "✅" in heading else "active" if "🟡" in heading else "next" if "⬜" in heading else "ongoing"
+            clean = re.sub(r"^[^A-Za-z0-9]+", "", heading).strip()
+            m = re.match(r"Phase\s+(\d+):\s*(.+)$", clean)
+            if m:
+                current = dict(num=int(m.group(1)), title=m.group(2).strip(), status=status, intro="",
+                               items=[], deliverable="", mode="intro")
+                phases.append(current)
+                cross = None
+            else:
+                cross = dict(title=clean, status="ongoing", notes=[])
+                current = None
+            continue
+        line = raw.strip()
+        if cross is not None:
+            if line.startswith("- "):
+                cross["notes"].append(md_inline(line[2:].strip()))
+            elif cross["notes"]:
+                cross["notes"][-1] += " " + md_inline(line)
+            continue
+        if current is None:
+            continue
+        if line.startswith("**Deliverable:**"):
+            current["deliverable"] = md_inline(line[len("**Deliverable:**"):].strip())
+            current["mode"] = "deliverable"
+            continue
+        m = re.match(r"(Done|Started)\s*\(([^)]+)\)(?:\s*,\s*([^:]+))?:\s*(.*)", line)
+        if m:
+            note = (m.group(3) or "").strip()
+            current["items"].append(dict(label=m.group(1), note=note, date=pretty_date(m.group(2)),
+                                         text=md_inline(m.group(4).strip())))
+            current["mode"] = "items"
+            continue
+        if current["mode"] == "items" and current["items"]:
+            current["items"][-1]["text"] += " " + md_inline(line)
+        elif current["mode"] == "deliverable":
+            current["deliverable"] += " " + md_inline(line)
+        else:
+            current["intro"] = (current["intro"] + " " + md_inline(line)).strip()
+    counts = {key: sum(1 for p in phases if p["status"] == key) for key in ("done", "active", "next")}
+    return dict(phases=phases, cross=cross, milestones=sum(len(p["items"]) for p in phases), counts=counts)
+
+
+def _doc_section(text, name):
+    m = re.search(r"^## " + re.escape(name) + r"[^\n]*\n(.*?)(?=^## |\Z)", text, flags=re.M | re.S)
+    return m.group(1) if m else ""
+
+
+def _md_list(section):
+    items, current = [], None
+    for raw in section.splitlines():
+        line = raw.strip()
+        if not line:
+            continue
+        m = re.match(r"^(?:[-*]|\d+\.)\s+(.*)$", line)
+        if m:
+            if current is not None:
+                items.append(current)
+            current = m.group(1)
+        elif current is not None:
+            current += " " + line
+    if current is not None:
+        items.append(current)
+    return [md_inline(x) for x in items]
+
+
+def parse_status():
+    """Parse Documentation/SYSTEM_STATUS.md: totals, verified systems, open checks and limits."""
+    text = read_doc("SYSTEM_STATUS.md")
+    totals = dict(unit=0, sections=0, smoke=0, multicrew=0, briefing=0, date="")
+    m = re.search(r"Totals:\s*(\d+)\s+unit checks across\s+(\d+)\s+sections,\s*(\d+)\s+smoke checks,\s*(\d+)\s+multi-crew checks,\s*(\d+)\s+briefing checks(?:\s*\(([^)]+)\))?", text)
+    if m:
+        totals.update(unit=int(m.group(1)), sections=int(m.group(2)), smoke=int(m.group(3)),
+                      multicrew=int(m.group(4)), briefing=int(m.group(5)), date=pretty_date(m.group(6) or ""))
+    works = []
+    for raw in _doc_section(text, "Works (verified)").splitlines():
+        line = raw.strip()
+        if not line.startswith("|"):
+            continue
+        cells = [c.strip() for c in line.strip("|").split("|")]
+        if len(cells) < 2 or not cells[0] or set(cells[0]) <= set("-: ") or cells[0].lower() == "system":
+            continue
+        works.append((md_inline(cells[0]), md_inline(" | ".join(cells[1:]))))
+    return dict(totals=totals, works=works,
+                not_verified=_md_list(_doc_section(text, "Not verified")),
+                limitations=_md_list(_doc_section(text, "Known limitations")),
+                next_steps=_md_list(_doc_section(text, "Next (after review)")))
+
+
+def readme_features():
+    """The 'What you can do today' table from README.md: [(label, description HTML), ...]."""
+    with open(os.path.join(ROOT, "README.md"), encoding="utf-8") as f:
+        readme = f.read()
+    m = re.search(r"^## What you can do today\s*$(.*?)(?=^## )", readme, flags=re.M | re.S)
+    out = []
+    for line in (m.group(1) if m else "").splitlines():
+        if not line.startswith("| **"):
+            continue
+        cells = [c.strip() for c in line.strip().strip("|").split("|")]
+        if len(cells) >= 2:
+            out.append((cells[0].strip("* ").strip(), md_inline(cells[1])))
+    return out
+
+
+DOC_CARDS = [
+    ("Game design", "GAME_DESIGN_DOCUMENT.md", "Vision, design pillars, walkable ships, combat and the living universe.", "github"),
+    ("Architecture", "PROJECT_ARCHITECTURE.md", "Engine-free simulation, gameplay layers, folders, scene flow and networking.", "github"),
+    ("System status", "SYSTEM_STATUS.md", "What is verified today, what is not verified yet, and the known limits.", "project.html#status"),
+    ("Technical decisions", "TECHNICAL_DECISIONS.md", "The decision log with trade-offs, from the flight model to the trailer pipeline.", "github"),
+    ("Roadmap", "DEVELOPMENT_ROADMAP.md", "Phases 1 to 11, logged milestones and the deliverable of each phase.", "roadmap.html"),
+    ("Ship manufacturers", "SHIP_MANUFACTURERS.md", "The nine yards and the rules for adding a new brand and its ships.", "github"),
+]
+
+
+FEATURE_ICONS = {
+    "Fly": '<path d="M21 3 3 10.5l7 2.5 2.5 7L21 3Z"/><path d="M10 13 21 3"/>',
+    "Fight": '<circle cx="12" cy="12" r="7"/><path d="M12 2v5M12 17v5M2 12h5M17 12h5"/>',
+    "Live aboard": '<path d="M3 11 12 4l9 7"/><path d="M5 10v9h14v-9"/><path d="M10 19v-5h4v5"/>',
+    "Survive a hit": '<path d="M12 3 4.5 6v5.5c0 4.4 3.1 7.8 7.5 9.5 4.4-1.7 7.5-5.1 7.5-9.5V6L12 3Z"/><path d="M12 8v8M8 12h8"/>',
+    "Board and salvage": '<path d="M4 7.5 12 3l8 4.5v9L12 21l-8-4.5v-9Z"/><path d="M4 7.5 12 12l8-4.5M12 12v9"/>',
+    "Trade and mine": '<path d="M12 3 6 9l6 12 6-12-6-6Z"/><path d="M6 9h12M12 3v18"/>',
+    "Build": '<rect x="3" y="3" width="8" height="8"/><rect x="13" y="3" width="8" height="8"/><rect x="3" y="13" width="8" height="8"/><path d="M13 17h8M17 13v8"/>',
+    "Walk the stations": '<circle cx="12" cy="12" r="3"/><ellipse cx="12" cy="12" rx="9" ry="4.5"/><path d="M12 3v3M12 18v3"/>',
+    "Bring crew": '<circle cx="9" cy="8" r="3"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><path d="M16 5.5a3 3 0 0 1 0 5.8M17 14c2.3.8 4 2.9 4 6"/>',
+    "Command": '<circle cx="12" cy="12" r="2"/><path d="M7.8 7.8a6 6 0 0 0 0 8.4M16.2 7.8a6 6 0 0 1 0 8.4M4.9 4.9a10 10 0 0 0 0 14.2M19.1 4.9a10 10 0 0 1 0 14.2"/>',
+}
+
+
 # ---------------------------------------------------------------- page shell
 FONTS = ('<link rel="preconnect" href="https://fonts.googleapis.com">\n'
          '<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>\n'
-         '<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800&family=Barlow:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">')
+         '<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=Barlow:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">')
 
 BRAND_MARK = ('<svg class="brand-mark" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10.5" fill="none" stroke="#ff6a2b" stroke-width="1.8"/>'
               '<path d="M12 4.5 13.7 10.3 19.5 12 13.7 13.7 12 19.5 10.3 13.7 4.5 12 10.3 10.3Z" fill="#f6f1e7"/></svg>')
@@ -411,6 +588,8 @@ def header(active):
         {item("index.html#cockpit", "Inside", "cockpit")}
         {item("index.html#screens", "Screens", "screens")}
         {item("ships.html", "Ships", "ships")}
+        {item("roadmap.html", "Roadmap", "roadmap")}
+        {item("project.html", "Project", "project")}
         {item("index.html#build", "Build", "build")}
         {item(GITHUB, "GitHub", "github", ext=True)}
       </ul>
@@ -427,10 +606,12 @@ FOOTER = f'''<footer class="site-foot">
         <p>A hard sci-fi space simulation by DevStarByte. Built in the open with Godot 4.8 and .NET 10 for Linux and Windows.</p>
       </div>
       <nav class="foot-links" aria-label="Footer">
-        <a href="{GITHUB}" target="_blank" rel="noopener">GitHub</a>
         <a href="ships.html">Shipyard list</a>
+        <a href="roadmap.html">Roadmap</a>
+        <a href="project.html">Project</a>
         <a href="index.html#trailer">Trailer</a>
         <a href="index.html#build">Build</a>
+        <a href="{GITHUB}" target="_blank" rel="noopener">GitHub</a>
       </nav>
     </div>
     <div class="foot-meta">
@@ -450,7 +631,7 @@ def page(title, desc, body, active, scripts=""):
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{e(title)}</title>
 <meta name="description" content="{e(desc)}">
-<meta name="theme-color" content="#070b0f">
+<meta name="theme-color" content="#03070f">
 <meta property="og:title" content="{e(title)}">
 <meta property="og:description" content="{e(desc)}">
 <meta property="og:image" content="assets/video/poster.jpg">
@@ -470,7 +651,7 @@ def page(title, desc, body, active, scripts=""):
 
 
 # ---------------------------------------------------------------- home page
-def build_index(ships, features, stills):
+def build_index(ships, features, stills, roadmap, today, status, stats):
     featured = ["kestrel_mk1", "petrel_gs1", "averline_solenne", "thel_orru"]
     by_id = {s["id"]: s for s in ships}
     yard_logos = "".join(
@@ -523,6 +704,7 @@ def build_index(ships, features, stills):
 </dialog>'''
             reel = '''<button type="button" class="hero-reel" data-open-trailer aria-label="Play the ByteNOVA trailer">
     <img src="assets/video/poster.jpg" alt="" width="1600" height="900" loading="eager">
+    <span class="reel-tag" aria-hidden="true"><i></i>Trailer feed</span>
     <span class="reel-play" aria-hidden="true"><svg viewBox="0 0 12 12"><path d="M2.2 1.2v9.6L11 6z" fill="currentColor"/></svg></span>
     <span class="reel-meta"><span class="reel-title">Watch the trailer</span><span class="reel-sub">1:05, Full HD, sound on</span></span>
   </button>'''
@@ -539,6 +721,7 @@ def build_index(ships, features, stills):
 </dialog>'''
             reel = '''<button type="button" class="hero-reel" data-open-trailer aria-label="Play the ByteNOVA trailer">
     <img src="assets/video/poster.jpg" alt="" width="1600" height="900" loading="eager">
+    <span class="reel-tag" aria-hidden="true"><i></i>Trailer feed</span>
     <span class="reel-play" aria-hidden="true"><svg viewBox="0 0 12 12"><path d="M2.2 1.2v9.6L11 6z" fill="currentColor"/></svg></span>
     <span class="reel-meta"><span class="reel-title">Watch the trailer</span><span class="reel-sub">1:05, Full HD, sound on</span></span>
   </button>'''
@@ -549,6 +732,21 @@ def build_index(ships, features, stills):
         modal = ""
         reel = ""
         yt_link = ""
+
+    cap_cards = "\n".join(
+        f'<article class="cap-card"><span class="cap-icon" aria-hidden="true"><svg viewBox="0 0 24 24">{FEATURE_ICONS.get(label, FEATURE_ICONS["Fly"])}</svg></span>'
+        f'<h3>{e(label)}</h3><p>{desc}</p></article>'
+        for label, desc in today)
+    rc = roadmap["counts"]
+    phases_total = len(roadmap["phases"])
+    phase_rows = "\n".join(
+        f'<li class="phase-row {p["status"]}"><span class="phase-row-num">{p["num"]:02d}</span>'
+        f'<span class="phase-row-title">{e(p["title"])}</span><span class="phase-row-status">{STATUS_LABEL[p["status"]]}</span></li>'
+        for p in roadmap["phases"])
+    phase_segments = "".join(
+        f'<i class="{p["status"]}" title="Phase {p["num"]}: {e(p["title"])} ({STATUS_LABEL[p["status"]]})"></i>'
+        for p in roadmap["phases"])
+
     body = f'''
 <span class="trailer-anchor" id="trailer" aria-hidden="true"></span>
 <section class="hero" id="top">
@@ -599,6 +797,18 @@ def build_index(ships, features, stills):
   </div>
 </section>
 
+<section class="section capabilities" id="today">
+  <div class="wrap">
+    <div class="section-head">
+      <h2>What you can do today.</h2>
+      <p class="lead">The game is in development, but much of it already flies, walks and trades. These systems work in the current build, from Newtonian flight to building your own station.</p>
+    </div>
+    <div class="cap-grid">
+{cap_cards}
+    </div>
+  </div>
+</section>
+
 <section class="section interior" id="cockpit">
   <div class="wrap">
     <div class="section-head">
@@ -637,6 +847,31 @@ def build_index(ships, features, stills):
   </div>
 </section>
 
+<section class="section progress" id="progress">
+  <div class="wrap">
+    <div class="section-head">
+      <h2>Where the build stands.</h2>
+      <p class="lead">ByteNOVA is built in phases, and each phase ends with a working, launchable game. {rc["done"]} of {phases_total} phases are complete, {rc["active"]} are in progress and {rc["next"]} are still ahead. {roadmap["milestones"]} milestones are logged so far.</p>
+    </div>
+    <div class="progress-grid">
+      <ol class="phase-list">
+{phase_rows}
+      </ol>
+      <aside class="progress-board">
+        <div class="progress-figure"><span class="big">{rc["done"]}<small>/{phases_total}</small></span><span class="cap">phases complete</span></div>
+        <div class="progress-track" role="img" aria-label="{rc["done"]} of {phases_total} phases complete, {rc["active"]} in progress, {rc["next"]} not started">{phase_segments}</div>
+        <ul class="progress-legend">
+          <li class="done"><i></i>Complete <b>{rc["done"]}</b></li>
+          <li class="active"><i></i>In progress <b>{rc["active"]}</b></li>
+          <li class="next"><i></i>Not started <b>{rc["next"]}</b></li>
+        </ul>
+        <p class="progress-note">Every phase is defined in the public roadmap, with its deliverable and completed work. The project page shows what is verified today and where to find every design document.</p>
+        <div class="progress-actions"><a class="btn btn-solid" href="roadmap.html">Open the roadmap</a><a class="link-plain" href="project.html">Project status and docs</a></div>
+      </aside>
+    </div>
+  </div>
+</section>
+
 <section class="section build" id="build">
   <div class="wrap build-grid">
     <div class="build-copy">
@@ -646,7 +881,8 @@ def build_index(ships, features, stills):
         {yt_link}
         <a href="{GITHUB}" target="_blank" rel="noopener">Source on GitHub</a>
         <a href="{GITHUB}/tree/master/Documentation" target="_blank" rel="noopener">Technical decisions</a>
-        <a href="{GITHUB}/blob/master/Documentation/DEVELOPMENT_ROADMAP.md" target="_blank" rel="noopener">Roadmap</a>
+        <a href="roadmap.html">Roadmap</a>
+        <a href="project.html">Project status</a>
       </div>
     </div>
     <div class="terminal">
@@ -727,6 +963,210 @@ def build_ships(ships):
         body, "ships", '<script src="assets/js/ships-data.js"></script>\n<script src="assets/js/ships.js"></script>\n<script src="assets/js/app.js" defer></script>')
 
 
+def stat_strip(items, cols=None):
+    cells = "".join(
+        f'<div{" class=" + chr(34) + cls + chr(34) if cls else ""}><b>{e(value)}</b><span>{e(label)}</span></div>'
+        for value, label, cls in items)
+    return f'<div class="stat-strip{" cols-" + str(cols) if cols else ""}">{cells}</div>'
+
+
+# ---------------------------------------------------------------- roadmap page
+def build_roadmap(roadmap, stats):
+    rc = roadmap["counts"]
+    cards = []
+    for p in roadmap["phases"]:
+        label = STATUS_LABEL[p["status"]]
+        intro = f'<p class="phase-intro">{p["intro"]}</p>' if p["intro"] else ""
+        deliverable = (f'<p class="deliverable"><span class="deliverable-label">Deliverable</span>{p["deliverable"]}</p>'
+                       if p["deliverable"] else "")
+        details = ""
+        if p["items"]:
+            rows = []
+            for it in p["items"]:
+                tag = it["label"] + ((" / " + e(it["note"])) if it["note"] else "")
+                rows.append(f'<li class="{it["label"].lower()}"><span class="milestone-tag">{e(tag)}<em>{e(it["date"])}</em></span>'
+                            f'<p>{it["text"]}</p></li>')
+            details = ('<details class="phase-done"><summary><span>Milestones logged</span>'
+                       f'<span class="phase-done-count">{len(p["items"])}</span></summary>'
+                       f'<ol class="milestones">{"".join(rows)}</ol></details>')
+        cards.append(f'''<article class="phase-card is-{p["status"]}" id="phase-{p["num"]:02d}">
+  <div class="phase-rail">
+    <span class="phase-num">{p["num"]:02d}</span>
+    <span class="phase-state"><i></i>{label}</span>
+  </div>
+  <div class="phase-main">
+    <h2><span class="phase-kicker">Phase {p["num"]}</span>{e(p["title"])}</h2>
+    {intro}
+    {deliverable}
+    {details}
+  </div>
+</article>''')
+    cross_html = ""
+    cross = roadmap.get("cross")
+    if cross:
+        notes = "".join(f"<li>{n}</li>" for n in cross["notes"])
+        cross_html = f'''<article class="phase-card is-ongoing cross-card" id="cross-cutting">
+  <div class="phase-rail">
+    <span class="phase-num">++</span>
+    <span class="phase-state"><i></i>Ongoing</span>
+  </div>
+  <div class="phase-main">
+    <h2><span class="phase-kicker">Across every phase</span>{e(cross["title"])}</h2>
+    <ul class="cross-list">{notes}</ul>
+  </div>
+</article>'''
+    strip = stat_strip([
+        (len(roadmap["phases"]), "phases", ""),
+        (rc["done"], "complete", "is-done"),
+        (rc["active"], "in progress", "is-active"),
+        (rc["next"], "not started", ""),
+        (roadmap["milestones"], "milestones logged", ""),
+    ])
+    body = f'''
+<section class="page-head page-head-roadmap">
+  <div class="wrap">
+    <nav class="crumbs" aria-label="Breadcrumb"><a href="index.html">ByteNOVA</a><span aria-hidden="true">/</span><span>Roadmap</span></nav>
+    <div class="page-head-grid">
+      <h1>From cockpit<br>to empire.</h1>
+      <div class="page-head-side">
+        <p class="lede">ByteNOVA is built in phases. Each phase ends with a working, launchable game. This page is generated from the public roadmap in the repository, so it shows exactly what is complete, what is in progress and what comes next.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="roadmap-page">
+  <div class="wrap">
+    {strip}
+    <div class="roadmap-list">
+{chr(10).join(cards)}
+{cross_html}
+    </div>
+    <p class="roadmap-foot">Each milestone points to a technical decision in <a href="{GITHUB}/tree/master/Documentation" target="_blank" rel="noopener">Documentation</a>. This page is rebuilt with the site from <code>Documentation/DEVELOPMENT_ROADMAP.md</code>.</p>
+  </div>
+</section>
+'''
+    return page(
+        "Roadmap — ByteNOVA",
+        "The ByteNOVA development roadmap: phases 1 to 11, completed milestones, deliverables and what comes next.",
+        body, "roadmap", '<script src="assets/js/app.js" defer></script>')
+
+
+# ---------------------------------------------------------------- project page
+def build_project(ships, roadmap, status, stats, today):
+    doc_cards = []
+    for i, (kind, filename, desc, link) in enumerate(DOC_CARDS, 1):
+        if link == "github":
+            href = f"{GITHUB}/blob/master/Documentation/{filename}"
+            attrs = ' target="_blank" rel="noopener"'
+            action = "Open on GitHub"
+        else:
+            href, attrs = link, ""
+            action = "Open roadmap" if "roadmap" in link else "Read the status"
+        doc_cards.append(
+            f'<a class="doc-card" href="{href}"{attrs}><span class="doc-num">Document {i:02d}</span>'
+            f'<h3>{e(kind)}</h3><p>{e(desc)}</p><span class="doc-open">{action}</span></a>')
+    works_html = "".join(f'<li><strong>{a}</strong><span>{b}</span></li>' for a, b in status["works"])
+    next_html = "".join(f"<li>{x}</li>" for x in status["next_steps"])
+    nv_html = "".join(f"<li>{x}</li>" for x in status["not_verified"])
+    lim_html = "".join(f"<li>{x}</li>" for x in status["limitations"])
+    t = status["totals"]
+    strip = stat_strip([
+        (stats["unit"], "unit checks", "is-done"),
+        (stats["smoke"], "smoke checks", "is-done"),
+        (stats["tds"], "technical decisions", ""),
+        (stats["phases"], "roadmap phases", "is-active"),
+        (len(ships), "ships", ""),
+        (stats["docs"], "core documents", ""),
+    ], cols=6)
+    body = f'''
+<section class="page-head page-head-project">
+  <div class="wrap">
+    <nav class="crumbs" aria-label="Breadcrumb"><a href="index.html">ByteNOVA</a><span aria-hidden="true">/</span><span>Project</span></nav>
+    <div class="page-head-grid">
+      <h1>Built in<br>the open.</h1>
+      <div class="page-head-side">
+        <p class="lede">ByteNOVA is a public project: the game, the simulation tests, the ship data, the trailer pipeline and this website all live in one repository. This page gathers the documents, the verified systems and the commands you need to run it.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="project-page">
+  <div class="wrap">
+    {strip}
+
+    <section class="project-section" id="docs">
+      <div class="section-head">
+        <h2>Read the documents.</h2>
+        <p class="lead">Six living documents describe the game, the code, the decisions and the plan. Each one is kept next to the source it describes.</p>
+      </div>
+      <div class="doc-grid">
+{chr(10).join(doc_cards)}
+      </div>
+    </section>
+
+    <section class="project-section" id="status">
+      <div class="section-head">
+        <h2>What is verified today.</h2>
+        <p class="lead">Status snapshot from {e(t["date"])}. The current suite reports {t["unit"]} unit checks across {t["sections"]} sections, {t["smoke"]} smoke checks, {t["multicrew"]} multi-crew checks and {t["briefing"]} briefing checks. The notes below list what is still open.</p>
+      </div>
+      <div class="status-grid">
+        <article class="status-card works-card">
+          <h3>Verified systems <span class="count">{len(status["works"])}</span></h3>
+          <ul class="works-list">{works_html}</ul>
+          <p class="works-hint">Scroll inside the list to see all {len(status["works"])} entries.</p>
+        </article>
+        <div class="status-side">
+          <article class="status-card"><h3>Next after review</h3><ol>{next_html}</ol></article>
+          <article class="status-card"><h3>Not verified yet</h3><ul>{nv_html}</ul></article>
+          <article class="status-card"><h3>Known limitations</h3><ul>{lim_html}</ul></article>
+        </div>
+      </div>
+    </section>
+
+    <section class="project-section" id="run">
+      <div class="build-grid">
+        <div class="build-copy">
+          <h2>Run it and test it.</h2>
+          <p>ByteNOVA runs on Godot 4.8 Mono and .NET 10 for Linux and Windows. The simulation layer builds without the engine, so most of the game can be tested headlessly. Release scripts export both desktop builds into <code>build/</code>.</p>
+          <div class="link-row">
+            <a href="roadmap.html">Roadmap</a>
+            <a href="{GITHUB}/blob/master/README.md" target="_blank" rel="noopener">README</a>
+            <a href="{GITHUB}" target="_blank" rel="noopener">Source on GitHub</a>
+          </div>
+        </div>
+        <div class="terminal">
+          <div class="terminal-bar"><span class="term-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="term-title">~/ByteNOVA</span><span class="term-tag">bash</span></div>
+          <pre class="codeblock"><span class="c"># get the project</span>
+<span class="p">$</span> git clone {GITHUB}.git
+<span class="p">$</span> cd ByteNOVA
+
+<span class="c"># import once and build the assembly</span>
+<span class="p">$</span> godot-mono --path . --import
+<span class="p">$</span> dotnet build ByteNOVA.csproj
+
+<span class="c"># play</span>
+<span class="p">$</span> godot-mono --path .
+
+<span class="c"># run the simulation tests and the in-engine smoke test</span>
+<span class="p">$</span> dotnet run --project Tests/ByteNOVA.Tests
+<span class="p">$</span> godot-mono --headless --path . -- --smoke-test
+
+<span class="c"># export Linux and Windows release builds</span>
+<span class="p">$</span> ./Tools/build_release.sh</pre>
+        </div>
+      </div>
+    </section>
+  </div>
+</section>
+'''
+    return page(
+        "Project — ByteNOVA status and documents",
+        "ByteNOVA project page: design documents, architecture, verified systems, known limits, roadmap and build commands.",
+        body, "project", '<script src="assets/js/app.js" defer></script>')
+
+
 def main():
     os.makedirs(DOCS, exist_ok=True)
     ships, _comps = build_data()
@@ -740,13 +1180,23 @@ def main():
         return
     copy_assets()
     write_data_js(ships)
-    index_html = build_index(ships, features, stills)
-    with open(os.path.join(DOCS, "index.html"), "w", encoding="utf-8") as f:
-        f.write(index_html)
-    with open(os.path.join(DOCS, "ships.html"), "w", encoding="utf-8") as f:
-        f.write(build_ships(ships))
+    roadmap = parse_roadmap()
+    status = parse_status()
+    today = readme_features()
+    stats = dict(phases=len(roadmap["phases"]), unit=status["totals"]["unit"], smoke=status["totals"]["smoke"],
+                 tds=len(re.findall(r"^### TD-", read_doc("TECHNICAL_DECISIONS.md"), flags=re.M)), docs=len(DOC_CARDS))
+    pages = {
+        "index.html": build_index(ships, features, stills, roadmap, today, status, stats),
+        "ships.html": build_ships(ships),
+        "roadmap.html": build_roadmap(roadmap, stats),
+        "project.html": build_project(ships, roadmap, status, stats, today),
+    }
+    for filename, content in pages.items():
+        with open(os.path.join(DOCS, filename), "w", encoding="utf-8") as f:
+            f.write(content)
     total = sum(os.path.getsize(os.path.join(dp, fn)) for dp, _, fns in os.walk(DOCS) for fn in fns)
-    print(f"site built: {len(ships)} ships, {len(features)} feature tiles, {len(stills)} stills, docs/ {total / 1e6:.1f} MB")
+    print(f"site built: {len(pages)} pages, {len(ships)} ships, {len(features)} feature tiles, {len(stills)} stills, "
+          f"{roadmap['milestones']} roadmap milestones, docs/ {total / 1e6:.1f} MB")
 
 
 if __name__ == "__main__":
