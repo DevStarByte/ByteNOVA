@@ -64,3 +64,28 @@ What you give up: fuel, magazine depth, hull strength and cargo. Hold the trigge
 
 ![From astern](ravelin_rear.jpg)
 ![The ready bay](ravelin_bay.jpg)
+
+### IM-21 Barbican, patrol gunboat
+![IM-21 Barbican](barbican.jpg)
+
+The Barbican is a Ravelin that stays the night. Pilot and co-pilot sit side by side; the gunner climbs a ladder to a glazed dome
+behind them and trains the remote dorsal turret from there. Two can fly and fight her, three do it properly. Aft are bunks, a galley and a
+mess table, then an engineering room where every rack opens to a hand.
+
+| | |
+|---|---|
+| Crew | 2 to 3 |
+| Length / width / height | 27.4 / 16.6 / 6.1 m |
+| Mass, dry / fuelled | 56.0 / 63.0 t |
+| Main thrust | 2 × 750 kN, 2.4 g fuelled |
+| Propellant | 7,000 kg, about 14 minutes at full thrust |
+| Guns | 2 × VK-27 rotary cannon, 320 rounds each |
+| Turret | TR-3 dorsal, VK-40 twin cannon, 900 rounds |
+| Missiles / decoys | 8 / 32 |
+| Shield / hull | 1,200 / 1,600 |
+| Hold | 8 m³ patrol stores |
+
+What you give up: a freight hold and the last word in armour. A gunship carries more of both, and turns like it.
+
+![From astern](barbican_rear.jpg)
+![The crew deck](barbican_crew.jpg)
