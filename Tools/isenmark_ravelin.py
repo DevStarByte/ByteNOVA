@@ -47,32 +47,11 @@ for sx in (-1, 1):
     s.hull(aft, skip=(inner,), caps=(True, False))
     s.hull(mid, skip=(inner,) if sx > 0 else (0, 4), caps=(False, False))
     s.hull(fwd, skip=(inner,), caps=(False, True))
-    # Gun: shrouded rotary barrels out of the blunt cheek
-    gx, gy = sx * 1.85, -0.1
-    s.cyl("steel", (gx, gy, -5.49), (gx, gy, -5.62), 0.25, 0.22, 8)
-    s.cyl("gun", (gx, gy, -5.6), (gx, gy, -6.15), 0.16, 0.15, 12)
-    for k in range(5):
-        a = 2 * math.pi * k / 5
-        p = (gx + 0.075 * math.cos(a), gy + 0.075 * math.sin(a))
-        s.cyl("gun", (*p, -6.1), (*p, -7.28), 0.03, n=8)
-        s.cyl("under", (*p, -7.281), (*p, -7.285), 0.016, n=8)
-    for z in (-6.45, -6.85, -7.2):
-        s.cyl("steel", (gx, gy, z), (gx, gy, z - 0.05), 0.125, n=12)
+    s.rotary_cannon(sx * 1.85, -0.1, -5.49, 1.79)
     for k in range(6):          # gas vents beside the breech, cut into the outer sloped plate
         s.box("under", (sx * (2.475 + 0.0345 * k * 1.55), 0.02, -4.42 + 0.17 * k), (0.03, 0.5, 0.07), 0.006)
-    # Drive: four armoured petals round a square throat
-    o0, o1 = cheek(6.6, 1.95, 0.1, 0.72, 0.74, 0.27), cheek(7.55, 1.95, 0.1, 0.56, 0.58, 0.2)
-    i0, i1 = cheek(6.7, 1.95, 0.1, 0.44, 0.46, 0.16), cheek(7.55, 1.95, 0.1, 0.49, 0.51, 0.17)
-    for i in range(8):
-        j = (i + 1) % 8
-        s.armour((o1[i], o0[i], o0[j], o1[j]), (2, 0.5), ("steel",), 0.012, 0.018)
-        s.faces("copper", [(i1[j], i0[j], i0[i], i1[i])])
-        s.faces("steel", [(o1[j], i1[j], i1[i], o1[i])])
-    s.faces("glow", [tuple(cheek(6.9, 1.95, 0.1, 0.34, 0.36, 0.13))])
-    s.faces("copper", [tuple(i0)])
-    for k in (-0.22, 0, 0.22):
-        s.box("gun", (sx * 1.95, 0.1 + k, 7.05), (0.88, 0.035, 0.12), 0.01)
-        s.box("gun", (sx * 1.95 + k, 0.1, 7.1), (0.035, 0.9, 0.12), 0.01)
+    s.drive([cheek(6.6, 1.95, 0.1, 0.72, 0.74, 0.27), cheek(7.55, 1.95, 0.1, 0.56, 0.58, 0.2)],
+            [cheek(6.7, 1.95, 0.1, 0.44, 0.46, 0.16), cheek(7.55, 1.95, 0.1, 0.49, 0.51, 0.17)], cheek(6.9, 1.95, 0.1, 0.34, 0.36, 0.13), (sx * 1.95, 0.1, 7.05))
     # Cooling grilles in the cheek roof
     for k in range(12):
         t = (0.9 + 0.17 * k - 0.4) / 2.8
@@ -150,13 +129,7 @@ for x, z, h in ((0.55, 0.2, 0.5), (-0.55, 4.6, 0.62)):            # blade antenn
 # RCS quads: nose and tail corners
 for sx in (-1, 1):
     for x, y, z in ((1.02, -0.05, -7.75), (0.9, -0.93, -7.6), (1.62, 0.93, 6.1), (1.62, -0.72, 6.1)):
-        up = 1 if y > -0.5 else -1
-        s.box("plate2", (sx * x, y, z), (0.3, 0.2, 0.5), 0.04)
-        for d, o in (((sx, 0, 0), 0.14), ((0, up, 0), 0.09)):
-            for dz in (-0.11, 0.11):
-                a = add((sx * x, y, z + dz), d, o)
-                s.cyl("steel", a, add(a, d, 0.045), 0.045, 0.06, 10)
-                s.cyl("under", add(a, d, 0.046), add(a, d, 0.05), 0.045, n=10)
+        s.rcs(sx, sx * x, y, z, 1 if y > -0.5 else -1)
 # Formation strips and crew steps
 for sx in (-1, 1):
     s.box("form", (sx * 2.75, 0.85, 0.0 if sx > 0 else -0.55), (0.012, 0.05, 0.6), 0.003)
@@ -263,25 +236,11 @@ for sx in (-1, 1):
             s.box("keys" if (r + c) % 4 == 0 else "gun", (sx * (0.86 + 0.09 * r), 0.022, -4.42 + -0.045 * c - (0.5 if sx < 0 else 0.55)), (0.05, 0.016, 0.028), 0.004)
     for k in range(3):
         s.cyl("steel", (sx * (0.86 + 0.1 * k), 0.015, -5.42), (sx * (0.86 + 0.1 * k), 0.05, -5.42), 0.022, 0.018, 10)
-    s.cyl("rubber", (sx * 0.85, 0.0, -4.62), (sx * 0.85, 0.09, -4.62), 0.055, 0.03, 12)
-    s.strut("rubber", (sx * 0.85, 0.07, -4.62), (sx * 0.85, 0.2, -4.64), 0.045, 0.055, (0, 0, 1), 0.015)
-    s.box("red", (sx * 0.85, 0.205, -4.655), (0.02, 0.012, 0.02), 0.003)
-    # seat: bolsters, harness, rails
-    s.box("seat", (sx * 0.23, -0.31, -4.62), (0.11, 0.12, 0.48), 0.035)
-    s.box("seat", (sx * 0.23, 0.05, -4.44), (0.11, 0.7, 0.12), 0.035)
-    s.strut("fabric", (sx * 0.1, 0.5, -4.44), (sx * 0.12, -0.2, -4.47), 0.05, 0.012, (0, 0, 1), 0.003)
-    s.box("steel", (sx * 0.1, 0.02, -4.475), (0.06, 0.05, 0.012), 0.004)
-    s.box("steel", (sx * 0.2, DECK + 0.03, -4.5), (0.06, 0.05, 1.1), 0.012)
-    s.cyl("steel", (sx * 0.2, DECK, -4.75), (sx * 0.2, -0.48, -4.45), 0.028, n=10)
     # conduits along the cockpit wall and the bulkhead's frame
     for y in (-0.18, -0.26):
         s.cyl("gun", (sx * 1.175, y, -4.2), (sx * 1.175, y, -3.52), 0.022, n=8)
     s.strut("in_light", (sx * 0.5, DECK, -3.52), (sx * 0.5, 1.12, -3.52), 0.08, 0.05, (1, 0, 0))
-s.box("seat", (0, -0.31, -4.62), (0.36, 0.1, 0.48), 0.035)
-for k in range(4):
-    s.box("seat", (0, -0.17 + 0.17 * k, -4.44), (0.36, 0.155, 0.1), 0.03)
-s.box("seat", (0, 0.62, -4.37), (0.27, 0.2, 0.14), 0.04)
-s.box("in_dark", (0, 0.62, -4.28), (0.34, 0.26, 0.05), 0.02)
+s.seat(0, DECK, -4.6, (-0.85, 0.85))
 s.box("in_light", (0, 1.14, -3.52), (1.08, 0.08, 0.05), 0.012)
 # instrument hoods behind the displays
 for x, rot in ((-0.62, 0.52), (0.62, -0.52)):

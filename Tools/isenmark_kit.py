@@ -111,7 +111,7 @@ SCRIPTS = {
     "extinguisher": "Gameplay/Interaction/ExtinguisherStation", "fires": "Gameplay/Ships/CabinFires", "cargo": "Gameplay/Interaction/CargoAccess",
     "airlock_panel": "Gameplay/Interaction/AirlockPanel", "locker": "Gameplay/Interaction/SuitLocker", "hud": "Presentation/Diegetic/CanopyHud",
     "caution": "Presentation/Cockpit/MasterCaution", "fleet": "Gameplay/Interaction/FleetConsole",
-    "turret_seat": "Gameplay/Interaction/TurretSeat", "turret_view": "Gameplay/Ships/TurretView",
+    "ladder": "Gameplay/Interaction/Ladder", "turret_seat": "Gameplay/Interaction/TurretSeat", "turret_view": "Gameplay/Ships/TurretView",
 }
 
 
@@ -260,6 +260,67 @@ class Ship:
             return add(mix(mix(root[0], tip[0], k), mix(root[1], tip[1], k), c), n, side * t / 2)
         return at, n
 
+    # ---- parts every Isenmark ship shares
+    def rotary_cannon(self, x, y, z, length, k=1.0):
+        """Five barrels out of a shrouded breech; z = the breech face, muzzle at z - length."""
+        end = z - length
+        self.cyl("steel", (x, y, z), (x, y, z - 0.13), 0.25 * k, 0.22 * k, 8)
+        self.cyl("gun", (x, y, z - 0.11), (x, y, z - 0.66), 0.16 * k, 0.15 * k, 12)
+        for i in range(5):
+            a = 2 * math.pi * i / 5
+            p = (x + 0.075 * k * math.cos(a), y + 0.075 * k * math.sin(a))
+            self.cyl("gun", (*p, z - 0.61), (*p, end), 0.03 * k, n=8)
+            self.cyl("under", (*p, end - 0.001), (*p, end - 0.005), 0.016 * k, n=8)
+        for t in (0.28, 0.64, 0.93):
+            c = z - 0.61 + t * (end - z + 0.61)
+            self.cyl("steel", (x, y, c), (x, y, c - 0.05), 0.125 * k, n=12)
+
+    def drive(self, outer, inner, core, at):
+        """Armoured square throat: outer and inner = [forward, aft] sections, core = the lit face, at = the vanes' centre."""
+        (o0, o1), (i0, i1) = outer, inner
+        for i in range(8):
+            j = (i + 1) % 8
+            self.armour((o1[i], o0[i], o0[j], o1[j]), (2, 0.5), ("steel",), 0.012, 0.018)
+            self.faces("copper", [(i1[j], i0[j], i0[i], i1[i])])
+            self.faces("steel", [(o1[j], i1[j], i1[i], o1[i])])
+        self.faces("glow", [tuple(core)])
+        self.faces("copper", [tuple(i0)])
+        w = 2 * (max(p[0] for p in i0) - at[0])
+        for k in (-0.25, 0, 0.25):
+            self.box("gun", (at[0], at[1] + k * w, at[2]), (w, 0.035, 0.12), 0.01)
+            self.box("gun", (at[0] + k * w, at[1], at[2] + 0.05), (0.035, w, 0.12), 0.01)
+
+    def rcs(self, sx, x, y, z, up):
+        self.box("plate2", (x, y, z), (0.3, 0.2, 0.5), 0.04)
+        for d, o in (((sx, 0, 0), 0.14), ((0, up, 0), 0.09)):
+            for dz in (-0.11, 0.11):
+                a = add((x, y, z + dz), d, o)
+                self.cyl("steel", a, add(a, d, 0.045), 0.045, 0.06, 10)
+                self.cyl("under", add(a, d, 0.046), add(a, d, 0.05), 0.045, n=10)
+
+    def seat(self, x, deck, z, grips=()):
+        """Ejection-style crew seat over the seat boxes (z = the PilotSeat node's), with stick and throttle grips at x + grips."""
+        y = deck + 0.8
+
+        def at(dx, dy, dz):
+            return (x + dx, y + dy, z + dz)
+        for g in grips:
+            self.cyl("rubber", at(g, 0.0, -0.02), at(g, 0.09, -0.02), 0.055, 0.03, 12)
+            self.strut("rubber", at(g, 0.07, -0.02), at(g, 0.2, -0.04), 0.045, 0.055, (0, 0, 1), 0.015)
+            self.box("red", at(g, 0.205, -0.055), (0.02, 0.012, 0.02), 0.003)
+        for sx in (-1, 1):
+            self.box("seat", at(sx * 0.23, -0.31, -0.02), (0.11, 0.12, 0.48), 0.035)
+            self.box("seat", at(sx * 0.23, 0.05, 0.16), (0.11, 0.7, 0.12), 0.035)
+            self.strut("fabric", at(sx * 0.1, 0.5, 0.16), at(sx * 0.12, -0.2, 0.13), 0.05, 0.012, (0, 0, 1), 0.003)
+            self.box("steel", at(sx * 0.1, 0.02, 0.125), (0.06, 0.05, 0.012), 0.004)
+            self.box("steel", at(sx * 0.2, -0.77, 0.1), (0.06, 0.05, 1.1), 0.012)
+            self.cyl("steel", at(sx * 0.2, -0.8, -0.15), at(sx * 0.2, -0.48, 0.15), 0.028, n=10)
+        self.box("seat", at(0, -0.31, -0.02), (0.36, 0.1, 0.48), 0.035)
+        for k in range(4):
+            self.box("seat", at(0, -0.17 + 0.17 * k, 0.16), (0.36, 0.155, 0.1), 0.03)
+        self.box("seat", at(0, 0.62, 0.23), (0.27, 0.2, 0.14), 0.04)
+        self.box("in_dark", at(0, 0.62, 0.32), (0.34, 0.26, 0.05), 0.02)
+
     def logo(self, mat, at, right, up, size):
         """The iron mark as flat geometry, cut from the path in logo.svg (y down, 100 units): one trapezoid per filled run between corner heights."""
         path = re.search(r' d="([^"]+)"', open(LOGO).read())[1]
@@ -281,7 +342,8 @@ class Ship:
         size = [b - a for a, b in zip(lo, hi)]
         assert min(size) > 0, name
         sid = self.sub("BoxMesh", {"material": self.mat(mat), "size": vec(size)})
-        self.walls.append(f'[node name="{self.uniq(name)}" type="MeshInstance3D" parent="Hull/{part}"]\nposition = {vec(centre((lo, hi)))}\nmesh = SubResource("{sid}")\n')
+        # no shadow of their own: the armour round them already casts it, and each box would cost a draw in every cascade
+        self.walls.append(f'[node name="{self.uniq(name)}" type="MeshInstance3D" parent="Hull/{part}"]\ncast_shadow = 0\nposition = {vec(centre((lo, hi)))}\nmesh = SubResource("{sid}")\n')
 
     def pane(self, name, pts, inward, t=0.018):
         """A glass pane that also stops crew: its own convex mesh under Hull."""
@@ -332,7 +394,7 @@ class Ship:
     def lamp(self, name, pos, reach, energy=0.6):
         self.used.add("light")
         self.tail.append(f'[node name="{name}" type="OmniLight3D" parent="." node_paths=PackedStringArray("Ship")]\nposition = {vec(pos)}\nlight_color = Color(1, 0.9, 0.78, 1)\n'
-                         f'light_energy = {energy}\nomni_range = {reach}\nscript = ExtResource("light")\nShip = NodePath("..")\nStrips = SubResource("strip_mat")\n')
+                         f'light_energy = {energy}\nlight_specular = 0.1\nomni_range = {reach}\nscript = ExtResource("light")\nShip = NodePath("..")\nStrips = SubResource("strip_mat")\n')
 
     def probe(self, name, lo, hi):
         self.tail.append(f'[node name="{name}" type="ReflectionProbe" parent="."]\nposition = {vec(centre((lo, hi)))}\nsize = {vec([b - a for a, b in zip(lo, hi)])}\nbox_projection = true\ninterior = true\n')

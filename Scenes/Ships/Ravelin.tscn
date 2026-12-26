@@ -616,158 +616,197 @@ SpawnPoint = NodePath("SpawnPoint")
 [node name="Interior" type="Node3D" parent="Fittings"]
 
 [node name="FloorCockpit" type="MeshInstance3D" parent="Hull/Interior"]
+cast_shadow = 0
 position = Vector3(0, -0.84, -4.575)
 mesh = SubResource("s2")
 
 [node name="FloorBay" type="MeshInstance3D" parent="Hull/Interior"]
+cast_shadow = 0
 position = Vector3(0, -0.84, -1.375)
 mesh = SubResource("s3")
 
 [node name="FloorAirlock" type="MeshInstance3D" parent="Hull/Interior"]
+cast_shadow = 0
 position = Vector3(-1.94, -0.84, -1.925)
 mesh = SubResource("s4")
 
 [node name="CeilingBay" type="MeshInstance3D" parent="Hull/Interior"]
+cast_shadow = 0
 position = Vector3(0, 1.23, -1.35)
 mesh = SubResource("s6")
 
 [node name="CeilingAirlock" type="MeshInstance3D" parent="Hull/Interior"]
+cast_shadow = 0
 position = Vector3(-1.95, 1.225, -1.925)
 mesh = SubResource("s7")
 
 [node name="HatchSill" type="MeshInstance3D" parent="Hull/Interior"]
+cast_shadow = 0
 position = Vector3(-2.72, -0.84, -1.92)
 mesh = SubResource("s9")
 
 [node name="HatchLintel" type="MeshInstance3D" parent="Hull/Interior"]
+cast_shadow = 0
 position = Vector3(-2.68, 1.205, -1.92)
 mesh = SubResource("s10")
 
 [node name="CockpitWall" type="MeshInstance3D" parent="Hull/Interior"]
+cast_shadow = 0
 position = Vector3(-1.25, -0.39, -4.6)
 mesh = SubResource("s11")
 
 [node name="CockpitSill" type="MeshInstance3D" parent="Hull/Interior"]
+cast_shadow = 0
 position = Vector3(-1.29, 0.06, -4.4)
 mesh = SubResource("s12")
 
 [node name="DashSide" type="MeshInstance3D" parent="Hull/Interior"]
+cast_shadow = 0
 position = Vector3(-0.8, -0.4, -5.835)
 mesh = SubResource("s13")
 
 [node name="SideConsole" type="MeshInstance3D" parent="Hull/Interior"]
+cast_shadow = 0
 position = Vector3(-0.96, -0.41, -4.935)
 mesh = SubResource("s14")
 
 [node name="CockpitWall2" type="MeshInstance3D" parent="Hull/Interior"]
+cast_shadow = 0
 position = Vector3(1.25, -0.39, -4.6)
 mesh = SubResource("s11")
 
 [node name="CockpitSill2" type="MeshInstance3D" parent="Hull/Interior"]
+cast_shadow = 0
 position = Vector3(1.29, 0.06, -4.4)
 mesh = SubResource("s12")
 
 [node name="DashSide2" type="MeshInstance3D" parent="Hull/Interior"]
+cast_shadow = 0
 position = Vector3(0.8, -0.4, -5.835)
 mesh = SubResource("s13")
 
 [node name="SideConsole2" type="MeshInstance3D" parent="Hull/Interior"]
+cast_shadow = 0
 position = Vector3(0.96, -0.41, -4.935)
 mesh = SubResource("s14")
 
 [node name="DashCentre" type="MeshInstance3D" parent="Hull/Interior"]
+cast_shadow = 0
 position = Vector3(0, -0.175, -5.835)
 mesh = SubResource("s15")
 
 [node name="Footwell" type="MeshInstance3D" parent="Hull/Interior"]
+cast_shadow = 0
 position = Vector3(0, -0.575, -6)
 mesh = SubResource("s16")
 
 [node name="Pedestal" type="MeshInstance3D" parent="Hull/Interior"]
+cast_shadow = 0
 position = Vector3(0, -0.61, -5.475)
 mesh = SubResource("s17")
 
 [node name="BulkheadL" type="MeshInstance3D" parent="Hull/Interior"]
+cast_shadow = 0
 position = Vector3(-0.875, 0.24, -3.45)
 mesh = SubResource("s18")
 
 [node name="BulkheadR" type="MeshInstance3D" parent="Hull/Interior"]
+cast_shadow = 0
 position = Vector3(0.875, 0.24, -3.45)
 mesh = SubResource("s18")
 
 [node name="BulkheadHeader" type="MeshInstance3D" parent="Hull/Interior"]
+cast_shadow = 0
 position = Vector3(0, 1.19, -3.45)
 mesh = SubResource("s19")
 
 [node name="BulkheadBow" type="MeshInstance3D" parent="Hull/Interior"]
+cast_shadow = 0
 position = Vector3(0, 1.35, -3.45)
 mesh = SubResource("s20")
 
 [node name="BayWallStbd" type="MeshInstance3D" parent="Hull/Interior"]
+cast_shadow = 0
 position = Vector3(1.25, 0.2, -1.35)
 mesh = SubResource("s21")
 
 [node name="BayWallPortFwd" type="MeshInstance3D" parent="Hull/Interior"]
+cast_shadow = 0
 position = Vector3(-1.25, 0.2, -2.885)
 mesh = SubResource("s22")
 
 [node name="BayWallPortAft" type="MeshInstance3D" parent="Hull/Interior"]
+cast_shadow = 0
 position = Vector3(-1.25, 0.2, -0.385)
 mesh = SubResource("s23")
 
 [node name="BayWallPortHeader" type="MeshInstance3D" parent="Hull/Interior"]
+cast_shadow = 0
 position = Vector3(-1.25, 1.15, -1.92)
 mesh = SubResource("s24")
 
 [node name="BayAft" type="MeshInstance3D" parent="Hull/Interior"]
+cast_shadow = 0
 position = Vector3(0, 0.2, 0.65)
 mesh = SubResource("s25")
 
 [node name="AirlockFwd" type="MeshInstance3D" parent="Hull/Interior"]
+cast_shadow = 0
 position = Vector3(-1.99, 0.2, -2.7)
 mesh = SubResource("s26")
 
 [node name="AirlockAft" type="MeshInstance3D" parent="Hull/Interior"]
+cast_shadow = 0
 position = Vector3(-1.99, 0.2, -1.15)
 mesh = SubResource("s26")
 
 [node name="AirlockOuterFwd" type="MeshInstance3D" parent="Hull/Interior"]
+cast_shadow = 0
 position = Vector3(-2.64, 0.2, -2.51)
 mesh = SubResource("s27")
 
 [node name="AirlockOuterAft" type="MeshInstance3D" parent="Hull/Interior"]
+cast_shadow = 0
 position = Vector3(-2.64, 0.2, -1.335)
 mesh = SubResource("s28")
 
 [node name="SeatBase" type="MeshInstance3D" parent="Hull/Interior"]
+cast_shadow = 0
 position = Vector3(0, -0.43, -4.605)
 mesh = SubResource("s29")
 
 [node name="SeatBack" type="MeshInstance3D" parent="Hull/Interior"]
+cast_shadow = 0
 position = Vector3(0, 0.12, -4.35)
 mesh = SubResource("s30")
 
 [node name="RackStbd" type="MeshInstance3D" parent="Hull/Interior"]
+cast_shadow = 0
 position = Vector3(1.025, 0.15, -1.875)
 mesh = SubResource("s31")
 
 [node name="SuitLockerBody" type="MeshInstance3D" parent="Hull/Interior"]
+cast_shadow = 0
 position = Vector3(1, 0.15, -2.99)
 mesh = SubResource("s32")
 
 [node name="CotBase" type="MeshInstance3D" parent="Hull/Interior"]
+cast_shadow = 0
 position = Vector3(0.875, -0.61, -0.285)
 mesh = SubResource("s33")
 
 [node name="Galley" type="MeshInstance3D" parent="Hull/Interior"]
+cast_shadow = 0
 position = Vector3(-1.04, -0.375, -0.21)
 mesh = SubResource("s34")
 
 [node name="GalleyUpper" type="MeshInstance3D" parent="Hull/Interior"]
+cast_shadow = 0
 position = Vector3(-1.06, 0.92, -0.21)
 mesh = SubResource("s35")
 
 [node name="Extinguisher" type="MeshInstance3D" parent="Hull/Interior"]
+cast_shadow = 0
 position = Vector3(-1.11, 0.2, 0.37)
 mesh = SubResource("s38")
 
@@ -1022,6 +1061,7 @@ Ship = NodePath("..")
 position = Vector3(0, 1.2, -4)
 light_color = Color(1, 0.9, 0.78, 1)
 light_energy = 0.9
+light_specular = 0.1
 omni_range = 3.4
 script = ExtResource("light")
 Ship = NodePath("..")
@@ -1031,6 +1071,7 @@ Strips = SubResource("strip_mat")
 position = Vector3(0, -0.35, -5.2)
 light_color = Color(1, 0.9, 0.78, 1)
 light_energy = 0.35
+light_specular = 0.1
 omni_range = 1.3
 script = ExtResource("light")
 Ship = NodePath("..")
@@ -1040,6 +1081,7 @@ Strips = SubResource("strip_mat")
 position = Vector3(0, 0.95, -2.2)
 light_color = Color(1, 0.9, 0.78, 1)
 light_energy = 1.1
+light_specular = 0.1
 omni_range = 4.0
 script = ExtResource("light")
 Ship = NodePath("..")
@@ -1049,6 +1091,7 @@ Strips = SubResource("strip_mat")
 position = Vector3(0, 0.95, -0.4)
 light_color = Color(1, 0.9, 0.78, 1)
 light_energy = 1.0
+light_specular = 0.1
 omni_range = 3.6
 script = ExtResource("light")
 Ship = NodePath("..")
@@ -1058,6 +1101,7 @@ Strips = SubResource("strip_mat")
 position = Vector3(-1.95, 0.95, -1.92)
 light_color = Color(1, 0.9, 0.78, 1)
 light_energy = 1.0
+light_specular = 0.1
 omni_range = 2.6
 script = ExtResource("light")
 Ship = NodePath("..")

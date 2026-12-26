@@ -2,5 +2,10 @@
   {"type": "engine", "id": "im_vd410_drive", "name": "VD-410 Vectored Fusion Drive", "massKg": 950, "integrity": 110, "powerDrawW": 640000, "thrustN": 410000, "ispS": 17000, "driveHeatW": 520000},
   {"type": "rcs", "id": "im_rcs_f", "name": "Fighter Plasma RCS Cluster", "massKg": 620, "integrity": 100, "powerDrawW": 360000, "reverseN": 230000, "lateralN": 280000, "verticalN": 320000, "pitchNm": 880000, "yawNm": 820000, "rollNm": 600000, "ispS": 7500, "driveHeatW": 260000},
   {"type": "weapon", "id": "im_vk27_cannon", "name": "VK-27 Rotary Electrothermal Cannon", "massKg": 290, "integrity": 70, "powerDrawW": 0, "size": 2, "muzzleVelocityMps": 1600, "fireIntervalS": 0.1, "damage": 15, "energyPerShotJ": 20000, "heatPerShotJ": 42000, "ammoCapacity": 320, "projectileLifetimeS": 2.8},
-  {"type": "cargo", "id": "im_kit_locker", "name": "Kit Locker", "massKg": 60, "integrity": 60, "powerDrawW": 0, "capacityM3": 1}
+  {"type": "cargo", "id": "im_kit_locker", "name": "Kit Locker", "massKg": 60, "integrity": 60, "powerDrawW": 0, "capacityM3": 1},
+  {"type": "engine", "id": "im_vd750_drive", "name": "VD-750 Vectored Fusion Drive", "massKg": 1850, "integrity": 200, "powerDrawW": 1150000, "thrustN": 750000, "ispS": 18000, "driveHeatW": 900000},
+  {"type": "rcs", "id": "im_rcs_g", "name": "Gunboat Plasma RCS Cluster", "massKg": 1500, "integrity": 180, "powerDrawW": 750000, "reverseN": 700000, "lateralN": 750000, "verticalN": 850000, "pitchNm": 3400000, "yawNm": 3300000, "rollNm": 2300000, "ispS": 7500, "driveHeatW": 520000},
+  {"type": "turret", "id": "im_tr3_turret", "name": "TR-3 Remote Dorsal Turret", "massKg": 1350, "integrity": 170, "powerDrawW": 70000, "size": 3, "slewRateDegPerS": 75, "minPitchDeg": -3, "maxPitchDeg": 80, "yawLimitDeg": 180},
+  {"type": "weapon", "id": "im_vk40_twin", "name": "VK-40 Twin Electrothermal Cannon", "massKg": 760, "integrity": 110, "powerDrawW": 0, "size": 3, "muzzleVelocityMps": 1500, "fireIntervalS": 0.16, "damage": 30, "energyPerShotJ": 42000, "heatPerShotJ": 80000, "ammoCapacity": 900, "projectileLifetimeS": 3.5},
+  {"type": "cargo", "id": "im_patrol_hold", "name": "Patrol Stores Hold", "massKg": 350, "integrity": 140, "powerDrawW": 0, "capacityM3": 8}
 ]
