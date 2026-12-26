@@ -452,10 +452,10 @@ def nacelle(ship, x, y, z, k=1.0, both=True):
     add("copper", ring(x, y, z + 5.36 * k, 0.47 * k, 0.05 * k, 0.07 * k, 32))
 
 
-def seat(ship, x, y, z):
-    """A racing shell: y is the cushion's top, z its middle; the occupant faces -Z."""
+def seat(ship, x, y, z, yaw=0.0):
+    """A racing shell: y is the cushion's top, z its middle; the occupant faces -Z, turned by yaw."""
     def add(material, faces):
-        ship.add("int", material, moved(faces, x, y, z))
+        ship.add("int", material, oriented(faces, (x, y, z), yaw))
     shell = [side(0.44, -0.30, 0.30, -0.08, 0.95, 0.10), side(0.40, -0.33, 0.33, -0.10, 0.98, 0.10), side(0.34, -0.31, 0.31, -0.08, 0.95, 0.10)]
     add("graphite", solid(shell))
     for s in (-1, 1):       # one bolster each side: deep at the hip, cut away at the elbow, deep again at the shoulder and head

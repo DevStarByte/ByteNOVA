@@ -93,16 +93,15 @@ shader_parameter/map_normal = ExtResource("t_diamondplate008c_normalgl")
 shader_parameter/map_rough = ExtResource("t_diamondplate008c_roughness")
 
 [sub_resource type="BoxMesh" id="s1"]
-size = Vector3(2.1, 0.1, 5.45)
-material = SubResource("s0")
-
-[sub_resource type="BoxMesh" id="s2"]
 size = Vector3(1.8, 0.1, 0.6)
 material = SubResource("s0")
 
-[sub_resource type="BoxMesh" id="s3"]
+[sub_resource type="BoxMesh" id="s2"]
 size = Vector3(1.2, 0.1, 0.65)
 material = SubResource("s0")
+
+[sub_resource type="BoxMesh" id="s3"]
+size = Vector3(2, 0.08, 1.15)
 
 [sub_resource type="ShaderMaterial" id="s4"]
 shader = ExtResource("surface")
@@ -119,10 +118,55 @@ shader_parameter/scratch_map = ExtResource("t_scratches003_color")
 shader_parameter/grime_map = ExtResource("t_surfaceimperfections015_color")
 
 [sub_resource type="BoxMesh" id="s5"]
+size = Vector3(1.34, 0.9, 0.05)
+material = SubResource("s4")
+
+[sub_resource type="BoxMesh" id="s6"]
+size = Vector3(1.72, 0.4, 0.32)
+material = SubResource("s4")
+
+[sub_resource type="BoxMesh" id="s7"]
+size = Vector3(0.66, 0.12, 0.68)
+
+[sub_resource type="BoxMesh" id="s8"]
+size = Vector3(0.7, 1.06, 0.16)
+
+[sub_resource type="BoxMesh" id="s9"]
+size = Vector3(0.4, 0.23, 0.43)
+material = SubResource("s4")
+
+[sub_resource type="BoxMesh" id="s10"]
+size = Vector3(0.12, 1.22, 1.25)
+material = SubResource("s4")
+
+[sub_resource type="BoxMesh" id="s11"]
+size = Vector3(0.06, 1.07, 0.55)
+material = SubResource("s4")
+
+[sub_resource type="BoxMesh" id="s12"]
+size = Vector3(0.26, 0.93, 0.05)
+material = SubResource("s4")
+
+[sub_resource type="BoxMesh" id="s13"]
+size = Vector3(0.05, 0.85, 0.65)
+material = SubResource("s4")
+
+[sub_resource type="BoxMesh" id="s14"]
+size = Vector3(0.1, 0.78, 1.85)
+
+[sub_resource type="BoxMesh" id="s15"]
+size = Vector3(0.32, 0.51, 0.78)
+material = SubResource("s4")
+
+[sub_resource type="BoxMesh" id="s16"]
+size = Vector3(2.1, 0.1, 5.45)
+material = SubResource("s0")
+
+[sub_resource type="BoxMesh" id="s17"]
 size = Vector3(0.27, 0.06, 0.9)
 material = SubResource("s4")
 
-[sub_resource type="ShaderMaterial" id="s6"]
+[sub_resource type="ShaderMaterial" id="s18"]
 shader = ExtResource("surface")
 shader_parameter/base_color = Color(0.62, 0.65, 0.65, 1)
 shader_parameter/metallic = 0.0
@@ -136,91 +180,47 @@ shader_parameter/fasteners = true
 shader_parameter/scratch_map = ExtResource("t_scratches003_color")
 shader_parameter/grime_map = ExtResource("t_surfaceimperfections015_color")
 
-[sub_resource type="BoxMesh" id="s7"]
-size = Vector3(2.14, 0.08, 4.3)
-material = SubResource("s6")
-
-[sub_resource type="BoxMesh" id="s8"]
-size = Vector3(0.12, 2, 4.3)
-material = SubResource("s6")
-
-[sub_resource type="BoxMesh" id="s9"]
-size = Vector3(0.12, 2, 3.02)
-material = SubResource("s6")
-
-[sub_resource type="BoxMesh" id="s10"]
-size = Vector3(0.12, 2, 0.38)
-material = SubResource("s6")
-
-[sub_resource type="BoxMesh" id="s11"]
-size = Vector3(0.12, 0.1, 0.9)
-material = SubResource("s6")
-
-[sub_resource type="BoxMesh" id="s12"]
-size = Vector3(0.12, 1.22, 1.25)
-material = SubResource("s4")
-
-[sub_resource type="BoxMesh" id="s13"]
-size = Vector3(0.06, 1.07, 0.55)
-material = SubResource("s4")
-
-[sub_resource type="BoxMesh" id="s14"]
-size = Vector3(0.26, 0.93, 0.05)
-material = SubResource("s4")
-
-[sub_resource type="BoxMesh" id="s15"]
-size = Vector3(0.05, 0.85, 0.65)
-material = SubResource("s4")
-
-[sub_resource type="BoxMesh" id="s16"]
-size = Vector3(0.1, 0.78, 1.85)
-
-[sub_resource type="BoxMesh" id="s17"]
-size = Vector3(0.65, 2, 0.1)
-material = SubResource("s6")
-
-[sub_resource type="BoxMesh" id="s18"]
-size = Vector3(0.32, 0.51, 0.78)
-material = SubResource("s4")
-
 [sub_resource type="BoxMesh" id="s19"]
+size = Vector3(2.14, 0.08, 4.3)
+material = SubResource("s18")
+
+[sub_resource type="BoxMesh" id="s20"]
+size = Vector3(0.12, 2, 4.3)
+material = SubResource("s18")
+
+[sub_resource type="BoxMesh" id="s21"]
+size = Vector3(0.12, 2, 3.02)
+material = SubResource("s18")
+
+[sub_resource type="BoxMesh" id="s22"]
+size = Vector3(0.12, 2, 0.38)
+material = SubResource("s18")
+
+[sub_resource type="BoxMesh" id="s23"]
+size = Vector3(0.12, 0.1, 0.9)
+material = SubResource("s18")
+
+[sub_resource type="BoxMesh" id="s24"]
+size = Vector3(0.65, 2, 0.1)
+material = SubResource("s18")
+
+[sub_resource type="BoxMesh" id="s25"]
 size = Vector3(0.08, 0.02, 2.35)
 material = SubResource("strip_mat")
 resource_local_to_scene = true
 
-[sub_resource type="BoxMesh" id="s20"]
+[sub_resource type="BoxMesh" id="s26"]
 size = Vector3(0.08, 0.02, 1.1)
 material = SubResource("strip_mat")
 resource_local_to_scene = true
 
-[sub_resource type="BoxMesh" id="s21"]
-size = Vector3(2, 0.08, 1.15)
-
-[sub_resource type="BoxMesh" id="s22"]
-size = Vector3(1.34, 0.9, 0.05)
-material = SubResource("s4")
-
-[sub_resource type="BoxMesh" id="s23"]
-size = Vector3(0.84, 0.1, 0.1)
-material = SubResource("s6")
-
-[sub_resource type="BoxMesh" id="s24"]
-size = Vector3(2.14, 2, 0.1)
-material = SubResource("s6")
-
-[sub_resource type="BoxMesh" id="s25"]
-size = Vector3(1.72, 0.4, 0.32)
-material = SubResource("s4")
-
-[sub_resource type="BoxMesh" id="s26"]
-size = Vector3(0.66, 0.12, 0.68)
-
 [sub_resource type="BoxMesh" id="s27"]
-size = Vector3(0.7, 1.06, 0.16)
+size = Vector3(0.84, 0.1, 0.1)
+material = SubResource("s18")
 
 [sub_resource type="BoxMesh" id="s28"]
-size = Vector3(0.4, 0.23, 0.43)
-material = SubResource("s4")
+size = Vector3(2.14, 2, 0.1)
+material = SubResource("s18")
 
 [sub_resource type="BoxMesh" id="s29"]
 size = Vector3(0.43, 1.87, 0.88)
@@ -588,149 +588,149 @@ position = Vector3(0, -0.95, -1.9)
 
 [node name="Fittings" type="Node3D" parent="."]
 
-[node name="Floor" type="MeshInstance3D" parent="Hull"]
-position = Vector3(0, -1, -1.175)
-mesh = SubResource("s1")
-
 [node name="FloorCockpit" type="MeshInstance3D" parent="Hull"]
 position = Vector3(0, -1, -4.2)
-mesh = SubResource("s2")
+mesh = SubResource("s1")
 
 [node name="FloorFootwell" type="MeshInstance3D" parent="Hull"]
 position = Vector3(0, -1, -4.825)
-mesh = SubResource("s3")
-
-[node name="FloorSill" type="MeshInstance3D" parent="Hull"]
-position = Vector3(-1.185, -0.98, 0.72)
-mesh = SubResource("s5")
-
-[node name="Ceiling" type="MeshInstance3D" parent="Hull"]
-position = Vector3(0, 1.09, -0.6)
-mesh = SubResource("s7")
-
-[node name="WallStbd" type="MeshInstance3D" parent="Hull"]
-position = Vector3(1.01, 0.05, -0.6)
-mesh = SubResource("s8")
-
-[node name="WallPort" type="MeshInstance3D" parent="Hull"]
-position = Vector3(-1.01, 0.05, -1.24)
-mesh = SubResource("s9")
-
-[node name="WallPortAft" type="MeshInstance3D" parent="Hull"]
-position = Vector3(-1.01, 0.05, 1.36)
-mesh = SubResource("s10")
-
-[node name="WallPortHeader" type="MeshInstance3D" parent="Hull"]
-position = Vector3(-1.01, 1, 0.72)
-mesh = SubResource("s11")
-
-[node name="CockpitWall" type="MeshInstance3D" parent="Hull"]
-position = Vector3(-1.01, -0.34, -3.375)
-mesh = SubResource("s12")
-
-[node name="CockpitWallFwd" type="MeshInstance3D" parent="Hull"]
-position = Vector3(-0.91, -0.415, -4.275)
-mesh = SubResource("s13")
-
-[node name="FootwellStep" type="MeshInstance3D" parent="Hull"]
-position = Vector3(-0.75, -0.485, -4.525)
-mesh = SubResource("s14")
-
-[node name="FootwellWall" type="MeshInstance3D" parent="Hull"]
-position = Vector3(-0.645, -0.525, -4.875)
-mesh = SubResource("s15")
-
-[node name="CanopyGuard" type="MeshInstance3D" parent="Hull"]
-position = Vector3(-1.05, 0.66, -3.675)
-visible = false
-mesh = SubResource("s16")
-
-[node name="BulkheadLock" type="MeshInstance3D" parent="Hull"]
-position = Vector3(-0.745, 0.05, 0)
-mesh = SubResource("s17")
-
-[node name="SideConsole" type="MeshInstance3D" parent="Hull/Interior"]
-position = Vector3(-0.78, -0.695, -4.01)
-mesh = SubResource("s18")
-
-[node name="LightStrip" type="MeshInstance3D" parent="Hull/Interior"]
-position = Vector3(-0.54, 1.04, -1.375)
-mesh = SubResource("s19")
-
-[node name="LockLightStrip" type="MeshInstance3D" parent="Hull/Interior"]
-position = Vector3(-0.54, 1.04, 0.75)
-mesh = SubResource("s20")
-
-[node name="CockpitWall2" type="MeshInstance3D" parent="Hull"]
-position = Vector3(1.01, -0.34, -3.375)
-mesh = SubResource("s12")
-
-[node name="CockpitWallFwd2" type="MeshInstance3D" parent="Hull"]
-position = Vector3(0.91, -0.415, -4.275)
-mesh = SubResource("s13")
-
-[node name="FootwellStep2" type="MeshInstance3D" parent="Hull"]
-position = Vector3(0.75, -0.485, -4.525)
-mesh = SubResource("s14")
-
-[node name="FootwellWall2" type="MeshInstance3D" parent="Hull"]
-position = Vector3(0.645, -0.525, -4.875)
-mesh = SubResource("s15")
-
-[node name="CanopyGuard2" type="MeshInstance3D" parent="Hull"]
-position = Vector3(1.05, 0.66, -3.675)
-visible = false
-mesh = SubResource("s16")
-
-[node name="BulkheadLock2" type="MeshInstance3D" parent="Hull"]
-position = Vector3(0.745, 0.05, 0)
-mesh = SubResource("s17")
-
-[node name="SideConsole2" type="MeshInstance3D" parent="Hull/Interior"]
-position = Vector3(0.78, -0.695, -4.01)
-mesh = SubResource("s18")
-
-[node name="LightStrip2" type="MeshInstance3D" parent="Hull/Interior"]
-position = Vector3(0.54, 1.04, -1.375)
-mesh = SubResource("s19")
-
-[node name="LockLightStrip2" type="MeshInstance3D" parent="Hull/Interior"]
-position = Vector3(0.54, 1.04, 0.75)
-mesh = SubResource("s20")
+mesh = SubResource("s2")
 
 [node name="CanopyGuardTop" type="MeshInstance3D" parent="Hull"]
 position = Vector3(0, 1.09, -3.325)
 visible = false
-mesh = SubResource("s21")
+mesh = SubResource("s3")
 
 [node name="FootwellFront" type="MeshInstance3D" parent="Hull"]
 position = Vector3(0, -0.5, -5.175)
-mesh = SubResource("s22")
-
-[node name="BulkheadLockHeader" type="MeshInstance3D" parent="Hull"]
-position = Vector3(0, 1, 0)
-mesh = SubResource("s23")
-
-[node name="BulkheadAft" type="MeshInstance3D" parent="Hull"]
-position = Vector3(0, 0.05, 1.5)
-mesh = SubResource("s24")
+mesh = SubResource("s5")
 
 [node name="Dash" type="MeshInstance3D" parent="Hull/Interior"]
 position = Vector3(0, -0.22, -4.94)
-mesh = SubResource("s25")
+mesh = SubResource("s6")
 
 [node name="SeatBase" type="MeshInstance3D" parent="Hull/Interior"]
 position = Vector3(0, -0.6, -3.96)
 visible = false
-mesh = SubResource("s26")
+mesh = SubResource("s7")
 
 [node name="SeatBack" type="MeshInstance3D" parent="Hull/Interior"]
 position = Vector3(0, -0.09, -3.62)
 visible = false
-mesh = SubResource("s27")
+mesh = SubResource("s8")
 
 [node name="SeatPlinth" type="MeshInstance3D" parent="Hull/Interior"]
 position = Vector3(0, -0.835, -3.935)
+mesh = SubResource("s9")
+
+[node name="CockpitWall" type="MeshInstance3D" parent="Hull"]
+position = Vector3(-1.01, -0.34, -3.375)
+mesh = SubResource("s10")
+
+[node name="CockpitWallFwd" type="MeshInstance3D" parent="Hull"]
+position = Vector3(-0.91, -0.415, -4.275)
+mesh = SubResource("s11")
+
+[node name="FootwellStep" type="MeshInstance3D" parent="Hull"]
+position = Vector3(-0.75, -0.485, -4.525)
+mesh = SubResource("s12")
+
+[node name="FootwellWall" type="MeshInstance3D" parent="Hull"]
+position = Vector3(-0.645, -0.525, -4.875)
+mesh = SubResource("s13")
+
+[node name="CanopyGuard" type="MeshInstance3D" parent="Hull"]
+position = Vector3(-1.05, 0.66, -3.675)
+visible = false
+mesh = SubResource("s14")
+
+[node name="SideConsole" type="MeshInstance3D" parent="Hull/Interior"]
+position = Vector3(-0.78, -0.695, -4.01)
+mesh = SubResource("s15")
+
+[node name="CockpitWall2" type="MeshInstance3D" parent="Hull"]
+position = Vector3(1.01, -0.34, -3.375)
+mesh = SubResource("s10")
+
+[node name="CockpitWallFwd2" type="MeshInstance3D" parent="Hull"]
+position = Vector3(0.91, -0.415, -4.275)
+mesh = SubResource("s11")
+
+[node name="FootwellStep2" type="MeshInstance3D" parent="Hull"]
+position = Vector3(0.75, -0.485, -4.525)
+mesh = SubResource("s12")
+
+[node name="FootwellWall2" type="MeshInstance3D" parent="Hull"]
+position = Vector3(0.645, -0.525, -4.875)
+mesh = SubResource("s13")
+
+[node name="CanopyGuard2" type="MeshInstance3D" parent="Hull"]
+position = Vector3(1.05, 0.66, -3.675)
+visible = false
+mesh = SubResource("s14")
+
+[node name="SideConsole2" type="MeshInstance3D" parent="Hull/Interior"]
+position = Vector3(0.78, -0.695, -4.01)
+mesh = SubResource("s15")
+
+[node name="Floor" type="MeshInstance3D" parent="Hull"]
+position = Vector3(0, -1, -1.175)
+mesh = SubResource("s16")
+
+[node name="FloorSill" type="MeshInstance3D" parent="Hull"]
+position = Vector3(-1.185, -0.98, 0.72)
+mesh = SubResource("s17")
+
+[node name="Ceiling" type="MeshInstance3D" parent="Hull"]
+position = Vector3(0, 1.09, -0.6)
+mesh = SubResource("s19")
+
+[node name="WallStbd" type="MeshInstance3D" parent="Hull"]
+position = Vector3(1.01, 0.05, -0.6)
+mesh = SubResource("s20")
+
+[node name="WallPort" type="MeshInstance3D" parent="Hull"]
+position = Vector3(-1.01, 0.05, -1.24)
+mesh = SubResource("s21")
+
+[node name="WallPortAft" type="MeshInstance3D" parent="Hull"]
+position = Vector3(-1.01, 0.05, 1.36)
+mesh = SubResource("s22")
+
+[node name="WallPortHeader" type="MeshInstance3D" parent="Hull"]
+position = Vector3(-1.01, 1, 0.72)
+mesh = SubResource("s23")
+
+[node name="BulkheadLock" type="MeshInstance3D" parent="Hull"]
+position = Vector3(-0.745, 0.05, 0)
+mesh = SubResource("s24")
+
+[node name="LightStrip" type="MeshInstance3D" parent="Hull/Interior"]
+position = Vector3(-0.54, 1.04, -1.375)
+mesh = SubResource("s25")
+
+[node name="LockLightStrip" type="MeshInstance3D" parent="Hull/Interior"]
+position = Vector3(-0.54, 1.04, 0.75)
+mesh = SubResource("s26")
+
+[node name="BulkheadLock2" type="MeshInstance3D" parent="Hull"]
+position = Vector3(0.745, 0.05, 0)
+mesh = SubResource("s24")
+
+[node name="LightStrip2" type="MeshInstance3D" parent="Hull/Interior"]
+position = Vector3(0.54, 1.04, -1.375)
+mesh = SubResource("s25")
+
+[node name="LockLightStrip2" type="MeshInstance3D" parent="Hull/Interior"]
+position = Vector3(0.54, 1.04, 0.75)
+mesh = SubResource("s26")
+
+[node name="BulkheadLockHeader" type="MeshInstance3D" parent="Hull"]
+position = Vector3(0, 1, 0)
+mesh = SubResource("s27")
+
+[node name="BulkheadAft" type="MeshInstance3D" parent="Hull"]
+position = Vector3(0, 0.05, 1.5)
 mesh = SubResource("s28")
 
 [node name="SuitCabinet" type="MeshInstance3D" parent="Hull/Interior"]
@@ -980,6 +980,24 @@ rotation = Vector3(-0.35, 0.35, 0)
 script = ExtResource("fleet")
 SizeM = Vector2(0.24, 0.17)
 
+[node name="CockpitLight" type="OmniLight3D" parent="." node_paths=PackedStringArray("Ship")]
+position = Vector3(0, 0.92, -3.15)
+script = ExtResource("light")
+Ship = NodePath("..")
+light_color = Color(1, 0.94, 0.86, 1)
+light_energy = 1.3
+omni_range = 3.6
+light_specular = 0.15
+
+[node name="DashLight" type="OmniLight3D" parent="." node_paths=PackedStringArray("Ship")]
+position = Vector3(0, -0.1, -4.35)
+script = ExtResource("light")
+Ship = NodePath("..")
+light_color = Color(1, 0.94, 0.86, 1)
+light_energy = 0.35
+omni_range = 1.5
+light_specular = 0.15
+
 [node name="AvionicsPanel" type="Node3D" parent="." node_paths=PackedStringArray("Ship")]
 position = Vector3(-0.92, -0.05, -1.95)
 rotation = Vector3(0, 1.5708, 0)
@@ -1057,24 +1075,6 @@ position = Vector3(0, -0.88, -2.35)
 script = ExtResource("cargo")
 Ship = NodePath("..")
 Prompt = "Cabin locker"
-
-[node name="CockpitLight" type="OmniLight3D" parent="." node_paths=PackedStringArray("Ship")]
-position = Vector3(0, 0.92, -3.15)
-script = ExtResource("light")
-Ship = NodePath("..")
-light_color = Color(1, 0.94, 0.86, 1)
-light_energy = 1.3
-omni_range = 3.6
-light_specular = 0.15
-
-[node name="DashLight" type="OmniLight3D" parent="." node_paths=PackedStringArray("Ship")]
-position = Vector3(0, -0.1, -4.35)
-script = ExtResource("light")
-Ship = NodePath("..")
-light_color = Color(1, 0.94, 0.86, 1)
-light_energy = 0.35
-omni_range = 1.5
-light_specular = 0.15
 
 [node name="CabinLight" type="OmniLight3D" parent="." node_paths=PackedStringArray("Ship")]
 position = Vector3(0, 0.8, -1.6)
