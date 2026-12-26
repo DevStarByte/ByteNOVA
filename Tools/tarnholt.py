@@ -4,6 +4,7 @@
 Ship frame: +X starboard, +Y up, -Z forward, metres. Detail is gathered per material and written as one .obj each, so a
 whole hull is a few draw calls. It goes under Fittings (no colliders); Hull holds the walkable boxes.
 """
+import contextlib
 import json
 import math
 import os
@@ -341,6 +342,16 @@ class _Place:
     def __init__(self, model, *frame): self.model, self.frame = model, frame
     def __enter__(self): self.model.stack.append(self.frame)
     def __exit__(self, *_): self.model.stack.pop()
+
+
+@contextlib.contextmanager
+def placed(models, scene, offset):
+    """Builds a module moved by offset: `with placed((x, n), s, (0, 1.2, 0)): ...`"""
+    before, scene.offset = scene.offset, add(scene.offset, offset)
+    for m in models: m.stack.append((offset, (1, 0, 0), (0, 1, 0), (0, 0, 1)))
+    yield
+    for m in models: m.stack.pop()
+    scene.offset = before
 
 
 def side(a, b, k):
@@ -702,6 +713,9 @@ class Scene:
         self.name, self.dir, self.json = name, model_dir, ship_json
         self.subs, self.ids, self.hull, self.fit, self.tail, self.shapes, self.names = [], {}, [], [], [], [], set()
         self.used = set()
+        self.offset = (0, 0, 0)      # where placed() puts the module being built
+
+    def on(self, p): return add(p, self.offset)
 
     def res(self, kind, props):
         key = (kind, tuple(props.items()))
@@ -737,18 +751,18 @@ class Scene:
         """A walkable box under Hull: floor, wall or furniture. Without a material it only collides (its look is in Fittings)."""
         c, s = mul(add(lo, hi), 0.5), tuple(abs(b - a) for a, b in zip(lo, hi))
         mesh = self.res("BoxMesh", ({"material": self.material(m)} if m else {}) | {"size": vec(s)})
-        self.hull.append(f'[node name="{self.uniq(name)}" type="MeshInstance3D" parent="Hull"]\n' + ("" if m else "visible = false\n") + f"position = {vec(c)}\nmesh = {mesh}\n")
+        self.hull.append(f'[node name="{self.uniq(name)}" type="MeshInstance3D" parent="Hull"]\n' + ("" if m else "visible = false\n") + f"position = {vec(self.on(c))}\nmesh = {mesh}\n")
 
     def text(self, text, at, facing, height, m=(0.78, 0.76, 0.70), up=(0, 1, 0)):
         """Painted lettering on a surface facing `facing`."""
         x, y, z = basis(facing, up)
         self.fit.append(f'[node name="{self.uniq("Mark")}" type="Label3D" parent="Fittings"]\n'
-                        f"transform = Transform3D({', '.join(f'{v:.5g}' for v in (x[0], y[0], z[0], x[1], y[1], z[1], x[2], y[2], z[2], *at))})\n"
+                        f"transform = Transform3D({', '.join(f'{v:.5g}' for v in (x[0], y[0], z[0], x[1], y[1], z[1], x[2], y[2], z[2], *self.on(at)))})\n"
                         f"pixel_size = {height / 96:.5g}\nshaded = true\ndouble_sided = false\nalpha_cut = 1\ntexture_filter = 5\n"
                         f"modulate = Color({m[0]}, {m[1]}, {m[2]}, 1)\ntext = {json.dumps(text, ensure_ascii=False)}\nfont = SubResource(\"paint_font\")\nfont_size = 128\noutline_size = 0\nline_spacing = -20.0\n")
 
     def node(self, name, script, pos, props, rot=None, paths=("Ship",), extra=""):
-        lines = [f'[node name="{name}" type="Node3D" parent="." node_paths=PackedStringArray({", ".join(json.dumps(p) for p in paths)})]', f"position = {vec(pos)}"]
+        lines = [f'[node name="{name}" type="Node3D" parent="." node_paths=PackedStringArray({", ".join(json.dumps(p) for p in paths)})]', f"position = {vec(self.on(pos))}"]
         if rot:
             lines.append(f"rotation = {vec(rot)}")
         lines.append(f'script = ExtResource("{script}")')
@@ -772,26 +786,26 @@ class Scene:
 
     def cabin_light(self, name, pos, rng, energy=0.7):
         self.used.add("light")
-        self.tail.append(f'[node name="{name}" type="OmniLight3D" parent="." node_paths=PackedStringArray("Ship")]\nposition = {vec(pos)}\nlight_color = Color(1, 0.9, 0.78, 1)\n'
+        self.tail.append(f'[node name="{name}" type="OmniLight3D" parent="." node_paths=PackedStringArray("Ship")]\nposition = {vec(self.on(pos))}\nlight_color = Color(1, 0.9, 0.78, 1)\n'
                          f'light_energy = {energy}\nomni_range = {rng}\nscript = ExtResource("light")\nShip = NodePath("..")\nStrips = SubResource("strip_mat")\n')
 
     def lamp(self, name, pos, rng, energy, rgb=(1, 0.93, 0.8)):
         """A work light outside (no shadow)."""
-        self.fit.append(f'[node name="{name}" type="OmniLight3D" parent="Fittings"]\nposition = {vec(pos)}\nlight_color = Color({rgb[0]}, {rgb[1]}, {rgb[2]}, 1)\nlight_energy = {energy}\nomni_range = {rng}\n')
+        self.fit.append(f'[node name="{name}" type="OmniLight3D" parent="Fittings"]\nposition = {vec(self.on(pos))}\nlight_color = Color({rgb[0]}, {rgb[1]}, {rgb[2]}, 1)\nlight_energy = {energy}\nomni_range = {rng}\n')
 
     def probe(self, name, lo, hi, ambient=0.7):
         c, s = mul(add(lo, hi), 0.5), sub(hi, lo)
-        self.fit.append(f'[node name="{name}" type="ReflectionProbe" parent="Fittings"]\nposition = {vec(c)}\nsize = {vec(s)}\nbox_projection = true\ninterior = true\n'
+        self.fit.append(f'[node name="{name}" type="ReflectionProbe" parent="Fittings"]\nposition = {vec(self.on(c))}\nsize = {vec(s)}\nbox_projection = true\ninterior = true\n'
                         f"ambient_mode = 2\nambient_color = Color(1, 0.93, 0.84, 1)\nambient_color_energy = {ambient}\n")
 
     def hull_shape(self, name, lo, hi):
-        self.shapes.append(f'[node name="{name}" type="CollisionShape3D" parent="."]\nposition = {vec(mul(add(lo, hi), 0.5))}\nshape = {self.res("BoxShape3D", {"size": vec(sub(hi, lo))})}\n')
+        self.shapes.append(f'[node name="{name}" type="CollisionShape3D" parent="."]\nposition = {vec(self.on(mul(add(lo, hi), 0.5)))}\nshape = {self.res("BoxShape3D", {"size": vec(sub(hi, lo))})}\n')
 
     def cabin_systems(self, extinguisher):
         """Breach patches, fires and the hand extinguisher."""
         self.used |= {"breaches", "extinguisher", "fires"}
         self.tail.append('[node name="CabinBreaches" type="Node3D" parent="." node_paths=PackedStringArray("Ship")]\nscript = ExtResource("breaches")\nShip = NodePath("..")\n')
-        self.fit.append(f'[node name="Extinguisher" type="Node3D" parent="Fittings"]\nposition = {vec(extinguisher)}\n')
+        self.fit.append(f'[node name="Extinguisher" type="Node3D" parent="Fittings"]\nposition = {vec(self.on(extinguisher))}\n')
         for n, h, y, r, m in (("Bottle", 0.42, 0, 0.07, "red"), ("Neck", 0.08, 0.24, 0.025, "steel"), ("Grip", 0.03, 0.29, 0.045, "black")):
             self.fit.append(f'[node name="{n}" type="MeshInstance3D" parent="Fittings/Extinguisher"]\nposition = Vector3(0, {y}, 0)\nmesh = '
                             + self.res("CylinderMesh", {"material": self.material(m, True), "top_radius": r * (0.85 if n == "Bottle" else 1), "bottom_radius": r, "height": h, "radial_segments": 14}) + "\n")
