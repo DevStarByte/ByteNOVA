@@ -12,7 +12,7 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import surfaces  # noqa: E402
 
-TAU = 2 * math.pi
+PI, TAU = math.pi, 2 * math.pi
 
 
 # ------------------------------------------------------------------------------------------------------------- maths
@@ -415,7 +415,7 @@ SCRIPTS = {
     "mfd": "Presentation/Cockpit/CockpitMfd.cs", "repair": "Gameplay/Interaction/RepairPanel.cs", "breaches": "Gameplay/Ships/CabinBreaches.cs",
     "light": "Presentation/Cockpit/CabinLighting.cs", "airlock": "Gameplay/Interaction/Airlock.cs", "door": "Gameplay/Interaction/Door.cs",
     "extinguisher": "Gameplay/Interaction/ExtinguisherStation.cs", "fires": "Gameplay/Ships/CabinFires.cs",
-    "airlock_panel": "Gameplay/Interaction/AirlockPanel.cs",
+    "airlock_panel": "Gameplay/Interaction/AirlockPanel.cs", "fleet": "Gameplay/Interaction/FleetConsole.cs", "cargo": "Gameplay/Interaction/CargoAccess.cs",
 }
 
 
@@ -513,6 +513,372 @@ class Scene:
         with open(path, "w") as f:
             f.write(f"[gd_scene load_steps={ext.count('[ext_') + text.count('[sub_') + 1} format=3]\n\n{ext}\n{text}")
         print(f"{path}: {len(made)} meshes, {meshes.triangles()} triangles, {len(self.colliders)} colliders")
+
+
+class Coach:
+    """One Averline hull and how the house builds it: panelled shell, brightwork, hoop, linings, joinery, livery.
+    windows = {side: [(z0, z1), ...]} at the common heights WY; door = the port hatch cut-out (z0, z1, y0, y1)."""
+
+    def __init__(self, M, S, hull, liner, sheer, arc, nose, tail, canopy, windows, wy, door, floor=-0.5):
+        self.M, self.S, self.HULL, self.LINER, self.SHEER, self.ARC = M, S, hull, liner, sheer, arc
+        self.NOSE, self.TAIL, self.CANOPY, self.windows, self.WY, self.door, self.FLOOR = nose, tail, canopy, windows, wy, door, floor
+
+    # ---- the shell
+    def low(self, z):
+        """Sheer line, starboard, as an angle just below 0."""
+        return self.HULL.t_at(z, self.SHEER(z), 1) - TAU
+
+    def low_port(self, z):
+        return self.HULL.t_at(z, self.SHEER(z), -1)
+
+    def at_y(self, y, side, body=None):
+        line = (body or self.HULL).t_line(y, side)
+        return lambda z: line(z) if line(z) < PI * 1.5 or side < 0 else line(z) - TAU
+
+    def skin(self, mat, z0, z1, t0, t1, nz=None, nt=6):
+        """A hull panel with its dark backing behind the joints."""
+        nz = nz or max(2, round((z1 - z0) / 0.28))
+        self.M.panel(mat, self.HULL.at, z0, z1, t0, t1, nz, nt, depth=0.03)
+        self.M.panel("void", self.HULL.at, z0, z1, t0, t1, nz, nt, gap=0, depth=0, lift=-0.027)
+
+    def shell(self, Z, aft):
+        """Panels between the stations Z; forward of aft they are cut in rows around the windows and the hatch."""
+        for a, b in zip(Z, Z[1:]):
+            for side in (1, -1):
+                def pair(lo, hi):   # panels are laid out on the starboard side and mirrored
+                    return (lo, hi) if side > 0 else (hi, lo)
+                sheer = self.low if side > 0 else self.low_port
+                arc = (lambda z: PI / 2 - self.ARC(z)) if side > 0 else (lambda z: PI / 2 + self.ARC(z))
+                if a >= self.CANOPY[1] and b <= aft:
+                    y1, y2 = self.at_y(self.WY[0], side), self.at_y(self.WY[1], side)
+                    if side < 0 and a == self.door[0]:
+                        self.skin("pearl", a, b, self.at_y(self.door[2], side), sheer, nt=1)
+                        self.skin("pearl", a, b, arc, self.at_y(self.door[3], side), nt=5)
+                        continue
+                    self.skin("pearl", a, b, *pair(sheer, y1), nt=6)
+                    if (a, b) in self.windows[side]:
+                        self.M.panel("glass", self.HULL.at, a + 0.05, b - 0.05, *pair(y1, y2), 8, 4, gap=0.03, depth=0.0, lift=-0.02)
+                    else:
+                        self.skin("pearl", a, b, *pair(y1, y2), nt=4)
+                    self.skin("pearl", a, b, *pair(y2, arc), nt=6)
+                else:
+                    self.skin("pearl", a, b, *pair(sheer, arc), nt=10)
+                # the lower body, night teal
+                keel = -PI / 2 + 0.62 if side > 0 else 1.5 * PI - 0.62
+                self.skin("teal", a, b, *pair(keel, sheer), nt=7)
+            self.skin("teal", a, b, 1.5 * PI - 0.62, 1.5 * PI + 0.62, nt=8)
+            if a >= self.CANOPY[1]:
+                self.skin("teal", a, b, lambda z: PI / 2 - self.ARC(z), lambda z: PI / 2 + self.ARC(z), nt=6)
+        self.skin("teal", self.NOSE, self.CANOPY[0], lambda z: PI / 2 - self.ARC(z), lambda z: PI / 2 + self.ARC(z), nt=6)
+
+    def canopy(self, split):
+        """Two great panes and their hoop frames."""
+        for a, b in ((self.CANOPY[0], split), (split, self.CANOPY[1])):
+            self.M.panel("glass", self.HULL.at, a, b, lambda z: PI / 2 - self.ARC(z), lambda z: PI / 2 + self.ARC(z), 16, 22, gap=0.02, depth=0.0)
+        for z, w in ((self.CANOPY[0], 0.05), (split, 0.035), (self.CANOPY[1] - 0.02, 0.07)):
+            self.M.panel("gunmetal", self.HULL.at, z - w, z + w, lambda q: PI / 2 - self.ARC(q) - 0.02, lambda q: PI / 2 + self.ARC(q) + 0.02, 2, 26, gap=0, depth=0.05, lift=0.008)
+
+    def brightwork(self):
+        """Copper along the sheer line and the edge of the dark arc, nose to tail."""
+        for side in (1, -1):
+            line = self.low if side > 0 else self.low_port
+            self.M.panel("copper", self.HULL.at, self.NOSE, self.TAIL, lambda z: line(z) - 0.022 / self.HULL.half_w(z), lambda z: line(z) + 0.022 / self.HULL.half_w(z), 90, 1, gap=0, depth=0.015, lift=0.009)
+            edge = lambda z: PI / 2 - side * self.ARC(z)
+            self.M.panel("copper", self.HULL.at, self.NOSE, self.TAIL, lambda z: edge(z) - 0.012 / self.HULL.half_w(z), lambda z: edge(z) + 0.012 / self.HULL.half_w(z), 90, 1, gap=0, depth=0.012, lift=0.010)
+            self.M.panel("gunmetal", self.HULL.at, *self.CANOPY, lambda z: edge(z) - side * 0.012 - 0.034 / self.HULL.half_w(z), lambda z: edge(z) - side * 0.012 + 0.034 / self.HULL.half_w(z), 40, 2, gap=0, depth=0.03, lift=0.005)
+
+    def headlamps(self, z0, z1, y=0.0):
+        for side in (1, -1):
+            self.M.panel("lens", self.HULL.at, z0, z1, *sorted((self.at_y(y - 0.03, side)((z0 + z1) / 2 + 0.035), self.at_y(y + 0.09, side)((z0 + z1) / 2 + 0.035))), 10, 2, gap=0.0, depth=0.01, lift=0.008)
+            self.M.panel("white_light", self.HULL.at, z0 + 0.07, z1 - 0.10, *sorted((self.at_y(y + 0.02, side)((z0 + z1) / 2 + 0.035), self.at_y(y + 0.045, side)((z0 + z1) / 2 + 0.035))), 10, 1, gap=0.0, depth=0.0, lift=0.012)
+
+    def grille(self, z0, count, y0, y1):
+        """Louvres in the flanks."""
+        for side in (1, -1):
+            for k in range(count):
+                z = z0 + 0.17 * k
+                self.M.panel("gunmetal", self.HULL.at, z, z + 0.09, *sorted((self.at_y(y0, side)(z), self.at_y(y1, side)(z))), 1, 4, gap=0, depth=0.03, lift=0.03)
+
+    def service_hatches(self, places):
+        for side in (1, -1):
+            for z0, z1, y0, y1 in places:
+                self.M.panel("pearl", self.HULL.at, z0, z1, *sorted((self.at_y(y0, side)(z0), self.at_y(y1, side)(z0))), 3, 3, gap=0, depth=0.01, lift=0.006)
+                p = self.HULL.at(z1 - 0.08, (self.at_y(y0, side)(z0) + self.at_y(y1, side)(z0)) / 2)
+                self.M.box("copper", (p[0] - 0.012, p[1] - 0.03, p[2] - 0.012), (p[0] + 0.012, p[1] + 0.03, p[2] + 0.012), 0.004)
+
+    def nose_lens(self):
+        """The nose is one dark sensor lens."""
+        self.M.pillow("lens", (0, (self.HULL.top(self.NOSE) + self.HULL.bottom(self.NOSE)) / 2, self.NOSE), (2 * self.HULL.half_w(self.NOSE) - 0.02, self.HULL.top(self.NOSE) - self.HULL.bottom(self.NOSE) - 0.02, 0.62), 2.1, seg=(14, 28))
+
+    def surrounds(self, door_x):
+        """Rounded edges round the hatch and windows, with reveals through to the lining."""
+        for side in (1, -1):
+            def flank(z, y, s=side): return self.HULL.side(z, y, s)
+            if side < 0:
+                self.M.rim("copper", flank, *self.door, n=14, inner=0.045, lift=0.008, back=lambda p: (door_x, p[1], p[2]), out=side)
+            for w in self.windows[side]:
+                self.M.rim("gunmetal", flank, *w, *self.WY, n=4, inner=0.03, lift=0.008, back=lambda p, s=side: (s * self.LINER.x_at(p[2], p[1]), p[1], p[2]), out=side)
+
+    def nozzle(self, c, z, r):
+        """A drive bell at the end of a body of radius r about the axis c."""
+        self.M.lathe("copper", c, [(z - 0.01, r - 0.02), (z + 0.02, r + 0.012), (z + 0.07, r + 0.012), (z + 0.09, r - 0.01)], seg=48)
+        self.M.lathe("bell", c, [(z + 0.08, r - 0.015), (z + 0.30, r - 0.06), (z + 0.55, r - 0.13), (z + 0.57, r - 0.16), (z + 0.50, r - 0.18), (z - 0.1, r - 0.28), (z - 0.5, r - 0.40)], seg=48)
+        self.M.lathe("glow", c, [(z - 0.45, r - 0.38), (z - 0.45, 0.0)], seg=32)
+        for k in range(24):
+            a = TAU * k / 24
+            self.M.box("gunmetal", (-0.012, r - 0.135, z + 0.1), (0.012, r - 0.10, z + 0.48), 0.004, frame(c, (0, 0, a)))
+        for k in range(8):
+            a = TAU * k / 8
+            self.M.tube("steel", [(c[0] + (r - 0.34) * math.cos(a), c[1] + (r - 0.34) * math.sin(a), z - 0.4), (c[0] + (r - 0.24) * math.cos(a), c[1] + (r - 0.24) * math.sin(a), z + 0.3)], 0.018, 6)
+
+    def paint_hoop(self, hoop):
+        """The annular tail wing: pearl outside, radiators with fins inside its flanks, a copper leading edge."""
+        LEAD = 0.42
+        self.M.panel("void", hoop, 0, TAU, 0.05, TAU - 0.05, 96, 24, gap=0, depth=0, lift=-0.02)      # dark behind the joints
+        for k in range(16):
+            u0, u1 = TAU * (k - 0.5) / 16, TAU * (k + 0.5) / 16
+            hot = (k + 1) % 8 < 3
+            self.M.panel("pearl", hoop, u0, u1, 0.30, PI - LEAD, 6, 8, gap=0.004)
+            self.M.panel("teal", hoop, u0, u1, -0.30, 0.30, 6, 4, gap=0.004)
+            self.M.panel("teal" if not hot else "radiator", hoop, u0, u1, PI + LEAD, TAU - 0.30, 6, 8, gap=0.004)
+            self.M.panel("copper", hoop, u0, u1, PI - LEAD, PI + LEAD, 6, 8, gap=0.0, depth=0)
+            if hot:
+                for j in range(1, 12):
+                    u = lerp(u0, u1, j / 12)
+                    def cooling_fin(a, b):
+                        h = hoop(u, a)
+                        return (h[0] - 0.05 * b * math.cos(u), h[1] - 0.05 * b * math.sin(u), h[2])
+                    for out in (1, -1):
+                        self.M.panel("radiator", cooling_fin, PI + 0.75, TAU - 0.75, 0, 1, 8, 1, gap=0, depth=0, lift=0.002, out=out)
+
+    @staticmethod
+    def blade(root, tip, th0, th1, normal, bow=0.0):
+        """A swept fin between two chords ((x, y, z_lead, z_trail)); normal is its thickness direction."""
+        def P(k, v):
+            e = k * k * (3 - 2 * k)
+            chord = lerp(root[3] - root[2], tip[3] - tip[2], k)
+            mid = lerp((root[3] + root[2]) / 2, (tip[3] + tip[2]) / 2, k)
+            d = lerp(th0, th1, k) / 2 * math.sin(v) * (1 - 0.5 * math.cos(v)) * (1 + 1.2 * (max(0, 0.18 - k) / 0.18) ** 2)
+            return (lerp(root[0], tip[0], k) + normal[0] * d, lerp(root[1], tip[1], e if bow else k) + bow * math.sin(PI * k) + normal[1] * d, mid + chord / 2 * math.cos(v))
+        return P
+
+    def paint_fin(self, P, out, under):
+        self.M.panel("void", P, 0.02, 0.98, 0.1, TAU - 0.1, 20, 24, gap=0, depth=0, lift=-0.014, out=out)
+        for k0, k1 in ((0.0, 0.42), (0.42, 1.0)):
+            self.M.panel("pearl", P, k0, k1, 0.35, PI - 0.4, 10, 10, out=out)
+            self.M.panel(under, P, k0, k1, PI + 0.4, TAU - 0.35, 10, 10, out=out)
+            self.M.panel("teal", P, k0, k1, -0.35, 0.35, 10, 4, out=out)
+        self.M.panel("copper", P, 0, 1, PI - 0.4, PI + 0.4, 18, 6, gap=0, depth=0, out=out)
+
+    def thruster(self, p, axis, sign):
+        """A flush attitude-thruster port: a plate, a throat, a dark core."""
+        prof = [(0.0, 0.125), (0.018, 0.115), (0.018, 0.072), (-0.06, 0.045)]
+        if sign < 0:
+            g = Meshes()
+            g.lathe("gunmetal", (0, 0, 0), prof, axis, 20)
+            i = "xyz".index(axis)
+            flip = lambda q: tuple(-c if k == i else c for k, c in enumerate(q))
+            for pts, ns in g.faces[("exterior", "gunmetal")]:
+                self.M.face("gunmetal", [tuple(a + b for a, b in zip(flip(q), p)) for q in pts][::-1], [flip(q) for q in ns][::-1])
+        else:
+            self.M.lathe("gunmetal", p, prof, axis, 20)
+        core = tuple(c + (sign * 0.004 if "xyz"[i] == axis else 0) for i, c in enumerate(p))
+        self.M.pillow("void", core, tuple(0.02 if "xyz"[i] == axis else 0.13 for i in range(3)), 2.0, seg=(6, 14))
+
+    def spine_grips(self, places):
+        for z in places:
+            y = self.HULL.top(z)
+            self.M.tube("copper", [(-0.22, y - 0.02, z), (-0.20, y + 0.05, z), (0.20, y + 0.05, z), (0.22, y - 0.02, z)], 0.012, 8)
+
+    def hatch_rails(self, places):
+        for z in places:
+            x = -self.HULL.x_at(z, 0.5)
+            self.M.tube("copper", [(x + 0.05, 0.02, z), (x - 0.07, 0.06, z), (-self.HULL.x_at(z, 0.55) - 0.07, 0.55, z), (-self.HULL.x_at(z, 1.1) - 0.07, 1.08, z), (-self.HULL.x_at(z, 1.14) + 0.05, 1.12, z)], 0.016, 8)
+
+    def gear_doors(self, places, half=0.32, reach=1.55):
+        for x, z0, z1 in places:
+            t0, t1 = 1.5 * PI + (x - half) / reach, 1.5 * PI + (x + half) / reach
+            self.M.panel("teal", self.HULL.at, z0, z1, t0, t1, 6, 4, gap=0, depth=0.012, lift=0.008)
+            for q in (z0 + 0.2, z1 - 0.2):
+                self.M.panel("copper", self.HULL.at, q - 0.03, q + 0.03, t0 + 0.02, t0 + 0.06, 1, 1, gap=0, depth=0.01, lift=0.016)
+
+    # ---- the interior
+    def inner(self, z, t):
+        """The hull's own inside face, for the cockpit lining."""
+        p = self.HULL.at(z, t)
+        e = 1e-3
+        n = unit(cross(subv(self.HULL.at(z, t + e), self.HULL.at(z, t - e)), subv(self.HULL.at(z + e, t), self.HULL.at(z - e, t))))
+        return tuple(p[i] - 0.10 * n[i] for i in range(3))
+
+    def line_y(self, y, side):
+        return self.at_y(y, side, self.LINER)
+
+    def lining(self, z0, z1, side, rows, nz):
+        a, b = self.line_y(rows[0][1], side), self.line_y(rows[-1][2], side)
+        if rows[-1][2] < self.WY[0] + 0.01 or not any(z0 >= w[0] and z1 <= w[1] for w in self.windows[side]):      # dark behind the joints
+            self.M.panel("black", self.LINER.at, z0, z1, *((a, b) if side > 0 else (b, a)), nz, 10, gap=0, depth=0, out=-1, lift=-0.01)
+        for mat, y0, y1, nt in rows:
+            a, b = self.line_y(y0, side), self.line_y(y1, side)
+            self.M.panel(mat, self.LINER.at, z0, z1, *((a, b) if side > 0 else (b, a)), nz, nt, gap=0.003, depth=0.012, out=-1, lift=0.014 if mat == "copper" else 0)
+
+    def ceiling(self, z0, z1, x0, x1, nz, nt, mat="linen"):
+        def P(z, x):
+            return (x, self.LINER.waist(z) + (self.LINER.top(z) - self.LINER.waist(z)) * (1 - abs(x / self.LINER.half_w(z)) ** self.LINER.n(z)) ** (1 / self.LINER.n(z)), z)
+        self.M.panel(mat, P, z0, z1, x0, x1, nz, nt, gap=0.003, depth=0.02, out=1)
+
+    def floor(self, mat, z0, z1, x0, x1, nz=8):
+        self.M.panel(mat, lambda z, x: (x, self.FLOOR, z), z0, z1, x0, x1, nz, 1, gap=0, depth=0, out=-1)
+
+    def edge_x(self, z): return self.LINER.x_at(z, self.FLOOR) + 0.03
+
+    def bulkhead(self, z0, z1, half_w, y0, y1, mat_fwd, mat_aft, trim="copper", inset=0.05):
+        angles = [TAU * k / 72 for k in range(72)]
+        waist = self.HULL.waist(z0)
+
+        def outer(t, z):
+            p = self.HULL.at(z, t)
+            c = (0, waist, z)
+            k = 1 - inset / math.hypot(p[0], p[1] - waist)
+            return (p[0] * k, waist + (p[1] - waist) * k, z)
+
+        def hole(t, grow=0.0, n=9):
+            if half_w == 0:
+                return (0, waist)
+            cy, h, w = (y0 + y1) / 2, (y1 - y0) / 2 + grow, half_w + grow
+            lo, hi = 0.0, 5.0
+            for _ in range(40):
+                r = (lo + hi) / 2
+                inside = abs(r * math.cos(t) / w) ** n + abs((waist + r * math.sin(t) - cy) / h) ** n < 1
+                lo, hi = (r, hi) if inside else (lo, r)
+            return (lo * math.cos(t), waist + lo * math.sin(t))
+        for t0, t1 in zip(angles, angles[1:] + [TAU]):
+            a, b = outer(t0, z0), outer(t1, z0)
+            p, q = hole(t0), hole(t1)
+            for z, mat, fwd in ((z0, mat_fwd, True), (z1, mat_aft, False)):
+                pts = [(p[0], p[1], z), (a[0], a[1], z), (b[0], b[1], z), (q[0], q[1], z)]
+                pts = pts if half_w else pts[:3]
+                self.M.face(mat, pts[::-1] if fwd else pts)
+            if half_w:
+                self.M.face(trim, [(p[0], p[1], z0), (p[0], p[1], z1), (q[0], q[1], z1), (q[0], q[1], z0)])
+                g, h = hole(t0, 0.035), hole(t1, 0.035)
+                for z, s in ((z0 - 0.008, -1), (z1 + 0.008, 1)):
+                    ring = [(p[0], p[1], z), (g[0], g[1], z), (h[0], h[1], z), (q[0], q[1], z)]
+                    self.M.face(trim, ring if s > 0 else ring[::-1])
+
+    def cockpit_lining(self, stations):
+        """Hide below the glass, a walnut rail along the sill."""
+        for side in (1, -1):
+            for a, b in zip(stations, stations[1:]):
+                t_floor = (lambda z: self.HULL.t_at(z, max(self.FLOOR - 0.1, self.HULL.bottom(z) + 0.25), 1) - TAU) if side > 0 else (lambda z: self.HULL.t_at(z, max(self.FLOOR - 0.1, self.HULL.bottom(z) + 0.25), -1))
+                sill = lambda z: PI / 2 - side * (self.ARC(z) + 0.02)
+                rail = lambda z: PI / 2 - side * (self.ARC(z) + 0.10)
+                lip = lambda z: PI / 2 - side * (self.ARC(z) - 0.035)
+                mid = lambda z: (t_floor(z) * 0.52 + rail(z) * 0.48)
+                for mat, lo, hi, nt in (("tan", t_floor, mid, 6), ("cream", mid, rail, 5), ("walnut", rail, sill, 2), ("black", sill, lip, 1)):
+                    self.M.panel("black", self.inner, a, b, *((lo, hi) if side > 0 else (hi, lo)), 7, nt, gap=0, depth=0, lift=-0.01, out=-1)
+                    self.M.panel(mat, self.inner, a, b, *((lo, hi) if side > 0 else (hi, lo)), 7, nt, gap=0.003, out=-1)
+
+    def deck_y(self, z):
+        """The cowl deck runs from the dash to the foot of the windscreen."""
+        return min(0.58, self.HULL.at(z, PI / 2 - self.ARC(z))[1] - 0.05)
+
+    def cockpit(self, dz=0.0, w=1.52):
+        """The dash, consoles, two crew seats and their displays, with colliders; dz moves the set fore and aft, w is the
+        dash's half width."""
+        SX, SZ = 0.62, dz - 4.60
+        self.M.panel("black", lambda z, k: (k * (self.HULL.x_at(z, self.deck_y(z)) - 0.06), self.deck_y(z), z), self.CANOPY[0] + 0.02, dz - 5.95, -1, 1, 16, 8, gap=0, depth=0, out=-1)
+
+        def dash_line(k): return (w * k, dz - 5.90 + 0.42 * k * k)
+
+        def dash(points, mat, n=28, flip=False):
+            rows = []
+            for i in range(n + 1):
+                k = -1 + 2 * i / n
+                x, z = dash_line(k)
+                lean = unit((-0.84 * k, 0, w))
+                row = []
+                for d, y in points:
+                    px, pz = x + lean[0] * d, z + lean[2] * d
+                    room = max(0.05, self.HULL.x_at(pz, y) - 0.13)       # the cowl ends at the lining
+                    row.append((max(-room, min(room, px)), y, pz))
+                rows.append(row)
+            self.M.grid(mat, rows, flip=flip)
+
+        dash([(-1.25, 0.02), (-0.95, 0.30), (-0.55, 0.52), (-0.20, 0.625), (0.0, 0.645), (0.05, 0.63), (0.065, 0.60), (0.05, 0.575)], "black", flip=True)
+        dash([(0.02, 0.575), (0.16, 0.18)], "walnut", flip=True)
+        dash([(0.165, 0.182), (0.17, 0.168), (0.165, 0.155)], "copper", flip=True)
+        dash([(0.16, 0.155), (0.10, 0.0), (-0.25, -0.12), (-0.8, -0.2)], "black", flip=True)
+        for x in (-1.02, -0.52, 0.52, 1.02):      # bezels round the displays
+            k = x / w
+            f = frame((x, 0.385, dash_line(k)[1] + 0.105), (-0.34, 0.84 * k / w * -1, 0))
+            self.M.box("black", (-0.215, -0.165, -0.03), (0.215, 0.165, 0.004), 0.01, f)
+        self.M.tube("copper", [(0, 0.40, dz - 5.80), (0, 0.40, dz - 5.74)], 0.055, 24)        # the maker's clock
+        self.M.tube("lens", [(0, 0.40, dz - 5.80), (0, 0.40, dz - 5.735)], 0.047, 24)
+        for k in range(5):                                                        # a row of turned switches
+            x = -0.16 + 0.08 * k
+            self.M.tube("copper", [(x, 0.255, dz - 5.80), (x, 0.262, dz - 5.725)], 0.012, 10)
+        for s in (-1, 1):
+            self.seat(s * SX, SZ)
+            x = s * SX
+            self.S.solid("SeatBase", (x - 0.27, self.FLOOR, SZ - 0.30), (x + 0.27, 0.12, SZ + 0.30))
+            self.S.solid("SeatBack", (x - 0.27, 0.12, SZ + 0.24), (x + 0.27, 1.05, SZ + 0.42))
+            self.S.solid("SideConsole", (s * 1.24, self.FLOOR, dz - 5.5), (s * 1.62, 0.55, dz - 4.0))
+            f = frame((x, -0.30, dz - 5.22), (0.28, 0, 0))
+            self.M.box("black", (-0.30, -0.03, -0.30), (0.30, 0.03, 0.28), 0.01, f)     # sloping footrest
+            for k in range(5):
+                self.M.box("copper", (-0.26, 0.03, -0.2 + 0.1 * k), (0.26, 0.036, -0.19 + 0.1 * k), 0.002, f)
+            # side console with the outboard grip
+            self.M.pillow("tan", (s * 1.42, 0.03, dz - 4.72), (0.42, 1.02, 1.55), 6.0, seg=(12, 24))
+            self.M.box("walnut", (s * 1.28, 0.535, dz - 5.35), (s * 1.55, 0.548, dz - 4.15), 0.004)
+            for k in range(4):
+                self.M.box("black", (s * 1.40 - 0.03, 0.548, dz - 5.2 + 0.09 * k), (s * 1.40 + 0.03, 0.558, dz - 5.15 + 0.09 * k), 0.003)
+        # centre console: both inboard grips, trim wheel, switches
+        self.M.pillow("tan", (0, 0.02, dz - 4.95), (0.62, 1.04, 1.95), 6.0, seg=(12, 28))
+        self.M.box("walnut", (-0.25, 0.535, dz - 5.72), (0.25, 0.549, dz - 4.2), 0.004)
+        for x, throttle in ((-SX - 0.85 + 0.0, True), (-SX + 0.85, False), (SX - 0.85, True), (SX + 0.85, False)):
+            y0, z = 0.548, SZ + (0.0 if throttle else 0.03)
+            self.M.lathe("copper", (x, y0, z), [(0, 0.045), (0.012, 0.043), (0.018, 0.02)], "y", 20)
+            self.M.tube("black", [(x, y0, z), (x, y0 + 0.10, z)], 0.013, 10)
+            if throttle:
+                self.M.pillow("tan", (x, y0 + 0.13, z), (0.095, 0.06, 0.075), 3.0)
+            else:
+                self.M.pillow("tan", (x, y0 + 0.15, z), (0.05, 0.15, 0.06), 2.6)
+        self.M.tube("copper", [(-0.05, 0.56, dz - 5.2), (0.05, 0.56, dz - 5.2)], 0.05, 20)
+        for k in range(8):
+            self.M.box("black", (-0.17 + (k % 4) * 0.095, 0.549, dz - 5.52 + (k // 4) * 0.09), (-0.12 + (k % 4) * 0.095, 0.56, dz - 5.47 + (k // 4) * 0.09), 0.003)
+        self.S.solid("Dash", (-w - 0.08, self.FLOOR, dz - 6.2), (w + 0.08, 0.64, dz - 5.72))
+        self.S.solid("CentreConsole", (-0.30, self.FLOOR, dz - 5.8), (0.30, 0.55, dz - 4.05))
+        for name, x, role, prompt in (("PilotSeat", -SX, 0, "Sit in pilot seat"), ("CoPilotSeat", SX, 1, "Sit in co-pilot seat")):
+            self.S.node(name, "Node3D", ".", "seat", ("Ship",), position=(x, 0.25, SZ), EyeOffset=(0.0, 0.85, 0.15), ExitOffset=(-x, -0.75, 0.98), Role=role, Prompt=f'"{prompt}"')
+        for name, x, page in (("MfdRadar", -1.02, 1), ("MfdSystems", -0.52, 0), ("MfdNav", 0.52, 3), ("MfdPower", 1.02, 4)):
+            self.S.node(name, "Node3D", ".", "mfd", ("Ship",), position=(x, 0.388, dash_line(x / w)[1] + 0.118), rotation=(-0.34, -0.84 * x / w / w, 0.0), Page=page, SizeM=(0.40, 0.30))
+        self.S.lamp("DashGlow", (0, 0.25, dz - 5.35), 1.8, 0.25)
+
+    def seat(self, x, z, yaw=0.0, hide="cream", bolster="tan"):
+        f = frame((x, 0, z), (0, yaw, 0))
+        b = frame((x, 0, z), (0, yaw, 0))
+        tilt = frame((0, 0.10, 0.27), (0.20, 0, 0))
+        back = lambda p, point=True: b(tilt(p, point), point)
+        self.M.pillow(hide, (0, 0.045, -0.02), (0.46, 0.17, 0.56), 4.0, f)
+        for s in (-1, 1):
+            self.M.pillow(bolster, (s * 0.225, 0.075, -0.02), (0.10, 0.20, 0.56), 3.2, f)
+            self.M.pillow(bolster, (s * 0.215, 0.36, -0.035), (0.11, 0.62, 0.17), 3.2, back)
+        for k in range(4):
+            self.M.pillow(hide, (0, 0.12 + 0.155 * k, 0.0), (0.38, 0.165, 0.12), 3.6, back)
+        self.M.pillow(hide, (0, 0.82, -0.02), (0.27, 0.17, 0.11), 3.0, back)
+        self.M.pillow("walnut", (0, 0.40, 0.065), (0.50, 0.86, 0.09), 4.0, back)
+        for s in (-1, 1):
+            self.M.tube("copper", [back((s * 0.07, 0.72, 0.03)), back((s * 0.07, 0.86, 0.0))], 0.009, 8)
+            self.M.tube("black", [back((s * 0.10, 0.70, -0.06)), back((s * 0.09, 0.40, -0.075)), back((s * 0.10, 0.10, -0.075))], 0.014, 6)
+        self.M.lathe("gunmetal", (x, 0, z), [(self.FLOOR, 0.22), (self.FLOOR + 0.03, 0.21), (self.FLOOR + 0.05, 0.08), (-0.10, 0.07), (-0.04, 0.17)], "y", 24)
+
+    # ---- livery
+    def decal(self, name, texture, centre, normal, right, size, depth=0.25):
+        """Livery that follows the hull's curve. size = width, height; right = reading direction."""
+        down = cross(right, normal)
+        m = (right, normal, down)
+        t = "Transform3D({}, {})".format(", ".join(f"{m[c][r]:.5g}" for r in range(3) for c in range(3)), ", ".join(f"{v:.4g}" for v in centre))
+        self.S.node(name, "Decal", "Fittings", transform=t, size=(size[0], depth, size[1]), texture_albedo=f'ExtResource("{texture}")', modulate="Color(0.62, 0.5, 0.44, 1)", upper_fade=0.0001, lower_fade=0.0001)
 
 
 def check_clear(meshes, zones, keep=("exterior",), margin=0.05):
