@@ -25,6 +25,8 @@ public partial class ShipyardKiosk : Interactable
     double _sinceHold;
     string _note = "";
     int? _seats;
+    double _sinceRefresh;
+    Texture2D? _logo;
     SubViewport _viewport = null!;
     readonly Font _font = new SystemFont { FontNames = new[] { "JetBrains Mono", "DejaVu Sans Mono", "Liberation Mono", "monospace" } };
 
@@ -44,7 +46,7 @@ public partial class ShipyardKiosk : Interactable
 
     public override void _Ready()
     {
-        _viewport = new SubViewport { Size = new Vector2I(560, 400), Disable3D = true, RenderTargetUpdateMode = SubViewport.UpdateMode.Always };
+        _viewport = new SubViewport { Size = new Vector2I(560, 400), Disable3D = true, RenderTargetUpdateMode = SubViewport.UpdateMode.Once };
         _viewport.AddChild(new Presentation.Cockpit.MfdCanvas { Size = new Vector2(560, 400), Paint = Paint });
         AddChild(_viewport);
         AddChild(new MeshInstance3D
@@ -64,7 +66,13 @@ public partial class ShipyardKiosk : Interactable
         _sinceHold += delta;
         if (_sinceHold > 0.2) _held = 0f; // let go: start over
         Prompt = Offer is { } o ? $"Shipyard: hold to buy the {o.Name} ({o.Price:N0} cr)" : "Shipyard: no ships for sale here";
+        // A showroom screen for a ship this station's yard doesn't sell (stations share one scene) goes away.
+        if (ShipId != "" && Offer == null && Station != null && Economy?.Data != null) { QueueFree(); return; }
+        _sinceRefresh += delta;
+        if (_sinceRefresh < 0.1 || GetViewport().GetCamera3D() is not { } camera || camera.GlobalPosition.DistanceTo(GlobalPosition) > 25f) return;
+        _sinceRefresh = 0;
         _viewport.GetChild<Control>(0).QueueRedraw();
+        _viewport.RenderTargetUpdateMode = SubViewport.UpdateMode.Once;
     }
 
     public override void Hold(PlayerCharacter player, float dt)
@@ -109,6 +117,9 @@ public partial class ShipyardKiosk : Interactable
         if (ship?.State?.Definition is { } hull)
         {
             Line(1, hull.Manufacturer.ToUpperInvariant(), dim, 18);
+            string logo = $"res://Assets/Branding/Manufacturers/{hull.Manufacturer.Split(' ')[0].ToLowerInvariant()}/logo.png";
+            if (_logo == null && ResourceLoader.Exists(logo)) _logo = GD.Load<Texture2D>(logo);
+            if (_logo != null) c.DrawTextureRect(_logo, new Rect2(420, 24, 116, 116), false);
             Line(3, $"{hull.Classification}  ·  {hull.Hull.Length:F0} m  ·  {hull.Cabin?.Zones?.Count ?? 1} pressure zones", dim, 18);
             Line(4, $"CREW STATIONS: {_seats ??= ship.FindChildren("*", "", true, false).OfType<PilotSeat>().Count()}", dim, 18);
         }

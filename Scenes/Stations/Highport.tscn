@@ -10846,6 +10846,20 @@ rotation = Vector3(0, 1.5708, 0)
 script = ExtResource("12_yard")
 Port = NodePath("../DockingPort")
 
+[node name="Showroom_ruddock_tinker" type="Node3D" parent="." node_paths=PackedStringArray("Port")]
+position = Vector3(4.4, 1.5, -54.88)
+script = ExtResource("12_yard")
+Port = NodePath("../DockingPort")
+ShipId = "ruddock_tinker"
+ScreenM = Vector2(1.12, 0.8)
+
+[node name="Showroom_im7_ravelin" type="Node3D" parent="." node_paths=PackedStringArray("Port")]
+position = Vector3(6.1, 1.5, -54.88)
+script = ExtResource("12_yard")
+Port = NodePath("../DockingPort")
+ShipId = "im7_ravelin"
+ScreenM = Vector2(1.12, 0.8)
+
 [node name="HangarLight" type="OmniLight3D" parent="."]
 position = Vector3(0, 15, -25)
 light_energy = 8.0

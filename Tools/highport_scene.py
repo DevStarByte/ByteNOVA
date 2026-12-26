@@ -10,6 +10,7 @@ existing mesh keep their name and place. Geometry under Hull is walkable collisi
 MeshColliders), so the self-check at the bottom proves the outer skin stays out of the walkable
 spaces, the hangar approach and the observation window view.
 """
+import json
 import math
 
 import highport_detail
@@ -1125,6 +1126,7 @@ rotation = Vector3(0, 1.5708, 0)
 script = ExtResource("12_yard")
 Port = NodePath("../DockingPort")
 
+SHOWROOM
 [node name="HangarLight" type="OmniLight3D" parent="."]
 position = Vector3(0, 15, -25)
 light_energy = 8.0
@@ -1249,6 +1251,16 @@ HEADER_EXT = '''[ext_resource type="Script" path="res://World/Stations/MeshColli
 body_mat = None
 button_mat = sub("StandardMaterial3D", {"shading_mode": 0, "albedo_color": col(0.30, 0.85, 1.0, 1.0)})
 TAIL = TAIL.replace("MESH_button", sub("BoxMesh", {"material": f'SubResource("{button_mat}")', "size": vec((0.25, 0.35, 0.1))}))
+# Shipyard showroom on the hangar's back wall: a screen for every ship Highport sells but the first (the ops room kiosk's)
+OFFERS = [o["ship"] for o in json.load(open("Data/Economy/halden_economy.json"))["shipyard"] if "veyra_highport" in o["stations"]][1:]
+assert len(OFFERS) <= 12, "the showroom wall is full"
+TAIL = TAIL.replace("SHOWROOM", "\n".join(f'''[node name="Showroom_{ship}" type="Node3D" parent="." node_paths=PackedStringArray("Port")]
+position = Vector3({4.4 + 1.7 * i:.4g}, 1.5, -54.88)
+script = ExtResource("12_yard")
+Port = NodePath("../DockingPort")
+ShipId = "{ship}"
+ScreenM = Vector2(1.12, 0.8)
+''' for i, ship in enumerate(OFFERS)))
 assert body_mat is None
 
 ROOT = '''[node name="Highport" type="AnimatableBody3D"]

@@ -347,7 +347,9 @@
   "wreckCap": 12,
   "fleetShipPrice": 24000,
   "shipyard": [
-    { "ship": "petrel_gs1", "name": "Petrel GS-1 gunship", "price": 110000, "stations": ["veyra_highport"] }
+    { "ship": "petrel_gs1", "name": "Petrel GS-1 gunship", "price": 110000, "stations": ["veyra_highport"] },
+    { "ship": "ruddock_tinker", "name": "Ruddock Tinker runabout", "price": 14500, "stations": ["veyra_highport"] },
+    { "ship": "im7_ravelin", "name": "IM-7 Ravelin interceptor", "price": 46000, "stations": ["veyra_highport"] }
   ],
   "captainWagePerHour": 60,
   "medicalFee": 1200,
