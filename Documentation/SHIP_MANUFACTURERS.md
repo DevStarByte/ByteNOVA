@@ -20,6 +20,12 @@ Names, logos and shapes are our own: nothing copied from Star Citizen, other gam
   in its own voice: history, design, palette, logo use, line-up with pictures. The logo is painted on its ships.
 - Painted markings: brand name, model, registry. Interior style follows the brand too.
 
+- Displays (optional): `CockpitMfd` has `Tint`, `Background`, `Bezel` and `Typeface`; `CanopyHud` has `Tint` and `Bezel`; `CabinLighting`
+  has `Normal`. Set them in the ship's generator. Amber and red stay reserved for warnings, so don't pick a tint near them.
+- Special features (optional): something only your ship has. Your own scripts go in `Gameplay/Ships/Brands/<Brand>/`; shared C# stays
+  untouched. In-world only (no screen overlay), physically plausible, and safe in co-op: a feature that changes game state (cargo,
+  damage, motion, credits) needs the lead's OK on a short plan first.
+
 ## A ship is these files (one brand never edits another's)
 - `Data/Ships/<id>.json`: same format as `petrel_gs1.json` / `kestrel_mk1.json` (cabin zones, doors, airlocks, seats, components, thrusters).
   Mass, thrust, heat, power and size must be plausible: metres, kilograms, newtons. File name = `id`.
