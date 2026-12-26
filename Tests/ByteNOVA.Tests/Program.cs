@@ -3430,6 +3430,18 @@ Section("Player station construction (TD-100)");
           "a station record with invalid numbers is rejected cleanly");
 }
 
+Section("Every ship in Data/Ships");
+foreach (var file in Directory.GetFiles(Path.Combine(root, "Data/Ships"), "*.json").OrderBy(f => f, StringComparer.Ordinal))
+{
+    string id = Path.GetFileNameWithoutExtension(file);
+    var def = ShipDefinition.FromJson(File.ReadAllText(file), file);
+    var ship = new ShipState(def, catalog);
+    Check(def.Id == id && def.Manufacturer != "" && def.Model != "" && def.Classification != "", $"{id}: named by its file, with manufacturer, model and class");
+    float g = ship.Limits.Forward / ship.Mass / 9.81f;
+    Check(g > 0.1f && g < 12f, $"{id}: its own drives push it at {g:F1} g");
+    Check(ShipSave.Serialize(ShipSave.Deserialize(ShipSave.Serialize(ship), def, catalog)) == ShipSave.Serialize(ship), $"{id}: survives a save round trip");
+}
+
 Console.WriteLine(failures == 0 ? "\nAll tests passed." : $"\n{failures} test(s) failed.");
 return failures == 0 ? 0 : 1;
 

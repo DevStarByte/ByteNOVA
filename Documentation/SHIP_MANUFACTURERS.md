@@ -1,0 +1,39 @@
+# Ship manufacturers: how to add a brand and its ships
+
+Every ship in ByteNOVA is built by a fictional manufacturer with its own design language, as car makers have.
+Names, logos and shapes are our own: nothing copied from Star Citizen, other games, films or real companies.
+
+| Manufacturer | Niche | Ships |
+|---|---|---|
+| Halden Orbital Works | sturdy general-purpose working ships | Kestrel Mk I, Petrel GS-1 |
+
+## A brand has
+- A name, a two-sentence history in the Halden system, a palette (hull, armour, accent, interior), and three shape rules
+  you can recognise in silhouette from 500 m (Halden: boxy pressure hull, wrap-on armour, exposed engine drums).
+- Painted markings: brand name, model, registry. Interior style follows the brand too.
+
+## A ship is these files (one brand never edits another's)
+- `Data/Ships/<id>.json`: same format as `petrel_gs1.json` / `kestrel_mk1.json` (cabin zones, doors, airlocks, seats, components, thrusters).
+  Mass, thrust, heat, power and size must be plausible: metres, kilograms, newtons. File name = `id`.
+- `Data/Components/<brand>.json` (optional): own drives, guns, reactors, only if the existing ones don't fit.
+- `Tools/<brand>_<ship>.py` -> `Scenes/Ships/<Ship>.tscn`: a generator, never a hand-edited scene. Model: `Tools/petrel_scene.py`.
+- `Assets/Models/<ship>/*.obj`: shaped hull parts from `Tools/meshes.py` (lofts, chamfers). Materials: `Tools/surfaces.py`.
+
+## Rules
+- Walkable: pilot seat, real interior, a real cycling airlock (no teleport exits), access panels reaching every component.
+  Copy the script nodes from the Petrel (ShipController, ShipInterior `Hull`, PilotSeat, CockpitMfd, RepairPanel, CabinLighting,
+  Airlock, AirlockPanel, Door, CabinBreaches, CabinFires, ExtinguisherStation, CargoAccess/FleetConsole where they fit).
+- Every MeshInstance3D under `Hull` becomes a walking collider (use boxes and cylinders there: floors, walls, furniture).
+  The visible shell and small detail go under a sibling Node3D `Fittings` (no colliders). Repeated parts: MultiMeshInstance3D.
+  Keep doors, walkways (1.9 m headroom), hatches, canopy view, guns and thrusters clear.
+- Must fit the hangar: mouth 50 m wide, 18 m high; pad 16 x 18 m. Up to about 40 m long, 24 m wide, 10 m high.
+- Budget per ship: 350 draw calls, 200k triangles. Few small lights without shadows; one ReflectionProbe per main room.
+- No HUD: information only on displays in the world.
+- Do not edit `Scenes/Main.tscn`, `Data/Economy`, C#, `surface.gdshader`, `surfaces.py`, `meshes.py`, `Program.cs` or this table:
+  the lead session registers ships (world, shipyard, docs) at merge. Need something there? Ask the lead.
+
+## Check before handing over
+- `python3 Tools/<brand>_<ship>.py` has a self-check that no exterior part cuts into a cabin zone (as the Petrel's).
+- `dotnet build ByteNOVA.csproj` has 0 warnings; `dotnet run --project Tests/ByteNOVA.Tests` passes (it picks up every file in Data/Ships).
+- After new .obj files: `godot-mono --headless --path . --import`, then look at it: `Tools/preview.gd` (usage in the file). Front, rear, close,
+  every room. Iterate at least three times on what you see: boxy silhouette, z-fighting, floating parts, light leaks, black rooms.

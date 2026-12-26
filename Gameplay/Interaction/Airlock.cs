@@ -84,7 +84,7 @@ public partial class Airlock : Interactable
         _panel = new MeshInstance3D
         {
             Mesh = new BoxMesh { Size = size },
-            MaterialOverride = new StandardMaterial3D { AlbedoColor = new Color(0.3f, 0.32f, 0.34f), Metallic = 0.6f, Roughness = 0.45f },
+            MaterialOverride = GD.Load<Material>("res://Assets/Materials/hull_plates.tres"),
             Transform = Transform.AffineInverse() * shipLocal,
         };
         AddChild(_panel);
@@ -268,7 +268,7 @@ public partial class Airlock : Interactable
             Mesh = new MeshInstance3D
             {
                 Mesh = new BoxMesh { Size = size },
-                MaterialOverride = new StandardMaterial3D { AlbedoColor = new Color(0.35f, 0.36f, 0.33f), Metallic = 0.5f, Roughness = 0.7f },
+                MaterialOverride = GD.Load<Material>("res://Assets/Materials/deck_plate.tres"),
                 Transform = Transform.AffineInverse() * shipLocal,
             },
         };

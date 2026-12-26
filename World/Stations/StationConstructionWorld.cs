@@ -41,8 +41,8 @@ public partial class StationConstructionWorld : Node
     {
         AlbedoColor = new Color(1f, 0.62f, 0.16f), EmissionEnabled = true, Emission = new Color(1f, 0.48f, 0.1f), EmissionEnergyMultiplier = 2f,
     };
-    readonly StandardMaterial3D _hullMat = new() { AlbedoColor = new Color(0.26f, 0.29f, 0.33f), Metallic = 0.65f, Roughness = 0.5f };
-    readonly StandardMaterial3D _floorMat = new() { AlbedoColor = new Color(0.17f, 0.19f, 0.22f), Metallic = 0.75f, Roughness = 0.42f };
+    readonly Material _hullMat = GD.Load<Material>("res://Assets/Materials/hull_plates.tres");
+    readonly Material _floorMat = GD.Load<Material>("res://Assets/Materials/deck_plate.tres");
     readonly StandardMaterial3D _softMat = new() { AlbedoColor = new Color(0.3f, 0.42f, 0.52f), Roughness = 0.95f };
 
     public override void _EnterTree() => AddToGroup(Group);

@@ -4,3 +4,4 @@ obj/
 build/
 *.user
 /android/
+__pycache__/

@@ -36,7 +36,7 @@ public partial class Door : Interactable
         _panel = new MeshInstance3D
         {
             Mesh = new BoxMesh { Size = Size },
-            MaterialOverride = new StandardMaterial3D { AlbedoColor = new Color(0.25f, 0.27f, 0.3f), Metallic = 0.6f, Roughness = 0.5f },
+            MaterialOverride = GD.Load<Material>("res://Assets/Materials/interior_panels.tres"),
         };
         AddChild(_panel);
         var local = Grid.Host.GlobalTransform.AffineInverse() * GlobalTransform;

@@ -25,8 +25,8 @@ public partial class ConcourseBuilder : Node3D
 
     const float Wall = 0.4f, Partition = 0.2f, Door = 2.4f;
     // Textured station materials shared with Highport.tscn, plus a darker trim and a soft fabric.
-    readonly StandardMaterial3D _hull = GD.Load<StandardMaterial3D>("res://Assets/Materials/interior_panels.tres");
-    readonly StandardMaterial3D _floor = GD.Load<StandardMaterial3D>("res://Assets/Materials/deck_plate.tres");
+    readonly Material _hull = GD.Load<Material>("res://Assets/Materials/interior_panels.tres");
+    readonly Material _floor = GD.Load<Material>("res://Assets/Materials/deck_plate.tres");
     readonly StandardMaterial3D _fit = new() { AlbedoColor = new Color(0.17f, 0.19f, 0.22f), Metallic = 0.75f, Roughness = 0.42f };
     readonly StandardMaterial3D _soft = new() { AlbedoColor = new Color(0.3f, 0.42f, 0.52f), Roughness = 0.95f };
     readonly StandardMaterial3D _screen = new() { ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded, AlbedoColor = new Color(0.3f, 0.85f, 1f) };
