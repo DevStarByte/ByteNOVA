@@ -1,0 +1,75 @@
+{
+  "id": "averline_solenne",
+  "manufacturer": "Averline Coachworks",
+  "model": "Solenne",
+  "classification": "Tourer",
+  "hull": {
+    "structureMassKg": 14800,
+    "integrity": 620,
+    "width": 9.8,
+    "height": 5.2,
+    "length": 19.4,
+    "heatCapacityJPerK": 2200000,
+    "maxTemperatureK": 450,
+    "overheatDamagePerKelvinSecond": 0.05,
+    "signature": 0.9
+  },
+  "propellantCapacityKg": 5200,
+  "interiorGravity": 9.81,
+  "extinguisherAgentKg": 4,
+  "weaponConvergenceM": 500,
+  "cabin": {
+    "volumeM3": 74,
+    "min": [-1.85, -0.5, -6.0],
+    "max": [1.7, 1.8, 4.7],
+    "zones": [
+      {"id": "cockpit", "name": "Cockpit", "volumeM3": 14, "min": [-1.35, -0.5, -6.0], "max": [1.35, 1.25, -3.2]},
+      {"id": "saloon", "name": "Saloon", "volumeM3": 42, "min": [-1.7, -0.5, -3.2], "max": [1.7, 1.8, 2.95]},
+      {"id": "airlock", "name": "Airlock", "volumeM3": 5.6, "min": [-1.85, -0.5, 0.95], "max": [-0.55, 1.7, 2.95]},
+      {"id": "technical", "name": "Technical bay", "volumeM3": 12.4, "min": [-1.5, -0.5, 2.95], "max": [1.5, 1.6, 4.7]}
+    ],
+    "doors": [
+      {"id": "cockpit_door", "zones": ["cockpit", "saloon"], "areaM2": 2.2, "openS": 1.2, "autoClose": true, "open": true},
+      {"id": "airlock_inner", "zones": ["saloon", "airlock"], "areaM2": 1.8, "openS": 1.2, "autoClose": true, "open": false},
+      {"id": "technical_door", "zones": ["saloon", "technical"], "areaM2": 1.8, "openS": 1.2, "autoClose": true, "open": true}
+    ],
+    "airlocks": [{"id": "port_airlock", "zone": "airlock", "innerDoor": "airlock_inner", "pumpKgPerS": 0.45, "ventBelowPa": 5000, "repressKgPerS": 1.0}]
+  },
+  "assist": {
+    "maxForwardSpeed": 260,
+    "maxReverseSpeed": 60,
+    "maxLateralSpeed": 65,
+    "maxVerticalSpeed": 65,
+    "maxPitchRateDeg": 42,
+    "maxYawRateDeg": 34,
+    "maxRollRateDeg": 80,
+    "linearGain": 2.2,
+    "angularGain": 5
+  },
+  "components": [
+    {"slot": "reactor", "component": "hw_fr2_reactor", "position": [0, 0.4, 5.7]},
+    {"slot": "main_engine", "component": "hw_md750_drive", "position": [0, 0.42, 8.2]},
+    {"slot": "rcs", "component": "hw_rcs_pack_l", "position": [0, -0.9, 3.6]},
+    {"slot": "radiator_port", "component": "hw_rad_panel_m", "position": [-4.6, 0.95, 6.1]},
+    {"slot": "radiator_starboard", "component": "hw_rad_panel_m", "position": [4.6, 0.95, 6.1]},
+    {"slot": "shield", "component": "hw_sg1_shield", "position": [0, -1.1, -2.0]},
+    {"slot": "sensors", "component": "hw_sa2_sensor", "position": [0, -0.15, -9.2]},
+    {"slot": "cargo", "component": "hw_cr2_cargo", "position": [0, -1.0, 0.6]},
+    {"slot": "capacitor", "component": "hw_wc300_capacitor", "position": [0.7, -0.85, -5.2]},
+    {"slot": "hardpoint_nose", "component": "hw_hp_s2", "position": [0, -1.12, -6.6]},
+    {"slot": "weapon_nose", "component": "hw_ac20_autocannon", "position": [0, -1.16, -8.6], "hardpoint": "hardpoint_nose", "group": 1},
+    {"slot": "decoy_dispenser", "component": "hw_cd16_decoy_dispenser", "position": [0, 1.2, 7.4]},
+    {"slot": "life_support", "component": "hw_ls2_life_support", "position": [1.35, 0.2, 3.9]},
+    {"slot": "long_range_drive", "component": "hw_lr1_drive", "position": [0, 0.4, 6.9]}
+  ],
+  "hullSections": [
+    {"name": "nose", "min": [-1.7, -1.3, -9.6], "max": [1.7, 1.6, -6.0], "slots": ["sensors", "hardpoint_nose", "weapon_nose"]},
+    {"name": "cockpit", "min": [-2.2, -0.7, -6.0], "max": [2.2, 2.2, -3.2], "slots": ["capacitor"], "pressurized": true},
+    {"name": "saloon", "min": [-2.4, -0.7, -3.2], "max": [2.4, 2.4, 2.95], "slots": ["shield", "cargo"], "pressurized": true},
+    {"name": "technical", "min": [-2.2, -0.7, 2.95], "max": [2.2, 2.2, 4.8], "slots": ["life_support"], "pressurized": true},
+    {"name": "keel", "min": [-2.2, -1.55, -6.0], "max": [2.2, -0.7, 4.8], "slots": ["shield", "cargo", "rcs", "capacitor"]},
+    {"name": "engine", "min": [-1.8, -0.9, 4.8], "max": [1.8, 1.9, 9.8], "slots": ["reactor", "main_engine", "long_range_drive", "decoy_dispenser"]},
+    {"name": "hoop_port", "min": [-4.9, -1.6, 4.6], "max": [-1.8, 3.6, 8.4], "slots": ["radiator_port"]},
+    {"name": "hoop_starboard", "min": [1.8, -1.6, 4.6], "max": [4.9, 3.6, 8.4], "slots": ["radiator_starboard"]}
+  ]
+}

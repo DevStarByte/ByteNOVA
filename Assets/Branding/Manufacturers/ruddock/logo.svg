@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <title>Ruddock Yard</title>
+  <!-- A ruddock (robin) on a spanner, cut as a stencil: every part is separate, so it sprays in one pass and one colour. -->
+  <g fill="#1f1a15">
+    <!-- cap, back, wing and cocked tail; the eye is a hole -->
+    <path fill-rule="evenodd" d="M 296 262 C 318 160 420 108 520 134 C 612 158 650 232 700 312 C 736 366 780 372 822 340 L 934 236 L 972 300 L 862 430 C 838 548 772 640 640 676 C 690 590 676 498 616 432 C 556 368 468 366 420 304 C 390 266 346 254 296 262 Z M 456 214 a 30 30 0 1 0 0.1 0 Z"/>
+    <!-- the breast -->
+    <path d="M 288 304 C 334 294 366 304 388 334 C 442 402 530 404 582 466 C 634 530 636 606 584 682 C 440 700 318 640 282 528 C 258 450 296 398 288 304 Z"/>
+    <!-- beak -->
+    <path d="M 262 252 L 166 300 L 254 326 Z"/>
+    <!-- legs -->
+    <path d="M 446 708 h 44 v 78 h -44 Z M 546 708 h 44 v 78 h -44 Z"/>
+    <!-- spanner: open jaw, shaft, ring end with a hexagon hole -->
+    <path d="M 262 806 H 742 V 882 H 262 C 236 926 184 940 138 918 L 178 872 L 168 820 L 116 796 C 160 746 232 752 262 806 Z"/>
+    <path fill-rule="evenodd" d="M 770 806 C 800 748 880 736 928 784 C 962 820 962 868 928 904 C 880 952 800 940 770 882 Z M 862 796 L 818 820 V 868 L 862 892 L 906 868 V 820 Z"/>
+  </g>
+</svg>

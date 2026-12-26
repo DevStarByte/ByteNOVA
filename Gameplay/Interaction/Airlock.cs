@@ -37,6 +37,8 @@ public partial class Airlock : Interactable
     [Export] public Vector2 OpeningSize { get; set; } = new(0.9f, 1.9f);
     /// <summary>A plain hatch (no cycle) that stands open: a wreck's.</summary>
     [Export] public bool StartsOpen { get; set; }
+    /// <summary>The outer hatch panel's surface; empty = plain hull plating.</summary>
+    [Export] public Material? PanelMaterial { get; set; }
 
     public Simulation.Ships.AirlockCycle? Cycle => AirlockId == "" || Ship is not ShipController s ? null : s.State.Airlocks.FirstOrDefault(a => a.Id == AirlockId);
 
@@ -84,7 +86,7 @@ public partial class Airlock : Interactable
         _panel = new MeshInstance3D
         {
             Mesh = new BoxMesh { Size = size },
-            MaterialOverride = GD.Load<Material>("res://Assets/Materials/hull_plates.tres"),
+            MaterialOverride = PanelMaterial ?? GD.Load<Material>("res://Assets/Materials/hull_plates.tres"),
             Transform = Transform.AffineInverse() * shipLocal,
         };
         AddChild(_panel);

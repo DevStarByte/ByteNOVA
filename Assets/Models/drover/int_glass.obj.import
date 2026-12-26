@@ -1,0 +1,25 @@
+[remap]
+
+importer="wavefront_obj"
+importer_version=1
+type="Mesh"
+uid="uid://cd7o1lowg3h3u"
+path="res://.godot/imported/int_glass.obj-dc6e0a8d2f8b0ea2c745e6dfead62934.mesh"
+
+[deps]
+
+files=["res://.godot/imported/int_glass.obj-dc6e0a8d2f8b0ea2c745e6dfead62934.mesh"]
+
+source_file="res://Assets/Models/drover/int_glass.obj"
+dest_files=["res://.godot/imported/int_glass.obj-dc6e0a8d2f8b0ea2c745e6dfead62934.mesh", "res://.godot/imported/int_glass.obj-dc6e0a8d2f8b0ea2c745e6dfead62934.mesh"]
+
+[params]
+
+generate_tangents=true
+generate_lods=true
+generate_shadow_mesh=true
+generate_lightmap_uv2=false
+generate_lightmap_uv2_texel_size=0.2
+scale_mesh=Vector3(1, 1, 1)
+offset_mesh=Vector3(0, 0, 0)
+force_disable_mesh_compression=false

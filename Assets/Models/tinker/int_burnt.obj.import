@@ -1,0 +1,25 @@
+[remap]
+
+importer="wavefront_obj"
+importer_version=1
+type="Mesh"
+uid="uid://uk20tc7lb074"
+path="res://.godot/imported/int_burnt.obj-3ed620b9cbff7ad2a368f4678d2dff75.mesh"
+
+[deps]
+
+files=["res://.godot/imported/int_burnt.obj-3ed620b9cbff7ad2a368f4678d2dff75.mesh"]
+
+source_file="res://Assets/Models/tinker/int_burnt.obj"
+dest_files=["res://.godot/imported/int_burnt.obj-3ed620b9cbff7ad2a368f4678d2dff75.mesh", "res://.godot/imported/int_burnt.obj-3ed620b9cbff7ad2a368f4678d2dff75.mesh"]
+
+[params]
+
+generate_tangents=true
+generate_lods=true
+generate_shadow_mesh=true
+generate_lightmap_uv2=false
+generate_lightmap_uv2_texel_size=0.2
+scale_mesh=Vector3(1, 1, 1)
+offset_mesh=Vector3(0, 0, 0)
+force_disable_mesh_compression=false

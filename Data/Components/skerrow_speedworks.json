@@ -1,0 +1,22 @@
+[
+  {
+    "type": "engine",
+    "id": "sk_sv33_drive",
+    "name": "SV-33 Slipstream Drive",
+    "massKg": 820,
+    "integrity": 90,
+    "powerDrawW": 530000,
+    "thrustN": 330000,
+    "ispS": 14000,
+    "driveHeatW": 380000
+  },
+  {
+    "type": "cargo",
+    "id": "sk_cl1_locker",
+    "name": "CL-1 Cabin Locker",
+    "massKg": 40,
+    "integrity": 40,
+    "powerDrawW": 0,
+    "capacityM3": 1
+  }
+]

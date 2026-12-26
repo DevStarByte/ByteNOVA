@@ -55,7 +55,7 @@ public partial class Wreck : RigidBody3D
         var grid = new ShipInterior { Name = "Hull", DeckGravity = 0f };
         wreck.AddChild(grid);
         foreach (var mesh in ship.GetNode("Hull").FindChildren("*", "MeshInstance3D", true, false).OfType<MeshInstance3D>())
-            if (mesh.Mesh != null) grid.AddChild(new MeshInstance3D { Mesh = mesh.Mesh, Transform = toShip * mesh.GlobalTransform, MaterialOverride = scorched });
+            if (mesh.Mesh != null) grid.AddChild(new MeshInstance3D { Mesh = mesh.Mesh, Visible = mesh.Visible, Transform = toShip * mesh.GlobalTransform, MaterialOverride = scorched });
         // The outer shell and small parts: only seen, so beside the grid, where they get no colliders. Its lights stay dead.
         foreach (var part in ship.GetNodeOrNull("Fittings")?.FindChildren("*", "GeometryInstance3D", true, false) ?? new())
         {

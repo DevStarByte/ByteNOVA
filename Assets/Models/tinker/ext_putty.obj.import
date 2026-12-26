@@ -1,0 +1,25 @@
+[remap]
+
+importer="wavefront_obj"
+importer_version=1
+type="Mesh"
+uid="uid://b8b7pbjvkxpvv"
+path="res://.godot/imported/ext_putty.obj-4460bb4f1b316372f40ba16cd49c944c.mesh"
+
+[deps]
+
+files=["res://.godot/imported/ext_putty.obj-4460bb4f1b316372f40ba16cd49c944c.mesh"]
+
+source_file="res://Assets/Models/tinker/ext_putty.obj"
+dest_files=["res://.godot/imported/ext_putty.obj-4460bb4f1b316372f40ba16cd49c944c.mesh", "res://.godot/imported/ext_putty.obj-4460bb4f1b316372f40ba16cd49c944c.mesh"]
+
+[params]
+
+generate_tangents=true
+generate_lods=true
+generate_shadow_mesh=true
+generate_lightmap_uv2=false
+generate_lightmap_uv2_texel_size=0.2
+scale_mesh=Vector3(1, 1, 1)
+offset_mesh=Vector3(0, 0, 0)
+force_disable_mesh_compression=false
