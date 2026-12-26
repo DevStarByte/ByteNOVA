@@ -65,3 +65,23 @@ A one-person runabout: cockpit, one good cabin and a real airlock. The hatch sli
 | Cargo | 4 m³ under the cabin floor |
 | Long range | LR-1 Long-Range Drive |
 | Protection | Tarp Deflector, one AC-20 autocannon, one decoy dispenser |
+
+### Bollard
+
+*Something to tie up to.*
+
+![Bollard](bollard.jpg)
+
+A salvage and rescue tug for two. The grapple sits beside the wheelhouse, where the winch operator can see its fingers, with the winch and its gantry on the roof. Behind the mess there's a recovery bay with four strapped berths, a medical bench and an airlock wide enough for a stretcher. The cage on the port side holds whatever was worth bringing home.
+
+| | |
+|---|---|
+| Class | Salvage tug, crew of 2, berths for 4 recovered |
+| Length × width × height | 25.5 × 8.8 × 7.8 m |
+| Mass | 52.1 t dry, 61.1 t with full tanks |
+| Drive | Mule 1100 magnetic fusion drive, 1,100 kN (1.8 g with full tanks) |
+| Reactor | Potbelly 44, 4.4 MW |
+| Propellant | 9,000 kg |
+| Cargo | 26 m³, hold and salvage rack |
+| Long range | LR-3 Long-Range Drive |
+| Protection | SG-1 Deflector Emitter, one AC-20 autocannon, one decoy dispenser |
