@@ -130,23 +130,23 @@ CLASS_LABELS = {
 
 # Trailer stills: (key, shot frame in /tmp/trailer_frames, fallback time in the MP4 in seconds, caption, wide)
 STILLS = [
-    ("highport", ("highport", 60), 6.5, "Veyra Highport · Halden system", False),
-    ("highport2", ("highport2", 70), None, "Veyra Highport · west wing and bay 01", False),
-    ("ores", ("ores", 75), 16.4, "Ores Mining Outpost · ore silos and smelter", False),
-    ("kessin", ("kessin", 75), 21.4, "Kessin Claim · asteroid mining", False),
-    ("aurax", ("aurax", 75), 26.4, "Aurax Refinery · tank farm and flare stack", False),
-    ("kestrel", ("kestrel", 40), None, "Kestrel Mk I · Halden Orbital Works", False),
-    ("petrel", ("petrel", 40), None, "Petrel GS-1 · Halden Orbital Works", False),
-    ("thel", ("thel", 45), None, "Thel Hive-fleet · Nym, Vesh and Orru", False),
-    ("battle", ("battle", 90), 34.4, "Raiders in the belt · live AI gunfight", False),
-    ("concourse", ("concourse", 65), 45.3, "Veyra Highport concourse · operations board", False),
+    ("highport", ("highport", 60), 6.5, "Veyra Highport, Halden system", False),
+    ("highport2", ("highport2", 70), None, "Veyra Highport, west wing and bay 01", False),
+    ("ores", ("ores", 75), 16.4, "Ores Mining Outpost, ore silos and smelter", False),
+    ("kessin", ("kessin", 75), 21.4, "Kessin Claim, asteroid mining", False),
+    ("aurax", ("aurax", 75), 26.4, "Aurax Refinery, tank farm and flare stack", False),
+    ("kestrel", ("kestrel", 40), None, "Kestrel Mk I, Halden Orbital Works", False),
+    ("petrel", ("petrel", 40), None, "Petrel GS-1, Halden Orbital Works", False),
+    ("thel", ("thel", 45), None, "Thel Hive-fleet: Nym, Vesh and Orru", False),
+    ("battle", ("battle", 90), 34.4, "Raiders in the belt, live AI gunfight", False),
+    ("concourse", ("concourse", 65), 45.3, "Veyra Highport concourse, operations board", False),
     ("cantina", ("cantina", 60), 49.8, "The Long Haul cantina", False),
-    ("hangar", ("hangar", 70), 53.3, "Highport hangar · land, step out, walk", False),
+    ("hangar", ("hangar", 70), 53.3, "Highport hangar, land, step out, walk", False),
 ]
 
 FEATURES = [
-    ("averline/longmere_saloon", "tile-wide", "Longmere saloon · Averline Coachworks"),
-    ("celandine/comfrey_treatment_bay", "tile-narrow", "Comfrey RA-2 treatment bay · Celandine Institute"),
+    ("averline/longmere_saloon", "tile-wide", "Longmere saloon, Averline Coachworks"),
+    ("celandine/comfrey_treatment_bay", "tile-narrow", "Comfrey RA-2 treatment bay, Celandine Institute"),
     ("halden/petrel_cargo", "tile-quad", "Petrel GS-1 cargo hold"),
     ("thel/nym_cockpit", "tile-quad", "Thel Nym cockpit"),
     ("skerrow/squall_cabin", "tile-quad", "Squall SR-1 cabin"),
@@ -346,7 +346,7 @@ def prepare_images(ships):
             except Exception as ex:  # noqa: BLE001
                 print("WARN could not make still", key, ex)
         if made:
-            still_out.append(dict(src=f"assets/img/stills/{key}.jpg", caption=cap, wide=wide))
+            still_out.append(dict(src=f"assets/img/stills/{key}.jpg", caption=cap, wide=wide, key=key))
         else:
             print("WARN still skipped (no raw frame and no fallback):", key)
 
@@ -386,29 +386,32 @@ def copy_assets():
 # ---------------------------------------------------------------- page shell
 FONTS = ('<link rel="preconnect" href="https://fonts.googleapis.com">\n'
          '<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>\n'
-         '<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+Condensed:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">')
+         '<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800&family=Barlow:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">')
 
-BRAND_MARK = ('<svg class="brand-mark" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10.5" fill="none" stroke="#7aa8cd" stroke-width="1.6"/>'
-              '<path d="M12 4.5 13.7 10.3 19.5 12 13.7 13.7 12 19.5 10.3 13.7 4.5 12 10.3 10.3Z" fill="#f2ebdd"/></svg>')
+BRAND_MARK = ('<svg class="brand-mark" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10.5" fill="none" stroke="#ff6a2b" stroke-width="1.8"/>'
+              '<path d="M12 4.5 13.7 10.3 19.5 12 13.7 13.7 12 19.5 10.3 13.7 4.5 12 10.3 10.3Z" fill="#f6f1e7"/></svg>')
 
 
 def header(active):
-    def item(href, label, key, ext=False, opt=False):
+    def item(href, label, key, ext=False):
         cur = ' aria-current="page"' if key == active else ""
         cls = ' class="ext"' if ext else ""
-        li = ' class="opt"' if opt else ""
         tgt = ' target="_blank" rel="noopener"' if ext else ""
-        return f'<li{li}><a href="{href}"{cls}{cur}{tgt}>{label}</a></li>'
-    return f'''<header class="site-head">
+        return f'<li><a href="{href}"{cls}{cur}{tgt}>{label}</a></li>'
+    return f'''<header class="site-head" data-header>
   <div class="wrap">
     <a class="brand" href="index.html" aria-label="ByteNOVA home">{BRAND_MARK}<span>ByteNOVA</span></a>
-    <nav aria-label="Main">
+    <button type="button" class="nav-toggle" aria-expanded="false" aria-controls="siteNav" aria-label="Open menu" data-nav-toggle>
+      <span class="nav-toggle-label">Menu</span>
+      <span class="nav-toggle-bars" aria-hidden="true"><i></i><i></i></span>
+    </button>
+    <nav id="siteNav" aria-label="Main">
       <ul class="nav-links">
-        {item("index.html#trailer", "Trailer", "trailer", opt=True)}
-        {item("index.html#cockpit", "Inside", "cockpit", opt=True)}
-        {item("index.html#screens", "Screens", "screens", opt=True)}
+        {item("index.html#trailer", "Trailer", "trailer")}
+        {item("index.html#cockpit", "Inside", "cockpit")}
+        {item("index.html#screens", "Screens", "screens")}
         {item("ships.html", "Ships", "ships")}
-        {item("index.html#build", "Build", "build", opt=True)}
+        {item("index.html#build", "Build", "build")}
         {item(GITHUB, "GitHub", "github", ext=True)}
       </ul>
     </nav>
@@ -418,9 +421,24 @@ def header(active):
 
 FOOTER = f'''<footer class="site-foot">
   <div class="wrap">
-    <span>ByteNOVA · a hard sci-fi space simulation by DevStarByte. Built with Godot 4.8 and .NET 10.</span>
-    <span><a href="{GITHUB}" target="_blank" rel="noopener">GitHub</a> &nbsp;·&nbsp; <a href="ships.html">Shipyard list</a> &nbsp;·&nbsp; <a href="index.html#trailer">Trailer</a></span>
+    <div class="foot-top">
+      <div class="foot-brand">
+        <a class="brand" href="index.html" aria-label="ByteNOVA home">{BRAND_MARK}<span>ByteNOVA</span></a>
+        <p>A hard sci-fi space simulation by DevStarByte. Built in the open with Godot 4.8 and .NET 10 for Linux and Windows.</p>
+      </div>
+      <nav class="foot-links" aria-label="Footer">
+        <a href="{GITHUB}" target="_blank" rel="noopener">GitHub</a>
+        <a href="ships.html">Shipyard list</a>
+        <a href="index.html#trailer">Trailer</a>
+        <a href="index.html#build">Build</a>
+      </nav>
+    </div>
+    <div class="foot-meta">
+      <span>ByteNOVA at Veyra Highport, Halden system</span>
+      <span>In development for Linux and Windows</span>
+    </div>
   </div>
+  <div class="foot-word" aria-hidden="true">ByteNOVA</div>
 </footer>'''
 
 
@@ -432,7 +450,7 @@ def page(title, desc, body, active, scripts=""):
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{e(title)}</title>
 <meta name="description" content="{e(desc)}">
-<meta name="theme-color" content="#05090f">
+<meta name="theme-color" content="#070b0f">
 <meta property="og:title" content="{e(title)}">
 <meta property="og:description" content="{e(desc)}">
 <meta property="og:image" content="assets/video/poster.jpg">
@@ -441,7 +459,7 @@ def page(title, desc, body, active, scripts=""):
 {FONTS}
 <link rel="stylesheet" href="assets/site.css">
 </head>
-<body>
+<body class="page-{active}">
 {header(active)}
 {body}
 {FOOTER}
@@ -464,9 +482,13 @@ def build_index(ships, features, stills):
     shots = "\n".join(
         f'<figure class="shot{" wide" if s["wide"] else ""}"><img src="{e(s["src"])}" alt="{e(s["caption"])}" loading="lazy" width="1280" height="720"><figcaption>{e(s["caption"])}</figcaption></figure>'
         for s in stills)
+    by_key = {s.get("key"): s for s in stills}
+    hero_order = ["kestrel", "highport", "petrel", "hangar", "concourse"]
+    hero_pick = [by_key[k] for k in hero_order if k in by_key] or stills
     hero_slides = "\n".join(
-        f'      <img class="hero-slide{" on" if i == 0 else ""}" src="{e(s["src"])}" alt="" width="1280" height="720" decoding="async">'
-        for i, s in enumerate(stills))
+        f'      <img class="hero-slide{" on" if i == 0 else ""}" src="{e(s["src"])}" alt="" width="1280" height="720" decoding="async"'
+        + (' fetchpriority="high"' if i == 0 else ' loading="lazy"') + '>'
+        for i, s in enumerate(hero_pick))
     feat_cards = []
     for sid in featured:
         s = by_id.get(sid)
@@ -474,12 +496,14 @@ def build_index(ships, features, stills):
             continue
         y = YARDS[s["yard"]]
         third = f'Price<b>{n(s["price"])} cr</b>' if s.get("price") else f'Integrity<b>{n(s["integrity"])}</b>'
+        badge_cls = "badge pirate" if s["yard"] == "redwake" else ("badge alien" if s["yard"] == "thel" else "badge")
         feat_cards.append(
             f'<a class="ship-card" href="ships.html#ship={e(s["id"])}">'
-            f'<span class="thumb"><img src="{e(s["image"])}" alt="{e(s["name"])}" loading="lazy" width="1024" height="576"><span class="badge">{e(s["classLabel"])}</span></span>'
+            f'<span class="thumb"><img src="{e(s["image"])}" alt="{e(s["name"])}" loading="lazy" width="1024" height="576"><span class="{badge_cls}">{e(s["classLabel"])}</span></span>'
             f'<span class="body"><span class="yard"><img src="{e(y["logo"])}" alt="" width="20" height="20">{e(s["yardName"])}</span>'
             f'<h3>{e(s["name"])}</h3>'
             f'<span class="mini-stats"><span>Length<b>{n(s["lengthM"], 1)} m</b></span><span>Mass<b>{n(s["massKg"] / 1000, 1)} t</b></span><span>{third}</span></span>'
+            f'<span class="foot"><span class="more">Specs +</span></span>'
             f'</span></a>')
 
     # trailer player: YouTube embed when the id is known, else a local preview file (dev only), else a quiet note
@@ -488,15 +512,20 @@ def build_index(ships, features, stills):
     if yt or local_mp4:
         play_btn = ('<button type="button" class="btn btn-solid" data-open-trailer><svg class="ico" viewBox="0 0 12 12" aria-hidden="true">'
                     '<path d="M2 1.2v9.6L11 6z" fill="currentColor"/></svg>Play the trailer</button>')
-        hero_note = "65 seconds · full HD (1920 × 1080) · cut from real in-game footage"
+        hero_note = "65 seconds, full HD (1920 × 1080), cut from real in-game footage"
         if yt:
             modal = f'''<dialog class="video-dialog" id="trailerDialog" aria-label="ByteNOVA trailer on YouTube">
   <div class="vd-frame"><iframe id="trailerFrame" data-src="https://www.youtube-nocookie.com/embed/{e(yt)}?autoplay=1&amp;rel=0&amp;modestbranding=1" title="ByteNOVA trailer" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe></div>
   <div class="vd-bar">
-    <span>ByteNOVA trailer · 65 s · full HD on YouTube · with sound</span>
+    <span>ByteNOVA trailer, 65 seconds, full HD on YouTube with sound</span>
     <span class="vd-actions"><a class="yt-link" href="https://youtu.be/{e(yt)}" target="_blank" rel="noopener">Open on YouTube</a><button type="button" class="close-x">Close</button></span>
   </div>
 </dialog>'''
+            reel = '''<button type="button" class="hero-reel" data-open-trailer aria-label="Play the ByteNOVA trailer">
+    <img src="assets/video/poster.jpg" alt="" width="1600" height="900" loading="eager">
+    <span class="reel-play" aria-hidden="true"><svg viewBox="0 0 12 12"><path d="M2.2 1.2v9.6L11 6z" fill="currentColor"/></svg></span>
+    <span class="reel-meta"><span class="reel-title">Watch the trailer</span><span class="reel-sub">1:05, Full HD, sound on</span></span>
+  </button>'''
             yt_link = f'<a href="https://youtu.be/{e(yt)}" target="_blank" rel="noopener">Trailer on YouTube</a>'
         else:
             modal = '''<dialog class="video-dialog" id="trailerDialog" aria-label="ByteNOVA trailer">
@@ -504,49 +533,59 @@ def build_index(ships, features, stills):
     <source src="assets/video/trailer.mp4" type="video/mp4">
   </video>
   <div class="vd-bar">
-    <span>ByteNOVA trailer · 65 s · full HD · with sound</span>
+    <span>ByteNOVA trailer, 65 seconds, full HD with sound</span>
     <button type="button" class="close-x">Close</button>
   </div>
 </dialog>'''
+            reel = '''<button type="button" class="hero-reel" data-open-trailer aria-label="Play the ByteNOVA trailer">
+    <img src="assets/video/poster.jpg" alt="" width="1600" height="900" loading="eager">
+    <span class="reel-play" aria-hidden="true"><svg viewBox="0 0 12 12"><path d="M2.2 1.2v9.6L11 6z" fill="currentColor"/></svg></span>
+    <span class="reel-meta"><span class="reel-title">Watch the trailer</span><span class="reel-sub">1:05, Full HD, sound on</span></span>
+  </button>'''
             yt_link = ""
     else:
         play_btn = '<span class="btn btn-solid btn-soon" aria-disabled="true">Trailer on YouTube soon</span>'
-        hero_note = "65 seconds · full HD (1920 × 1080) · cut from real in-game footage"
+        hero_note = "65 seconds, full HD (1920 × 1080), cut from real in-game footage"
         modal = ""
+        reel = ""
         yt_link = ""
-
     body = f'''
+<span class="trailer-anchor" id="trailer" aria-hidden="true"></span>
 <section class="hero" id="top">
   <div class="hero-media" aria-hidden="true">
 {hero_slides}
   </div>
   <div class="wrap hero-inner">
-    <div class="hero-kicker">In development · Godot 4.8 and .NET · Linux and Windows</div>
-    <h1>You live in your ship.</h1>
-    <p class="hero-lede">A first-person hard sci-fi simulation: real cockpits you can walk, ships that heat up and run dry, and a living Halden system of stations, traders and pirates underneath.</p>
-    <div class="hero-actions">
-      {play_btn}
-      <a class="btn btn-ghost" href="ships.html">Browse the 21 ships</a>
+    <div class="hero-copy">
+      <p class="hero-status"><span class="signal-dot" aria-hidden="true"></span><span>In development</span><span class="sep">/</span><span>Godot 4.8 + .NET 10</span><span class="sep">/</span><span>Linux + Windows</span></p>
+      <h1>You live<br>in your ship.</h1>
+      <p class="hero-lede">A first-person hard sci-fi simulation: real cockpits you can walk, ships that heat up and run dry, and a living Halden system of stations, traders and pirates underneath.</p>
+      <div class="hero-actions">
+        {play_btn}
+        <a class="btn btn-ghost" href="ships.html">Browse the {len(ships)} ships</a>
+      </div>
+      <p class="hero-note">{hero_note}</p>
     </div>
-    <p class="hero-note">{hero_note}</p>
+    {reel}
+  </div>
+  <div class="hero-rail" aria-label="ByteNOVA at a glance">
+    <div class="wrap"><ul>
+      <li><div class="val">{len(ships)} hulls</div><div class="lbl">From nine yards, all walkable</div></li>
+      <li><div class="val">5 pads</div><div class="lbl">In every station hangar</div></li>
+      <li><div class="val">4 crew</div><div class="lbl">Drop-in co-op over Steam</div></li>
+      <li><div class="val">Newtonian</div><div class="lbl">Thrusters, gravity, heat, power</div></li>
+    </ul></div>
   </div>
 </section>
 
-<section class="telemetry" aria-label="ByteNOVA at a glance">
-  <div class="wrap"><ul>
-    <li><div class="val">{len(ships)} hulls</div><div class="lbl">from nine yards, all walkable</div></li>
-    <li><div class="val">5 pads</div><div class="lbl">in every station hangar</div></li>
-    <li><div class="val">4 crew</div><div class="lbl">drop-in co-op over Steam</div></li>
-    <li><div class="val">Newtonian</div><div class="lbl">thrusters, gravity, heat, power</div></li>
-  </ul></div>
-</section>
-
-<section class="section" id="about">
-  <div class="wrap pitch">
-    <div>
-      <h2>No HUD. No shortcuts.<br>What you see is what the ship knows.</h2>
-      <p>Every ByteNOVA ship is a real interior: a cockpit with live displays on the glass, a cabin you can walk of 1.9 metres headroom, an engineering bay, an airlock that actually cycles. Weight, thrust, heat and propellant all act on you, and the instruments that tell you about them sit in the world, not in a corner overlay.</p>
-      <p>Around you the Halden system keeps running: Veyra Highport, the Ores mining outpost, the Kessin claim, Aurax refinery, markets and shipyards. Miners work the belt, traders run freight, pirates pick off the slow ones, and you can join any side of it.</p>
+<section class="section manual" id="about">
+  <div class="wrap manual-grid">
+    <div class="manual-copy">
+      <h2>No HUD. No shortcuts. What you see is what the ship knows.</h2>
+      <div class="manual-text">
+        <p>Every ByteNOVA ship is a real interior: a cockpit with live displays on the glass, a cabin you can walk through with 1.9 metres of headroom, an engineering bay, an airlock that actually cycles. Weight, thrust, heat and propellant all act on you, and the instruments that tell you about them sit in the world, not in a corner overlay.</p>
+        <p>Around you the Halden system keeps running: Veyra Highport, the Ores mining outpost, the Kessin claim, Aurax refinery, markets and shipyards. Miners work the belt, traders run freight, pirates pick off the slow ones, and you can join any side of it.</p>
+      </div>
       <div class="link-row"><a href="{GITHUB}/blob/master/README.md" target="_blank" rel="noopener">Read the README</a><a href="{GITHUB}/tree/master/Documentation" target="_blank" rel="noopener">Design documents</a></div>
     </div>
     <ul class="fact-list">
@@ -560,11 +599,11 @@ def build_index(ships, features, stills):
   </div>
 </section>
 
-<section class="section" id="cockpit">
+<section class="section interior" id="cockpit">
   <div class="wrap">
     <div class="section-head">
       <h2>Walk inside any ship.</h2>
-      <p class="lead">Cabins, cockpits, holds and treatment bays are built by each yard in its own style. The Longmere is a saloon with a view; the Nym is grown, not welded; the Comfrey was drawn around its treatment bay.</p>
+      <p class="lead">Cabins, cockpits, holds and treatment bays are built by each yard in its own style. The Longmere is a saloon with a view. The Nym is grown, not welded. The Comfrey was drawn around its treatment bay.</p>
     </div>
     <div class="cockpit-grid">
 {tiles}
@@ -572,7 +611,7 @@ def build_index(ships, features, stills):
   </div>
 </section>
 
-<section class="section" id="screens">
+<section class="section screens-section" id="screens">
   <div class="wrap">
     <div class="section-head">
       <h2>Stations, the belt and the people in it.</h2>
@@ -584,25 +623,25 @@ def build_index(ships, features, stills):
   </div>
 </section>
 
-<section class="section" id="ships">
+<section class="section catalogue" id="ships">
   <div class="wrap">
     <div class="section-head">
       <h2>Nine yards, {len(ships)} hulls.</h2>
       <p class="lead">Working ships from Halden, heavy frames from Tarnholt, tourers from Averline, guns from Isenmark, bargains from Ruddock, hospital and lab craft from Celandine, speed from Skerrow, prize hulls from Redwake and living ships from Thel. Open any card for the full specification.</p>
     </div>
-    <div class="yard-strip"><span class="count">{len(ships)} hulls · 9 yards</span><div class="yard-logos">{yard_logos}</div></div>
+    <div class="yard-strip"><span class="count">{len(ships)} hulls from 9 yards</span><div class="yard-logos">{yard_logos}</div></div>
     <div class="card-grid">
 {chr(10).join(feat_cards)}
     </div>
-    <div class="link-row"><a href="ships.html">Open the full shipyard list →</a></div>
+    <div class="link-row"><a href="ships.html">Open the full shipyard list</a></div>
   </div>
 </section>
 
-<section class="section band" id="build">
-  <div class="wrap band-grid">
-    <div>
-      <h2 style="font-size:clamp(2.1rem,4.4vw,3.6rem)">Built in the open, rebuilt in public.</h2>
-      <p style="margin-top:18px;color:var(--ink-soft);max-width:54ch">ByteNOVA lives on GitHub: the game, the ship data, the trailer pipeline and this website. The pages you are reading are generated from the same JSON files the game loads, so a new ship appears here as soon as it is added to the yard.</p>
+<section class="section build" id="build">
+  <div class="wrap build-grid">
+    <div class="build-copy">
+      <h2>Built in the open, rebuilt in public.</h2>
+      <p>ByteNOVA lives on GitHub: the game, the ship data, the trailer pipeline and this website. These pages are generated from the same JSON files the game loads, so a new ship appears here as soon as it is added to the yard.</p>
       <div class="link-row">
         {yt_link}
         <a href="{GITHUB}" target="_blank" rel="noopener">Source on GitHub</a>
@@ -610,17 +649,18 @@ def build_index(ships, features, stills):
         <a href="{GITHUB}/blob/master/Documentation/DEVELOPMENT_ROADMAP.md" target="_blank" rel="noopener">Roadmap</a>
       </div>
     </div>
-    <div>
+    <div class="terminal">
+      <div class="terminal-bar"><span class="term-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="term-title">~/ByteNOVA</span><span class="term-tag">bash</span></div>
       <pre class="codeblock"><span class="c"># get the project</span>
-git clone {GITHUB}.git
-cd ByteNOVA
+<span class="p">$</span> git clone {GITHUB}.git
+<span class="p">$</span> cd ByteNOVA
 
 <span class="c"># run the game</span>
-godot-mono --path .
+<span class="p">$</span> godot-mono --path .
 
 <span class="c"># rebuild the trailer and this site</span>
-Tools/make_trailer.sh
-python3 Tools/build_site.py</pre>
+<span class="p">$</span> Tools/make_trailer.sh
+<span class="p">$</span> python3 Tools/build_site.py</pre>
     </div>
   </div>
 </section>
@@ -638,29 +678,37 @@ def build_ships(ships):
     body = f'''
 <section class="page-head">
   <div class="wrap">
-    <div class="crumbs"><a href="index.html">ByteNOVA</a> / Shipyard list</div>
-    <h1>{len(ships)} hulls. Nine yards.</h1>
-    <p class="lede">Every ship in the game, with the figures the game itself uses: hull size, dry mass, integrity, reactor, drive, shield, weapons, cargo and shipyard price at Veyra Highport. Pick a yard to read how it builds, or open any hull for the full file and more views.</p>
+    <nav class="crumbs" aria-label="Breadcrumb"><a href="index.html">ByteNOVA</a><span aria-hidden="true">/</span><span>Shipyard list</span></nav>
+    <div class="page-head-grid">
+      <h1>{len(ships)} hulls.<br>Nine yards.</h1>
+      <div class="page-head-side">
+        <p class="lede">Every ship in the game, with the figures the game itself uses: hull size, dry mass, integrity, reactor, drive, shield, weapons, cargo and shipyard price at Veyra Highport. Pick a yard to read how it builds, or open any hull for the full file and more views.</p>
+      </div>
+    </div>
   </div>
 </section>
 
-<section>
-  <div class="wrap">
-    <div class="manifest-bar">
-      <div class="chips" id="yardChips" role="group" aria-label="Filter by shipyard"></div>
-      <div class="manifest-tools">
-        <div class="field"><label for="shipSearch">Search</label><input id="shipSearch" type="search" placeholder="name, yard, class" autocomplete="off"></div>
-        <div class="field"><label for="shipSort">Sort</label>
-          <select id="shipSort">
-            <option value="yard">Yard</option>
-            <option value="price-desc">Price, high first</option>
-            <option value="length">Length, longest first</option>
-            <option value="mass">Mass, heaviest first</option>
-            <option value="name">Name</option>
-          </select>
+<section class="catalogue-page" aria-label="Shipyard list">
+  <div class="manifest-shell">
+    <div class="wrap">
+      <div class="manifest-bar">
+        <div class="chips" id="yardChips" role="group" aria-label="Filter by shipyard"></div>
+        <div class="manifest-tools">
+          <div class="field"><label for="shipSearch">Search</label><input id="shipSearch" type="search" placeholder="Name, yard or class" autocomplete="off"></div>
+          <div class="field"><label for="shipSort">Sort</label>
+            <select id="shipSort">
+              <option value="yard">Yard</option>
+              <option value="price-desc">Price, high first</option>
+              <option value="length">Length, longest first</option>
+              <option value="mass">Mass, heaviest first</option>
+              <option value="name">Name</option>
+            </select>
+          </div>
         </div>
       </div>
     </div>
+  </div>
+  <div class="wrap">
     <div class="yard-banner" id="yardBanner" aria-live="polite"></div>
     <div class="result-count" id="resultCount" aria-live="polite"></div>
     <div class="card-grid" id="shipGrid"></div>
@@ -676,7 +724,7 @@ def build_ships(ships):
     return page(
         "Ships — ByteNOVA shipyard list",
         "All 21 ByteNOVA ships from nine yards: Kestrel, Petrel, Longmere, Solenne, Barbican, Ravelin, Tinker, Dray, Bollard, Comfrey, Eyebright, Squall, Courant, Mako, Lamprey, Barracuda, Nym, Vesh, Orru, Drover and Auger, with full specs.",
-        body, "ships", '<script src="assets/js/ships-data.js"></script>\n<script src="assets/js/ships.js"></script>')
+        body, "ships", '<script src="assets/js/ships-data.js"></script>\n<script src="assets/js/ships.js"></script>\n<script src="assets/js/app.js" defer></script>')
 
 
 def main():

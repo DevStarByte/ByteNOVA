@@ -41,7 +41,9 @@
   var order = Object.keys(yards);
   function makeChip(id, label) {
     var b = document.createElement("button");
-    b.type = "button"; b.className = "chip"; b.textContent = label;
+    var count = id === "all" ? ships.length : ships.filter(function (s) { return s.yard === id; }).length;
+    b.type = "button"; b.className = "chip";
+    b.innerHTML = esc(label) + '<span class="chip-count">' + count + '</span>';
     b.setAttribute("aria-pressed", id === state.yard ? "true" : "false");
     b.dataset.yard = id;
     b.addEventListener("click", function () { state.yard = id; syncChips(); render(); });
