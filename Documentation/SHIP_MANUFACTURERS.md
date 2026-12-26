@@ -6,7 +6,7 @@ Names, logos and shapes are our own: nothing copied from Star Citizen, other gam
 | Manufacturer | Niche | Ships |
 |---|---|---|
 | Halden Orbital Works | sturdy general-purpose working ships | Kestrel Mk I, Petrel GS-1 |
-| Tarnholt Heavy Works | heavy haulage and mining | Drover H-96; Auger (in work) |
+| Tarnholt Heavy Works | heavy haulage and mining | Drover H-96, Auger M-80 |
 | Averline Coachworks | elegant touring and exploration | Solenne; Longmere (in work) |
 | Isenmark Arsenal | military | IM-7 Ravelin, IM-21 Barbican |
 | Ruddock Yard | cheap, rugged frontier craft | Tinker, Bollard |
@@ -25,6 +25,11 @@ Names, logos and shapes are our own: nothing copied from Star Citizen, other gam
 - Special features (optional): something only your ship has. Your own scripts go in `Gameplay/Ships/Brands/<Brand>/`; shared C# stays
   untouched. In-world only (no screen overlay), physically plausible, and safe in co-op: a feature that changes game state (cargo,
   damage, motion, credits) needs the lead's OK on a short plan first.
+
+- Sounds: a gun of your own needs its own sound, `Assets/Audio/Guns/<weapon id>.wav` (mono, 16-bit, 44.1 kHz, under 0.5 s, first sample
+  loud; heard through the hull, so more thump than crack). Synthesise it with your own script.
+- Voice (premium brands only): `Assets/Audio/Startup/<ship id>.wav`, one short line the ship speaks when its systems start. Voices:
+  `~/Develop/assets/tts` (Piper, offline, trained on public-domain recordings). Never imitate a real person or another game's ship.
 
 ## A ship is these files (one brand never edits another's)
 - `Data/Ships/<id>.json`: same format as `petrel_gs1.json` / `kestrel_mk1.json` (cabin zones, doors, airlocks, seats, components, thrusters).

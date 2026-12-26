@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using ByteNOVA.Gameplay.Combat;
 using ByteNOVA.Gameplay.Ships;
 using ByteNOVA.Simulation.Combat;
@@ -11,6 +12,7 @@ namespace ByteNOVA.Presentation.Audio;
 /// Cockpit audio cues from ship events. Hard sci-fi: no sound travels through vacuum, so everything is heard inside the
 /// player's ship: own guns and impacts through the hull, other ships' hits and destruction as quieter sensor cues.
 /// M toggles mute (master bus).
+/// A manufacturer's own gun has its own sound: Assets/Audio/Guns/&lt;weapon id&gt;.wav; without one it uses the standard report.
 /// </summary>
 public partial class CockpitAudio : Node
 {
@@ -27,6 +29,7 @@ public partial class CockpitAudio : Node
     AudioStreamPlayer _hum = null!;
     AudioStreamPlayer _hiss = null!;
     double _sinceTick, _sinceMissileChirp;
+    readonly Dictionary<string, AudioStreamPlayer?> _guns = new();
 
     public override void _Ready()
     {
@@ -109,7 +112,7 @@ public partial class CockpitAudio : Node
         switch (e.Kind)
         {
             case ShipEventKind.WeaponFired when own:
-                Play(Cue.Gun, pitch: _rng.RandfRange(0.94f, 1.06f));
+                PlayGun(e.Slot);
                 break;
             case ShipEventKind.ShieldHit when own || byPlayer:
                 Play(Cue.ShieldHit, own ? 0f : ExternalDb, _rng.RandfRange(0.95f, 1.05f));
@@ -140,6 +143,21 @@ public partial class CockpitAudio : Node
                 _hum.Stop();
                 break;
         }
+    }
+
+    void PlayGun(string? slot)
+    {
+        float pitch = _rng.RandfRange(0.94f, 1.06f);
+        string id = Ship.State.Components.FirstOrDefault(c => c.Slot == slot)?.Definition.Id ?? "";
+        if (!_guns.TryGetValue(id, out var own))
+        {
+            string path = $"res://Assets/Audio/Guns/{id}.wav";
+            if (ResourceLoader.Exists(path)) AddChild(own = new AudioStreamPlayer { Stream = GD.Load<AudioStream>(path), MaxPolyphony = 8, VolumeDb = BaseDb(Cue.Gun) });
+            _guns[id] = own;
+        }
+        if (own == null) { Play(Cue.Gun, pitch: pitch); return; }
+        own.PitchScale = pitch;
+        own.Play();
     }
 
     void Add(Cue cue, AudioStream stream, int polyphony)

@@ -357,7 +357,8 @@
     { "ship": "im21_barbican", "name": "Isenmark IM-21 Barbican gunboat", "price": 82000, "stations": ["veyra_highport"] },
     { "ship": "ruddock_bollard", "name": "Ruddock Bollard rescue ship", "price": 62000, "stations": ["veyra_highport"] },
     { "ship": "courant_sc2", "name": "Skerrow Courant SC-2 courier", "price": 84000, "stations": ["veyra_highport"] },
-    { "ship": "eyebright_sv4", "name": "Celandine Eyebright SV-4 survey ship", "price": 145000, "stations": ["veyra_highport"] }
+    { "ship": "eyebright_sv4", "name": "Celandine Eyebright SV-4 survey ship", "price": 145000, "stations": ["veyra_highport"] },
+    { "ship": "tarnholt_auger", "name": "Tarnholt Auger M-80 mining ship", "price": 130000, "stations": ["veyra_highport"] }
   ],
   "captainWagePerHour": 60,
   "medicalFee": 1200,
