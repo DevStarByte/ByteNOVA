@@ -362,7 +362,7 @@ def stations():
     door = "Gameplay/Interaction/Door.cs"
     for n, pos, rot, w, axis, did in (("CockpitDoor", (0, 0.49, -5.4), None, 0.96, 1, "cockpit_door"), ("TreatmentDoor", (0.3, 0.49, -1.25), None, 1.46, 1, "treatment_door"),
                                       ("AirlockInnerDoor", (-1.05, 0.49, 0.5), (0, y90, 0), 1.46, -1, "airlock_inner"), ("EngineeringDoor", (0.9, 0.49, 2.75), None, 0.96, 1, "engineering_door")):
-        script_node(n, door, pos, {"Grid": 'NodePath("../Hull")', "Size": f"Vector3({w}, 1.98, 0.05)", "SlideAxis": f"Vector3({axis}, 0, 0)", "PressureDoorId": f'"{did}"'}, rot, ("Grid", "Ship"))
+        script_node(n, door, pos, {"Grid": 'NodePath("../Hull")', "Size": f"Vector3({w}, 1.98, 0.05)", "SlideAxis": f"Vector3({axis}, 0, 0)", "PressureDoorId": f'"{did}"', "PanelMaterial": 'SubResource("panel")'}, rot, ("Grid", "Ship"))
     for i, (n, pos, rng, e) in enumerate((("TreatmentLight", (-0.6, 1.45, -4.1), 5.2, 1.7), ("TreatmentLightAft", (0.6, 1.45, -2.2), 4.8, 1.5), ("ReceivingLight", (0.9, 1.45, 0.6), 5.0, 1.7),
                                           ("AirlockLight", (-2.45, 1.25, 0.5), 3.4, 1.2), ("EngineeringLight", (0, 1.3, 4.1), 4.4, 1.4), ("CockpitLight", (0, 1.4, -6.5), 4.0, 0.7))):
         cabin_light(n, pos, rng, e, first=i == 0)

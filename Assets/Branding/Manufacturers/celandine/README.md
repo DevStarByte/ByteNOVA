@@ -60,3 +60,26 @@ patient on the table a few steps later: airlock, receiving, treatment, all on on
 | Stores | 8 m³ |
 | Protection | SG-1 deflector, 2 x CD-16 decoy dispensers, no weapons |
 | Long-range drive | LR-1 |
+
+### Eyebright SV-4, survey ship
+Eyebright was once given for tired eyes. The SV-4 carries the largest eye we make: the survey ring stands over the laboratory with a dish
+in its middle, and a boom holds the magnetometers out ahead of the nose, as far from the drives as they will go. Samples come in through the
+field airlock, are washed and sorted next door, and are under the microscope without going outside again. There is a long window with a
+bench below it. We did not have to justify that to anyone.
+
+![The Eyebright SV-4](eyebright.jpg)
+![The laboratory](eyebright_laboratory.jpg)
+
+| | |
+|---|---|
+| Crew | 3 stations (pilot, navigator, survey desk), 4 bunks |
+| Length, width, height | 34.0 m, 10.9 m, 8.8 m |
+| Mass | 63.1 t empty, 77.1 t fuelled |
+| Main drives | 2 x MD-900, 1800 kN together |
+| Reactor | FR-5, 5.2 MW |
+| Sensors | SR-9 Survey Ring, 40 km |
+| Laboratory | 46 m² with glove box, terrain table, core rack and cryogenic store |
+| Airlock | port side, 1.6 x 2.0 m clear, level with the deck |
+| Sample hold | 48 m³ |
+| Protection | SG-1 deflector, 2 x CD-16 decoy dispensers, no weapons |
+| Long-range drive | LR-3 |

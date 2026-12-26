@@ -397,7 +397,7 @@ def seat(x, y, z, yaw=0.0, harness=True):
         return solid(rows)
     put("smooth", back(0.29, 0.07, 0.12, -0.02, 0.80))
     put("pad", back(0.25, -0.02, 0.07, 0.03, 0.56))
-    put("pad", [f for f in box(0, 0.735, 0.40, 0.26, 0.17, 0.09, 0.03)])
+    put("pad", [f for f in box(0, 0.715, 0.455, 0.27, 0.17, 0.09, 0.03)])
     put("smooth", solid([[(px * 1.12, py - 0.05, pz) for px, py in ((-0.26, 0.0), (-0.22, -0.05), (0.22, -0.05), (0.26, 0.0), (0.26, 0.03), (-0.26, 0.03))] for pz in (-0.27, 0.30)]))
     put("pad", box(0, 0, -0.14, 0.44, 0.09, 0.24, 0.03) + box(0, 0, 0.10, 0.44, 0.09, 0.24, 0.03))
     for e in (-1, 1):
@@ -936,7 +936,7 @@ def airlock_stations(lock_id):
     x, zc, h = HATCH["x"], 0.5, 0.5
     script_node("Airlock", "Gameplay/Interaction/Airlock.cs", (-3.74, 0.6, 1.55), {
         "OuterOffset": f"Vector3({x - 1.1}, 0.4, {zc + dz:g})", "InnerStandPoint": f"Vector3(-2.4, {DECK}, {zc + dz:g})", "AirlockId": f'"{lock_id}"', "Prompt": '"Open the outer hatch"',
-        "OpeningCenter": f"Vector3({x}, {h}, {zc + dz:g})", "OpeningNormal": "Vector3(-1, 0, 0)", "OpeningSize": "Vector2(1.6, 2)"})
+        "OpeningCenter": f"Vector3({x}, {h}, {zc + dz:g})", "OpeningNormal": "Vector3(-1, 0, 0)", "OpeningSize": "Vector2(1.6, 2)", "PanelMaterial": 'SubResource("white")'})
     block("trim", (-3.8, 0.45, 1.45), (-3.75, 0.75, 1.65), 0.01)
     block("yellow", (-3.755, 0.50, 1.52), (-3.70, 0.70, 1.56), 0.01)
     script_node("AirlockPanel", "Gameplay/Interaction/AirlockPanel.cs", (-1.8, 0.95, -0.875), {"AirlockId": f'"{lock_id}"'})
