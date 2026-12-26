@@ -1,160 +1,70 @@
-<h1 align="center">ByteNOVA</h1>
+# ByteNOVA
 
-<p align="center">
-  <em>First-person hard sci-fi space simulation with a living, X4-style universe underneath.</em><br>
-  By <a href="https://github.com/DevStarByte">DevStarByte</a> · Godot 4.8 Mono · .NET 10 · Forward+ · Linux &amp; Windows
-</p>
+You live in your ship. You walk it, sit in its pilot seat, and fly and fight from the cockpit. Underneath, a living
+star system keeps trading, mining and fighting on game time.
 
-<p align="center">
-  <a href="https://godotengine.org"><img src="https://img.shields.io/badge/Godot-4.8%20Mono-478CBF?logo=godotengine&logoColor=white" alt="Godot 4.8 Mono"></a>
-  <a href="https://dotnet.microsoft.com"><img src="https://img.shields.io/badge/.NET-10-512BD4?logo=dotnet&logoColor=white" alt=".NET 10"></a>
-  <a href="https://store.steampowered.com/"><img src="https://img.shields.io/badge/Co--op-Steam%20P2P-1b2838?logo=steam&logoColor=white" alt="Steam co-op"></a>
-  <img src="https://img.shields.io/badge/Platform-Linux%20%7C%20Windows-2d2d2d" alt="Platform Linux or Windows">
-</p>
+[![ByteNOVA trailer on YouTube](https://i.ytimg.com/vi/QxXtlRUO9bU/maxresdefault.jpg)](https://youtu.be/QxXtlRUO9bU)
 
-## Trailer
+[Watch the trailer on YouTube](https://youtu.be/QxXtlRUO9bU): 65 seconds, full HD, with sound. The shots come from the
+real game, not from concept art: Veyra Highport and its hangar, Ores Mining Outpost, Kessin Claim and Aurax Refinery, the
+Kestrel and the Petrel, a live dogfight against Redwake and Thel raiders in the belt, the Highport concourse and the
+Long Haul cantina.
 
-<p align="center">
-  <a href="https://youtu.be/QxXtlRUO9bU">
-    <img src="https://i.ytimg.com/vi/QxXtlRUO9bU/maxresdefault.jpg" alt="ByteNOVA trailer on YouTube" width="100%">
-  </a>
-</p>
+ByteNOVA is a first-person hard sci-fi space simulation in development on Godot 4.8 (.NET 10) for Linux and Windows.
+The [project site](https://devstarbyte.github.io/ByteNOVA/) shows the trailer, the screens and all 21 ships, and every
+ship opens its full specification.
 
-<p align="center">
-  <a href="https://youtu.be/QxXtlRUO9bU"><b>Watch the ByteNOVA trailer on YouTube</b></a> (65 s, full HD, with sound)
-</p>
-
-The trailer is rendered from the real game scenes, not from concept art: Veyra Highport and its west wing, Ores Mining
-Outpost, Kessin Claim, Aurax Refinery, the Kestrel, the Petrel, the Thel trio, a live dogfight in the belt (a Petrel GS-1
-against a Redwake Mako and a Thel Nym, flown by the game's own AI pilots, with guns, tracers and shields), the inside of
-Veyra Highport (the concourse operations board and the Long Haul cantina) and the Highport hangar with two ships on the
-pads.
-
-When a ship or a station changes, rebuild the trailer with `Tools/make_trailer.sh`; it renders in full HD (1920 x 1080)
-by default and writes the MP4, poster and GIF preview into `Trailer/` for the YouTube upload. The `Trailer/` folder is
-local only and is not tracked in git. The [website](https://devstarbyte.github.io/ByteNOVA/) plays the trailer from
-YouTube and shows frames from it.
-
-## Website
-
-**https://devstarbyte.github.io/ByteNOVA/** hosts the project site (GitHub Pages, served from the `docs/` folder on
-`master`). It has an intro page with the trailer and the screens, a walk through the ship interiors and stations, and a
-shipyard list of all 21 ships: filter by yard, search, sort, and open any hull for its full game specification (hull
-size, mass, integrity, reactor, drive, shield, sensor, cargo, weapons, walkable zones and shipyard price) with extra
-views of its cabin and exterior.
-
-The site is generated, not hand-written: `python3 Tools/build_site.py` reads `Data/Ships`, `Data/Components`, the
-economy file, the brand renders and the trailer, and writes `docs/` (templates in `Tools/site/`). The trailer player
-embeds the YouTube video (`QxXtlRUO9bU`, the default in `Tools/build_site.py`; override it with `TRAILER_YT_ID` or a
-local `Trailer/youtube.txt`); the MP4 never goes into the site or the repository. Publish it once in
-the repository settings: Settings -> Pages -> Source: **Deploy from a branch**, branch `master`, folder `/docs`. There
-is also a workflow (`.github/workflows/pages.yml`) for the **GitHub Actions** source; it needs `.github/` to be
-tracked by git.
-
----
-
-You live in your ship. You walk it, sit in its pilot seat, and fly and fight from the cockpit. Underneath, an X4-style living universe keeps trading, mining and fighting on game time.
-
-**Current state:** Phases 1–2 done: flight model; first-person character in a walkable ship with a physical pilot seat; component-based ship (power, heat, shields, hull, damage). Phase 3 in progress: guns, projectiles, target drone, sensors and lock, ship save/load. See [Documentation/SYSTEM_STATUS.md](Documentation/SYSTEM_STATUS.md).
-
-## In the cockpit
-
-<p align="center">
-  <img src="Assets/Branding/gameplay.gif" alt="ByteNOVA gameplay" width="60%">
-</p>
+## What you can do today
 
 | | |
 |---|---|
-| ![Flying](Assets/Branding/discord/flying.png) | ![Docked](Assets/Branding/discord/docked.png) |
-| Flying | Docked at Veyra Highport |
-| ![EVA](Assets/Branding/discord/eva.png) | ![Co-op](Assets/Branding/discord/coop.png) |
-| EVA on the hull | Co-op crew aboard |
+| **Fly** | Newtonian flight with flight assist, planets on real orbits, gravity, a long-range drive between bodies, and landing pads on Ores, Veyra and Tull. |
+| **Fight** | Autocannon, a plasma cannon, guided missiles and decoys. Pirates raid the belt; authority patrols answer maydays and strike the pirate den. |
+| **Live aboard** | Walk the Kestrel and the Petrel from the cockpit to the airlock. Sit down, stand up while the ship coasts, and feel the thrust under your feet. |
+| **Survive a hit** | Hull breaches vent the air; fires spread; brownouts shed systems. Seal a breach by hand, put out a fire, repair at an access panel, or go outside in a suit on EVA. |
+| **Board and salvage** | Take the airlock outside, cross to a drifting wreck on suit thrusters, and carry its crates into your own hold. A destroyed pirate leaves a wreck with its loot. |
+| **Trade and mine** | Buy and sell at station markets, cut ore and ice from belt rocks, take delivery and bounty contracts, and hire a captain to trade for you. |
+| **Build** | Buy a construction kit, place a core on an orbit you pick, deliver metal and electronics, and grow your own station with its own market and production. |
+| **Walk the stations** | Veyra Highport and the three system stations have walkable concourses, a staffed exchange and contracts desk, an infirmary, the cantina and the machine shop, and crews who work 12-hour shifts. |
+| **Bring crew** | Host up to three friends in your ship over Steam. Each crew member has their own body and suit, walks the ship, and can even fly their own ship alongside you. |
+| **Command** | Give fleet orders from in-world comms consoles: trade, mine and sell, escort, come to me, dock and wait. |
+
+See [SYSTEM_STATUS.md](Documentation/SYSTEM_STATUS.md) for what is verified today and
+[DEVELOPMENT_ROADMAP.md](Documentation/DEVELOPMENT_ROADMAP.md) for what comes next.
+
+## Screens
+
+| | |
+|---|---|
+| ![Veyra Highport above Veyra](docs/assets/img/stills/highport.jpg) | ![The Highport hangar deck](docs/assets/img/stills/hangar.jpg) |
+| Veyra Highport, on its orbit around Veyra | The hangar deck: land, step out, walk aboard |
+| ![The Highport concourse and its operations board](docs/assets/img/stills/concourse.jpg) | ![The Long Haul cantina](docs/assets/img/stills/cantina.jpg) |
+| The concourse and its operations board | The Long Haul cantina |
+| ![A Petrel GS-1 against raiders in the belt](docs/assets/img/stills/battle.jpg) | ![Kestrel Mk I](docs/assets/img/stills/kestrel.jpg) |
+| Raiders in the belt, flown by the game's own AI | Kestrel Mk I, your first ship |
 
 ## Ships
 
-<p align="center">
-  <img src="Assets/Branding/banner.gif" alt="ByteNOVA ship showcase" width="80%">
-</p>
+Nine yards build 21 ships. You start in the Kestrel Mk I; the others are sold at the Veyra Highport shipyard kiosk.
+Open any ship on the [shipyard page](https://devstarbyte.github.io/ByteNOVA/ships.html) for its full game
+specification. The full list with lore is in [SHIP_MANUFACTURERS.md](Documentation/SHIP_MANUFACTURERS.md).
 
-Click a manufacturer for its story, its ships and their lore. The full list is in
-[Documentation/SHIP_MANUFACTURERS.md](Documentation/SHIP_MANUFACTURERS.md).
-
-### [Halden Orbital Works](Assets/Branding/Manufacturers/halden/README.md)
-
-<p align="center">
-  <img src="Assets/Branding/Manufacturers/halden/logo.png" alt="Halden mark" width="64">
-</p>
-
-| Kestrel Mk I: first ship | Petrel GS-1: gunship and freighter |
+| Yard | Ships |
 |---|---|
-| ![Kestrel Mk I](Assets/Branding/Manufacturers/halden/kestrel.jpg) | ![Petrel GS-1](Assets/Branding/Manufacturers/halden/petrel.jpg) |
+| [Halden Orbital Works](Assets/Branding/Manufacturers/halden/README.md): built to be worked | [Kestrel Mk I](https://devstarbyte.github.io/ByteNOVA/ships.html#ship=kestrel_mk1), [Petrel GS-1](https://devstarbyte.github.io/ByteNOVA/ships.html#ship=petrel_gs1) |
+| [Tarnholt Heavy Works](Assets/Branding/Manufacturers/tarnholt/README.md): heavy haulage and mining | [Drover H-96](https://devstarbyte.github.io/ByteNOVA/ships.html#ship=tarnholt_drover), [Auger M-80](https://devstarbyte.github.io/ByteNOVA/ships.html#ship=tarnholt_auger) |
+| [Averline Coachworks](Assets/Branding/Manufacturers/averline/README.md): touring and exploration | [Longmere](https://devstarbyte.github.io/ByteNOVA/ships.html#ship=averline_longmere), [Solenne](https://devstarbyte.github.io/ByteNOVA/ships.html#ship=averline_solenne) |
+| [Isenmark Arsenal](Assets/Branding/Manufacturers/isenmark/README.md): fighters and patrol craft | [IM-7 Ravelin](https://devstarbyte.github.io/ByteNOVA/ships.html#ship=im7_ravelin), [IM-21 Barbican](https://devstarbyte.github.io/ByteNOVA/ships.html#ship=im21_barbican) |
+| [Ruddock Yard](Assets/Branding/Manufacturers/ruddock/README.md): cheap, rugged frontier craft | [Tinker](https://devstarbyte.github.io/ByteNOVA/ships.html#ship=ruddock_tinker), [Dray](https://devstarbyte.github.io/ByteNOVA/ships.html#ship=ruddock_dray), [Bollard](https://devstarbyte.github.io/ByteNOVA/ships.html#ship=ruddock_bollard) |
+| [Celandine Institute](Assets/Branding/Manufacturers/celandine/README.md): science and medical | [Comfrey RA-2](https://devstarbyte.github.io/ByteNOVA/ships.html#ship=comfrey_ra2), [Eyebright SV-4](https://devstarbyte.github.io/ByteNOVA/ships.html#ship=eyebright_sv4) |
+| [Skerrow Speedworks](Assets/Branding/Manufacturers/skerrow/README.md): racing and fast couriers | [Squall SR-1](https://devstarbyte.github.io/ByteNOVA/ships.html#ship=squall_sr1), [Courant SC-2](https://devstarbyte.github.io/ByteNOVA/ships.html#ship=courant_sc2) |
+| [Redwake Breakers](Assets/Branding/Manufacturers/redwake/README.md): pirate raiders and rebuilt prize hulls | [Mako](https://devstarbyte.github.io/ByteNOVA/ships.html#ship=redwake_mako), [Lamprey](https://devstarbyte.github.io/ByteNOVA/ships.html#ship=redwake_lamprey), [Barracuda](https://devstarbyte.github.io/ByteNOVA/ships.html#ship=redwake_barracuda) |
+| [Thel Hivewrights](Assets/Branding/Manufacturers/thel/README.md): living bio-ships | [Nym](https://devstarbyte.github.io/ByteNOVA/ships.html#ship=thel_nym), [Vesh](https://devstarbyte.github.io/ByteNOVA/ships.html#ship=thel_vesh), [Orru](https://devstarbyte.github.io/ByteNOVA/ships.html#ship=thel_orru) |
 
-### [Tarnholt Heavy Works](Assets/Branding/Manufacturers/tarnholt/README.md)
-
-<p align="center">
-  <img src="Assets/Branding/Manufacturers/tarnholt/logo.png" alt="Tarnholt mark" width="64">
-</p>
-
-| Drover H-96: heavy hauler | Auger M-80: mining ship |
-|---|---|
-| ![Drover H-96](Assets/Branding/Manufacturers/tarnholt/drover.jpg) | ![Auger M-80](Assets/Branding/Manufacturers/tarnholt/auger.jpg) |
-
-### [Averline Coachworks](Assets/Branding/Manufacturers/averline/README.md)
-
-<p align="center">
-  <img src="Assets/Branding/Manufacturers/averline/logo.png" alt="Averline mark" width="64">
-</p>
-
-| Solenne: elegant tourer | Longmere: long-range explorer |
-|---|---|
-| ![Solenne](Assets/Branding/Manufacturers/averline/solenne.jpg) | ![Longmere](Assets/Branding/Manufacturers/averline/longmere.jpg) |
-
-### [Isenmark Arsenal](Assets/Branding/Manufacturers/isenmark/README.md)
-
-<p align="center">
-  <img src="Assets/Branding/Manufacturers/isenmark/logo.png" alt="Isenmark mark" width="64">
-</p>
-
-| IM-7 Ravelin: fighter | IM-21 Barbican: gunboat |
-|---|---|
-| ![IM-7 Ravelin](Assets/Branding/Manufacturers/isenmark/ravelin.jpg) | ![IM-21 Barbican](Assets/Branding/Manufacturers/isenmark/barbican.jpg) |
-
-### [Ruddock Yard](Assets/Branding/Manufacturers/ruddock/README.md)
-
-<p align="center">
-  <img src="Assets/Branding/Manufacturers/ruddock/logo.png" alt="Ruddock mark" width="64">
-</p>
-
-| Tinker: starter ship | Bollard: salvage and rescue tug |
-|---|---|
-| ![Tinker](Assets/Branding/Manufacturers/ruddock/tinker.jpg) | ![Bollard](Assets/Branding/Manufacturers/ruddock/bollard.jpg) |
-
-### [Celandine Institute](Assets/Branding/Manufacturers/celandine/README.md)
-
-<p align="center">
-  <img src="Assets/Branding/Manufacturers/celandine/logo.png" alt="Celandine mark" width="64">
-</p>
-
-| Comfrey RA-2: ambulance | Eyebright SV-4: survey ship |
-|---|---|
-| ![Comfrey RA-2](Assets/Branding/Manufacturers/celandine/comfrey.jpg) | ![Eyebright SV-4](Assets/Branding/Manufacturers/celandine/eyebright.jpg) |
-
-### [Skerrow Speedworks](Assets/Branding/Manufacturers/skerrow/README.md)
-
-<p align="center">
-  <img src="Assets/Branding/Manufacturers/skerrow/logo.png" alt="Skerrow mark" width="64">
-</p>
-
-| Squall SR-1: racer | Courant SC-2: fast courier |
-|---|---|
-| ![Squall SR-1](Assets/Branding/Manufacturers/skerrow/squall_hero.jpg) | ![Courant SC-2](Assets/Branding/Manufacturers/skerrow/courant_hero.jpg) |
-
-## Requirements
+## Run it
 
 - Godot 4.8 **Mono** (`godot-mono`), the version this project is developed and tested with
 - .NET SDK 10 or newer (`Godot.NET.Sdk/4.8.0` targets `net10.0`)
-
-## Run
 
 ```bash
 godot-mono --path . --import      # first time only
@@ -162,7 +72,11 @@ godot-mono --path .               # play
 godot-mono --path . -e            # open the editor
 ```
 
-## Controls
+`./Tools/build_release.sh` exports Linux and Windows release builds into `build/` (it needs the Godot 4.8 Mono export
+templates).
+
+<details>
+<summary><strong>How to play</strong></summary>
 
 The game shows the controls in its own panel (F1 toggles it). Esc releases the mouse.
 
@@ -228,7 +142,10 @@ The game shows the controls in its own panel (F1 toggles it). Esc releases the m
 - F5/F6 save/load the world (time, credits, cargo, markets, traders, your ship and where it is)
 - M mutes audio
 
-## Build and test
+</details>
+
+<details>
+<summary><strong>Build, test and debug</strong></summary>
 
 ```bash
 ./Tools/build_release.sh                             # release exports: build/linux and build/windows (needs Godot 4.8 Mono export templates)
@@ -254,7 +171,12 @@ godot-mono --path . -- --steam-host                      # host co-op over Steam
 godot-mono --path . -- --steam-join=<lobby id>           # join a Steam lobby by id (the host's banner shows it)
 ```
 
-### Make the trailer
+</details>
+
+<details>
+<summary><strong>Make the trailer and the website</strong></summary>
+
+**Trailer.** When a ship or a station changes, rebuild the trailer with `Tools/make_trailer.sh`. It renders from the real game scenes in full HD (1920 x 1080) by default and writes the MP4, poster and GIF preview into `Trailer/` for the YouTube upload. The `Trailer/` folder is local only and is not tracked in git; the website plays the trailer from YouTube.
 
 ```bash
 Tools/make_trailer.sh                # render the shots, capture the battle and station interior, then build the full HD MP4, poster and GIF preview (needs a display, Python with numpy and Pillow, ffmpeg)
@@ -262,22 +184,29 @@ Tools/make_trailer.sh --build-only   # reuse the frames in /tmp/trailer_frames a
 Tools/make_trailer.sh --help         # options and environment variables
 ```
 
-The `Trailer/` outputs are local only (ignored by git). `Tools/make_trailer.sh --help` lists the options; `WIDTH` and
-`HEIGHT` select the resolution (`1920x1080` default, `2560x1440`, `3840x2160`), `TRAILER_LOOK=0` turns the cinematic
-finish off, and `--help` also shows the single-shot preview commands in the script header and in TD-107 to TD-111.
+`Tools/make_trailer.sh --help` lists the options. `WIDTH` and `HEIGHT` select the resolution (`1920x1080` default,
+`2560x1440`, `3840x2160`), `TRAILER_LOOK=0` turns the cinematic finish off, and `--help` also shows the single-shot
+preview commands in the script header and in TD-107 to TD-111.
 
-### Make the website
+**Website.** **https://devstarbyte.github.io/ByteNOVA/** hosts the project site (GitHub Pages, served from the `docs/`
+folder on `master`). The site is generated, not hand-written: `Tools/build_site.py` reads `Data/Ships`,
+`Data/Components`, the economy file, the brand renders and the trailer, and writes `docs/` (templates in `Tools/site/`).
+The trailer player embeds the YouTube video (`QxXtlRUO9bU`, the default in `Tools/build_site.py`; override it with
+`TRAILER_YT_ID` or a local `Trailer/youtube.txt`); the MP4 never goes into the site or the repository.
 
 ```bash
 python3 Tools/build_site.py          # rebuild docs/ from the ship data, components, renders, stills and the YouTube trailer id (needs Pillow and ffmpeg)
 ```
 
-Preview locally: `python3 -m http.server 8765 --directory docs`, then open http://localhost:8765/.
-To publish on GitHub Pages, set Settings → Pages → Build and deployment once: **Deploy from a branch**, branch
-`master`, folder `/docs` (no workflow needed). See TD-110 in
-[Documentation/TECHNICAL_DECISIONS.md](Documentation/TECHNICAL_DECISIONS.md).
+Preview locally: `python3 -m http.server 8765 --directory docs`, then open http://localhost:8765/. To publish, set
+Settings → Pages → Build and deployment to **Deploy from a branch**, branch `master`, folder `/docs`. There is also a
+workflow (`.github/workflows/pages.yml`) for the **GitHub Actions** source; it needs `.github/` to be tracked by git.
+See TD-110 in [TECHNICAL_DECISIONS.md](Documentation/TECHNICAL_DECISIONS.md).
 
-## Co-op over Steam (first slice, TD-077)
+</details>
+
+<details>
+<summary><strong>Co-op over Steam</strong></summary>
 
 One player hosts; up to three friends join as crew in the host's Kestrel. The host runs the whole world and flies;
 crew walk the ship, open and shut the cockpit door, and see the ship move, the other ships nearby and the ship's state on
@@ -317,12 +246,17 @@ F3 invites) appears only when the game is started through Steam. Running from a 
 "Join game" or the lobby id instead. For an exported build add `--steam-appid=480` (the project's `steam_appid.txt`
 is for runs from source and isn't exported).
 
-## Assets
+</details>
+
+<details>
+<summary><strong>Assets</strong></summary>
 
 Textures are CC0 from ambientCG (`Assets/Textures/SOURCES.md`). A local library is kept outside the repo:
 `cd ~/Develop/assets/ambientcg-downloader && ACG_ONLY='^(MetalPlates|Rock)\\d' .venv/bin/python main.py` fetches only the named
 families (the `ACG_ONLY` filter is a local addition; without it the script downloads all ~49 GB at 1K). Copy only the
 maps a material needs into `Assets/Textures/<Id>/`; set mipmaps on, and normal maps as normal maps, in their `.import`.
+
+</details>
 
 ## Documentation
 
@@ -330,7 +264,7 @@ maps a material needs into `Assets/Textures/<Id>/`; set mipmaps on, and normal m
 |---|---|
 | [GAME_DESIGN_DOCUMENT](Documentation/GAME_DESIGN_DOCUMENT.md) | Vision, pillars, gameplay systems |
 | [PROJECT_ARCHITECTURE](Documentation/PROJECT_ARCHITECTURE.md) | Layers, folders, data flow |
-| [DEVELOPMENT_ROADMAP](Documentation/DEVELOPMENT_ROADMAP.md) | Phases 1–9 and deliverables |
+| [DEVELOPMENT_ROADMAP](Documentation/DEVELOPMENT_ROADMAP.md) | Phases 1–11 and deliverables |
 | [TECHNICAL_DECISIONS](Documentation/TECHNICAL_DECISIONS.md) | Decision log with trade-offs |
 | [SYSTEM_STATUS](Documentation/SYSTEM_STATUS.md) | What actually works today; session hand-off |
 | [Ship manufacturers](Documentation/SHIP_MANUFACTURERS.md) | The 21 ships, their yards and lore |
