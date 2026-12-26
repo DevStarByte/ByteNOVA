@@ -1,0 +1,116 @@
+{
+  "piper_python": "~/Develop/assets/tts/venv/bin/python",
+  "voices_dir": "~/Develop/assets/tts/voices",
+  "brands": {
+    "averline": {
+      "voice": "en_GB-cori-high",
+      "length_scale": 1.1,
+      "events": {
+        "docked": "We are safely docked, dear.",
+        "undocked": "We are away. Enjoy the journey.",
+        "shields_down": "Shields are down. Please be careful.",
+        "brownout": "Power is low, conserving gently.",
+        "hull_critical": "Hull is critical. We must withdraw.",
+        "lock_acquired": "Target locked. Ready when you are.",
+        "missile_incoming": "Missile incoming. Hold on, please."
+      }
+    },
+    "celandine": {
+      "voice": "en_GB-cori-high",
+      "length_scale": 1.15,
+      "events": {
+        "docked": "Docked. All systems at rest.",
+        "undocked": "Undocked. Clear for departure.",
+        "shields_down": "Shields down. Seek safety now.",
+        "brownout": "Power low. Reducing load calmly.",
+        "hull_critical": "Hull critical. Immediate care required.",
+        "lock_acquired": "Target locked. Standing by.",
+        "missile_incoming": "Missile incoming. Brace for impact."
+      }
+    },
+    "isenmark": {
+      "voice": "en_US-ljspeech-high",
+      "length_scale": 0.95,
+      "events": {
+        "docked": "Docked. Secure the ship.",
+        "undocked": "Undocked. Weapons ready.",
+        "shields_down": "Shields down. Hold your position.",
+        "brownout": "Brownout. Cut nonessential power.",
+        "hull_critical": "Hull critical. Withdraw now.",
+        "lock_acquired": "Target locked. Weapons free.",
+        "missile_incoming": "Missile incoming. Hard evasive."
+      }
+    },
+    "skerrow": {
+      "voice": "en_US-ljspeech-high",
+      "length_scale": 0.85,
+      "events": {
+        "docked": "Docked. Try not to scratch me.",
+        "undocked": "Undocked. Eat my dust.",
+        "shields_down": "Shields gone. That was rude.",
+        "brownout": "Power low. Not my fault.",
+        "hull_critical": "Hull critical. Time to bail.",
+        "lock_acquired": "Locked on. Got them.",
+        "missile_incoming": "Missile incoming. Move it."
+      }
+    },
+    "halden": {
+      "voice": "en_GB-cori-high",
+      "length_scale": 1.0,
+      "events": {
+        "docked": "Docked. Systems on standby.",
+        "undocked": "Undocked. Good to go.",
+        "shields_down": "Shields down. Watch your hull.",
+        "brownout": "Low power. Shedding load.",
+        "hull_critical": "Hull critical. Get us out.",
+        "lock_acquired": "Target locked.",
+        "missile_incoming": "Missile incoming. Take evasive action."
+      }
+    },
+    "tarnholt": {
+      "voice": "en_GB-cori-high",
+      "length_scale": 1.05,
+      "events": {
+        "docked": "Docked. Shift's not over yet.",
+        "undocked": "Undocked. Back to work.",
+        "shields_down": "Shields gone. That'll cost us.",
+        "brownout": "Power's low. Same as always.",
+        "hull_critical": "Hull's critical. Head home now.",
+        "lock_acquired": "Target locked. Do your job.",
+        "missile_incoming": "Missile coming. Move the ship."
+      }
+    }
+  },
+  "welcome": {
+    "kestrel_mk1": { "brand": "halden", "text": "Welcome aboard the Kestrel." },
+    "petrel_gs1": { "brand": "halden", "text": "Welcome aboard the Petrel." },
+    "averline_solenne": { "brand": "averline", "text": "Welcome aboard the Solenne." },
+    "averline_longmere": { "brand": "averline", "text": "Welcome aboard the Longmere." },
+    "comfrey_ra2": { "brand": "celandine", "text": "Welcome aboard the Comfrey." },
+    "eyebright_sv4": { "brand": "celandine", "text": "Welcome aboard the Eyebright." },
+    "im7_ravelin": { "brand": "isenmark", "text": "Welcome aboard the Ravelin." },
+    "im21_barbican": { "brand": "isenmark", "text": "Welcome aboard the Barbican." },
+    "squall_sr1": { "brand": "skerrow", "text": "Welcome aboard the Squall. Let's fly." },
+    "courant_sc2": { "brand": "skerrow", "text": "Welcome aboard the Courant. Let's fly." },
+    "tarnholt_drover": { "brand": "tarnholt", "text": "Welcome aboard the Drover." },
+    "tarnholt_auger": { "brand": "tarnholt", "text": "Welcome aboard the Auger." }
+  },
+  "tutorial": [
+    { "file": "00", "voice": "en_GB-cori-high", "length_scale": 1.15, "text": "Morning, pilot. Medical's done and you're fit to fly. Let me walk you through the essentials." },
+    { "file": "01", "voice": "en_GB-cori-high", "length_scale": 1.15, "text": "Raise your wrist: that's Tab. Credits, your hold, your contracts, and the suit's manual on the last page." },
+    { "file": "02", "voice": "en_GB-cori-high", "length_scale": 1.15, "text": "Your Kestrel is clamped on pad one. On the way, see the commodity exchange: out of here, the first counter on the left." },
+    { "file": "03", "voice": "en_GB-cori-high", "length_scale": 1.15, "text": "Step up to the counter: buy where a good is cheap, sell where a station is short of it." },
+    { "file": "04", "voice": "en_GB-cori-high", "length_scale": 1.15, "text": "Contracts and ship services are the next counters along. The hangar is through the corridor: board at the gantry by your ship." },
+    { "file": "05", "voice": "en_US-ljspeech-high", "length_scale": 0.95, "text": "Kestrel, dock control. Take the pilot seat when you're aboard." },
+    { "file": "06", "voice": "en_US-ljspeech-high", "length_scale": 0.95, "text": "You're cleared to leave. Release the clamps, K, and take her out of the hangar slowly." },
+    { "file": "07", "voice": "en_US-ljspeech-high", "length_scale": 0.95, "text": "Now bring her back in: under three metres a second inside the hangar, then clamps on, K." },
+    { "file": "08", "voice": "en_US-ljspeech-high", "length_scale": 0.95, "text": "Clamps on. Nicely done, Kestrel. You're on your own from here: good flying." }
+  ],
+  "npc": {
+    "clerk": { "voice": "en_GB-cori-high", "length_scale": 1.1, "text": "Can I help you?" },
+    "dock": { "voice": "en_US-ljspeech-high", "length_scale": 0.95, "text": "Dock control here." },
+    "security": { "voice": "en_US-ljspeech-high", "length_scale": 0.9, "text": "Keep moving." },
+    "medic": { "voice": "en_GB-cori-high", "length_scale": 1.15, "text": "How are you feeling?" },
+    "visitor": { "voice": "en_GB-cori-high", "length_scale": 1.0, "text": "Good to see you." }
+  }
+}

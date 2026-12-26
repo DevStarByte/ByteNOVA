@@ -17,6 +17,7 @@
 [ext_resource type="Shader" path="res://Presentation/Effects/shield_ripple.gdshader" id="14_shield"]
 [ext_resource type="Script" path="res://Presentation/Cockpit/CockpitShake.cs" id="15_shake"]
 [ext_resource type="Script" path="res://Presentation/Audio/CockpitAudio.cs" id="16_audio"]
+[ext_resource type="Script" path="res://Presentation/Audio/ShipVoice.cs" id="16_voice"]
 [ext_resource type="Script" path="res://Gameplay/Player/PilotSuit.cs" id="18_suit"]
 [ext_resource type="Script" path="res://Gameplay/Player/EvaController.cs" id="19_eva"]
 [ext_resource type="Script" path="res://World/Universe/WorldOrigin.cs" id="20_origin"]
@@ -348,6 +349,11 @@ Eyes = NodePath("../PlayerEyes")
 
 [node name="CockpitAudio" type="Node" parent="." node_paths=PackedStringArray("Combat", "Ship")]
 script = ExtResource("16_audio")
+Combat = NodePath("../CombatWorld")
+Ship = NodePath("../PlayerShip")
+
+[node name="ShipVoice" type="Node" parent="." node_paths=PackedStringArray("Combat", "Ship")]
+script = ExtResource("16_voice")
 Combat = NodePath("../CombatWorld")
 Ship = NodePath("../PlayerShip")
 

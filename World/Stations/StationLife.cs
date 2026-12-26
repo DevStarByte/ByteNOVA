@@ -97,7 +97,7 @@ public partial class StationLife : Node
             c.Staffed = crew.OnPost(c.Post);
             // The clerk nods when someone steps up to the counter (TD-094).
             bool served = c.User != null;
-            if (served && _served.Add(c) && crew.Graph.Has(c.Post) && crew.People.FirstOrDefault(n => n.Arrived && n.Node == crew.Graph[c.Post]) is { } clerk) Emote(clerk, "nod");
+            if (served && _served.Add(c) && crew.Graph.Has(c.Post) && crew.People.FirstOrDefault(n => n.Arrived && n.Node == crew.Graph[c.Post]) is { } clerk) { Emote(clerk, "nod"); PlayNpcVoice(clerk); }
             else if (!served) _served.Remove(c);
         }
     }
@@ -108,6 +108,14 @@ public partial class StationLife : Node
     public void Emote(Npc n, string id)
     {
         if (_bodies.TryGetValue(n, out var b)) b.Body.PlayEmote(id);
+    }
+
+    /// <summary>Plays this person's short voice line, if they have one (counter clerks greet the player).</summary>
+    public void PlayNpcVoice(Npc n)
+    {
+        if (!_bodies.TryGetValue(n, out var b)) return;
+        if (b.Body.Root.GetNodeOrNull<AudioStreamPlayer3D>("Voice") is { } v && v.Stream != null && !v.Playing)
+            v.Play();
     }
 
     /// <summary>Back to the abstract rota: bodies gone, counters unstaffed.</summary>
@@ -154,6 +162,10 @@ public partial class StationLife : Node
         var body = HumanBodies.Spawn(new BodyLook(1.62f + hash % 29 * 0.01f, clothing));
         body.Root.Name = n.Name.Replace(" ", "");
         Grid.AddChild(body.Root);
+        var voice = new AudioStreamPlayer3D { Name = "Voice", MaxDistance = 10f, VolumeDb = -2f };
+        body.Root.AddChild(voice);
+        string vpath = $"res://Assets/Audio/Voice/npc/{n.Role}.wav";
+        if (ResourceLoader.Exists(vpath)) voice.Stream = GD.Load<AudioStream>(vpath);
         var collider = Grid.AddMovingBody(new CapsuleShape3D { Radius = 0.28f, Height = 1.8f }, new Transform3D(Basis.Identity, ToG(n.Position) + Vector3.Up * 0.9f));
         return (body, collider);
     }

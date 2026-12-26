@@ -140,7 +140,7 @@ public partial class NetSync
     {
         var root = GetParent();
         foreach (var name in new[] { "EconomyWorld", "TrafficController", "PatrolRotation", "CombatWorld", "ProjectileTracers",
-                                     "CockpitShake", "CockpitAudio", "PlayerRespawn", "ShipQuickSave",
+                                     "CockpitShake", "CockpitAudio", "ShipVoice", "PlayerRespawn", "ShipQuickSave",
                                      "DebugShipDamage", "PilotSuit", "NavigationComputer", "AgentDirector" })
             if (root.GetNodeOrNull(name) is { } node) node.ProcessMode = ProcessModeEnum.Disabled;
         foreach (var node in GetTree().GetNodesInGroup(Gameplay.Combat.CombatWorld.ShipGroup))

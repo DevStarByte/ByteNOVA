@@ -3477,6 +3477,66 @@ static bool Throws(Action action)
     catch (System.Text.Json.JsonException) { return true; }
 }
 
+Section("Ship voice lines");
+{
+    // Priority: missile_incoming, hull_critical, shields_down, brownout, then the rest.
+    Check(ShipVoiceLogic.Priority(VoiceLine.MissileIncoming) < ShipVoiceLogic.Priority(VoiceLine.HullCritical), "missile beats hull critical");
+    Check(ShipVoiceLogic.Priority(VoiceLine.HullCritical) < ShipVoiceLogic.Priority(VoiceLine.ShieldsDown), "hull critical beats shields down");
+    Check(ShipVoiceLogic.Priority(VoiceLine.ShieldsDown) < ShipVoiceLogic.Priority(VoiceLine.Brownout), "shields down beats brownout");
+    Check(ShipVoiceLogic.Priority(VoiceLine.Brownout) < ShipVoiceLogic.Priority(VoiceLine.Docked), "brownout beats docked");
+    Check(ShipVoiceLogic.Priority(VoiceLine.Docked) == ShipVoiceLogic.Priority(VoiceLine.LockAcquired), "non-urgent lines share priority");
+
+    // Repeat cooldown: same line at most once every 20 s.
+    var v = new ShipVoiceLogic();
+    Check(v.CanPlay(VoiceLine.Docked, 100.0, false, null), "first play allowed");
+    v.MarkPlayed(VoiceLine.Docked, 100.0);
+    Check(!v.CanPlay(VoiceLine.Docked, 119.9, false, null), "same line blocked before 20 s");
+    Check(v.CanPlay(VoiceLine.Docked, 120.0, false, null), "same line allowed at 20 s");
+    Check(v.CanPlay(VoiceLine.Undocked, 101.0, false, null), "different line not blocked by other's cooldown");
+
+    // Interrupt: more urgent interrupts less urgent; less urgent does not interrupt.
+    var v2 = new ShipVoiceLogic();
+    Check(v2.CanPlay(VoiceLine.Brownout, 0, true, VoiceLine.Docked), "more urgent interrupts less urgent");
+    Check(!v2.CanPlay(VoiceLine.Docked, 0, true, VoiceLine.Brownout), "less urgent does not interrupt more urgent");
+    Check(!v2.CanPlay(VoiceLine.Docked, 0, true, VoiceLine.Undocked), "same priority does not interrupt");
+    Check(v2.CanPlay(VoiceLine.MissileIncoming, 0, true, VoiceLine.HullCritical), "missile interrupts hull critical");
+
+    // Welcome: once per ship, and again only after more than 60 s out of the seat.
+    var w = new ShipVoiceLogic();
+    Check(w.UpdatePilotSeat(true, "kestrel_mk1", 10.0), "welcome on first sit in pilot seat");
+    w.MarkPlayed(VoiceLine.Welcome, 10.0);
+    Check(!w.UpdatePilotSeat(true, "kestrel_mk1", 11.0), "no welcome while still seated");
+    w.UpdatePilotSeat(false, "kestrel_mk1", 20.0); // leave seat
+    Check(!w.UpdatePilotSeat(true, "kestrel_mk1", 70.0), "no welcome when away only 50 s");
+    Check(!w.UpdatePilotSeat(true, "kestrel_mk1", 70.0), "still seated after failed re-entry");
+    w.UpdatePilotSeat(false, "kestrel_mk1", 71.0); // leave again
+    Check(w.UpdatePilotSeat(true, "kestrel_mk1", 131.1), "welcome again after more than 60 s away");
+    w.MarkPlayed(VoiceLine.Welcome, 131.1);
+
+    // Welcome plays again for a different ship.
+    var w2 = new ShipVoiceLogic();
+    Check(w2.UpdatePilotSeat(true, "kestrel_mk1", 0), "welcome ship A");
+    w2.MarkPlayed(VoiceLine.Welcome, 0);
+    w2.UpdatePilotSeat(false, "kestrel_mk1", 1);
+    Check(w2.UpdatePilotSeat(true, "petrel_gs1", 2), "welcome ship B after swap");
+    w2.MarkPlayed(VoiceLine.Welcome, 2);
+
+    // Hull critical: once below 30%, and again only after a repair.
+    var h = new ShipVoiceLogic();
+    Check(!h.UpdateHullFraction(0.50f), "healthy hull: no critical");
+    Check(h.UpdateHullFraction(0.29f), "crossing below 30% triggers");
+    Check(!h.UpdateHullFraction(0.10f), "still below 30%: no repeat");
+    Check(!h.UpdateHullFraction(0.29f), "still below 30% after another hit: no repeat");
+    Check(!h.UpdateHullFraction(0.30f), "repair to exactly 30% clears latch but does not trigger");
+    Check(h.UpdateHullFraction(0.29f), "below 30% after repair triggers again");
+
+    // Brand key from manufacturer.
+    Check(ShipVoiceLogic.BrandFromManufacturer("Averline Coachworks") == "averline", "brand from manufacturer");
+    Check(ShipVoiceLogic.BrandFromManufacturer("Halden Orbital Works") == "halden", "brand halden");
+    Check(ShipVoiceLogic.BrandFromManufacturer("") == null, "empty manufacturer gives null");
+    Check(ShipVoiceLogic.BrandFromManufacturer(null) == null, "null manufacturer gives null");
+}
+
 sealed class Body { public Vector3 V, W; }
 
 /// <summary>The faction world's host for tests: fresh Kestrels, the den's stash, the real drive's trip times.</summary>
