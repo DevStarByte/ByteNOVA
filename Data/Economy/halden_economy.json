@@ -354,7 +354,8 @@
     { "ship": "comfrey_ra2", "name": "Celandine Comfrey RA-2 ambulance", "price": 78000, "stations": ["veyra_highport"] },
     { "ship": "tarnholt_drover", "name": "Tarnholt Drover H-96 hauler", "price": 95000, "stations": ["veyra_highport"] },
     { "ship": "averline_solenne", "name": "Averline Solenne tourer", "price": 68000, "stations": ["veyra_highport"] },
-    { "ship": "im21_barbican", "name": "Isenmark IM-21 Barbican gunboat", "price": 82000, "stations": ["veyra_highport"] }
+    { "ship": "im21_barbican", "name": "Isenmark IM-21 Barbican gunboat", "price": 82000, "stations": ["veyra_highport"] },
+    { "ship": "ruddock_bollard", "name": "Ruddock Bollard rescue ship", "price": 62000, "stations": ["veyra_highport"] }
   ],
   "captainWagePerHour": 60,
   "medicalFee": 1200,
