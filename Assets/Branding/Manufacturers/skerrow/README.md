@@ -55,3 +55,24 @@ The wordmark, model names and race numbers (`wordmark`, `squall`, `courant`, `nu
 | Hold | 1 m³ cabin locker |
 | Armament | 1 x AC-20 autocannon under the chin, 16 decoys |
 | Crew | 1 |
+
+### Courant SC-2: fast courier, crew of one or two
+![Courant SC-2, bow](courant_hero.jpg)
+![Courant SC-2, stern](courant_stern.jpg)
+![Courant SC-2, secure hold](courant_hold.jpg)
+
+The Squall's nose, cockpit and tail on a longer hull. Behind the pilot: a navigator's station with a window across from it, a bunk,
+a galley, a passage past the port airlock, and fifteen numbered safes behind a sealed door.
+
+| | |
+|---|---|
+| Size | 20.9 x 12.4 x 4.2 m |
+| Drives | 2 x SV-47 Slipstream, 470 kN each |
+| Acceleration | 3.8 g with full tanks |
+| Assisted top speed | 300 m/s |
+| Turn rates (pitch / yaw / roll) | 58 / 45 / 115 deg/s |
+| Propellant | 3,200 kg |
+| Hull integrity | 620 |
+| Hold | 8 m³, sealed |
+| Armament | 1 x AC-20 autocannon under the chin, 2 x 16 decoys |
+| Crew | 1 or 2, one bunk |
