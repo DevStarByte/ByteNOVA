@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 69.20 9.2" width="963" height="128">
+<g transform="translate(1.2 1.4) translate(2.8 0) skewX(-25)" fill="none" stroke="#D8E021" stroke-width="0.95" stroke-linecap="square" stroke-linejoin="miter">
+<polyline transform="translate(0.00 0)" points="4,0 0,0 0,3 4,3 4,6 0,6"/>
+<polyline transform="translate(5.90 0)" points="0,0 4,0 4,6 0,6 0,0 1,0"/>
+<polyline transform="translate(5.90 0)" points="2.6,4.4 4.6,6.8"/>
+<polyline transform="translate(11.80 0)" points="0,0 0,6 4,6 4,0"/>
+<polyline transform="translate(17.70 0)" points="0,6 0,0 4,0 4,6"/>
+<polyline transform="translate(17.70 0)" points="0,3.6 4,3.6"/>
+<polyline transform="translate(23.60 0)" points="0,0 0,6 4,6"/>
+<polyline transform="translate(29.50 0)" points="0,0 0,6 4,6"/>
+<polyline transform="translate(41.30 0)" points="4,0 0,0 0,3 4,3 4,6 0,6"/>
+<polyline transform="translate(47.20 0)" points="0,6 0,0 4,0 4,3 0,3"/>
+<polyline transform="translate(47.20 0)" points="2,3 4,6"/>
+<polyline transform="translate(53.10 0)" points="0.6,3 3.4,3"/>
+<polyline transform="translate(59.00 0)" points="0.8,0 2.2,0 2.2,6"/>
+</g>
+</svg>

@@ -1,0 +1,25 @@
+[remap]
+
+importer="wavefront_obj"
+importer_version=1
+type="Mesh"
+uid="uid://clesycnpqod0e"
+path="res://.godot/imported/ext_dark.obj-b473e600abc07ec8c59a5bbeb79f761f.mesh"
+
+[deps]
+
+files=["res://.godot/imported/ext_dark.obj-b473e600abc07ec8c59a5bbeb79f761f.mesh"]
+
+source_file="res://Assets/Models/drover/ext_dark.obj"
+dest_files=["res://.godot/imported/ext_dark.obj-b473e600abc07ec8c59a5bbeb79f761f.mesh", "res://.godot/imported/ext_dark.obj-b473e600abc07ec8c59a5bbeb79f761f.mesh"]
+
+[params]
+
+generate_tangents=true
+generate_lods=true
+generate_shadow_mesh=true
+generate_lightmap_uv2=false
+generate_lightmap_uv2_texel_size=0.2
+scale_mesh=Vector3(1, 1, 1)
+offset_mesh=Vector3(0, 0, 0)
+force_disable_mesh_compression=false

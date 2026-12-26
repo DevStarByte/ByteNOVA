@@ -1,0 +1,472 @@
+[gd_scene format=3]
+
+[ext_resource type="Shader" path="res://Assets/Materials/surface.gdshader" id="surface"]
+[ext_resource type="Texture2D" path="res://Assets/Textures/Fabric030/Fabric030_Color.jpg" id="t_fabric030_color"]
+[ext_resource type="Texture2D" path="res://Assets/Textures/Fabric030/Fabric030_NormalGL.jpg" id="t_fabric030_normalgl"]
+[ext_resource type="Texture2D" path="res://Assets/Textures/Fabric030/Fabric030_Roughness.jpg" id="t_fabric030_roughness"]
+[ext_resource type="Texture2D" path="res://Assets/Textures/Foil002/Foil002_Color.jpg" id="t_foil002_color"]
+[ext_resource type="Texture2D" path="res://Assets/Textures/Foil002/Foil002_NormalGL.jpg" id="t_foil002_normalgl"]
+[ext_resource type="Texture2D" path="res://Assets/Textures/Foil002/Foil002_Roughness.jpg" id="t_foil002_roughness"]
+[ext_resource type="Texture2D" path="res://Assets/Textures/Rubber004/Rubber004_Color.jpg" id="t_rubber004_color"]
+[ext_resource type="Texture2D" path="res://Assets/Textures/Rubber004/Rubber004_NormalGL.jpg" id="t_rubber004_normalgl"]
+[ext_resource type="Texture2D" path="res://Assets/Textures/Rubber004/Rubber004_Roughness.jpg" id="t_rubber004_roughness"]
+[ext_resource type="Texture2D" path="res://Assets/Textures/Scratches003/Scratches003_Color.jpg" id="t_scratches003_color"]
+[ext_resource type="Texture2D" path="res://Assets/Textures/SurfaceImperfections015/SurfaceImperfections015_Color.jpg" id="t_surfaceimperfections015_color"]
+[ext_resource type="ArrayMesh" path="res://Assets/Models/kestrel/ext_accent.obj" id="ext_accent"]
+[ext_resource type="ArrayMesh" path="res://Assets/Models/kestrel/ext_dark.obj" id="ext_dark"]
+[ext_resource type="ArrayMesh" path="res://Assets/Models/kestrel/ext_foil.obj" id="ext_foil"]
+[ext_resource type="ArrayMesh" path="res://Assets/Models/kestrel/ext_grey.obj" id="ext_grey"]
+[ext_resource type="ArrayMesh" path="res://Assets/Models/kestrel/ext_metal.obj" id="ext_metal"]
+[ext_resource type="ArrayMesh" path="res://Assets/Models/kestrel/ext_paint.obj" id="ext_paint"]
+[ext_resource type="ArrayMesh" path="res://Assets/Models/kestrel/ext_rubber.obj" id="ext_rubber"]
+[ext_resource type="ArrayMesh" path="res://Assets/Models/kestrel/ext_trim.obj" id="ext_trim"]
+[ext_resource type="ArrayMesh" path="res://Assets/Models/kestrel/ext_warn.obj" id="ext_warn"]
+[ext_resource type="ArrayMesh" path="res://Assets/Models/kestrel/int_dark.obj" id="int_dark"]
+[ext_resource type="ArrayMesh" path="res://Assets/Models/kestrel/int_grey.obj" id="int_grey"]
+[ext_resource type="ArrayMesh" path="res://Assets/Models/kestrel/int_metal.obj" id="int_metal"]
+[ext_resource type="ArrayMesh" path="res://Assets/Models/kestrel/int_pad.obj" id="int_pad"]
+[ext_resource type="ArrayMesh" path="res://Assets/Models/kestrel/int_red.obj" id="int_red"]
+[ext_resource type="ArrayMesh" path="res://Assets/Models/kestrel/int_rubber.obj" id="int_rubber"]
+[ext_resource type="ArrayMesh" path="res://Assets/Models/kestrel/int_trim.obj" id="int_trim"]
+[ext_resource type="ArrayMesh" path="res://Assets/Models/kestrel/int_vinyl.obj" id="int_vinyl"]
+[ext_resource type="ArrayMesh" path="res://Assets/Models/kestrel/int_warn.obj" id="int_warn"]
+
+[sub_resource type="ShaderMaterial" id="accent"]
+shader = ExtResource("surface")
+shader_parameter/base_color = Color(0.85, 0.42, 0.1, 1)
+shader_parameter/metallic = 0.0
+shader_parameter/roughness = 0.5
+shader_parameter/bevel_m = 0.012
+shader_parameter/wear = 0.6
+shader_parameter/grime = 0.4
+shader_parameter/free_form = true
+shader_parameter/scratch_map = ExtResource("t_scratches003_color")
+shader_parameter/grime_map = ExtResource("t_surfaceimperfections015_color")
+
+[sub_resource type="ShaderMaterial" id="dark"]
+shader = ExtResource("surface")
+shader_parameter/base_color = Color(0.05, 0.05, 0.055, 1)
+shader_parameter/metallic = 0.3
+shader_parameter/roughness = 0.6
+shader_parameter/bevel_m = 0.012
+shader_parameter/wear = 0.4
+shader_parameter/grime = 0.4
+shader_parameter/free_form = true
+shader_parameter/scratch_map = ExtResource("t_scratches003_color")
+shader_parameter/grime_map = ExtResource("t_surfaceimperfections015_color")
+
+[sub_resource type="ShaderMaterial" id="foil"]
+shader = ExtResource("surface")
+shader_parameter/base_color = Color(0.8, 0.62, 0.32, 1)
+shader_parameter/metallic = 0.8
+shader_parameter/roughness = 0.5
+shader_parameter/bevel_m = 0.012
+shader_parameter/wear = 0.0
+shader_parameter/grime = 0.2
+shader_parameter/free_form = true
+shader_parameter/map_m = 0.7
+shader_parameter/map_depth = 1.0
+shader_parameter/scratch_map = ExtResource("t_scratches003_color")
+shader_parameter/grime_map = ExtResource("t_surfaceimperfections015_color")
+shader_parameter/map_color = ExtResource("t_foil002_color")
+shader_parameter/map_normal = ExtResource("t_foil002_normalgl")
+shader_parameter/map_rough = ExtResource("t_foil002_roughness")
+
+[sub_resource type="ShaderMaterial" id="grey"]
+shader = ExtResource("surface")
+shader_parameter/base_color = Color(0.33, 0.35, 0.37, 1)
+shader_parameter/metallic = 0.1
+shader_parameter/roughness = 0.5
+shader_parameter/bevel_m = 0.012
+shader_parameter/wear = 0.5
+shader_parameter/grime = 0.5
+shader_parameter/plate_m = Vector2(0.9, 0.6)
+shader_parameter/seam_m = 0.006
+shader_parameter/fasteners = true
+shader_parameter/free_form = true
+shader_parameter/scratch_map = ExtResource("t_scratches003_color")
+shader_parameter/grime_map = ExtResource("t_surfaceimperfections015_color")
+
+[sub_resource type="ShaderMaterial" id="metal"]
+shader = ExtResource("surface")
+shader_parameter/base_color = Color(0.42, 0.4, 0.37, 1)
+shader_parameter/metallic = 0.9
+shader_parameter/roughness = 0.35
+shader_parameter/bevel_m = 0.012
+shader_parameter/wear = 0.4
+shader_parameter/grime = 0.4
+shader_parameter/free_form = true
+shader_parameter/scratch_map = ExtResource("t_scratches003_color")
+shader_parameter/grime_map = ExtResource("t_surfaceimperfections015_color")
+
+[sub_resource type="ShaderMaterial" id="pad"]
+shader = ExtResource("surface")
+shader_parameter/base_color = Color(0.95, 0.92, 0.84, 1)
+shader_parameter/metallic = 0.0
+shader_parameter/roughness = 0.9
+shader_parameter/bevel_m = 0.012
+shader_parameter/wear = 0.0
+shader_parameter/grime = 0.35
+shader_parameter/free_form = true
+shader_parameter/map_m = 0.35
+shader_parameter/map_depth = 0.8
+shader_parameter/scratch_map = ExtResource("t_scratches003_color")
+shader_parameter/grime_map = ExtResource("t_surfaceimperfections015_color")
+shader_parameter/map_color = ExtResource("t_fabric030_color")
+shader_parameter/map_normal = ExtResource("t_fabric030_normalgl")
+shader_parameter/map_rough = ExtResource("t_fabric030_roughness")
+
+[sub_resource type="ShaderMaterial" id="paint"]
+shader = ExtResource("surface")
+shader_parameter/base_color = Color(0.6, 0.61, 0.59, 1)
+shader_parameter/metallic = 0.0
+shader_parameter/roughness = 0.45
+shader_parameter/bevel_m = 0.012
+shader_parameter/wear = 0.5
+shader_parameter/grime = 0.5
+shader_parameter/plate_m = Vector2(1.3, 0.8)
+shader_parameter/seam_m = 0.006
+shader_parameter/fasteners = true
+shader_parameter/free_form = true
+shader_parameter/scratch_map = ExtResource("t_scratches003_color")
+shader_parameter/grime_map = ExtResource("t_surfaceimperfections015_color")
+
+[sub_resource type="ShaderMaterial" id="red"]
+shader = ExtResource("surface")
+shader_parameter/base_color = Color(0.62, 0.07, 0.05, 1)
+shader_parameter/metallic = 0.0
+shader_parameter/roughness = 0.5
+shader_parameter/bevel_m = 0.012
+shader_parameter/wear = 0.4
+shader_parameter/grime = 0.4
+shader_parameter/free_form = true
+shader_parameter/scratch_map = ExtResource("t_scratches003_color")
+shader_parameter/grime_map = ExtResource("t_surfaceimperfections015_color")
+
+[sub_resource type="ShaderMaterial" id="rubber"]
+shader = ExtResource("surface")
+shader_parameter/base_color = Color(0.3, 0.3, 0.31, 1)
+shader_parameter/metallic = 0.0
+shader_parameter/roughness = 0.8
+shader_parameter/bevel_m = 0.012
+shader_parameter/wear = 0.0
+shader_parameter/grime = 0.4
+shader_parameter/free_form = true
+shader_parameter/map_m = 0.5
+shader_parameter/map_depth = 0.6
+shader_parameter/scratch_map = ExtResource("t_scratches003_color")
+shader_parameter/grime_map = ExtResource("t_surfaceimperfections015_color")
+shader_parameter/map_color = ExtResource("t_rubber004_color")
+shader_parameter/map_normal = ExtResource("t_rubber004_normalgl")
+shader_parameter/map_rough = ExtResource("t_rubber004_roughness")
+
+[sub_resource type="ShaderMaterial" id="trim"]
+shader = ExtResource("surface")
+shader_parameter/base_color = Color(0.16, 0.17, 0.18, 1)
+shader_parameter/metallic = 0.6
+shader_parameter/roughness = 0.42
+shader_parameter/bevel_m = 0.012
+shader_parameter/wear = 0.4
+shader_parameter/grime = 0.4
+shader_parameter/free_form = true
+shader_parameter/scratch_map = ExtResource("t_scratches003_color")
+shader_parameter/grime_map = ExtResource("t_surfaceimperfections015_color")
+
+[sub_resource type="ShaderMaterial" id="vinyl"]
+shader = ExtResource("surface")
+shader_parameter/base_color = Color(0.2, 0.18, 0.15, 1)
+shader_parameter/metallic = 0.0
+shader_parameter/roughness = 0.6
+shader_parameter/bevel_m = 0.012
+shader_parameter/wear = 0.0
+shader_parameter/grime = 0.25
+shader_parameter/free_form = true
+shader_parameter/scratch_map = ExtResource("t_scratches003_color")
+shader_parameter/grime_map = ExtResource("t_surfaceimperfections015_color")
+
+[sub_resource type="ShaderMaterial" id="warn"]
+shader = ExtResource("surface")
+shader_parameter/base_color = Color(0.9, 0.72, 0.1, 1)
+shader_parameter/metallic = 0.0
+shader_parameter/roughness = 0.6
+shader_parameter/bevel_m = 0.012
+shader_parameter/wear = 0.6
+shader_parameter/grime = 0.4
+shader_parameter/free_form = true
+shader_parameter/scratch_map = ExtResource("t_scratches003_color")
+shader_parameter/grime_map = ExtResource("t_surfaceimperfections015_color")
+
+[node name="KestrelDetail" type="Node3D"]
+
+[node name="ExtAccent" type="MeshInstance3D" parent="."]
+mesh = ExtResource("ext_accent")
+material_override = SubResource("accent")
+cast_shadow = 0
+
+[node name="ExtDark" type="MeshInstance3D" parent="."]
+mesh = ExtResource("ext_dark")
+material_override = SubResource("dark")
+cast_shadow = 0
+
+[node name="ExtFoil" type="MeshInstance3D" parent="."]
+mesh = ExtResource("ext_foil")
+material_override = SubResource("foil")
+cast_shadow = 0
+
+[node name="ExtGrey" type="MeshInstance3D" parent="."]
+mesh = ExtResource("ext_grey")
+material_override = SubResource("grey")
+
+[node name="ExtMetal" type="MeshInstance3D" parent="."]
+mesh = ExtResource("ext_metal")
+material_override = SubResource("metal")
+cast_shadow = 0
+
+[node name="ExtPaint" type="MeshInstance3D" parent="."]
+mesh = ExtResource("ext_paint")
+material_override = SubResource("paint")
+
+[node name="ExtRubber" type="MeshInstance3D" parent="."]
+mesh = ExtResource("ext_rubber")
+material_override = SubResource("rubber")
+cast_shadow = 0
+
+[node name="ExtTrim" type="MeshInstance3D" parent="."]
+mesh = ExtResource("ext_trim")
+material_override = SubResource("trim")
+
+[node name="ExtWarn" type="MeshInstance3D" parent="."]
+mesh = ExtResource("ext_warn")
+material_override = SubResource("warn")
+cast_shadow = 0
+
+[node name="IntDark" type="MeshInstance3D" parent="."]
+mesh = ExtResource("int_dark")
+material_override = SubResource("dark")
+visibility_range_end = 60.0
+visibility_range_end_margin = 5.0
+cast_shadow = 0
+
+[node name="IntGrey" type="MeshInstance3D" parent="."]
+mesh = ExtResource("int_grey")
+material_override = SubResource("grey")
+visibility_range_end = 60.0
+visibility_range_end_margin = 5.0
+cast_shadow = 0
+
+[node name="IntMetal" type="MeshInstance3D" parent="."]
+mesh = ExtResource("int_metal")
+material_override = SubResource("metal")
+visibility_range_end = 60.0
+visibility_range_end_margin = 5.0
+cast_shadow = 0
+
+[node name="IntPad" type="MeshInstance3D" parent="."]
+mesh = ExtResource("int_pad")
+material_override = SubResource("pad")
+visibility_range_end = 60.0
+visibility_range_end_margin = 5.0
+cast_shadow = 0
+
+[node name="IntRed" type="MeshInstance3D" parent="."]
+mesh = ExtResource("int_red")
+material_override = SubResource("red")
+visibility_range_end = 60.0
+visibility_range_end_margin = 5.0
+cast_shadow = 0
+
+[node name="IntRubber" type="MeshInstance3D" parent="."]
+mesh = ExtResource("int_rubber")
+material_override = SubResource("rubber")
+visibility_range_end = 60.0
+visibility_range_end_margin = 5.0
+cast_shadow = 0
+
+[node name="IntTrim" type="MeshInstance3D" parent="."]
+mesh = ExtResource("int_trim")
+material_override = SubResource("trim")
+visibility_range_end = 60.0
+visibility_range_end_margin = 5.0
+cast_shadow = 0
+
+[node name="IntVinyl" type="MeshInstance3D" parent="."]
+mesh = ExtResource("int_vinyl")
+material_override = SubResource("vinyl")
+visibility_range_end = 60.0
+visibility_range_end_margin = 5.0
+cast_shadow = 0
+
+[node name="IntWarn" type="MeshInstance3D" parent="."]
+mesh = ExtResource("int_warn")
+material_override = SubResource("warn")
+visibility_range_end = 60.0
+visibility_range_end_margin = 5.0
+cast_shadow = 0
+
+[node name="Label0" type="Label3D" parent="."]
+position = Vector3(2.772, 0.63, -1.77)
+rotation = Vector3(0, 1.57080, 0)
+visibility_range_end = 70.0
+cast_shadow = 0
+pixel_size = 0.003125
+shaded = true
+double_sided = false
+alpha_cut = 1
+modulate = Color(0.1, 0.1, 0.11, 1)
+text = "KESTREL"
+font_size = 64
+outline_size = 0
+
+[node name="Label1" type="Label3D" parent="."]
+position = Vector3(-2.772, 0.63, -1.77)
+rotation = Vector3(0, -1.57080, 0)
+visibility_range_end = 70.0
+cast_shadow = 0
+pixel_size = 0.003125
+shaded = true
+double_sided = false
+alpha_cut = 1
+modulate = Color(0.1, 0.1, 0.11, 1)
+text = "KESTREL"
+font_size = 64
+outline_size = 0
+
+[node name="Label2" type="Label3D" parent="."]
+position = Vector3(2.772, 0.63, -0.52)
+rotation = Vector3(0, 1.57080, 0)
+visibility_range_end = 70.0
+cast_shadow = 0
+pixel_size = 0.004687
+shaded = true
+double_sided = false
+alpha_cut = 1
+modulate = Color(0.1, 0.1, 0.11, 1)
+text = "HW  K-1"
+font_size = 64
+outline_size = 0
+
+[node name="Label3" type="Label3D" parent="."]
+position = Vector3(-2.772, 0.63, -0.52)
+rotation = Vector3(0, -1.57080, 0)
+visibility_range_end = 70.0
+cast_shadow = 0
+pixel_size = 0.004687
+shaded = true
+double_sided = false
+alpha_cut = 1
+modulate = Color(0.1, 0.1, 0.11, 1)
+text = "HW  K-1"
+font_size = 64
+outline_size = 0
+
+[node name="Label4" type="Label3D" parent="."]
+position = Vector3(1.17, 2.28, 3.08)
+rotation = Vector3(0, 1.57080, 0)
+visibility_range_end = 30.0
+cast_shadow = 0
+pixel_size = 0.001172
+shaded = true
+double_sided = false
+alpha_cut = 1
+modulate = Color(0.85, 0.7, 0.1, 1)
+text = "RESCUE\nOPEN HATCH AFT"
+font_size = 64
+outline_size = 0
+
+[node name="Label5" type="Label3D" parent="."]
+position = Vector3(-1.17, 2.28, 3.08)
+rotation = Vector3(0, -1.57080, 0)
+visibility_range_end = 30.0
+cast_shadow = 0
+pixel_size = 0.001172
+shaded = true
+double_sided = false
+alpha_cut = 1
+modulate = Color(0.85, 0.7, 0.1, 1)
+text = "RESCUE\nOPEN HATCH AFT"
+font_size = 64
+outline_size = 0
+
+[node name="Label6" type="Label3D" parent="."]
+position = Vector3(2.59, 0.45, 5.72)
+rotation = Vector3(0, 1.39626, 0)
+visibility_range_end = 30.0
+cast_shadow = 0
+pixel_size = 0.000937
+shaded = true
+double_sided = false
+alpha_cut = 1
+modulate = Color(0.85, 0.7, 0.1, 1)
+text = "DANGER  THRUSTER"
+font_size = 64
+outline_size = 0
+
+[node name="Label7" type="Label3D" parent="."]
+position = Vector3(-2.59, 0.45, 5.72)
+rotation = Vector3(0, -1.39626, 0)
+visibility_range_end = 30.0
+cast_shadow = 0
+pixel_size = 0.000937
+shaded = true
+double_sided = false
+alpha_cut = 1
+modulate = Color(0.85, 0.7, 0.1, 1)
+text = "DANGER  THRUSTER"
+font_size = 64
+outline_size = 0
+
+[node name="Label8" type="Label3D" parent="."]
+position = Vector3(-0.4, 0.2, 4.455)
+rotation = Vector3(0, 3.14159, 0)
+visibility_range_end = 12.0
+cast_shadow = 0
+pixel_size = 0.000859
+shaded = true
+double_sided = false
+alpha_cut = 1
+modulate = Color(0.85, 0.7, 0.1, 1)
+text = "REACTOR\nNO ENTRY UNDER POWER"
+font_size = 64
+outline_size = 0
+
+[node name="Label9" type="Label3D" parent="."]
+position = Vector3(-1.2, 0.45, -2.97)
+rotation = Vector3(0, 1.57080, 0)
+visibility_range_end = 12.0
+cast_shadow = 0
+pixel_size = 0.000781
+shaded = true
+double_sided = false
+alpha_cut = 1
+modulate = Color(0.75, 0.75, 0.72, 1)
+text = "STOWAGE 1"
+font_size = 64
+outline_size = 0
+
+[node name="Label10" type="Label3D" parent="."]
+position = Vector3(-1.2, 0.45, -1.95)
+rotation = Vector3(0, 1.57080, 0)
+visibility_range_end = 12.0
+cast_shadow = 0
+pixel_size = 0.000781
+shaded = true
+double_sided = false
+alpha_cut = 1
+modulate = Color(0.75, 0.75, 0.72, 1)
+text = "STOWAGE 2"
+font_size = 64
+outline_size = 0
+
+[node name="Label11" type="Label3D" parent="."]
+position = Vector3(-0.62, -0.235, -5.373)
+rotation = Vector3(0, 0.00000, 0)
+visibility_range_end = 6.0
+cast_shadow = 0
+pixel_size = 0.000313
+shaded = true
+double_sided = false
+alpha_cut = 1
+modulate = Color(0.75, 0.75, 0.72, 1)
+text = "BUS A   BUS B   FUEL   RCS   ECS"
+font_size = 64
+outline_size = 0

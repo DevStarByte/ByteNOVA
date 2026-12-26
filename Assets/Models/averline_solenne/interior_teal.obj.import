@@ -1,0 +1,25 @@
+[remap]
+
+importer="wavefront_obj"
+importer_version=1
+type="Mesh"
+uid="uid://d27jw8v427kxj"
+path="res://.godot/imported/interior_teal.obj-006daf5207e433718c2902715776cca2.mesh"
+
+[deps]
+
+files=["res://.godot/imported/interior_teal.obj-006daf5207e433718c2902715776cca2.mesh"]
+
+source_file="res://Assets/Models/averline_solenne/interior_teal.obj"
+dest_files=["res://.godot/imported/interior_teal.obj-006daf5207e433718c2902715776cca2.mesh", "res://.godot/imported/interior_teal.obj-006daf5207e433718c2902715776cca2.mesh"]
+
+[params]
+
+generate_tangents=true
+generate_lods=true
+generate_shadow_mesh=true
+generate_lightmap_uv2=false
+generate_lightmap_uv2_texel_size=0.2
+scale_mesh=Vector3(1, 1, 1)
+offset_mesh=Vector3(0, 0, 0)
+force_disable_mesh_compression=false

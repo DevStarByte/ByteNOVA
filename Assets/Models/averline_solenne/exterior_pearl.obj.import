@@ -1,0 +1,25 @@
+[remap]
+
+importer="wavefront_obj"
+importer_version=1
+type="Mesh"
+uid="uid://c3jwntdcw1kty"
+path="res://.godot/imported/exterior_pearl.obj-1bf2777b76925cd04e85f226b90dc29c.mesh"
+
+[deps]
+
+files=["res://.godot/imported/exterior_pearl.obj-1bf2777b76925cd04e85f226b90dc29c.mesh"]
+
+source_file="res://Assets/Models/averline_solenne/exterior_pearl.obj"
+dest_files=["res://.godot/imported/exterior_pearl.obj-1bf2777b76925cd04e85f226b90dc29c.mesh", "res://.godot/imported/exterior_pearl.obj-1bf2777b76925cd04e85f226b90dc29c.mesh"]
+
+[params]
+
+generate_tangents=true
+generate_lods=true
+generate_shadow_mesh=true
+generate_lightmap_uv2=false
+generate_lightmap_uv2_texel_size=0.2
+scale_mesh=Vector3(1, 1, 1)
+offset_mesh=Vector3(0, 0, 0)
+force_disable_mesh_compression=false

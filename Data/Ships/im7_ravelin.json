@@ -1,0 +1,89 @@
+{
+  "id": "im7_ravelin",
+  "manufacturer": "Isenmark Arsenal",
+  "model": "IM-7 Ravelin",
+  "classification": "Interceptor",
+  "hull": {
+    "structureMassKg": 9800,
+    "integrity": 480,
+    "width": 12.2,
+    "height": 5.0,
+    "length": 17.6,
+    "heatCapacityJPerK": 1500000,
+    "maxTemperatureK": 450,
+    "overheatDamagePerKelvinSecond": 0.05,
+    "signature": 0.85
+  },
+  "propellantCapacityKg": 2200,
+  "interiorGravity": 9.81,
+  "extinguisherAgentKg": 3,
+  "weaponConvergenceM": 450,
+  "cabin": {
+    "volumeM3": 34.4,
+    "min": [-2.6, -0.8, -5.65],
+    "max": [1.2, 1.2, 0.6],
+    "zones": [
+      {"id": "cockpit", "name": "Cockpit", "volumeM3": 11.5, "min": [-1.2, -0.8, -5.65], "max": [1.2, 1.2, -3.45]},
+      {"id": "bay", "name": "Ready bay", "volumeM3": 19, "min": [-1.2, -0.8, -3.45], "max": [1.2, 1.2, 0.6]},
+      {"id": "airlock", "name": "Airlock", "volumeM3": 3.9, "min": [-2.6, -0.8, -2.65], "max": [-1.25, 1.2, -1.2]}
+    ],
+    "doors": [
+      {"id": "cockpit_door", "zones": ["cockpit", "bay"], "areaM2": 1.71, "openS": 1.0, "autoClose": true, "open": true},
+      {"id": "airlock_inner", "zones": ["bay", "airlock"], "areaM2": 1.71, "openS": 1.2, "autoClose": true, "open": false}
+    ],
+    "airlocks": [{"id": "port_airlock", "zone": "airlock", "innerDoor": "airlock_inner", "pumpKgPerS": 0.4, "ventBelowPa": 5000, "repressKgPerS": 0.9}]
+  },
+  "assist": {
+    "maxForwardSpeed": 280,
+    "maxReverseSpeed": 55,
+    "maxLateralSpeed": 75,
+    "maxVerticalSpeed": 80,
+    "maxPitchRateDeg": 75,
+    "maxYawRateDeg": 50,
+    "maxRollRateDeg": 140,
+    "linearGain": 2.5,
+    "angularGain": 6
+  },
+  "components": [
+    {"slot": "reactor", "component": "hw_fr2_reactor", "position": [0, 0.2, 2.2]},
+    {"slot": "main_engine_port", "component": "im_vd410_drive", "position": [-1.95, 0.1, 5.4]},
+    {"slot": "main_engine_starboard", "component": "im_vd410_drive", "position": [1.95, 0.1, 5.4]},
+    {"slot": "rcs", "component": "im_rcs_f", "position": [0, 1.4, 1.0]},
+    {"slot": "radiator_port", "component": "hw_rad_panel_m", "position": [-4.1, -0.35, 2.8]},
+    {"slot": "radiator_starboard", "component": "hw_rad_panel_m", "position": [4.1, -0.35, 2.8]},
+    {"slot": "shield", "component": "hw_sg1_shield", "position": [1.6, 0.2, -1.0]},
+    {"slot": "sensors", "component": "hw_sa1_sensor", "position": [0, -0.55, -8.8]},
+    {"slot": "cargo", "component": "im_kit_locker", "position": [0, -1.0, -0.5]},
+    {"slot": "capacitor", "component": "hw_wc300_capacitor", "position": [1.6, 0.2, -2.2]},
+    {"slot": "hardpoint_port", "component": "hw_hp_s2", "position": [-1.9, -0.1, -3.6]},
+    {"slot": "hardpoint_starboard", "component": "hw_hp_s2", "position": [1.9, -0.1, -3.6]},
+    {"slot": "weapon_port", "component": "im_vk27_cannon", "position": [-1.85, -0.1, -7.3], "hardpoint": "hardpoint_port", "group": 1},
+    {"slot": "weapon_starboard", "component": "im_vk27_cannon", "position": [1.85, -0.1, -7.3], "hardpoint": "hardpoint_starboard", "group": 1},
+    {"slot": "missile_bay", "component": "hw_mr4_missile_rack", "position": [0, -1.15, 1.6]},
+    {"slot": "decoy_dispenser", "component": "hw_cd16_decoy_dispenser", "position": [0, -0.55, 6.9]},
+    {"slot": "life_support", "component": "hw_ls2_life_support", "position": [-1.0, 0.0, 0.3]},
+    {"slot": "long_range_drive", "component": "hw_lr1_drive", "position": [0, 0.2, 5.0]}
+  ],
+  "hullSections": [
+    {"name": "nose", "min": [-1.6, -1.2, -10], "max": [1.6, 0.2, -5.65], "slots": ["sensors"]},
+    {"name": "cockpit", "min": [-1.9, -1.2, -5.65], "max": [1.9, 1.5, -3.5], "slots": [], "pressurized": true},
+    {"name": "bay", "min": [-1.3, -1.2, -3.5], "max": [1.3, 1.5, 0.7], "slots": ["cargo", "life_support"], "pressurized": true},
+    {"name": "cheek_port", "min": [-2.75, -1.1, -5.4], "max": [-1.3, 1.5, 0.7], "slots": ["hardpoint_port", "weapon_port"], "pressurized": true},
+    {
+      "name": "cheek_starboard",
+      "min": [1.3, -1.1, -5.4],
+      "max": [2.75, 1.5, 0.7],
+      "slots": ["hardpoint_starboard", "weapon_starboard", "shield", "capacitor"]
+    },
+    {
+      "name": "engine",
+      "min": [-1.3, -1.2, 0.7],
+      "max": [1.3, 1.8, 7.4],
+      "slots": ["reactor", "rcs", "missile_bay", "decoy_dispenser", "long_range_drive"]
+    },
+    {"name": "nacelle_port", "min": [-2.95, -0.9, 0.7], "max": [-1.3, 1.2, 7.6], "slots": ["main_engine_port"]},
+    {"name": "nacelle_starboard", "min": [1.3, -0.9, 0.7], "max": [2.95, 1.2, 7.6], "slots": ["main_engine_starboard"]},
+    {"name": "wing_port", "min": [-6.1, -0.8, -1], "max": [-2.8, 0.1, 5.8], "slots": ["radiator_port"]},
+    {"name": "wing_starboard", "min": [2.8, -0.8, -1], "max": [6.1, 0.1, 5.8], "slots": ["radiator_starboard"]}
+  ]
+}

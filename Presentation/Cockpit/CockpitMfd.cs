@@ -173,7 +173,7 @@ public partial class CockpitMfd : Node3D
         int offline = 0;
         foreach (var comp in s.Components) if (comp.Destroyed) offline++;
         Text(c, new Vector2(16, y), offline == 0 ? "ALL SYSTEMS NOMINAL" : $"{offline} COMPONENT(S) OFFLINE", offline == 0 ? Dim : Danger);
-        if (Simulation.Crew.Evacuation.Doomed(s) is { } doom) Text(c, new Vector2(16, y + 30f), $"ABANDON SHIP: {doom} - DORSAL HATCH", Danger);
+        if (Simulation.Crew.Evacuation.Doomed(s) is { } doom) Text(c, new Vector2(16, y + 30f), $"ABANDON SHIP: {doom} - LEAVE BY THE AIRLOCK", Danger);
     }
 
     /// <summary>Every component's integrity in two columns: where the ship is hurt and what is offline.</summary>

@@ -1,0 +1,25 @@
+[remap]
+
+importer="wavefront_obj"
+importer_version=1
+type="Mesh"
+uid="uid://dha35h2uvp41i"
+path="res://.godot/imported/airlock_warn.obj-adef9ceb8be2c2af7d8efc75ba9e43cc.mesh"
+
+[deps]
+
+files=["res://.godot/imported/airlock_warn.obj-adef9ceb8be2c2af7d8efc75ba9e43cc.mesh"]
+
+source_file="res://Assets/Models/petrel/airlock_warn.obj"
+dest_files=["res://.godot/imported/airlock_warn.obj-adef9ceb8be2c2af7d8efc75ba9e43cc.mesh", "res://.godot/imported/airlock_warn.obj-adef9ceb8be2c2af7d8efc75ba9e43cc.mesh"]
+
+[params]
+
+generate_tangents=true
+generate_lods=true
+generate_shadow_mesh=true
+generate_lightmap_uv2=false
+generate_lightmap_uv2_texel_size=0.2
+scale_mesh=Vector3(1, 1, 1)
+offset_mesh=Vector3(0, 0, 0)
+force_disable_mesh_compression=false
