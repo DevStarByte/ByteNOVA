@@ -1,0 +1,6 @@
+[
+  {"type": "engine", "id": "im_vd410_drive", "name": "VD-410 Vectored Fusion Drive", "massKg": 950, "integrity": 110, "powerDrawW": 640000, "thrustN": 410000, "ispS": 17000, "driveHeatW": 520000},
+  {"type": "rcs", "id": "im_rcs_f", "name": "Fighter Plasma RCS Cluster", "massKg": 620, "integrity": 100, "powerDrawW": 360000, "reverseN": 230000, "lateralN": 280000, "verticalN": 320000, "pitchNm": 880000, "yawNm": 820000, "rollNm": 600000, "ispS": 7500, "driveHeatW": 260000},
+  {"type": "weapon", "id": "im_vk27_cannon", "name": "VK-27 Rotary Electrothermal Cannon", "massKg": 290, "integrity": 70, "powerDrawW": 0, "size": 2, "muzzleVelocityMps": 1600, "fireIntervalS": 0.1, "damage": 15, "energyPerShotJ": 20000, "heatPerShotJ": 42000, "ammoCapacity": 320, "projectileLifetimeS": 2.8},
+  {"type": "cargo", "id": "im_kit_locker", "name": "Kit Locker", "massKg": 60, "integrity": 60, "powerDrawW": 0, "capacityM3": 1}
+]
