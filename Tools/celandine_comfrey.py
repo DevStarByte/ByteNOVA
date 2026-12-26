@@ -249,8 +249,6 @@ def treatment():
                 else:
                     block("green", (2.66, row + 0.002, a - 0.045), (2.84, row + 0.12, a + 0.045), 0.006)
     block("strip", (2.62, 0.945, -5.1), (2.66, 0.962, -1.5), 0.004)       # worktop light
-    monitor(2.74, 0.68, -4.3, 0.5, 0.32, -math.pi / 2, 5)
-    monitor(2.74, 0.68, -3.62, 0.5, 0.32, -math.pi / 2, 4)
     # On the worktop: analyser, infusion pumps, sink
     add("int", "smooth", box(2.68, 0.53, -2.75, 0.34, 0.22, 0.42, 0.04))
     block("display", (2.505, 0.52, -2.90), (2.515, 0.60, -2.66), 0.002)
@@ -351,6 +349,7 @@ def stations():
             ("ThermalPanel", (1.75, 0.85, 2.835), 0, "Petal and shield access", ["radiator_port_upper", "radiator_port_lower", "radiator_starboard_upper", "radiator_starboard_lower", "shield"]),
             ("ServicesPanel", (-0.05, 0.85, 2.665), math.pi, "Services access", ["life_support", "cargo", "decoy_port", "decoy_starboard"])):
         script_node(n, panel, pos, {"Title": f'"{title}"', "Slots": "PackedStringArray(" + ", ".join(f'"{s}"' for s in slots) + ")"}, rot=(0, yaw, 0))
+    script_node("TraumaMonitor", "Gameplay/Ships/Brands/Celandine/VitalsMonitor.cs", (2.74, 0.68, -3.96), {"SizeM": "Vector2(0.96, 0.4)", "Resolution": "Vector2i(768, 320)", "RefreshS": 0.5, "ActiveDistanceM": 8.0, "Table": f"Vector3(1.4, {DECK}, -3.7)", **LOOK}, rot=(0, -y90, 0))
     script_node("CabinBreaches", "Gameplay/Ships/CabinBreaches.cs", (0, 0, 0), {})
     script_node("ExtinguisherStation", "Gameplay/Interaction/ExtinguisherStation.cs", (-0.86, 0.45, -1.05), {"Mesh": 'NodePath("../Fittings/Extinguisher")'}, paths=("Ship", "Mesh"))
     script_node("CabinFires", "Gameplay/Ships/CabinFires.cs", (0, 0, 0), {"Extinguisher": 'NodePath("../ExtinguisherStation")'}, paths=("Ship", "Extinguisher"))

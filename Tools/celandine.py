@@ -55,6 +55,8 @@ CAST = {"shell", "belly", "white", "green", "trim", "radiator"}   # exterior mat
 parts = {}          # (group, material) -> faces; a face is points, or (points, normals) where smooth
 colliders = []      # (name, lo, hi)
 nodes = []          # further node text
+LOOK = {"Tint": "Color(0.74, 0.95, 0.82, 1)", "Background": "Color(0.008, 0.04, 0.03, 1)"}     # displays: pale leaf green on near-black green
+BEZEL = {"Bezel": "Color(0.045, 0.17, 0.14, 1)"}
 SCRIPTS = {}        # script path -> id, in use
 
 
@@ -530,6 +532,10 @@ def transform(x, y, z, o):
 
 
 def script_node(name, script, pos, props, rot=None, paths=("Ship",)):
+    if script.endswith("CockpitMfd.cs"):
+        props = {**props, **LOOK, **BEZEL}
+    elif script.endswith("CanopyHud.cs"):
+        props = {**props, "Tint": LOOK["Tint"], **BEZEL}
     sid = SCRIPTS.setdefault(script, f"c{len(SCRIPTS)}")
     lines = [f'[node name="{name}" type="Node3D" parent="." node_paths=PackedStringArray({", ".join(chr(34) + p + chr(34) for p in paths)})]' if paths
              else f'[node name="{name}" type="Node3D" parent="."]', f"position = {vec(aft(pos))}"]
@@ -544,8 +550,8 @@ def script_node(name, script, pos, props, rot=None, paths=("Ship",)):
 def cabin_light(name, pos, rng, energy, first=False):
     sid = SCRIPTS.setdefault("Presentation/Cockpit/CabinLighting.cs", f"c{len(SCRIPTS)}")
     nodes.append(f'[node name="{name}" type="OmniLight3D" parent="." node_paths=PackedStringArray("Ship")]\nposition = {vec(aft(pos))}\n'
-                 f'light_color = Color(1, 0.94, 0.86, 1)\nlight_energy = {energy}\nlight_specular = 0.2\nomni_range = {rng}\nomni_attenuation = 0.8\n'
-                 f'script = ExtResource("{sid}")\nShip = NodePath("..")\n' + ('Strips = SubResource("strip")\n' if first else ""))
+                 f'light_color = Color(1, 0.97, 0.92, 1)\nlight_energy = {energy}\nlight_specular = 0.2\nomni_range = {rng}\nomni_attenuation = 0.8\n'
+                 f'script = ExtResource("{sid}")\nShip = NodePath("..")\nNormal = Color(1, 0.97, 0.92, 1)\n' + ('Strips = SubResource("strip")\n' if first else ""))
 
 
 def probe(name, lo, hi, energy=0.10):
@@ -648,19 +654,27 @@ def check_walk(routes, radius=0.32, step=0.05):
                 assert floor, f"no deck at {x:.2f}, {z:.2f}"
 
 
-def write_scene(root, ship_id, collision, spawn, extinguisher):
+def write_scene(root, ship_id, collision, spawn, extinguisher, moving=()):
+    """moving: (group, script, pivot, properties) of parts that turn as one; their node stands at the pivot under Fittings."""
     models = f"Assets/Models/{root.lower()}"
     os.makedirs(models, exist_ok=True)
     ext, body = [], []
     total = 0
+    pivots = {g: (g.capitalize(), pivot) for g, _, pivot, _ in moving}
+    for g, script, pivot, props in moving:
+        sid = SCRIPTS.setdefault(script, f"c{len(SCRIPTS)}")
+        body.append(f'[node name="{g.capitalize()}" type="Node3D" parent="Fittings" node_paths=PackedStringArray("Ship")]\nposition = {vec(pivot)}\nscript = ExtResource("{sid}")\nShip = NodePath("../..")\n' + "".join(f"{k} = {v}\n" for k, v in props.items()))
     for (group, material), faces in sorted(parts.items()):
         path = f"{models}/{group}_{material}.obj"
+        parent, origin = pivots.get(group, ("", (0, 0, 0)))
+        if parent:
+            faces = [([tuple(a - b for a, b in zip(q, origin)) for q in f[0]], f[1]) if is_smooth(f) else tuple(tuple(a - b for a, b in zip(q, origin)) for q in f) for f in faces]
         total += write_obj(path, faces)
         ext.append(f'[ext_resource type="ArrayMesh" path="res://{path}" id="{group}_{material}"]')
-        extra = "" if group == "ext" and material in CAST else "cast_shadow = 0\n"
+        extra = "" if group in ("ext", *pivots) and material in CAST else "cast_shadow = 0\n"
         if group == "int":
             extra += "visibility_range_end = 45.0\nvisibility_range_end_margin = 5.0\n"
-        body.append(f'[node name="{group.capitalize()}{material.capitalize()}" type="MeshInstance3D" parent="Fittings"]\nmesh = ExtResource("{group}_{material}")\n'
+        body.append(f'[node name="{group.capitalize()}{material.capitalize()}" type="MeshInstance3D" parent="Fittings{'/' + parent if parent else ''}"]\nmesh = ExtResource("{group}_{material}")\n'
                     f'material_override = SubResource("{material}")\n{extra}')
     subs = []
     for m in sorted({m for _, m in parts} | {"strip"}):
