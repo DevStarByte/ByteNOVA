@@ -83,8 +83,8 @@ with s.at((0, 0, AFT)):
 
 # Airlock pod, wide enough for a stretcher party
 air = lambda x, i: [(x, y, z) for y, z in ((-0.9 + i, 2.3), (-0.45, 1.83 + i), (1.5, 1.83 + i), (1.95 - i, 2.3), (1.95 - i, 4.5), (1.5, 4.97 - i), (-0.45, 4.97 - i), (-0.9 + i, 4.5))]
-s.loft("putty", [air(-2.4, 0), air(-3.85, 0), air(-4.06, 0.06)], (False, False))
-s.loft("robin", [air(-4.06, 0.06), [(-4.06, y, z) for y, z in ((D, 2.7), (D, 2.7), (1.3, 2.7), (1.3, 2.7), (1.3, 4.1), (1.3, 4.1), (D, 4.1), (D, 4.1))]], (False, False))
+s.loft("putty", [air(-2.4, 0), air(-3.85, 0)], (False, False))
+s.loft("robin", [air(-3.85, 0), air(-4.06, 0.06), [(-4.06, y, z) for y, z in ((D, 2.7), (D, 2.7), (1.3, 2.7), (1.3, 2.7), (1.3, 4.1), (1.3, 4.1), (D, 4.1), (D, 4.1))]], (False, False))
 for y0, y1 in ((D - 0.06, D), (1.34, 1.43)):      # hatch rails
     s.box("umber", (-4.19, y0, 2.6), (-4.06, y1, 5.75), 0.01)
 for z in (5.3, 5.7):
@@ -565,14 +565,14 @@ N("ExtinguisherStation", "extinguisher", (-0.98, 0.33, 0.42), None, {"Ship": "..
 s.tail.append(f'[node name="Bottle" type="MeshInstance3D" parent="ExtinguisherStation"]\nposition = Vector3(0, 0, -0.035)\nmesh = {s.sub("CylinderMesh", {"material": s.material("robin", "round_part"), "top_radius": 0.07, "bottom_radius": 0.07, "height": 0.5, "radial_segments": 16})}\n')
 N("CabinFires", "fires", links={"Ship": "..", "Extinguisher": "../ExtinguisherStation"})
 N("Airlock", "airlock", (-3.8, 0.55, 2.4), OuterOffset="Vector3(-5.3, 0.35, 3.4)", InnerStandPoint="Vector3(-3.1, -0.65, 3.4)", AirlockId='"port_airlock"',
-  OpeningCenter="Vector3(-4.12, 0.33, 3.4)", OpeningNormal="Vector3(-1, 0, 0)", OpeningSize="Vector2(1.4, 1.95)")
+  OpeningCenter="Vector3(-4.12, 0.33, 3.4)", OpeningNormal="Vector3(-1, 0, 0)", OpeningSize="Vector2(1.4, 1.95)", PanelMaterial=s.material("teal", None))
 N("AirlockPanel", "airlock_panel", (-2.75, 0.6, 2.13), AirlockId='"port_airlock"')
 N("AirlockPanelBay", "airlock_panel", (-2.17, 0.55, 4.35), (0, PI / 2, 0), AirlockId='"port_airlock"')
 door = {"Grid": "../Hull", "Ship": ".."}
-N("CockpitDoor", "door", (-1.25, 0.35, -5.3), None, door, Size="Vector3(0.9, 1.98, 0.05)", SlideAxis="Vector3(1, 0, 0)", PressureDoorId='"cockpit_door"')
-N("BayDoor", "door", (0, 0.35, 0.2), None, door, Size="Vector3(1.4, 1.98, 0.05)", SlideAxis="Vector3(1, 0, 0)", PressureDoorId='"bay_door"')
-N("AirlockInnerDoor", "door", (-2.275, 0.35, 3.4), (0, PI / 2, 0), door, Size="Vector3(1.3, 1.98, 0.05)", SlideAxis="Vector3(1, 0, 0)", PressureDoorId='"airlock_inner"')
-N("EngineeringDoor", "door", (0, 0.35, 6.35), None, door, Size="Vector3(0.9, 1.98, 0.05)", SlideAxis="Vector3(1, 0, 0)", PressureDoorId='"engineering_door"')
+N("CockpitDoor", "door", (-1.25, 0.35, -5.3), None, door, Size="Vector3(0.9, 1.98, 0.05)", SlideAxis="Vector3(1, 0, 0)", PressureDoorId='"cockpit_door"', PanelMaterial=s.material("sage", None))
+N("BayDoor", "door", (0, 0.35, 0.2), None, door, Size="Vector3(1.4, 1.98, 0.05)", SlideAxis="Vector3(1, 0, 0)", PressureDoorId='"bay_door"', PanelMaterial=s.material("sage", None))
+N("AirlockInnerDoor", "door", (-2.275, 0.35, 3.4), (0, PI / 2, 0), door, Size="Vector3(1.3, 1.98, 0.05)", SlideAxis="Vector3(1, 0, 0)", PressureDoorId='"airlock_inner"', PanelMaterial=s.material("sage", None))
+N("EngineeringDoor", "door", (0, 0.35, 6.35), None, door, Size="Vector3(0.9, 1.98, 0.05)", SlideAxis="Vector3(1, 0, 0)", PressureDoorId='"engineering_door"', PanelMaterial=s.material("sage", None))
 N("CargoAccess", "cargo", (0.0, D + 0.1, 3.4), Prompt='"Salvage hold"')
 N("SuitLocker", "locker", (-1.5, 0.35, 5.17), links={})
 s.lamp("CockpitLight", (PODX, 1.2, -6.1), 5.0, 0.8)

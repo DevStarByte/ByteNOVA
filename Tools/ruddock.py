@@ -348,7 +348,7 @@ class Ship(Shapes):
         lo, hi = [min(a, b) for a, b in zip(lo, hi)], [max(a, b) for a, b in zip(lo, hi)]
         self.walls.append((name, lo, hi))
         mesh = self.sub("BoxMesh", {"material": self.material(m, None), "size": vec(sub3(hi, lo))})
-        self.nodes.append(f'[node name="{self.uniq(name)}" type="MeshInstance3D" parent="Hull"]\nposition = {vec(mul3(add3(lo, hi), 0.5))}\n'
+        self.nodes.append(f'[node name="{self.uniq(name)}" type="MeshInstance3D" parent="Hull"]\nposition = {vec(mul3(add3(lo, hi), 0.5))}\ncast_shadow = 0\n'      # the skin outside already shades it
                           + ("visible = false\n" if hidden else "") + f"mesh = {mesh}\n")
 
     def text(self, text, pos, height, rot=(0, 0, 0), m="print"):

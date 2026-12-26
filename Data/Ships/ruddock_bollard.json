@@ -6,9 +6,9 @@
   "hull": {
     "structureMassKg": 37000,
     "integrity": 1700,
-    "width": 8.4,
+    "width": 8.8,
     "height": 7.8,
-    "length": 25.4,
+    "length": 25.5,
     "heatCapacityJPerK": 5200000,
     "maxTemperatureK": 450,
     "overheatDamagePerKelvinSecond": 0.05,
