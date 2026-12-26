@@ -10,17 +10,21 @@ namespace ByteNOVA.Gameplay.Interaction;
 /// A station's shipyard kiosk (TD-086): a physical screen on the deck showing the yard's offer (from economy data) and
 /// the player's credits. Holding interact for <see cref="HoldSeconds"/> buys it: the new ship is clamped onto
 /// <see cref="Port"/> and becomes the player's, and the ship they came in (docked there) joins their fleet with a hired
-/// captain (TD-063). Stations whose yard sells nothing say so.
+/// captain (TD-063). Stations whose yard sells nothing say so. One kiosk sells one ship: a showroom is a row of kiosks, so
+/// nothing about "which ship is selected" needs sharing in co-op.
 /// </summary>
 public partial class ShipyardKiosk : Interactable
 {
     [Export] public DockingPort Port { get; set; } = null!;
+    /// <summary>The ship this kiosk sells (a Data/Ships id); empty = the first in the yard's list.</summary>
+    [Export] public string ShipId { get; set; } = "";
     [Export] public float HoldSeconds { get; set; } = 1.5f;
     [Export] public Vector2 ScreenM { get; set; } = new(0.7f, 0.5f);
 
     float _held;
     double _sinceHold;
     string _note = "";
+    int? _seats;
     SubViewport _viewport = null!;
     readonly Font _font = new SystemFont { FontNames = new[] { "JetBrains Mono", "DejaVu Sans Mono", "Liberation Mono", "monospace" } };
 
@@ -36,7 +40,7 @@ public partial class ShipyardKiosk : Interactable
 
     World.Economy.EconomyWorld? Economy => GetTree().GetFirstNodeInGroup(World.Economy.EconomyWorld.Group) as World.Economy.EconomyWorld;
     PlayerShipSwap? Swap => GetTree().GetFirstNodeInGroup(PlayerShipSwap.Group) as PlayerShipSwap;
-    ShipOffer? Offer => Station is { } s && Economy is { } eco ? eco.Data.Shipyard.FirstOrDefault(o => o.Stations.Contains(s.MarketId)) : null;
+    ShipOffer? Offer => Station is { } s && Economy is { } eco ? eco.Data.Shipyard.FirstOrDefault(o => o.Stations.Contains(s.MarketId) && (ShipId == "" || o.Ship == ShipId)) : null;
 
     public override void _Ready()
     {
@@ -100,12 +104,13 @@ public partial class ShipyardKiosk : Interactable
         void Line(int row, string text, Color color, int size = 22) => c.DrawString(_font, new Vector2(24, 48 + row * 38), text, HorizontalAlignment.Left, -1, size, color);
         Line(0, $"{Station?.DisplayName.ToUpperInvariant() ?? "STATION"} SHIPYARD", fg, 26);
         if (Offer is not { } o) { Line(2, "NO SHIPS FOR SALE HERE", dim); return; }
-        var hull = Swap?.Hull(o.Ship)?.State?.Definition;
+        var ship = Swap?.Hull(o.Ship);
         Line(2, o.Name.ToUpperInvariant(), fg);
-        if (hull != null)
+        if (ship?.State?.Definition is { } hull)
         {
+            Line(1, hull.Manufacturer.ToUpperInvariant(), dim, 18);
             Line(3, $"{hull.Classification}  ·  {hull.Hull.Length:F0} m  ·  {hull.Cabin?.Zones?.Count ?? 1} pressure zones", dim, 18);
-            Line(4, "CREW 4: PILOT, CO-PILOT, GUNNER, ENGINEER", dim, 18);
+            Line(4, $"CREW STATIONS: {_seats ??= ship.FindChildren("*", "", true, false).OfType<PilotSeat>().Count()}", dim, 18);
         }
         Line(5, $"PRICE    {o.Price,10:N0} cr", fg);
         Line(6, $"ACCOUNT  {Economy?.Account.Credits ?? 0,10:N0} cr", (Economy?.Account.Credits ?? 0) >= o.Price ? fg : new Color(1f, 0.68f, 0.25f));
