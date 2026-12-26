@@ -1,0 +1,25 @@
+[remap]
+
+importer="wavefront_obj"
+importer_version=1
+type="Mesh"
+uid="uid://c28j2gek3rn1p"
+path="res://.godot/imported/int_display.obj-8187f558cf5087d8747070e4a1fae581.mesh"
+
+[deps]
+
+files=["res://.godot/imported/int_display.obj-8187f558cf5087d8747070e4a1fae581.mesh"]
+
+source_file="res://Assets/Models/comfrey/int_display.obj"
+dest_files=["res://.godot/imported/int_display.obj-8187f558cf5087d8747070e4a1fae581.mesh", "res://.godot/imported/int_display.obj-8187f558cf5087d8747070e4a1fae581.mesh"]
+
+[params]
+
+generate_tangents=true
+generate_lods=true
+generate_shadow_mesh=true
+generate_lightmap_uv2=false
+generate_lightmap_uv2_texel_size=0.2
+scale_mesh=Vector3(1, 1, 1)
+offset_mesh=Vector3(0, 0, 0)
+force_disable_mesh_compression=false

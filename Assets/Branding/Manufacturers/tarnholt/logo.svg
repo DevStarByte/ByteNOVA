@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <title>Tarnholt Heavy Works</title>
+  <!-- One colour. Stencil plates of the load frame; the gap between them is the T. Same points as EMBLEM in Tools/tarnholt.py. -->
+  <g fill="#CF8A1D">
+    <path d="M52 262 L972 262 L972 142 L902 72 L122 72 L52 142 Z"/>
+    <path d="M427 762 L597 762 L597 322 L427 322 Z"/>
+    <path d="M657 762 L812 762 L972 322 L817 322 Z"/>
+    <path d="M207 322 L52 322 L212 762 L367 762 Z"/>
+    <path d="M232 822 L297 952 L727 952 L792 822 Z"/>
+  </g>
+</svg>

@@ -1,6 +1,6 @@
 extends SceneTree
 # Look at a ship or station without playing: renders fixed views of one scene (scripts stripped) to PNG, in seconds.
-# godot-mono --path . --disable-vsync --script Tools/preview.gd -- res://Scenes/Ships/Kestrel.tscn OUTDIR CAMS.json
+# godot-mono --path . --disable-vsync --script Tools/preview.gd -- res://Scenes/Ships/Kestrel.tscn OUTDIR CAMS.json --no-discord
 # CAMS.json: {"front": [[eye x, y, z], [look-at x, y, z]], ...} in the scene's own frame, metres.
 func _initialize() -> void:
 	_run()

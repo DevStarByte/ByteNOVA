@@ -1,0 +1,25 @@
+[remap]
+
+importer="wavefront_obj"
+importer_version=1
+type="Mesh"
+uid="uid://duduclld8jao2"
+path="res://.godot/imported/airlock_dark.obj-126020889c863eb02ba8cf8b8a86d271.mesh"
+
+[deps]
+
+files=["res://.godot/imported/airlock_dark.obj-126020889c863eb02ba8cf8b8a86d271.mesh"]
+
+source_file="res://Assets/Models/petrel/airlock_dark.obj"
+dest_files=["res://.godot/imported/airlock_dark.obj-126020889c863eb02ba8cf8b8a86d271.mesh", "res://.godot/imported/airlock_dark.obj-126020889c863eb02ba8cf8b8a86d271.mesh"]
+
+[params]
+
+generate_tangents=true
+generate_lods=true
+generate_shadow_mesh=true
+generate_lightmap_uv2=false
+generate_lightmap_uv2_texel_size=0.2
+scale_mesh=Vector3(1, 1, 1)
+offset_mesh=Vector3(0, 0, 0)
+force_disable_mesh_compression=false
