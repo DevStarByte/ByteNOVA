@@ -1,13 +1,43 @@
-# ByteNOVA
+<p align="center">
+  <img src="Assets/Branding/banner.gif" alt="ByteNOVA ship showcase" width="100%">
+</p>
 
-First-person hard sci-fi space simulation with a living, X4-style universe underneath, by DevStarByte.
-Godot 4.8 Mono (.NET 10, C#), Forward+, Linux and Windows.
+<h1 align="center">ByteNOVA</h1>
 
-First-person only: you live in your ship, walk it, sit in its pilot seat and fly and fight from the cockpit.
+<p align="center">
+  <em>First-person hard sci-fi space simulation with a living, X4-style universe underneath.</em><br>
+  By <a href="https://github.com/DevStarByte">DevStarByte</a> · Godot 4.8 Mono · .NET 10 · Forward+ · Linux &amp; Windows
+</p>
 
-**Current state:** Phases 1–2 done: flight model; first-person character in a walkable ship with a physical pilot seat;
-component-based ship (power, heat, shields, hull, damage). Phase 3 in progress: guns, projectiles, target drone,
-sensors and lock, ship save/load. See [Documentation/SYSTEM_STATUS.md](Documentation/SYSTEM_STATUS.md).
+<p align="center">
+  <a href="https://godotengine.org"><img src="https://img.shields.io/badge/Godot-4.8%20Mono-478CBF?logo=godotengine&logoColor=white" alt="Godot 4.8 Mono"></a>
+  <a href="https://dotnet.microsoft.com"><img src="https://img.shields.io/badge/.NET-10-512BD4?logo=dotnet&logoColor=white" alt=".NET 10"></a>
+  <a href="https://store.steampowered.com"><img src="https://img.shields.io/badge/Co--op-Steam%20P2P-1b2838?logo=steam&logoColor=white" alt="Steam co-op"></a>
+  <img src="https://img.shields.io/badge/Platform-Linux%20%7C%20Windows-2d2d2d" alt="Platform Linux or Windows">
+</p>
+
+<p align="center">
+  <img src="Assets/Branding/splash.png" alt="ByteNOVA splash" width="100%">
+</p>
+
+---
+
+You live in your ship. You walk it, sit in its pilot seat, and fly and fight from the cockpit. Underneath, an X4-style living universe keeps trading, mining and fighting on game time.
+
+**Current state:** Phases 1–2 done: flight model; first-person character in a walkable ship with a physical pilot seat; component-based ship (power, heat, shields, hull, damage). Phase 3 in progress: guns, projectiles, target drone, sensors and lock, ship save/load. See [Documentation/SYSTEM_STATUS.md](Documentation/SYSTEM_STATUS.md).
+
+## In the cockpit
+
+<p align="center">
+  <img src="Assets/Branding/gameplay.gif" alt="ByteNOVA gameplay" width="60%">
+</p>
+
+| | |
+|---|---|
+| ![Flying](Assets/Branding/discord/flying.png) | ![Docked](Assets/Branding/discord/docked.png) |
+| Flying | Docked at Veyra Highport |
+| ![EVA](Assets/Branding/discord/eva.png) | ![Co-op](Assets/Branding/discord/coop.png) |
+| EVA on the hull | Co-op crew aboard |
 
 ## Ships
 
@@ -15,11 +45,19 @@ Click a manufacturer for its story, its ships and their lore.
 
 ### [Halden Orbital Works](Assets/Branding/Manufacturers/halden/README.md)
 
+<p align="center">
+  <img src="Assets/Branding/Manufacturers/halden/logo.png" alt="Halden mark" width="64">
+</p>
+
 | Kestrel Mk I: first ship | Petrel GS-1: gunship and freighter |
 |---|---|
 | ![Kestrel Mk I](Assets/Branding/Manufacturers/halden/kestrel.jpg) | ![Petrel GS-1](Assets/Branding/Manufacturers/halden/petrel.jpg) |
 
 ### [Tarnholt Heavy Works](Assets/Branding/Manufacturers/tarnholt/README.md)
+
+<p align="center">
+  <img src="Assets/Branding/Manufacturers/tarnholt/logo.png" alt="Tarnholt mark" width="64">
+</p>
 
 | Drover H-96: heavy hauler | Auger M-80: mining ship |
 |---|---|
@@ -27,11 +65,19 @@ Click a manufacturer for its story, its ships and their lore.
 
 ### [Averline Coachworks](Assets/Branding/Manufacturers/averline/README.md)
 
+<p align="center">
+  <img src="Assets/Branding/Manufacturers/averline/logo.png" alt="Averline mark" width="64">
+</p>
+
 | Solenne: elegant tourer | Longmere: long-range explorer |
 |---|---|
 | ![Solenne](Assets/Branding/Manufacturers/averline/solenne.jpg) | ![Longmere](Assets/Branding/Manufacturers/averline/longmere.jpg) |
 
 ### [Isenmark Arsenal](Assets/Branding/Manufacturers/isenmark/README.md)
+
+<p align="center">
+  <img src="Assets/Branding/Manufacturers/isenmark/logo.png" alt="Isenmark mark" width="64">
+</p>
 
 | IM-7 Ravelin: fighter | IM-21 Barbican: gunboat |
 |---|---|
@@ -39,17 +85,29 @@ Click a manufacturer for its story, its ships and their lore.
 
 ### [Ruddock Yard](Assets/Branding/Manufacturers/ruddock/README.md)
 
+<p align="center">
+  <img src="Assets/Branding/Manufacturers/ruddock/logo.png" alt="Ruddock mark" width="64">
+</p>
+
 | Tinker: starter ship | Bollard: salvage and rescue tug |
 |---|---|
 | ![Tinker](Assets/Branding/Manufacturers/ruddock/tinker.jpg) | ![Bollard](Assets/Branding/Manufacturers/ruddock/bollard.jpg) |
 
 ### [Celandine Institute](Assets/Branding/Manufacturers/celandine/README.md)
 
+<p align="center">
+  <img src="Assets/Branding/Manufacturers/celandine/logo.png" alt="Celandine mark" width="64">
+</p>
+
 | Comfrey RA-2: ambulance | Eyebright SV-4: survey ship |
 |---|---|
 | ![Comfrey RA-2](Assets/Branding/Manufacturers/celandine/comfrey.jpg) | ![Eyebright SV-4](Assets/Branding/Manufacturers/celandine/eyebright.jpg) |
 
 ### [Skerrow Speedworks](Assets/Branding/Manufacturers/skerrow/README.md)
+
+<p align="center">
+  <img src="Assets/Branding/Manufacturers/skerrow/logo.png" alt="Skerrow mark" width="64">
+</p>
 
 | Squall SR-1: racer | Courant SC-2: fast courier |
 |---|---|
@@ -183,7 +241,7 @@ is for runs from source and isn't exported).
 ## Assets
 
 Textures are CC0 from ambientCG (`Assets/Textures/SOURCES.md`). A local library is kept outside the repo:
-`cd ~/Develop/assets/ambientcg-downloader && ACG_ONLY='^(MetalPlates|Rock)\d' .venv/bin/python main.py` fetches only the named
+`cd ~/Develop/assets/ambientcg-downloader && ACG_ONLY='^(MetalPlates|Rock)\\d' .venv/bin/python main.py` fetches only the named
 families (the `ACG_ONLY` filter is a local addition; without it the script downloads all ~49 GB at 1K). Copy only the
 maps a material needs into `Assets/Textures/<Id>/`; set mipmaps on, and normal maps as normal maps, in their `.import`.
 
