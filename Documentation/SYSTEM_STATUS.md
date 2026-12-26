@@ -105,6 +105,7 @@ Read this first when resuming work in a new session.
 
 | In-world UI (TD-089): no screen HUD (only the menus' canvas layer); the visor glass lines up with the eye (a point straight ahead lands mid-glass); seated, the canopy HUD glass lights with the boresight on it; caution strip fitted and master caution dark with nothing wrong, red after a hit through the shields; the wrist device comes up facing the eyes and turns pages; the operations terminal and the counters work on their own screens; Esc steps away | `--tutorial --briefing-test`, smoke test |
 | Briefing (TD-089): starts in Highport's infirmary at the briefing spot; the medic on duty walks over (called off the rota and released after); each step advances when done: wrist, exchange counter, dealing, boarding, seat; ends after undocking and docking | `--tutorial --briefing-test`; unit tests (crew hold) |
+| Tutorial replayable (TD-112): the main menu has a permanent "Play tutorial (Veyra Highport)" item; the first-time offer can be skipped and choosing it never touches the saved world | menu code (build check); `--briefing-test` covers the tutorial flow |
 
 | EVA pack: thrust along the wearer's axes, no faster diagonally, exact match without overshoot, Δv budget, refill, NaN guards | unit tests |
 | In-engine EVA: out through the hatch at the hull's point velocity, +2.40 m/s for 2.40 m/s Δv, suit oxygen in vacuum, match velocity, hatch offered within reach, back in on the deck | smoke test |

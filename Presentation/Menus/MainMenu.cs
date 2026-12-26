@@ -190,13 +190,15 @@ public partial class MainMenu : Control
 
         _message = new Label { ThemeTypeVariation = "Caption", AutowrapMode = TextServer.AutowrapMode.WordSmart, CustomMinimumSize = new Vector2(540, 0) };
         box.AddChild(_message);
-        // A new game starts in the character creator; Play goes straight in (offering the briefing once, TD-089) as the character made last (TD-088).
+        // A new game starts in the character creator; Play goes straight in (offering the tutorial once, TD-089) as the character made last (TD-088).
         _play = MenuItem(PlayerProfile.Exists ? $"Play as {PlayerProfile.Current.Name}" : "Play", Play);
         box.AddChild(MenuItem("New game", ShowCreator));
         box.AddChild(_play);
-        // Offered once, the first time a game starts (TD-089): a briefing at Veyra Highport, or straight into the belt.
-        _briefing = MenuItem("Start with a briefing at Veyra Highport", () => StartGame(briefing: true));
-        _noBriefing = MenuItem("Start in the Kessin belt, no briefing", () => StartGame(briefing: false));
+        // The tutorial (TD-089) is optional and can be played again at any time from here (TD-112).
+        box.AddChild(MenuItem("Play tutorial (Veyra Highport)", () => StartGame(briefing: true)));
+        // Offered once, the first time a game starts (TD-089): the tutorial at Veyra Highport, or straight into the belt.
+        _briefing = MenuItem("Play the tutorial at Veyra Highport", () => StartGame(briefing: true));
+        _noBriefing = MenuItem("Skip the tutorial: start in the Kessin belt", () => StartGame(briefing: false));
         _briefing.Visible = _noBriefing.Visible = false;
         box.AddChild(_briefing);
         box.AddChild(_noBriefing);

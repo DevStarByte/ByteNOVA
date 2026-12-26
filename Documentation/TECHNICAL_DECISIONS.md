@@ -1885,3 +1885,10 @@ build) was inspected frame by frame: cards are crisp, stations and engines bloom
 the grain is subtle. **Final build (2026-12-26):** `Tools/make_trailer.sh` ran end to end in full HD in about 17
 minutes (RC=0): 1920x1080, 30 fps, 65.1 s, H.264 + AAC, 223.7 MB; poster 520 KB, GIF preview 14.8 MB; frames pulled
 from the MP4 show crisp cards over the graded picture; the website was rebuilt from the 1080p frames and poster.
+
+### TD-112: The tutorial is always available from the main menu (2026-12-26)
+The briefing (TD-089) was only offered once (`GameSettings.TutorialOffered`), so after the first game there was no way to
+play it again. The main menu now has a permanent **Play tutorial (Veyra Highport)** item that starts the briefing at
+any time, without touching the one-time offer or the saved world. The first-time choices read "Play the tutorial at
+Veyra Highport" and "Skip the tutorial: start in the Kessin belt", so skipping stays optional. No simulation or save
+change: `StartGame(briefing: true)` already sets `Briefing.Requested` and the existing `Briefing` node runs it.
