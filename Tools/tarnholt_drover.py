@@ -83,10 +83,12 @@ x.box("grating", (-0.46, 3.2, -3.3), (0.46, 3.235, 5.3), 0)
 
 # name boards on the upper longerons, crane fashion
 for sx in (-1, 1):
-    x.box("bone2", (sx * 4.24, 2.18, -2.7), (sx * 4.29, 2.72, 4.7), 0.012)
-    s.text("TARNHOLT", (sx * 4.295, 2.44, 1.0), (sx, 0, 0), 0.5, (0.045, 0.045, 0.048))
-    th.emblem(x, (sx * 4.293, 2.45, -2.25), (0, 0, -sx), ALONG_Y, 0.46, "black")
-    th.emblem(x, (sx * 4.293, 2.45, 4.25), (0, 0, -sx), ALONG_Y, 0.46, "black")
+    x.box("bone2", (sx * 4.56, 2.18, -2.7), (sx * 4.61, 2.72, 4.7), 0.012)
+    for z in (-2.0, -0.95, 0.9, 2.95, 4.2):          # stand-offs, clear of the portal corners
+        x.beam("frame", (sx * 4.2, 2.45, z), (sx * 4.57, 2.45, z), 0.06, 0.1)
+    s.text("TARNHOLT", (sx * 4.615, 2.44, 1.0), (sx, 0, 0), 0.5, (0.045, 0.045, 0.048))
+    th.emblem(x, (sx * 4.613, 2.45, -2.25), (0, 0, -sx), ALONG_Y, 0.46, "black")
+    th.emblem(x, (sx * 4.613, 2.45, 4.25), (0, 0, -sx), ALONG_Y, 0.46, "black")
 
 for sx, side_name in ((-1, "Port"), (1, "Stbd")):
     s.lamp(f"BinLight{side_name}", (sx * 5.2, 3.4, 1.0), 6.5, 1.2)

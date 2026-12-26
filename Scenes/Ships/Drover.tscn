@@ -1534,7 +1534,7 @@ light_energy = 1.6
 omni_range = 3.0
 
 [node name="Mark29" type="Label3D" parent="Fittings"]
-transform = Transform3D(0, 0, -1, -0, 1, 0, 1, 0, 0, -4.295, 2.44, 1)
+transform = Transform3D(0, 0, -1, -0, 1, 0, 1, 0, 0, -4.615, 2.44, 1)
 pixel_size = 0.0052083
 shaded = true
 double_sided = false
@@ -1548,7 +1548,7 @@ outline_size = 0
 line_spacing = -20.0
 
 [node name="Mark30" type="Label3D" parent="Fittings"]
-transform = Transform3D(0, -0, 1, 0, 1, 0, -1, 0, 0, 4.295, 2.44, 1)
+transform = Transform3D(0, -0, 1, 0, 1, 0, -1, 0, 0, 4.615, 2.44, 1)
 pixel_size = 0.0052083
 shaded = true
 double_sided = false
