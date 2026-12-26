@@ -53,7 +53,7 @@
     <h1>You live in your ship.</h1>
     <p class="hero-lede">A first-person hard sci-fi simulation: real cockpits you can walk, ships that heat up and run dry, and a living Halden system of stations, traders and pirates underneath.</p>
     <div class="hero-actions">
-      <span class="btn btn-solid btn-soon" aria-disabled="true">Trailer on YouTube soon</span>
+      <button type="button" class="btn btn-solid" data-open-trailer><svg class="ico" viewBox="0 0 12 12" aria-hidden="true"><path d="M2 1.2v9.6L11 6z" fill="currentColor"/></svg>Play the trailer</button>
       <a class="btn btn-ghost" href="ships.html">Browse the 21 ships</a>
     </div>
     <p class="hero-note">65 seconds · full HD (1920 × 1080) · cut from real in-game footage</p>
@@ -151,7 +151,7 @@
       <h2 style="font-size:clamp(2.1rem,4.4vw,3.6rem)">Built in the open, rebuilt in public.</h2>
       <p style="margin-top:18px;color:var(--ink-soft);max-width:54ch">ByteNOVA lives on GitHub: the game, the ship data, the trailer pipeline and this website. The pages you are reading are generated from the same JSON files the game loads, so a new ship appears here as soon as it is added to the yard.</p>
       <div class="link-row">
-        
+        <a href="https://youtu.be/QxXtlRUO9bU" target="_blank" rel="noopener">Trailer on YouTube</a>
         <a href="https://github.com/DevStarByte/ByteNOVA" target="_blank" rel="noopener">Source on GitHub</a>
         <a href="https://github.com/DevStarByte/ByteNOVA/tree/master/Documentation" target="_blank" rel="noopener">Technical decisions</a>
         <a href="https://github.com/DevStarByte/ByteNOVA/blob/master/Documentation/DEVELOPMENT_ROADMAP.md" target="_blank" rel="noopener">Roadmap</a>
@@ -172,7 +172,13 @@ python3 Tools/build_site.py</pre>
   </div>
 </section>
 
-
+<dialog class="video-dialog" id="trailerDialog" aria-label="ByteNOVA trailer on YouTube">
+  <div class="vd-frame"><iframe id="trailerFrame" data-src="https://www.youtube-nocookie.com/embed/QxXtlRUO9bU?autoplay=1&amp;rel=0&amp;modestbranding=1" title="ByteNOVA trailer" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe></div>
+  <div class="vd-bar">
+    <span>ByteNOVA trailer · 65 s · full HD on YouTube · with sound</span>
+    <span class="vd-actions"><a class="yt-link" href="https://youtu.be/QxXtlRUO9bU" target="_blank" rel="noopener">Open on YouTube</a><button type="button" class="close-x">Close</button></span>
+  </div>
+</dialog>
 
 <footer class="site-foot">
   <div class="wrap">

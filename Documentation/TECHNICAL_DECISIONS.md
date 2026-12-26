@@ -1868,11 +1868,12 @@ scale exactly. Encoding switches to H.264 `preset fast`, `crf 16`, AAC 256k abov
 project uses `canvas_items` stretch; `Tools/make_trailer.sh` therefore writes a temporary `override.cfg`
 (`window/size/viewport_width/height`, windowed, borderless) for the duration of the run and restores or removes it on
 exit, and no longer passes `--resolution`. `WIDTH` and `HEIGHT` default to 1920 and 1080; 2560x1440 gives 2K and
-3840x2160 gives 4K (both slower). **YouTube:** `Tools/build_site.py` reads the video id from `Trailer/youtube.txt` (id or any
-YouTube link) or `TRAILER_YT_ID`; the trailer modal then holds a lazy privacy-enhanced YouTube iframe
+3840x2160 gives 4K (both slower). **YouTube:** the trailer is at https://youtu.be/QxXtlRUO9bU; `Tools/build_site.py` uses
+that id as `DEFAULT_YT_ID` and still lets `TRAILER_YT_ID` or a local `Trailer/youtube.txt` (id or any YouTube link)
+override it. The trailer modal holds a lazy privacy-enhanced YouTube iframe
 (`youtube-nocookie.com/embed/<id>?autoplay=1`), created on open and cleared on close, plus an "Open on YouTube" link.
-Without an id the Play button shows a "Trailer on YouTube soon" state (or a local preview file if one is placed in
-`docs/assets/video/`). The whole `Trailer/` folder (MP4, poster, preview GIF, build notes) is in `.gitignore` and untracked, together with
+If no id were set the Play button would show a "Trailer on YouTube soon" state (or a local preview file placed in
+`docs/assets/video/`). The README links the video through its YouTube thumbnail instead of the removed GIF. The whole `Trailer/` folder (MP4, poster, preview GIF, build notes) is in `.gitignore` and untracked, together with
 `docs/assets/video/trailer.mp4` and `override.cfg`; the site dropped from 55 MB to about 6 MB. The poster is downscaled to 1600 px for the site. **Trade-off:** higher resolutions cost more time and disk (4K PNG frames are about 4 MB each, full HD about 1 MB), and the
 YouTube id must be provided before the site's Play button is live. **Check:** see the final lines below.
 **Cinematic finish (same date):** `polish()` in `Tools/build_trailer.py` grades the picture area between the bars before

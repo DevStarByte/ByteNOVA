@@ -14,16 +14,26 @@
 
 ## Trailer
 
-The 65 s trailer is on YouTube (link added when the upload is live). It is rendered from the real game scenes, not from
-concept art: Veyra Highport and its west wing, Ores Mining Outpost, Kessin Claim, Aurax Refinery, the Kestrel, the Petrel,
-the Thel trio, a live dogfight in the belt (a Petrel GS-1 against a Redwake Mako and a Thel Nym, flown by the game's own
-AI pilots, with guns, tracers and shields), the inside of Veyra Highport (the concourse operations board and the Long
-Haul cantina) and the Highport hangar with two ships on the pads.
+<p align="center">
+  <a href="https://youtu.be/QxXtlRUO9bU">
+    <img src="https://i.ytimg.com/vi/QxXtlRUO9bU/maxresdefault.jpg" alt="ByteNOVA trailer on YouTube" width="100%">
+  </a>
+</p>
+
+<p align="center">
+  <a href="https://youtu.be/QxXtlRUO9bU"><b>Watch the ByteNOVA trailer on YouTube</b></a> (65 s, full HD, with sound)
+</p>
+
+The trailer is rendered from the real game scenes, not from concept art: Veyra Highport and its west wing, Ores Mining
+Outpost, Kessin Claim, Aurax Refinery, the Kestrel, the Petrel, the Thel trio, a live dogfight in the belt (a Petrel GS-1
+against a Redwake Mako and a Thel Nym, flown by the game's own AI pilots, with guns, tracers and shields), the inside of
+Veyra Highport (the concourse operations board and the Long Haul cantina) and the Highport hangar with two ships on the
+pads.
 
 When a ship or a station changes, rebuild the trailer with `Tools/make_trailer.sh`; it renders in full HD (1920 x 1080)
 by default and writes the MP4, poster and GIF preview into `Trailer/` for the YouTube upload. The `Trailer/` folder is
-local only and is not tracked in git. The [website](https://devstarbyte.github.io/ByteNOVA/) shows frames from the
-trailer and plays the YouTube upload.
+local only and is not tracked in git. The [website](https://devstarbyte.github.io/ByteNOVA/) plays the trailer from
+YouTube and shows frames from it.
 
 ## Website
 
@@ -35,8 +45,8 @@ views of its cabin and exterior.
 
 The site is generated, not hand-written: `python3 Tools/build_site.py` reads `Data/Ships`, `Data/Components`, the
 economy file, the brand renders and the trailer, and writes `docs/` (templates in `Tools/site/`). The trailer player
-embeds the YouTube upload: set `TRAILER_YT_ID` to the video id or watch link (or put it in the local, untracked
-`Trailer/youtube.txt`) and run the generator; the MP4 never goes into the site or the repository. Publish it once in
+embeds the YouTube video (`QxXtlRUO9bU`, the default in `Tools/build_site.py`; override it with `TRAILER_YT_ID` or a
+local `Trailer/youtube.txt`); the MP4 never goes into the site or the repository. Publish it once in
 the repository settings: Settings -> Pages -> Source: **Deploy from a branch**, branch `master`, folder `/docs`. There
 is also a workflow (`.github/workflows/pages.yml`) for the **GitHub Actions** source; it needs `.github/` to be
 tracked by git.
@@ -259,7 +269,7 @@ finish off, and `--help` also shows the single-shot preview commands in the scri
 ### Make the website
 
 ```bash
-TRAILER_YT_ID=<video id> python3 Tools/build_site.py   # rebuild docs/ from the ship data, components, renders, stills and the YouTube id (needs Pillow and ffmpeg)
+python3 Tools/build_site.py          # rebuild docs/ from the ship data, components, renders, stills and the YouTube trailer id (needs Pillow and ffmpeg)
 ```
 
 Preview locally: `python3 -m http.server 8765 --directory docs`, then open http://localhost:8765/.

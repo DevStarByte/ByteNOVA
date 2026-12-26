@@ -11,9 +11,8 @@ Reads the real game data so the site stays true to the project:
 - Trailer/ByteNOVA_trailer_poster.jpg poster
 - /tmp/trailer_frames          raw trailer frames for the screen gallery (optional, ffmpeg fallback)
 
-The trailer video is embedded from YouTube. Set the video id in Trailer/youtube.txt (just the id, or a full link)
-or in the TRAILER_YT_ID environment variable; without an id the Play button shows a "coming soon" state unless a
-local preview file docs/assets/video/trailer.mp4 exists.
+The trailer video is embedded from YouTube (default video id in DEFAULT_YT_ID below; override it with the
+TRAILER_YT_ID environment variable or a local Trailer/youtube.txt holding the id or a full link).
 
 Usage: python3 Tools/build_site.py [--stills-only] [--no-images]
 Sources: Tools/site/style.css, app.js, ships.js (copied to docs/assets/).
@@ -31,10 +30,11 @@ DOCS = os.path.join(ROOT, "docs")
 SITE_SRC = os.path.join(ROOT, "Tools", "site")
 FRAMES = os.environ.get("FRAMES_DIR", "/tmp/trailer_frames")
 GITHUB = "https://github.com/DevStarByte/ByteNOVA"
+DEFAULT_YT_ID = "QxXtlRUO9bU"   # ByteNOVA trailer on YouTube: https://youtu.be/QxXtlRUO9bU
 
 
 def _youtube_id():
-    """Trailer video id: TRAILER_YT_ID env, or Trailer/youtube.txt (an id or any YouTube link)."""
+    """Trailer video id. Order: TRAILER_YT_ID env, local Trailer/youtube.txt (id or any YouTube link), then the default."""
     raw = os.environ.get("TRAILER_YT_ID", "").strip()
     path = os.path.join(ROOT, "Trailer", "youtube.txt")
     if not raw and os.path.exists(path):
@@ -43,7 +43,9 @@ def _youtube_id():
     m = re.search(r"(?:v=|youtu\.be/|shorts/|embed/)([A-Za-z0-9_-]{11})", raw)
     if m:
         return m.group(1)
-    return raw if re.fullmatch(r"[A-Za-z0-9_-]{11}", raw) else ""
+    if re.fullmatch(r"[A-Za-z0-9_-]{11}", raw):
+        return raw
+    return DEFAULT_YT_ID
 
 
 YT_ID = _youtube_id()
