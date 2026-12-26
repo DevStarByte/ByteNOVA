@@ -14,22 +14,32 @@
 
 ## Trailer
 
-<p align="center">
-  <a href="Trailer/ByteNOVA_trailer.mp4">
-    <img src="Trailer/ByteNOVA_trailer_preview.gif" alt="ByteNOVA trailer preview" width="100%">
-  </a>
-</p>
+The 65 s trailer is on YouTube (link added when the upload is live). It is rendered from the real game scenes, not from
+concept art: Veyra Highport and its west wing, Ores Mining Outpost, Kessin Claim, Aurax Refinery, the Kestrel, the Petrel,
+the Thel trio, a live dogfight in the belt (a Petrel GS-1 against a Redwake Mako and a Thel Nym, flown by the game's own
+AI pilots, with guns, tracers and shields), the inside of Veyra Highport (the concourse operations board and the Long
+Haul cantina) and the Highport hangar with two ships on the pads.
 
-<p align="center">
-  This preview loops without sound.<br>
-  <a href="Trailer/ByteNOVA_trailer.mp4">Open the full trailer with sound</a> (MP4, 46 s, 39 MB)
-</p>
+When a ship or a station changes, rebuild the trailer with `Tools/make_trailer.sh`; it renders in full HD (1920 x 1080)
+by default and writes the MP4, poster and GIF preview into `Trailer/` for the YouTube upload. The `Trailer/` folder is
+local only and is not tracked in git. The [website](https://devstarbyte.github.io/ByteNOVA/) shows frames from the
+trailer and plays the YouTube upload.
 
-The trailer is rendered from the real game scenes, not from concept art: Veyra Highport and its west wing, Ores Mining
-Outpost, Kessin Claim, Aurax Refinery, the Kestrel, the Petrel, the Thel trio and the Highport hangar with two ships on
-the pads. The still frame is in [Trailer/ByteNOVA_trailer_poster.jpg](Trailer/ByteNOVA_trailer_poster.jpg). When a ship
-or a station changes, rebuild the trailer with `Tools/make_trailer.sh`; the shot list and options are in
-[Trailer/README.md](Trailer/README.md).
+## Website
+
+**https://devstarbyte.github.io/ByteNOVA/** hosts the project site (GitHub Pages, served from the `docs/` folder on
+`master`). It has an intro page with the trailer and the screens, a walk through the ship interiors and stations, and a
+shipyard list of all 21 ships: filter by yard, search, sort, and open any hull for its full game specification (hull
+size, mass, integrity, reactor, drive, shield, sensor, cargo, weapons, walkable zones and shipyard price) with extra
+views of its cabin and exterior.
+
+The site is generated, not hand-written: `python3 Tools/build_site.py` reads `Data/Ships`, `Data/Components`, the
+economy file, the brand renders and the trailer, and writes `docs/` (templates in `Tools/site/`). The trailer player
+embeds the YouTube upload: set `TRAILER_YT_ID` to the video id or watch link (or put it in the local, untracked
+`Trailer/youtube.txt`) and run the generator; the MP4 never goes into the site or the repository. Publish it once in
+the repository settings: Settings -> Pages -> Source: **Deploy from a branch**, branch `master`, folder `/docs`. There
+is also a workflow (`.github/workflows/pages.yml`) for the **GitHub Actions** source; it needs `.github/` to be
+tracked by git.
 
 ---
 
@@ -237,12 +247,25 @@ godot-mono --path . -- --steam-join=<lobby id>           # join a Steam lobby by
 ### Make the trailer
 
 ```bash
-Tools/make_trailer.sh                # render the shots, then build the MP4, poster and GIF preview (needs a display, Python with numpy and Pillow, ffmpeg)
+Tools/make_trailer.sh                # render the shots, capture the battle and station interior, then build the full HD MP4, poster and GIF preview (needs a display, Python with numpy and Pillow, ffmpeg)
 Tools/make_trailer.sh --build-only   # reuse the frames in /tmp/trailer_frames and only build the video, poster and GIF
 Tools/make_trailer.sh --help         # options and environment variables
 ```
 
-See [Trailer/README.md](Trailer/README.md) for the shot list and single-shot preview commands.
+The `Trailer/` outputs are local only (ignored by git). `Tools/make_trailer.sh --help` lists the options; `WIDTH` and
+`HEIGHT` select the resolution (`1920x1080` default, `2560x1440`, `3840x2160`), `TRAILER_LOOK=0` turns the cinematic
+finish off, and `--help` also shows the single-shot preview commands in the script header and in TD-107 to TD-111.
+
+### Make the website
+
+```bash
+TRAILER_YT_ID=<video id> python3 Tools/build_site.py   # rebuild docs/ from the ship data, components, renders, stills and the YouTube id (needs Pillow and ffmpeg)
+```
+
+Preview locally: `python3 -m http.server 8765 --directory docs`, then open http://localhost:8765/.
+To publish on GitHub Pages, set Settings → Pages → Build and deployment once: **Deploy from a branch**, branch
+`master`, folder `/docs` (no workflow needed). See TD-110 in
+[Documentation/TECHNICAL_DECISIONS.md](Documentation/TECHNICAL_DECISIONS.md).
 
 ## Co-op over Steam (first slice, TD-077)
 
@@ -301,4 +324,4 @@ maps a material needs into `Assets/Textures/<Id>/`; set mipmaps on, and normal m
 | [TECHNICAL_DECISIONS](Documentation/TECHNICAL_DECISIONS.md) | Decision log with trade-offs |
 | [SYSTEM_STATUS](Documentation/SYSTEM_STATUS.md) | What actually works today; session hand-off |
 | [Ship manufacturers](Documentation/SHIP_MANUFACTURERS.md) | The 21 ships, their yards and lore |
-| [Trailer](Trailer/README.md) | Trailer shots, poster, GIF preview and rebuild commands |
+| [Website](docs/index.html) | Generated project site (source: `Tools/build_site.py`, `Tools/site/`) published with GitHub Pages |

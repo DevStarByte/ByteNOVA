@@ -1797,3 +1797,88 @@ the letterbox bars (104 px, 2.3:1), crossfades, title cards and end card (PIL, A
 mode), so a reshaped model or moved station needs a new still check (`stills shot=<name>` argument) and, when only one
 shot changed, only that shot is re-rendered before the rebuild. **Check:** full render logged `TRAILER_FRAMES 1383`, ffprobe
 shows 1600x900, 30 fps, 46.1 s, h264 + AAC stereo; frames pulled from the MP4 confirm the titles, cuts and end card.
+
+
+### TD-108: Battle shot in the trailer (2026-12-26)
+The trailer now includes 11 s of real combat, captured from the running game instead of posed scenes. **How:** a new
+diagnostics node (`Core/Diagnostics/BattleTrailer.cs`, started by `--trailer-battle[=seconds]` in `GameBootstrap`) puts
+three ships of the main scene into the belt ahead of the start point: the Petrel GS-1 (`PlayerPetrel`) as the hero and a
+Redwake Mako (`PlayerMako`) plus a Thel Nym (`PlayerNym`, set to the `pirates` faction) as raiders. Each gets a real
+`AiPilot`; the starter Kestrel and the den pirates are hidden or disabled for the shot. The node holds the triggers for
+the exchange, adds a soft key light that rides with the camera, hides the UI layers and drives an external camera that
+sweeps from the rear quarter to the side of the Petrel, pushing in while it looks a little ahead towards the nearest
+living raider. Godot Movie Maker records it as PNG frames (`--write-movie ... --fixed-fps 30`); `Tools/make_trailer.sh`
+drops the first 3 frames (camera setup), copies 330 frames (11 s) into the frame folder as `battle_*.png` and then runs
+`Tools/build_trailer.py`, which gained a "PIRATES IN THE BELT" card, a G minor chord for the shot and a shorter pulse
+section. **Trade-off:** the raiders are not weakened, so no kill (and no explosion) is forced; the shot relies on flying,
+tracers, shield ripples and hits (last test: 30 hero shots, 66 raider shots, 57 hits, 0 kills). **Check:** the capture log
+prints the ship models and the shot/kill counts; frames from the MP4 show the Petrel with its shield ripple, orange
+tracers and raiders in an asteroid field.
+
+
+### TD-109: Station interior shots and an epic score for the trailer (2026-12-26)
+The trailer now mixes the cinematic scene shots with real gameplay captures and has a bigger score. **Interior:**
+`Core/Diagnostics/InteriorTrailer.cs` (`--trailer-interior[=seconds]` in `GameBootstrap`) stages the same start as
+`--docked` (ship clamped on Highport's pad, player on the deck), hides the UI layers and moves a free camera that is
+reparented to the player's station grid: 0..4.5 s glides west along the concourse past the shops and the trade terminal
+towards the operations board ("VEYRA HIGHPORT OPERATIONS", pads, traffic), 4.5..8.0 s glides from the west doorway to the
+Long Haul cantina bar with its warm menu boards. Movie Maker records 9 s as PNG frames; `Tools/make_trailer.sh` skips the
+first 3 frames and splits them into `concourse_*.png` (135) and `cantina_*.png` (105). Cards: "WALK THE STATION" and
+"THE LONG HAUL CANTINA · VEYRA HIGHPORT". **Music:** `build_audio` in `Tools/build_trailer.py` was rewritten at 100 BPM:
+per-shot pads with an octave shimmer, sub bass, taiko war drums (every eighth with accents in the battle, half-time in the
+concourse and cantina), kick, snare on 2 and 4, crash cymbals and a soft boom on the key cuts, eighth-note bass pulse,
+16th arpeggio, a short lead motif over the ship showcase, battle and hangar, brass-like stabs on battle downbeats, and two
+risers (into the battle and into the end card). **Trade-off:** the score is synthesised with numpy and not mixed by ear;
+it was checked by level only. **Check:** the full `Tools/make_trailer.sh` run logs every capture and builds 1953 frames;
+the audio prints no errors, peaks at 0.94 and rises from about 0.12 RMS in the intro to 0.21 in the battle.
+
+
+### TD-110: Project website on GitHub Pages (2026-12-26)
+The project has a public site at https://devstarbyte.github.io/ByteNOVA/, served from `docs/` on `master` by GitHub
+Pages (free for public repositories; static files only, no server code). Two pages: `index.html` (intro with the
+trailer, telemetry strip, a pitch, walkable-interior tiles, twelve clean trailer stills as screens, a featured-ship row,
+and build commands) and `ships.html` (all 21 hulls: yard chips, search, sort, and a detail dialog with the full spec and
+extra views). **Data:** `Tools/build_site.py` reads `Data/Ships/*.json`, `Data/Components/*.json` and the shipyard
+prices in `Data/Economy/halden_economy.json`, and writes `docs/assets/js/ships-data.js`; nothing on the site is typed by
+hand. Yard mottos and blurbs come from the manufacturers' READMEs. Images are downscaled copies of the brand renders
+(hero + gallery views per ship, yard logos, six interior tiles); the twelve gallery stills come from the raw trailer
+frames in `/tmp/trailer_frames` (with an ffmpeg fallback from time stamps in the MP4); the trailer MP4 (49.7 MB) and
+poster are copied into `docs/assets/video/`. **Design:** dark instrument-panel look from the brand palette (void navy,
+sunlight ink, Veyra blue), IBM Plex Sans Condensed / Sans / Mono, a cross-fading hero slideshow of clean stills instead of
+the MP4 (lighter, and no title cards behind the headline), the trailer plays in a modal with sound on request.
+**Templates:** `Tools/site/style.css`, `app.js`, `ships.js` are copied into `docs/assets/` on every build.
+**Deployment:** Pages can publish straight from the `master` branch, folder `/docs` (Settings → Pages → Deploy from a
+branch), so no CI is needed. `.github/workflows/pages.yml` is the alternative for the GitHub Actions source; this
+dev clone excludes `.github/` in `.git/info/exclude`, so that file must be force-added if Actions is preferred. **Trade-off:** `docs/` holds ~55 MB including the trailer
+duplicate, and Pages' soft traffic limit is about 100 GB per month; fine for a project page. **Check:** built with
+`python3 Tools/build_site.py` (21 ships, 6 feature tiles, 12 stills, 55.0 MB); served locally and checked in headless
+Chrome at 1440 x 900 and 390 x 844: hero and trailer modal play, 21 cards render, yard filter ("Thel" → 3), search
+("petrel" → Petrel GS-1), sort, detail dialog (16 spec rows, 2 armament rows, `#ship=petrel_gs1` deep link), Esc/close
+clears the hash, no console errors, no horizontal overflow on mobile (390 px), all page and data image references exist.
+
+
+### TD-111: Full HD trailer render and YouTube upload instead of an MP4 in git (2026-12-26)
+The trailer is now rendered in full HD (1920x1080) by default and published by uploading to YouTube; the MP4 is no longer part of the
+repository or the website. **Scaled pipeline:** `Tools/trailer.gd` defaults to 1920x1080 (`SubViewport` size follows the
+WIDTH/HEIGHT arguments). `Tools/build_trailer.py` no longer fixes 1600x900: it reads the output size from the first
+frame, scales the letterbox bars with the frame height (`BAR = 104 * H / 900`), and draws every title card on a
+1600x900 reference RGBA layer that is resampled with LANCZOS to the frame size, so type, tracking and gradient bands
+scale exactly. Encoding switches to H.264 `preset fast`, `crf 16`, AAC 256k above 1080p (slow/crf 17/192k at or below
+1080p). **Live captures:** Movie Maker records at the project viewport size, not at `--resolution`, because the
+project uses `canvas_items` stretch; `Tools/make_trailer.sh` therefore writes a temporary `override.cfg`
+(`window/size/viewport_width/height`, windowed, borderless) for the duration of the run and restores or removes it on
+exit, and no longer passes `--resolution`. `WIDTH` and `HEIGHT` default to 1920 and 1080; 2560x1440 gives 2K and
+3840x2160 gives 4K (both slower). **YouTube:** `Tools/build_site.py` reads the video id from `Trailer/youtube.txt` (id or any
+YouTube link) or `TRAILER_YT_ID`; the trailer modal then holds a lazy privacy-enhanced YouTube iframe
+(`youtube-nocookie.com/embed/<id>?autoplay=1`), created on open and cleared on close, plus an "Open on YouTube" link.
+Without an id the Play button shows a "Trailer on YouTube soon" state (or a local preview file if one is placed in
+`docs/assets/video/`). The whole `Trailer/` folder (MP4, poster, preview GIF, build notes) is in `.gitignore` and untracked, together with
+`docs/assets/video/trailer.mp4` and `override.cfg`; the site dropped from 55 MB to about 6 MB. The poster is downscaled to 1600 px for the site. **Trade-off:** higher resolutions cost more time and disk (4K PNG frames are about 4 MB each, full HD about 1 MB), and the
+YouTube id must be provided before the site's Play button is live. **Check:** see the final lines below.
+**Cinematic finish (same date):** `polish()` in `Tools/build_trailer.py` grades the picture area between the bars before
+the cards are drawn: bloom (highlight pass blurred at quarter size, screen-blended), contrast x1.06 and saturation
+x1.08, cool shadows and warm highlights, a soft vignette and fine film grain that is stronger in the shadows. Title
+cards stay crisp on top. `TRAILER_LOOK=0` turns the finish off. It adds about 0.12 s per 1080p frame to the build.
+**Check:** a 900p sample built from the earlier 900p frames (`/tmp/sample/ByteNOVA_trailer_sample_900p.mp4`, 4m13
+build) was inspected frame by frame: cards are crisp, stations and engines bloom softly, the interiors read warmer,
+the grain is subtle; the final full HD build with the finish is the remaining step.

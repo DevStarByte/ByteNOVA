@@ -5,3 +5,8 @@ build/
 *.user
 /android/
 __pycache__/
+
+# Trailer folder (build outputs for the YouTube upload: MP4, poster, GIF preview, local build notes): never committed
+Trailer/
+docs/assets/video/trailer.mp4
+override.cfg

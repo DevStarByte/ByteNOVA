@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ships — ByteNOVA shipyard list</title>
+<meta name="description" content="All 21 ByteNOVA ships from nine yards: Kestrel, Petrel, Longmere, Solenne, Barbican, Ravelin, Tinker, Dray, Bollard, Comfrey, Eyebright, Squall, Courant, Mako, Lamprey, Barracuda, Nym, Vesh, Orru, Drover and Auger, with full specs.">
+<meta name="theme-color" content="#05090f">
+<meta property="og:title" content="Ships — ByteNOVA shipyard list">
+<meta property="og:description" content="All 21 ByteNOVA ships from nine yards: Kestrel, Petrel, Longmere, Solenne, Barbican, Ravelin, Tinker, Dray, Bollard, Comfrey, Eyebright, Squall, Courant, Mako, Lamprey, Barracuda, Nym, Vesh, Orru, Drover and Auger, with full specs.">
+<meta property="og:image" content="assets/video/poster.jpg">
+<link rel="icon" href="assets/img/favicon.png" type="image/png">
+<link rel="apple-touch-icon" href="assets/img/icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+Condensed:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/site.css">
+</head>
+<body>
+<header class="site-head">
+  <div class="wrap">
+    <a class="brand" href="index.html" aria-label="ByteNOVA home"><svg class="brand-mark" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10.5" fill="none" stroke="#7aa8cd" stroke-width="1.6"/><path d="M12 4.5 13.7 10.3 19.5 12 13.7 13.7 12 19.5 10.3 13.7 4.5 12 10.3 10.3Z" fill="#f2ebdd"/></svg><span>ByteNOVA</span></a>
+    <nav aria-label="Main">
+      <ul class="nav-links">
+        <li class="opt"><a href="index.html#trailer">Trailer</a></li>
+        <li class="opt"><a href="index.html#cockpit">Inside</a></li>
+        <li class="opt"><a href="index.html#screens">Screens</a></li>
+        <li><a href="ships.html" aria-current="page">Ships</a></li>
+        <li class="opt"><a href="index.html#build">Build</a></li>
+        <li><a href="https://github.com/DevStarByte/ByteNOVA" class="ext" target="_blank" rel="noopener">GitHub</a></li>
+      </ul>
+    </nav>
+  </div>
+</header>
+
+<section class="page-head">
+  <div class="wrap">
+    <div class="crumbs"><a href="index.html">ByteNOVA</a> / Shipyard list</div>
+    <h1>21 hulls. Nine yards.</h1>
+    <p class="lede">Every ship in the game, with the figures the game itself uses: hull size, dry mass, integrity, reactor, drive, shield, weapons, cargo and shipyard price at Veyra Highport. Pick a yard to read how it builds, or open any hull for the full file and more views.</p>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <div class="manifest-bar">
+      <div class="chips" id="yardChips" role="group" aria-label="Filter by shipyard"></div>
+      <div class="manifest-tools">
+        <div class="field"><label for="shipSearch">Search</label><input id="shipSearch" type="search" placeholder="name, yard, class" autocomplete="off"></div>
+        <div class="field"><label for="shipSort">Sort</label>
+          <select id="shipSort">
+            <option value="yard">Yard</option>
+            <option value="price-desc">Price, high first</option>
+            <option value="length">Length, longest first</option>
+            <option value="mass">Mass, heaviest first</option>
+            <option value="name">Name</option>
+          </select>
+        </div>
+      </div>
+    </div>
+    <div class="yard-banner" id="yardBanner" aria-live="polite"></div>
+    <div class="result-count" id="resultCount" aria-live="polite"></div>
+    <div class="card-grid" id="shipGrid"></div>
+    <div class="empty-state" id="emptyState" hidden><strong>No hull matches that.</strong>Try another yard or clear the search.</div>
+  </div>
+</section>
+
+<dialog class="ship-dialog" id="shipDialog" aria-label="Ship specification">
+  <button type="button" class="dlg-close" aria-label="Close specification">×</button>
+  <div class="dlg-scroll"><div id="shipDialogBody"></div></div>
+</dialog>
+
+<footer class="site-foot">
+  <div class="wrap">
+    <span>ByteNOVA · a hard sci-fi space simulation by DevStarByte. Built with Godot 4.8 and .NET 10.</span>
+    <span><a href="https://github.com/DevStarByte/ByteNOVA" target="_blank" rel="noopener">GitHub</a> &nbsp;·&nbsp; <a href="ships.html">Shipyard list</a> &nbsp;·&nbsp; <a href="index.html#trailer">Trailer</a></span>
+  </div>
+</footer>
+<script src="assets/js/ships-data.js"></script>
+<script src="assets/js/ships.js"></script>
+</body>
+</html>

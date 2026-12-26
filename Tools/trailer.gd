@@ -17,8 +17,8 @@ const SHOTS := [
 var vp: SubViewport
 var cam: Camera3D
 var outdir := "/tmp/trailer_frames"
-var W := 1600
-var H := 900
+var W := 1920
+var H := 1080
 var FPS := 30
 var stills := false
 var only := ""

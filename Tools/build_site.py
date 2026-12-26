@@ -1,0 +1,703 @@
+#!/usr/bin/env python3
+"""Build the ByteNOVA website (GitHub Pages, output in docs/).
+
+Reads the real game data so the site stays true to the project:
+- Data/Ships/*.json            hull, cabin, components of every ship
+- Data/Components/*.json       systems and weapons on each ship
+- Data/Economy/halden_economy.json  shipyard prices at Veyra Highport
+- Assets/Branding/...          ship and interior renders, logos, icons
+- Trailer/ByteNOVA_trailer.mp4 trailer (poster and, if present, a local preview; the MP4 itself is not copied:
+                                the site embeds the YouTube upload)
+- Trailer/ByteNOVA_trailer_poster.jpg poster
+- /tmp/trailer_frames          raw trailer frames for the screen gallery (optional, ffmpeg fallback)
+
+The trailer video is embedded from YouTube. Set the video id in Trailer/youtube.txt (just the id, or a full link)
+or in the TRAILER_YT_ID environment variable; without an id the Play button shows a "coming soon" state unless a
+local preview file docs/assets/video/trailer.mp4 exists.
+
+Usage: python3 Tools/build_site.py [--stills-only] [--no-images]
+Sources: Tools/site/style.css, app.js, ships.js (copied to docs/assets/).
+"""
+import html
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+DOCS = os.path.join(ROOT, "docs")
+SITE_SRC = os.path.join(ROOT, "Tools", "site")
+FRAMES = os.environ.get("FRAMES_DIR", "/tmp/trailer_frames")
+GITHUB = "https://github.com/DevStarByte/ByteNOVA"
+
+
+def _youtube_id():
+    """Trailer video id: TRAILER_YT_ID env, or Trailer/youtube.txt (an id or any YouTube link)."""
+    raw = os.environ.get("TRAILER_YT_ID", "").strip()
+    path = os.path.join(ROOT, "Trailer", "youtube.txt")
+    if not raw and os.path.exists(path):
+        with open(path, encoding="utf-8") as f:
+            raw = f.read().strip()
+    m = re.search(r"(?:v=|youtu\.be/|shorts/|embed/)([A-Za-z0-9_-]{11})", raw)
+    if m:
+        return m.group(1)
+    return raw if re.fullmatch(r"[A-Za-z0-9_-]{11}", raw) else ""
+
+
+YT_ID = _youtube_id()
+
+# ---------------------------------------------------------------- yards
+# Order follows Documentation/SHIP_MANUFACTURERS.md. Mottos and blurbs come from each yard's README.
+YARDS = {
+    "halden": dict(
+        name="Halden Orbital Works", short="Halden", niche="General-purpose working ships",
+        motto="Built to be worked.",
+        blurb="Halden Orbital Works started as the repair dock for the crews who bolted Highport together. "
+              "When the station was done the crews still needed ships, so the dock began to build them with the same "
+              "frames, plates and people. Boxy pressure hulls, wrap-on armour, exposed engine drums."),
+    "tarnholt": dict(
+        name="Tarnholt Heavy Works", short="Tarnholt", niche="Heavy haulage and mining",
+        motto="We build the frame first. Then we hang a ship in it.",
+        blurb="Tarnholt began as the repair gang of a Kessin belt ore dock, welding other yards' haulers back together "
+              "after one overload too many. Then the gang stopped patching and built its own: a bare load frame with a "
+              "cab at one end and drives at the other."),
+    "averline": dict(
+        name="Averline Coachworks", short="Averline", niche="Elegant touring and exploration",
+        motto="We build the way there.",
+        blurb="Averline began on Veyra Highport as a two-bay trim shop, refitting working hulls for owners who had come "
+              "to live aboard them. It still draws the cabin first, then the lightest shell that will hold it."),
+    "isenmark": dict(
+        name="Isenmark Arsenal", short="Isenmark", niche="Military fighters and patrol craft",
+        motto="Built to be shot at.",
+        blurb="Isenmark began as the proof house of the Halden system, where other people's armour was taken to be "
+              "fired at. After forty years of writing down how hulls fail, it started building ones that fail later."),
+    "ruddock": dict(
+        name="Ruddock Yard", short="Ruddock", niche="Cheap, rugged frontier craft",
+        motto="It flies. It'll fly tomorrow. If it doesn't, here's the spanner.",
+        blurb="Ruddock Yard began as a breaker's slip on the edge of the system, cutting up haulers whose owners had "
+              "stopped paying berth fees. The parts outlived the ships, so old Ruddock bolted the good ones back "
+              "together for miners and homesteaders no showroom would lend to."),
+    "celandine": dict(
+        name="Celandine Institute", short="Celandine", niche="Science and medical",
+        motto="We come out when others are told to stay in.",
+        blurb="The Celandine Institute began as the infirmary of a survey camp on the edge of the Halden system. When "
+              "a relief flight took nineteen hours to reach them, the camp doctor and rigger drew a better ship, and "
+              "every hull since is signed off by someone who has to work in it."),
+    "skerrow": dict(
+        name="Skerrow Speedworks", short="Skerrow", niche="Racing and fast couriers",
+        motto="Slip through.",
+        blurb="Skerrow Speedworks began as three mechanics on a ring-ice tug, betting their wages on who could thread "
+              "the Skerrow gap fastest. They hung the tug's engines on wishbones either side of the thinnest pressure "
+              "hull they could seal and have not been beaten through the gap since."),
+    "redwake": dict(
+        name="Redwake Breakers", short="Redwake", niche="Pirate raiders and rebuilt prize hulls",
+        motto="Take what floats.",
+        blurb="Redwake Breakers is a co-operative of shipwrights, salvagers and thieves working from a hidden slip on "
+              "the rim of the Kessin belt. They take prizes, cut them down, straighten the keel and bolt teeth back on: "
+              "no hull leaves with papers, none leaves without teeth."),
+    "thel": dict(
+        name="Thel Hivewrights", short="Thel", niche="Living bio-ships: scouts, haulers, pilgrims",
+        motto="The hull is not built. It is taught to grow.",
+        blurb="Thel Hivewrights are a guild of bio-growers on a warm reef that drifts through the outer belt. A Thel "
+              "hull starts as a chitin seed around a pilot's pod and is fed, trimmed and sung to until it carries a "
+              "crew, a reactor and a cargo cradle through vacuum."),
+}
+
+# ship id -> (yard, image stem). Hero image is <stem>.jpg (or <stem>_hero.jpg for Skerrow).
+HEROES = {
+    "kestrel_mk1": ("halden", "kestrel"), "petrel_gs1": ("halden", "petrel"),
+    "tarnholt_drover": ("tarnholt", "drover"), "tarnholt_auger": ("tarnholt", "auger"),
+    "averline_solenne": ("averline", "solenne"), "averline_longmere": ("averline", "longmere"),
+    "im7_ravelin": ("isenmark", "ravelin"), "im21_barbican": ("isenmark", "barbican"),
+    "ruddock_tinker": ("ruddock", "tinker"), "ruddock_dray": ("ruddock", "dray"), "ruddock_bollard": ("ruddock", "bollard"),
+    "comfrey_ra2": ("celandine", "comfrey"), "eyebright_sv4": ("celandine", "eyebright"),
+    "squall_sr1": ("skerrow", "squall"), "courant_sc2": ("skerrow", "courant"),
+    "redwake_mako": ("redwake", "mako"), "redwake_lamprey": ("redwake", "lamprey"), "redwake_barracuda": ("redwake", "barracuda"),
+    "thel_nym": ("thel", "nym"), "thel_vesh": ("thel", "vesh"), "thel_orru": ("thel", "orru"),
+}
+
+CLASS_LABELS = {
+    "LightFighter": "Light fighter", "PatrolGunboat": "Patrol gunboat", "ScienceVessel": "Science vessel",
+    "Salvage tug": "Salvage tug", "Runabout": "Runabout", "Explorer": "Explorer", "Tourer": "Tourer",
+    "Ambulance": "Ambulance", "Courier": "Courier", "Interceptor": "Interceptor", "Corvette": "Corvette",
+    "Gunboat": "Gunboat", "Raider": "Raider", "Cutter": "Cutter", "Mining": "Mining ship", "Hauler": "Hauler",
+    "Scout": "Scout", "Pilgrim": "Pilgrim", "Racer": "Racer",
+}
+
+# Trailer stills: (key, shot frame in /tmp/trailer_frames, fallback time in the MP4 in seconds, caption, wide)
+STILLS = [
+    ("highport", ("highport", 60), 6.5, "Veyra Highport · Halden system", False),
+    ("highport2", ("highport2", 70), None, "Veyra Highport · west wing and bay 01", False),
+    ("ores", ("ores", 75), 16.4, "Ores Mining Outpost · ore silos and smelter", False),
+    ("kessin", ("kessin", 75), 21.4, "Kessin Claim · asteroid mining", False),
+    ("aurax", ("aurax", 75), 26.4, "Aurax Refinery · tank farm and flare stack", False),
+    ("kestrel", ("kestrel", 40), None, "Kestrel Mk I · Halden Orbital Works", False),
+    ("petrel", ("petrel", 40), None, "Petrel GS-1 · Halden Orbital Works", False),
+    ("thel", ("thel", 45), None, "Thel Hive-fleet · Nym, Vesh and Orru", False),
+    ("battle", ("battle", 90), 34.4, "Raiders in the belt · live AI gunfight", False),
+    ("concourse", ("concourse", 65), 45.3, "Veyra Highport concourse · operations board", False),
+    ("cantina", ("cantina", 60), 49.8, "The Long Haul cantina", False),
+    ("hangar", ("hangar", 70), 53.3, "Highport hangar · land, step out, walk", False),
+]
+
+FEATURES = [
+    ("averline/longmere_saloon", "tile-wide", "Longmere saloon · Averline Coachworks"),
+    ("celandine/comfrey_treatment_bay", "tile-narrow", "Comfrey RA-2 treatment bay · Celandine Institute"),
+    ("halden/petrel_cargo", "tile-quad", "Petrel GS-1 cargo hold"),
+    ("thel/nym_cockpit", "tile-quad", "Thel Nym cockpit"),
+    ("skerrow/squall_cabin", "tile-quad", "Squall SR-1 cabin"),
+    ("redwake/mako_cabin", "tile-quad", "Redwake Mako cabin"),
+]
+
+
+# ---------------------------------------------------------------- helpers
+def e(s):
+    return html.escape(str(s), quote=True)
+
+
+def n(v, d=0):
+    if v is None:
+        return "—"
+    return f"{v:,.{d}f}"
+
+
+def load_json(path):
+    with open(path, encoding="utf-8") as f:
+        return json.load(f)
+
+
+def build_data():
+    """Read ship + component + economy data and return (ships, comps)."""
+    comps = {}
+    for fn in sorted(os.listdir(os.path.join(ROOT, "Data", "Components"))):
+        if fn.endswith(".json"):
+            for c in load_json(os.path.join(ROOT, "Data", "Components", fn)):
+                comps[c["id"]] = c
+    eco = load_json(os.path.join(ROOT, "Data", "Economy", "halden_economy.json"))
+    prices = {o["ship"]: o["price"] for o in eco.get("shipyard", [])}
+    ships = []
+    for fn in sorted(os.listdir(os.path.join(ROOT, "Data", "Ships"))):
+        if not fn.endswith(".json"):
+            continue
+        d = load_json(os.path.join(ROOT, "Data", "Ships", fn))
+        sid = d["id"]
+        yard, stem = HEROES[sid]
+        hull = d["hull"]
+        parts = [comps.get(c["component"], {}) for c in d.get("components", [])]
+        by_type = {}
+        for c in parts:
+            by_type.setdefault(c.get("type", "?"), []).append(c)
+
+        def first(t):
+            lst = by_type.get(t) or []
+            return lst[0] if lst else None
+
+        weapons = []
+        for w in by_type.get("weapon", []):
+            hit = next((x for x in weapons if x["name"] == w["name"]), None)
+            info = dict(name=w["name"], count=1, damage=w.get("damage"), fireIntervalS=w.get("fireIntervalS"),
+                        muzzleVelocityMps=w.get("muzzleVelocityMps"), ammoCapacity=w.get("ammoCapacity", 0))
+            if hit:
+                hit["count"] += 1
+            else:
+                weapons.append(info)
+        reactor = first("reactor")
+        drive = first("engine")
+        shield = first("shield")
+        sensor = first("sensor")
+        rack = first("missile_rack")
+        cargo = sum(c.get("capacityM3", 0) for c in by_type.get("cargo", []))
+        hardpoints = sum(1 for c in by_type.get("hardpoint", []))
+        decoys = sum(int(c.get("charges", c.get("count", c.get("decoys", 0)) or 0)) for c in by_type.get("decoy_dispenser", []))
+        cabin = d.get("cabin", {})
+        zones = [dict(name=z.get("name", z.get("id")), volumeM3=z.get("volumeM3")) for z in cabin.get("zones", [])]
+        ships.append(dict(
+            id=sid, name=d["model"], yard=yard, yardName=d["manufacturer"], classification=d["classification"],
+            classLabel=CLASS_LABELS.get(d["classification"], d["classification"]),
+            price=prices.get(sid),
+            lengthM=hull["length"], widthM=hull["width"], heightM=hull["height"],
+            massKg=hull["structureMassKg"], integrity=hull["integrity"],
+            propellantKg=d.get("propellantCapacityKg"), cabinM3=cabin.get("volumeM3"),
+            airlocks=len(cabin.get("airlocks", [])), zones=zones,
+            reactor=dict(name=reactor["name"], outputW=reactor.get("outputW")) if reactor else None,
+            drive=dict(name=drive["name"], thrustN=drive.get("thrustN"), ispS=drive.get("ispS")) if drive else None,
+            shield=dict(name=shield["name"], capacity=shield.get("capacity"), regenPerSecond=shield.get("regenPerSecond")) if shield else None,
+            sensor=dict(name=sensor["name"], rangeM=sensor.get("rangeM"), lockTimeS=sensor.get("lockTimeS")) if sensor else None,
+            missiles=dict(name=rack["name"], count=rack.get("missiles"), damage=rack.get("damage"),
+                          maxLaunchRangeM=rack.get("maxLaunchRangeM")) if rack else None,
+            cargoM3=cargo, hardpoints=hardpoints, decoys=decoys or None,
+            weapons=weapons,
+            gallery=[],  # filled by prepare_images
+        ))
+    return ships, comps
+
+
+# ---------------------------------------------------------------- images
+def save_jpg_cover(img, path, width, quality=82):
+    from PIL import Image
+    if img.mode not in ("RGB", "L"):
+        img = img.convert("RGB")
+    if img.width > width:
+        img = img.resize((width, round(img.height * width / img.width)), Image.LANCZOS)
+    img.save(path, "JPEG", quality=quality, optimize=True, progressive=True)
+
+
+def copy_logo(src, dst, size=256):
+    from PIL import Image
+    im = Image.open(src).convert("RGBA")
+    im.thumbnail((size, size), Image.LANCZOS)
+    if im.size != (size, size):
+        canvas = Image.new("RGBA", (size, size), (0, 0, 0, 0))
+        canvas.paste(im, ((size - im.width) // 2, (size - im.height) // 2), im)
+        im = canvas
+    im.save(dst, "PNG", optimize=True)
+
+
+def ffmpeg_still(video, t, dst, width=1280):
+    cmd = ["ffmpeg", "-y", "-loglevel", "error", "-ss", f"{t:.2f}", "-i", video, "-frames:v", "1",
+           "-vf", f"scale={width}:-2", "-q:v", "3", dst]
+    subprocess.run(cmd, check=True)
+
+
+def prepare_images(ships):
+    from PIL import Image
+    img_dir = os.path.join(DOCS, "assets", "img")
+    for sub in ("ships", "logos", "stills", "site", "video"):
+        os.makedirs(os.path.join(img_dir, sub), exist_ok=True)
+
+    # yard logos
+    for slug in YARDS:
+        src = os.path.join(ROOT, "Assets", "Branding", "Manufacturers", slug, "logo.png")
+        if os.path.exists(src):
+            copy_logo(src, os.path.join(img_dir, "logos", slug + ".png"), 256)
+        YARDS[slug]["logo"] = f"assets/img/logos/{slug}.png"
+
+    # site icon
+    icon = os.path.join(ROOT, "Assets", "Branding", "icon_512.png")
+    if os.path.exists(icon):
+        copy_logo(icon, os.path.join(img_dir, "icon.png"), 256)
+        copy_logo(icon, os.path.join(img_dir, "favicon.png"), 64)
+
+    # ship heroes, galleries
+    for s in ships:
+        yard, stem = HEROES[s["id"]]
+        folder = os.path.join(ROOT, "Assets", "Branding", "Manufacturers", yard)
+        hero = None
+        for cand in (stem + "_hero.jpg", stem + ".jpg"):
+            p = os.path.join(folder, cand)
+            if os.path.exists(p):
+                hero = p
+                break
+        if not hero:
+            print("WARN no hero image for", s["id"])
+            continue
+        hero_name = s["id"] + ".jpg"
+        save_jpg_cover(Image.open(hero), os.path.join(img_dir, "ships", hero_name), 1024)
+        s["image"] = "assets/img/ships/" + hero_name
+        gallery = [dict(src=s["image"], label=s["name"] + " · exterior")]
+        extras = []
+        for fn in sorted(os.listdir(folder)):
+            if fn == os.path.basename(hero) or not fn.endswith(".jpg"):
+                continue
+            if fn.startswith(stem + "_"):
+                extras.append(fn)
+        suffix_order = {"rear": 1, "side": 1, "stern": 2, "spine": 2, "engineering": 3, "bridge": 4, "cockpit": 5,
+                        "saloon": 6, "cabin": 7, "hold": 8, "cargo": 8, "laboratory": 9, "treatment_bay": 9, "bay": 9, "crew": 9}
+        extras.sort(key=lambda f: (suffix_order.get(f[len(stem) + 1:-4], 20), f))
+
+        def lbl(fn):
+            return fn[len(stem) + 1:-4].replace("_", " ").capitalize()
+        for fn in extras:
+            out = f"{s['id']}__{fn[len(stem) + 1:-4]}.jpg"
+            save_jpg_cover(Image.open(os.path.join(folder, fn)), os.path.join(img_dir, "ships", out), 1024)
+            gallery.append(dict(src="assets/img/ships/" + out, label=s["name"] + " · " + lbl(fn)))
+        s["gallery"] = gallery
+
+    # feature tiles (interiors)
+    feature_out = []
+    for rel, css, cap in FEATURES:
+        yard, name = rel.split("/")
+        src = os.path.join(ROOT, "Assets", "Branding", "Manufacturers", yard, name + ".jpg")
+        if not os.path.exists(src):
+            print("WARN missing feature image", src)
+            continue
+        out = f"assets/img/stills/feat_{yard}_{name}.jpg"
+        save_jpg_cover(Image.open(src), os.path.join(DOCS, out.replace("/", os.sep)), 1280, 84)
+        feature_out.append(dict(src=out, css=css, caption=cap))
+
+    # trailer stills for the screen gallery
+    still_out = []
+    video = os.path.join(ROOT, "Trailer", "ByteNOVA_trailer.mp4")
+    for key, (shot, idx), vt, cap, wide in STILLS:
+        dst = os.path.join(img_dir, "stills", key + ".jpg")
+        raw = os.path.join(FRAMES, f"{shot}_{idx:05d}.png")
+        made = False
+        if os.path.exists(raw):
+            save_jpg_cover(Image.open(raw), dst, 1280, 84)
+            made = True
+        elif vt is not None and os.path.exists(video):
+            try:
+                ffmpeg_still(video, vt, dst, 1280)
+                made = True
+            except Exception as ex:  # noqa: BLE001
+                print("WARN could not make still", key, ex)
+        if made:
+            still_out.append(dict(src=f"assets/img/stills/{key}.jpg", caption=cap, wide=wide))
+        else:
+            print("WARN still skipped (no raw frame and no fallback):", key)
+
+    # poster only: the MP4 is uploaded to YouTube and never copied into docs/ (keep the play button poster light)
+    vid_dir = os.path.join(DOCS, "assets", "video")
+    os.makedirs(vid_dir, exist_ok=True)
+    stale = os.path.join(vid_dir, "trailer.mp4")
+    if os.path.exists(stale):
+        os.remove(stale)
+    src_poster = os.path.join(ROOT, "Trailer", "ByteNOVA_trailer_poster.jpg")
+    dst_poster = os.path.join(vid_dir, "poster.jpg")
+    if os.path.exists(src_poster) and (not os.path.exists(dst_poster) or os.path.getmtime(src_poster) > os.path.getmtime(dst_poster) + 1):
+        save_jpg_cover(Image.open(src_poster), dst_poster, 1600, 88)
+    return feature_out, still_out
+
+
+def write_data_js(ships):
+    os.makedirs(os.path.join(DOCS, "assets", "js"), exist_ok=True)
+    yards = {}
+    for slug, y in YARDS.items():
+        yards[slug] = dict(name=y["name"], short=y["short"], niche=y["niche"], motto=y["motto"], blurb=y["blurb"],
+                           logo=y.get("logo", f"assets/img/logos/{slug}.png"))
+    with open(os.path.join(DOCS, "assets", "js", "ships-data.js"), "w", encoding="utf-8") as f:
+        f.write("// Generated by Tools/build_site.py from Data/Ships and Data/Components. Do not edit by hand.\n")
+        f.write("window.BYTENOVA_YARDS = " + json.dumps(yards, ensure_ascii=False) + ";\n")
+        f.write("window.BYTENOVA_SHIPS = " + json.dumps(ships, ensure_ascii=False) + ";\n")
+
+
+def copy_assets():
+    os.makedirs(os.path.join(DOCS, "assets", "js"), exist_ok=True)
+    shutil.copy2(os.path.join(SITE_SRC, "style.css"), os.path.join(DOCS, "assets", "site.css"))
+    shutil.copy2(os.path.join(SITE_SRC, "app.js"), os.path.join(DOCS, "assets", "js", "app.js"))
+    shutil.copy2(os.path.join(SITE_SRC, "ships.js"), os.path.join(DOCS, "assets", "js", "ships.js"))
+    open(os.path.join(DOCS, ".nojekyll"), "w").close()
+
+
+# ---------------------------------------------------------------- page shell
+FONTS = ('<link rel="preconnect" href="https://fonts.googleapis.com">\n'
+         '<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>\n'
+         '<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+Condensed:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">')
+
+BRAND_MARK = ('<svg class="brand-mark" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10.5" fill="none" stroke="#7aa8cd" stroke-width="1.6"/>'
+              '<path d="M12 4.5 13.7 10.3 19.5 12 13.7 13.7 12 19.5 10.3 13.7 4.5 12 10.3 10.3Z" fill="#f2ebdd"/></svg>')
+
+
+def header(active):
+    def item(href, label, key, ext=False, opt=False):
+        cur = ' aria-current="page"' if key == active else ""
+        cls = ' class="ext"' if ext else ""
+        li = ' class="opt"' if opt else ""
+        tgt = ' target="_blank" rel="noopener"' if ext else ""
+        return f'<li{li}><a href="{href}"{cls}{cur}{tgt}>{label}</a></li>'
+    return f'''<header class="site-head">
+  <div class="wrap">
+    <a class="brand" href="index.html" aria-label="ByteNOVA home">{BRAND_MARK}<span>ByteNOVA</span></a>
+    <nav aria-label="Main">
+      <ul class="nav-links">
+        {item("index.html#trailer", "Trailer", "trailer", opt=True)}
+        {item("index.html#cockpit", "Inside", "cockpit", opt=True)}
+        {item("index.html#screens", "Screens", "screens", opt=True)}
+        {item("ships.html", "Ships", "ships")}
+        {item("index.html#build", "Build", "build", opt=True)}
+        {item(GITHUB, "GitHub", "github", ext=True)}
+      </ul>
+    </nav>
+  </div>
+</header>'''
+
+
+FOOTER = f'''<footer class="site-foot">
+  <div class="wrap">
+    <span>ByteNOVA · a hard sci-fi space simulation by DevStarByte. Built with Godot 4.8 and .NET 10.</span>
+    <span><a href="{GITHUB}" target="_blank" rel="noopener">GitHub</a> &nbsp;·&nbsp; <a href="ships.html">Shipyard list</a> &nbsp;·&nbsp; <a href="index.html#trailer">Trailer</a></span>
+  </div>
+</footer>'''
+
+
+def page(title, desc, body, active, scripts=""):
+    return f'''<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{e(title)}</title>
+<meta name="description" content="{e(desc)}">
+<meta name="theme-color" content="#05090f">
+<meta property="og:title" content="{e(title)}">
+<meta property="og:description" content="{e(desc)}">
+<meta property="og:image" content="assets/video/poster.jpg">
+<link rel="icon" href="assets/img/favicon.png" type="image/png">
+<link rel="apple-touch-icon" href="assets/img/icon.png">
+{FONTS}
+<link rel="stylesheet" href="assets/site.css">
+</head>
+<body>
+{header(active)}
+{body}
+{FOOTER}
+{scripts}
+</body>
+</html>
+'''
+
+
+# ---------------------------------------------------------------- home page
+def build_index(ships, features, stills):
+    featured = ["kestrel_mk1", "petrel_gs1", "averline_solenne", "thel_orru"]
+    by_id = {s["id"]: s for s in ships}
+    yard_logos = "".join(
+        f'<img src="assets/img/logos/{slug}.png" alt="{e(y["name"])}" title="{e(y["name"])}" loading="lazy">'
+        for slug, y in YARDS.items())
+    tiles = "\n".join(
+        f'<figure class="tile {f["css"]}"><img src="{e(f["src"])}" alt="{e(f["caption"])}" loading="lazy" width="1280" height="720"><figcaption>{e(f["caption"])}</figcaption></figure>'
+        for f in features)
+    shots = "\n".join(
+        f'<figure class="shot{" wide" if s["wide"] else ""}"><img src="{e(s["src"])}" alt="{e(s["caption"])}" loading="lazy" width="1280" height="720"><figcaption>{e(s["caption"])}</figcaption></figure>'
+        for s in stills)
+    hero_slides = "\n".join(
+        f'      <img class="hero-slide{" on" if i == 0 else ""}" src="{e(s["src"])}" alt="" width="1280" height="720" decoding="async">'
+        for i, s in enumerate(stills))
+    feat_cards = []
+    for sid in featured:
+        s = by_id.get(sid)
+        if not s:
+            continue
+        y = YARDS[s["yard"]]
+        third = f'Price<b>{n(s["price"])} cr</b>' if s.get("price") else f'Integrity<b>{n(s["integrity"])}</b>'
+        feat_cards.append(
+            f'<a class="ship-card" href="ships.html#ship={e(s["id"])}">'
+            f'<span class="thumb"><img src="{e(s["image"])}" alt="{e(s["name"])}" loading="lazy" width="1024" height="576"><span class="badge">{e(s["classLabel"])}</span></span>'
+            f'<span class="body"><span class="yard"><img src="{e(y["logo"])}" alt="" width="20" height="20">{e(s["yardName"])}</span>'
+            f'<h3>{e(s["name"])}</h3>'
+            f'<span class="mini-stats"><span>Length<b>{n(s["lengthM"], 1)} m</b></span><span>Mass<b>{n(s["massKg"] / 1000, 1)} t</b></span><span>{third}</span></span>'
+            f'</span></a>')
+
+    # trailer player: YouTube embed when the id is known, else a local preview file (dev only), else a quiet note
+    yt = YT_ID
+    local_mp4 = os.path.exists(os.path.join(DOCS, "assets", "video", "trailer.mp4"))
+    if yt or local_mp4:
+        play_btn = ('<button type="button" class="btn btn-solid" data-open-trailer><svg class="ico" viewBox="0 0 12 12" aria-hidden="true">'
+                    '<path d="M2 1.2v9.6L11 6z" fill="currentColor"/></svg>Play the trailer</button>')
+        hero_note = "65 seconds · full HD (1920 × 1080) · cut from real in-game footage"
+        if yt:
+            modal = f'''<dialog class="video-dialog" id="trailerDialog" aria-label="ByteNOVA trailer on YouTube">
+  <div class="vd-frame"><iframe id="trailerFrame" data-src="https://www.youtube-nocookie.com/embed/{e(yt)}?autoplay=1&amp;rel=0&amp;modestbranding=1" title="ByteNOVA trailer" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe></div>
+  <div class="vd-bar">
+    <span>ByteNOVA trailer · 65 s · full HD on YouTube · with sound</span>
+    <span class="vd-actions"><a class="yt-link" href="https://youtu.be/{e(yt)}" target="_blank" rel="noopener">Open on YouTube</a><button type="button" class="close-x">Close</button></span>
+  </div>
+</dialog>'''
+            yt_link = f'<a href="https://youtu.be/{e(yt)}" target="_blank" rel="noopener">Trailer on YouTube</a>'
+        else:
+            modal = '''<dialog class="video-dialog" id="trailerDialog" aria-label="ByteNOVA trailer">
+  <video id="trailerVideo" controls playsinline preload="metadata" poster="assets/video/poster.jpg">
+    <source src="assets/video/trailer.mp4" type="video/mp4">
+  </video>
+  <div class="vd-bar">
+    <span>ByteNOVA trailer · 65 s · full HD · with sound</span>
+    <button type="button" class="close-x">Close</button>
+  </div>
+</dialog>'''
+            yt_link = ""
+    else:
+        play_btn = '<span class="btn btn-solid btn-soon" aria-disabled="true">Trailer on YouTube soon</span>'
+        hero_note = "65 seconds · full HD (1920 × 1080) · cut from real in-game footage"
+        modal = ""
+        yt_link = ""
+
+    body = f'''
+<section class="hero" id="top">
+  <div class="hero-media" aria-hidden="true">
+{hero_slides}
+  </div>
+  <div class="wrap hero-inner">
+    <div class="hero-kicker">In development · Godot 4.8 and .NET · Linux and Windows</div>
+    <h1>You live in your ship.</h1>
+    <p class="hero-lede">A first-person hard sci-fi simulation: real cockpits you can walk, ships that heat up and run dry, and a living Halden system of stations, traders and pirates underneath.</p>
+    <div class="hero-actions">
+      {play_btn}
+      <a class="btn btn-ghost" href="ships.html">Browse the 21 ships</a>
+    </div>
+    <p class="hero-note">{hero_note}</p>
+  </div>
+</section>
+
+<section class="telemetry" aria-label="ByteNOVA at a glance">
+  <div class="wrap"><ul>
+    <li><div class="val">{len(ships)} hulls</div><div class="lbl">from nine yards, all walkable</div></li>
+    <li><div class="val">5 pads</div><div class="lbl">in every station hangar</div></li>
+    <li><div class="val">4 crew</div><div class="lbl">drop-in co-op over Steam</div></li>
+    <li><div class="val">Newtonian</div><div class="lbl">thrusters, gravity, heat, power</div></li>
+  </ul></div>
+</section>
+
+<section class="section" id="about">
+  <div class="wrap pitch">
+    <div>
+      <h2>No HUD. No shortcuts.<br>What you see is what the ship knows.</h2>
+      <p>Every ByteNOVA ship is a real interior: a cockpit with live displays on the glass, a cabin you can walk of 1.9 metres headroom, an engineering bay, an airlock that actually cycles. Weight, thrust, heat and propellant all act on you, and the instruments that tell you about them sit in the world, not in a corner overlay.</p>
+      <p>Around you the Halden system keeps running: Veyra Highport, the Ores mining outpost, the Kessin claim, Aurax refinery, markets and shipyards. Miners work the belt, traders run freight, pirates pick off the slow ones, and you can join any side of it.</p>
+      <div class="link-row"><a href="{GITHUB}/blob/master/README.md" target="_blank" rel="noopener">Read the README</a><a href="{GITHUB}/tree/master/Documentation" target="_blank" rel="noopener">Design documents</a></div>
+    </div>
+    <ul class="fact-list">
+      <li><span class="k">Universe</span><span class="v">Halden system: stations with hangars, markets, traders and AI traffic. Prices move; miners, traders and pirates act on their own.</span></li>
+      <li><span class="k">Ships</span><span class="v">21 hulls from nine yards, each with a generator-built scene, interior zones, airlocks and components you can physically repair.</span></li>
+      <li><span class="k">Flight</span><span class="v">Attitude and translation thrusters, assist limits, heat and power budgets, shields, plasma and ballistic guns.</span></li>
+      <li><span class="k">Work</span><span class="v">Mine asteroids, run cargo between ports, take freight contracts, fight raiders, salvage wrecks, claim bounties.</span></li>
+      <li><span class="k">Crew</span><span class="v">Steam co-op for up to four: fly together in one system, share a hull, dock and walk the same station.</span></li>
+      <li><span class="k">Bodies</span><span class="v">Gravity fields, planetary surfaces built from real terrain, EVA in vacuum, cabling fires and hull breaches to put out.</span></li>
+    </ul>
+  </div>
+</section>
+
+<section class="section" id="cockpit">
+  <div class="wrap">
+    <div class="section-head">
+      <h2>Walk inside any ship.</h2>
+      <p class="lead">Cabins, cockpits, holds and treatment bays are built by each yard in its own style. The Longmere is a saloon with a view; the Nym is grown, not welded; the Comfrey was drawn around its treatment bay.</p>
+    </div>
+    <div class="cockpit-grid">
+{tiles}
+    </div>
+  </div>
+</section>
+
+<section class="section" id="screens">
+  <div class="wrap">
+    <div class="section-head">
+      <h2>Stations, the belt and the people in it.</h2>
+      <p class="lead">Every frame below is a real game frame, captured for the trailer. Stations are assembled from hangars, concourses and cantinas, and each one sits in the belt where its ore or its trade is.</p>
+    </div>
+    <div class="screens">
+{shots}
+    </div>
+  </div>
+</section>
+
+<section class="section" id="ships">
+  <div class="wrap">
+    <div class="section-head">
+      <h2>Nine yards, {len(ships)} hulls.</h2>
+      <p class="lead">Working ships from Halden, heavy frames from Tarnholt, tourers from Averline, guns from Isenmark, bargains from Ruddock, hospital and lab craft from Celandine, speed from Skerrow, prize hulls from Redwake and living ships from Thel. Open any card for the full specification.</p>
+    </div>
+    <div class="yard-strip"><span class="count">{len(ships)} hulls · 9 yards</span><div class="yard-logos">{yard_logos}</div></div>
+    <div class="card-grid">
+{chr(10).join(feat_cards)}
+    </div>
+    <div class="link-row"><a href="ships.html">Open the full shipyard list →</a></div>
+  </div>
+</section>
+
+<section class="section band" id="build">
+  <div class="wrap band-grid">
+    <div>
+      <h2 style="font-size:clamp(2.1rem,4.4vw,3.6rem)">Built in the open, rebuilt in public.</h2>
+      <p style="margin-top:18px;color:var(--ink-soft);max-width:54ch">ByteNOVA lives on GitHub: the game, the ship data, the trailer pipeline and this website. The pages you are reading are generated from the same JSON files the game loads, so a new ship appears here as soon as it is added to the yard.</p>
+      <div class="link-row">
+        {yt_link}
+        <a href="{GITHUB}" target="_blank" rel="noopener">Source on GitHub</a>
+        <a href="{GITHUB}/tree/master/Documentation" target="_blank" rel="noopener">Technical decisions</a>
+        <a href="{GITHUB}/blob/master/Documentation/DEVELOPMENT_ROADMAP.md" target="_blank" rel="noopener">Roadmap</a>
+      </div>
+    </div>
+    <div>
+      <pre class="codeblock"><span class="c"># get the project</span>
+git clone {GITHUB}.git
+cd ByteNOVA
+
+<span class="c"># run the game</span>
+godot-mono --path .
+
+<span class="c"># rebuild the trailer and this site</span>
+Tools/make_trailer.sh
+python3 Tools/build_site.py</pre>
+    </div>
+  </div>
+</section>
+
+{modal}
+'''
+    return page(
+        "ByteNOVA — hard sci-fi space simulation",
+        "Live in your ship. A first-person hard sci-fi space simulation with 21 walkable ships, stations, mining, trade, piracy and Steam co-op. Watch the trailer.",
+        body, "trailer", '<script src="assets/js/app.js" defer></script>')
+
+
+# ---------------------------------------------------------------- ships page
+def build_ships(ships):
+    body = f'''
+<section class="page-head">
+  <div class="wrap">
+    <div class="crumbs"><a href="index.html">ByteNOVA</a> / Shipyard list</div>
+    <h1>{len(ships)} hulls. Nine yards.</h1>
+    <p class="lede">Every ship in the game, with the figures the game itself uses: hull size, dry mass, integrity, reactor, drive, shield, weapons, cargo and shipyard price at Veyra Highport. Pick a yard to read how it builds, or open any hull for the full file and more views.</p>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <div class="manifest-bar">
+      <div class="chips" id="yardChips" role="group" aria-label="Filter by shipyard"></div>
+      <div class="manifest-tools">
+        <div class="field"><label for="shipSearch">Search</label><input id="shipSearch" type="search" placeholder="name, yard, class" autocomplete="off"></div>
+        <div class="field"><label for="shipSort">Sort</label>
+          <select id="shipSort">
+            <option value="yard">Yard</option>
+            <option value="price-desc">Price, high first</option>
+            <option value="length">Length, longest first</option>
+            <option value="mass">Mass, heaviest first</option>
+            <option value="name">Name</option>
+          </select>
+        </div>
+      </div>
+    </div>
+    <div class="yard-banner" id="yardBanner" aria-live="polite"></div>
+    <div class="result-count" id="resultCount" aria-live="polite"></div>
+    <div class="card-grid" id="shipGrid"></div>
+    <div class="empty-state" id="emptyState" hidden><strong>No hull matches that.</strong>Try another yard or clear the search.</div>
+  </div>
+</section>
+
+<dialog class="ship-dialog" id="shipDialog" aria-label="Ship specification">
+  <button type="button" class="dlg-close" aria-label="Close specification">×</button>
+  <div class="dlg-scroll"><div id="shipDialogBody"></div></div>
+</dialog>
+'''
+    return page(
+        "Ships — ByteNOVA shipyard list",
+        "All 21 ByteNOVA ships from nine yards: Kestrel, Petrel, Longmere, Solenne, Barbican, Ravelin, Tinker, Dray, Bollard, Comfrey, Eyebright, Squall, Courant, Mako, Lamprey, Barracuda, Nym, Vesh, Orru, Drover and Auger, with full specs.",
+        body, "ships", '<script src="assets/js/ships-data.js"></script>\n<script src="assets/js/ships.js"></script>')
+
+
+def main():
+    os.makedirs(DOCS, exist_ok=True)
+    ships, _comps = build_data()
+    save_images = "--no-images" not in sys.argv
+    if save_images:
+        features, stills = prepare_images(ships)
+    else:
+        features, stills = [], []
+    if "--stills-only" in sys.argv:
+        print("stills and images rebuilt")
+        return
+    copy_assets()
+    write_data_js(ships)
+    index_html = build_index(ships, features, stills)
+    with open(os.path.join(DOCS, "index.html"), "w", encoding="utf-8") as f:
+        f.write(index_html)
+    with open(os.path.join(DOCS, "ships.html"), "w", encoding="utf-8") as f:
+        f.write(build_ships(ships))
+    total = sum(os.path.getsize(os.path.join(dp, fn)) for dp, _, fns in os.walk(DOCS) for fn in fns)
+    print(f"site built: {len(ships)} ships, {len(features)} feature tiles, {len(stills)} stills, docs/ {total / 1e6:.1f} MB")
+
+
+if __name__ == "__main__":
+    main()

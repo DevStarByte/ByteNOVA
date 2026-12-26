@@ -47,6 +47,24 @@ public partial class GameBootstrap : Node3D
             AddChild(new AutoplayReport { DurationS = seconds, Roam = OS.GetCmdlineUserArgs().Contains("--autoplay-roam") });
             return;
         }
+        if (OS.GetCmdlineUserArgs().FirstOrDefault(a => a.StartsWith("--trailer-interior")) is { } interior)
+        {
+            float seconds = interior.Contains('=') && float.TryParse(interior[(interior.IndexOf('=') + 1)..], System.Globalization.CultureInfo.InvariantCulture, out var ins) ? ins : 9f;
+            AddChild(new InteriorTrailer { DurationS = seconds });
+            return;
+        }
+        if (OS.GetCmdlineUserArgs().FirstOrDefault(a => a.StartsWith("--trailer-battle")) is { } battle)
+        {
+            float seconds = battle.Contains('=') && float.TryParse(battle[(battle.IndexOf('=') + 1)..], System.Globalization.CultureInfo.InvariantCulture, out var bs) ? bs : 12f;
+            AddChild(new BattleTrailer { DurationS = seconds });
+            return;
+        }
+        if (OS.GetCmdlineUserArgs().FirstOrDefault(a => a.StartsWith("--trailer")) is { } trailer)
+        {
+            float seconds = trailer.Contains('=') && float.TryParse(trailer[(trailer.IndexOf('=') + 1)..], System.Globalization.CultureInfo.InvariantCulture, out var s) ? s : 60f;
+            AddChild(new TrailerAutoplay { DurationS = seconds });
+            return;
+        }
         Input.MouseMode = Input.MouseModeEnum.Captured;
         // Quick start for testing: begin in the pilot seat instead of standing in the cabin.
         if (OS.GetCmdlineUserArgs().Contains("--seated")) Callable.From(SitPlayer).CallDeferred();
