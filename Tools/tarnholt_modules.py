@@ -34,7 +34,7 @@ def bulkhead(s, name, z, w):
     s.solid(f"Bulkhead{name}Header", (-0.45, 1.5, z - 0.1), (0.45, CEIL, z + 0.1), W)
 
 
-def crew_module(x, n, s, label, spine_name="SPINE WALK"):
+def crew_module(x, n, s, label, registry, spine_name="SPINE WALK"):
     """Cab, crew cabin and port airlock, outside and inside, with all their scripted nodes (z -13.2 to -3.5)."""
     def cab(sx):
         # rear section: belly and bilge, a side window, shoulder with a raised plate, skylight
@@ -204,7 +204,7 @@ def crew_module(x, n, s, label, spine_name="SPINE WALK"):
     for sx in (-1, 1):
         s.text(label, (sx * 2.445, -0.05 if sx > 0 else 1.28, -4.95 if sx > 0 else -8.1), (sx, 0, 0), 0.17)
         th.emblem(x, (-2.452, 0.45, -8.1) if sx < 0 else (2.452, 0.75, -5.0), (0, 0, -sx), ALONG_Y, 0.8)
-    s.text("THW-0417", (0.95, -0.55, -12.93), (0, 0, -1), 0.13)
+    s.text(registry, (0.95, -0.55, -12.93), (0, 0, -1), 0.13)
     s.text("RESCUE", (-3.835, 1.3, -4.75), (-1, 0, 0), 0.12)
 
 
@@ -399,7 +399,7 @@ def crew_module(x, n, s, label, spine_name="SPINE WALK"):
     for k, (name, page) in enumerate((("MfdRadar", 1), ("MfdSystems", 0), ("MfdNav", 3), ("MfdDamage", 2), ("MfdPower", 4))):
         s.mfd(name, on_dash(-0.98 + 0.49 * k, 0.31, 0.045), TILT, page, (0.40, 0.31))
     s.node("Airlock", "airlock", (-3.48, 0.6, PC), {"OuterOffset": vec(s.on((-5.1, 0.4, PC))), "InnerStandPoint": vec(s.on((-2.8, DECK, PC))), "AirlockId": '"port_airlock"',
-                                                   "Prompt": '"Open the outer hatch"', "OpeningCenter": vec(s.on((-3.875, 0.65, PC))), "OpeningNormal": "Vector3(-1, 0, 0)", "OpeningSize": "Vector2(1.1, 2)"})
+                                                   "Prompt": '"Open the outer hatch"', "OpeningCenter": vec(s.on((-3.875, 0.65, PC))), "OpeningNormal": "Vector3(-1, 0, 0)", "OpeningSize": "Vector2(1.1, 2)", "PanelMaterial": s.material("ochre")})
     s.node("AirlockPanel", "airlock_panel", (-2.5, 0.85, -6.84), {"AirlockId": '"port_airlock"'})
     s.node("AirlockPanelInside", "airlock_panel", (-1.84, 0.85, -6.62), {"AirlockId": '"port_airlock"'}, (0, Y90, 0))
     s.door("CockpitDoor", (0, 0.48, -9.0), "cockpit_door")

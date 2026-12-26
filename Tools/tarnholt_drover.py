@@ -15,7 +15,7 @@ x, n = th.Model(), th.Model()      # outside, inside
 s = th.Scene("Drover", "drover", "Data/Ships/tarnholt_drover.json")
 PORTALS = (-3.2, -0.4, 2.4, 5.2, 10.4)
 
-mod.crew_module(x, n, s, "DROVER\nH-96")
+mod.crew_module(x, n, s, "DROVER\nH-96", "THW-0417")
 mod.bins_module(x, s, PORTALS[:4], "OB-16   16 m³\nMAX 40 t ORE")
 mod.stern_module(x, n, s)
 mod.sails_module(x, s, 38)

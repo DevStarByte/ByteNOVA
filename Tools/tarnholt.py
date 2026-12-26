@@ -214,7 +214,7 @@ class Model:
 
     def bolts(self, m, pts, axis, r=0.022, h=0.018):
         for p in pts:
-            self.lathe(m, p, axis, [(0, r), (h, 0.8 * r), (h, 0)], 6)
+            self.lathe(m, p, axis, [(0, r), (h, 0.8 * r), (h, 0)], 6 if r > 0.015 else 4)
 
     def plate(self, m, pts, thick, c=0.008):
         """A flat convex plate: pts on its back face, thickened along the side their order turns to."""
@@ -781,7 +781,7 @@ class Scene:
         self.node(name, "repair", pos, {"Title": f'"{title}"', "Slots": f"PackedStringArray({', '.join(json.dumps(s) for s in slots)})"}, (0, yaw, 0))
 
     def door(self, name, pos, door_id, width=0.9, yaw=0.0, height=1.95):
-        self.node(name, "door", pos, {"Grid": 'NodePath("../Hull")', "Size": vec((width, height, 0.05)), "SlideAxis": "Vector3(1, 0, 0)", "PressureDoorId": f'"{door_id}"'},
+        self.node(name, "door", pos, {"Grid": 'NodePath("../Hull")', "Size": vec((width, height, 0.05)), "SlideAxis": "Vector3(1, 0, 0)", "PressureDoorId": f'"{door_id}"', "PanelMaterial": self.material("ochre2")},
                   (0, yaw, 0) if yaw else None, ("Grid", "Ship"))
 
     def cabin_light(self, name, pos, rng, energy=0.7):
