@@ -1724,3 +1724,76 @@ recipe, docks at the new pad and steps onto its walkable deck.
 on a player station; no gravitational/rotational effects beyond the existing anchor; placement tolerance is 5 km and
 construction is instant refit-free (no builder ship); module exterior boxes are visual only.
 
+
+### TD-102: Emissive bloom (2026-12-26)
+The main environment (and the main menu backdrop) now tune glow for emissive bloom: HDR threshold 0.9, intensity 0.8,
+bloom 0.15, screen blend, and glow levels 2–6 at 0.7 / 0.6 / 0.4 / 0.25 / 0.1 for a wide soft halo. **Why:** glow was
+enabled with engine defaults (intensity 0.3, bloom 0, levels 2–4), so emissive strips, screens, thrusters, tracers and
+lamps barely haloed. **Trade-off:** the lower threshold lets bright lit surfaces near 1.0 bloom too; the starfield stays
+well below it (TD-052), so stars never bloom.
+
+### TD-103: Volumetric light (2026-12-26)
+The main environment and the main menu backdrop enable volumetric fog: density 0.02, albedo (0.85, 0.9, 1), anisotropy
+0.4, length 96 m, detail spread 2.0, ambient inject 0.1, sky affect 0 and temporal reprojection on. **Why:** a thin
+medium lets the sun, cabin lights, station lamps and emissive glow show visible light shafts and haze around bright
+lights. **Trade-off:** the fog is uniform in the whole scene, so deep space keeps a faint haze; the density is low and
+sky affect is 0 so the starfield stays clear. Cost is one volumetric pass, so low-end GPUs may need it off.
+
+### TD-104: Color grading (2026-12-26)
+The main environment and the main menu backdrop enable post-process adjustments: contrast 1.06, saturation 1.08 and a
+1D LUT (`Assets/Materials/grade_1d.tres`, a `GradientTexture1D`): a mild S-curve with cool shadows and warm highlights.
+**Why:** AGX tonemapping plus the bloom and volumetric pass look flat without a grade; one shared LUT keeps the menu and
+the game consistent. **Trade-off:** the 1D LUT grades by luminance only (no per-channel split-tone); HDR output is not
+supported by Godot's color correction.
+
+### TD-105: Station designs (2026-12-26)
+The mining outpost, the Kessin claim and the refinery were instances of `Highport.tscn`, so every station looked the
+same. `Tools/station_designs.py` now generates `Scenes/Stations/OresOutpost.tscn`, `KessinClaim.tscn` and
+`AuraxRefinery.tscn` from Highport: the walkable interior, gameplay nodes, colliders and NPC layout are kept, so
+concourse staff, terminals, docking and the shipyard kiosk keep working unchanged. **What changes per station:**
+the paint of every hull, room, light and screen material (rust and amber at Ores, dark green at Kessin, ivory and
+teal at Aurax), the side names and a new hull sign, and solid exterior structures parented under `Hull/Exterior`
+(collidable through `MeshColliders` as before): four ore silos and a smelting hall with glowing stacks on the Ores
+Outpost, a clamped asteroid with drill derrick and conveyor on Kessin Claim, gas tanks, fractionation columns,
+intake horns and a flare stack on Aurax Refinery. `Scenes/Main.tscn` points OresOutpost and KessinClaim at their own
+scenes; Veyra Highport keeps the hub design and Tull Driftgate keeps its own. AuraxRefinery is generated and ready,
+but no Aurax anchor is placed in `Main.tscn` yet. **Check:** the generator refuses any new part that enters a
+walkable zone, the hangar approach, or existing hull or fitting geometry. **Trade-off:** interiors share one room
+layout; only their paint, lights and signs differ.
+
+
+### TD-106: Multiple docks and the west wing (2026-12-26)
+Every Highport-derived station now has five landing pads in its hangar and three more rooms to visit. **Pads:** the
+main `DockingPort` stays at the centre (takes any ship); `Tools/highport_scene.py` adds four berths beside and behind
+it (`BerthE1`, `BerthW1` 11 × 27 m at z -15; `BerthE2` 11 × 17 m at z -37.5; `BerthW2` 10 × 17 m at z -37.3), each a
+`DockingPort` with its own `DeckStand`, a `BoardingGantry` post and a flush deck outline ("PAD 2".."PAD 5" on the
+side walls). Berth spots keep 0.5 m off the NPC hub route points and clear of the fuel tanks, racks and cargo crates;
+ships up to 11 m wide (Kestrel, Tinker, Squall, Nym, Dray and most small hulls) use them. `OperationsDisplay` lists one line per
+pad in the hangar; `GuestBerths` now skips stations whose scene already has extra pads (Driftgate keeps the runtime
+berths for co-op). **West wing:** the concourse wing is extended 29 m west (x -70.4..-41.4, z -100.6..-57.4) with two
+new doorways in the old west wall and three rooms built by `ConcourseBuilder` at run time inside the hull grid: the
+Long Haul cantina (bar, stools, three tables with benches, provisions stall, menu boards, warm lights), the Green Bay
+hydroponics garden (four planter rows with crops and grow lights, seed bench, nutrient tanks) and the machine shop
+(two workbenches, tool board, fabricator, a core on its stand, lockers, shelves and crates), linked by partitions
+with 2.2 m doors. Exterior plating, roof plant, railings and lit window rows for the wing are generated by
+`highport_scene.py` and `highport_detail.py`; the new zones are in the generator and `station_designs.py` self-checks.
+**Trade-off:** NPC staff rotas still cover the old rooms only, so the new rooms are places to visit, not staffed
+counters; hull spacing on the pads is tight by design (0.5 m walk gaps). **Check:** doorway/floor/wall ray checks on
+the loaded station pass; Kestrel docks on BerthE1 in the co-op probe; all unit tests and `dotnet build` pass.
+
+
+### TD-107: Generated cinematic trailer (2026-12-26)
+`Trailer/ByteNOVA_trailer.mp4` is rendered from the real project scenes by two tools, not edited by hand. **Pipeline:**
+`Tools/trailer.gd` (run with `DISPLAY=:0 godot-mono --path . --script Tools/trailer.gd -- /tmp/trailer_frames 1600 900 30`)
+loads each scene under a `SubViewport` with `Main.tscn`'s WorldEnvironment and Sun, strips gameplay scripts like
+`Tools/preview.gd`, moves a camera along a slow arc per shot and writes PNG frames to `/tmp/trailer_frames/<shot>_00000.png`.
+Shots: Highport orbit, Highport rear/west wing, Ores Outpost, Kessin Claim, Aurax Refinery, Kestrel, Petrel, the Thel trio
+(Nym, Vesh, Orru), the Highport hangar with Kestrel and Tinker on the pads, and a starfield end card; 46.1 s at 30 fps
+(1383 frames). `Tools/build_trailer.py` builds a procedural numpy soundtrack (pad chords, pulse, whooshes at cuts), draws
+the letterbox bars (104 px, 2.3:1), crossfades, title cards and end card (PIL, Adwaita Sans/Mono, MenuTheme colours and
+`Assets/Branding/icon_1024.png`), pipes raw frames and WAV to ffmpeg (libx264 CRF 17, AAC 192k, faststart) and writes
+`Trailer/ByteNOVA_trailer_poster.jpg`. Driftgate is not shown because its station scene is still a grey placeholder.
+**Trade-off:** camera framing is set per shot in `Tools/trailer.gd` (scene AABBs are not reliable for ships or in headless
+mode), so a reshaped model or moved station needs a new still check (`stills shot=<name>` argument) and, when only one
+shot changed, only that shot is re-rendered before the rebuild. **Check:** full render logged `TRAILER_FRAMES 1383`, ffprobe
+shows 1600x900, 30 fps, 46.1 s, h264 + AAC stereo; frames pulled from the MP4 confirm the titles, cuts and end card.
