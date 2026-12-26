@@ -55,7 +55,21 @@ public partial class Wreck : RigidBody3D
         var grid = new ShipInterior { Name = "Hull", DeckGravity = 0f };
         wreck.AddChild(grid);
         foreach (var mesh in ship.GetNode("Hull").FindChildren("*", "MeshInstance3D", true, false).OfType<MeshInstance3D>())
-            if (mesh.Mesh != null) grid.AddChild(new MeshInstance3D { Mesh = mesh.Mesh, Transform = toShip * mesh.GlobalTransform, MaterialOverride = scorched });
+            if (mesh.Mesh != null) grid.AddChild(new MeshInstance3D { Mesh = mesh.Mesh, Visible = mesh.Visible, Transform = toShip * mesh.GlobalTransform, MaterialOverride = scorched });
+        // The outer shell and small parts: only seen, so beside the grid, where they get no colliders. Its lights stay dead.
+        foreach (var part in ship.GetNodeOrNull("Fittings")?.FindChildren("*", "GeometryInstance3D", true, false) ?? new())
+        {
+            GeometryInstance3D? copy = part switch
+            {
+                MeshInstance3D m => new MeshInstance3D { Mesh = m.Mesh },
+                MultiMeshInstance3D m => new MultiMeshInstance3D { Multimesh = m.Multimesh },
+                _ => null, // painted lettering burns off
+            };
+            if (copy == null) continue;
+            copy.Transform = toShip * ((Node3D)part).GlobalTransform;
+            copy.MaterialOverride = scorched;
+            wreck.AddChild(copy);
+        }
         foreach (var shape in ship.GetChildren().OfType<CollisionShape3D>())
             wreck.AddChild(new CollisionShape3D { Shape = shape.Shape, Transform = shape.Transform });
         foreach (var hatch in ship.GetChildren().OfType<Airlock>())

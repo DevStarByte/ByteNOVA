@@ -1,0 +1,483 @@
+{
+  "id": "comfrey_ra2",
+  "manufacturer": "Celandine Institute",
+  "model": "Comfrey RA-2",
+  "classification": "Ambulance",
+  "hull": {
+    "structureMassKg": 23000,
+    "integrity": 1100,
+    "width": 10.4,
+    "height": 5.4,
+    "length": 23.5,
+    "heatCapacityJPerK": 3400000,
+    "maxTemperatureK": 450,
+    "overheatDamagePerKelvinSecond": 0.05,
+    "signature": 1.5
+  },
+  "propellantCapacityKg": 6000,
+  "interiorGravity": 9.81,
+  "extinguisherAgentKg": 6,
+  "weaponConvergenceM": 600,
+  "cabin": {
+    "volumeM3": 150,
+    "min": [
+      -3.8,
+      -0.5,
+      -7.9
+    ],
+    "max": [
+      2.9,
+      1.85,
+      5.4
+    ],
+    "zones": [
+      {
+        "id": "cockpit",
+        "name": "Cockpit",
+        "volumeM3": 18,
+        "min": [
+          -1.6,
+          -0.5,
+          -7.9
+        ],
+        "max": [
+          1.6,
+          1.6,
+          -5.5
+        ]
+      },
+      {
+        "id": "treatment",
+        "name": "Treatment bay",
+        "volumeM3": 54,
+        "min": [
+          -2.9,
+          -0.5,
+          -5.3
+        ],
+        "max": [
+          2.9,
+          1.85,
+          -1.3
+        ]
+      },
+      {
+        "id": "receiving",
+        "name": "Receiving",
+        "volumeM3": 36,
+        "min": [
+          -1.0,
+          -0.5,
+          -1.2
+        ],
+        "max": [
+          2.9,
+          1.85,
+          2.7
+        ]
+      },
+      {
+        "id": "airlock",
+        "name": "Stretcher airlock",
+        "volumeM3": 15.9,
+        "min": [
+          -3.8,
+          -0.5,
+          -0.9
+        ],
+        "max": [
+          -1.1,
+          1.6,
+          1.9
+        ]
+      },
+      {
+        "id": "engineering",
+        "name": "Engineering",
+        "volumeM3": 25,
+        "min": [
+          -2.2,
+          -0.5,
+          2.8
+        ],
+        "max": [
+          2.2,
+          1.7,
+          5.4
+        ]
+      }
+    ],
+    "doors": [
+      {
+        "id": "cockpit_door",
+        "zones": [
+          "cockpit",
+          "treatment"
+        ],
+        "areaM2": 1.8,
+        "openS": 1.2,
+        "autoClose": true,
+        "open": true
+      },
+      {
+        "id": "treatment_door",
+        "zones": [
+          "treatment",
+          "receiving"
+        ],
+        "areaM2": 2.8,
+        "openS": 1.2,
+        "autoClose": true,
+        "open": true
+      },
+      {
+        "id": "airlock_inner",
+        "zones": [
+          "receiving",
+          "airlock"
+        ],
+        "areaM2": 2.8,
+        "openS": 1.2,
+        "autoClose": true,
+        "open": false
+      },
+      {
+        "id": "engineering_door",
+        "zones": [
+          "receiving",
+          "engineering"
+        ],
+        "areaM2": 1.8,
+        "openS": 1.2,
+        "autoClose": true,
+        "open": true
+      }
+    ],
+    "airlocks": [
+      {
+        "id": "stretcher_airlock",
+        "zone": "airlock",
+        "innerDoor": "airlock_inner",
+        "pumpKgPerS": 0.9,
+        "ventBelowPa": 5000,
+        "repressKgPerS": 2.0
+      }
+    ]
+  },
+  "assist": {
+    "maxForwardSpeed": 260,
+    "maxReverseSpeed": 70,
+    "maxLateralSpeed": 70,
+    "maxVerticalSpeed": 70,
+    "maxPitchRateDeg": 40,
+    "maxYawRateDeg": 35,
+    "maxRollRateDeg": 60,
+    "linearGain": 2.2,
+    "angularGain": 5
+  },
+  "components": [
+    {
+      "slot": "reactor",
+      "component": "hw_fr5_reactor",
+      "position": [
+        0,
+        0.4,
+        7.0
+      ]
+    },
+    {
+      "slot": "main_engine_port",
+      "component": "hw_md750_drive",
+      "position": [
+        -0.68,
+        0.5,
+        9.6
+      ]
+    },
+    {
+      "slot": "main_engine_starboard",
+      "component": "hw_md750_drive",
+      "position": [
+        0.68,
+        0.5,
+        9.6
+      ]
+    },
+    {
+      "slot": "rcs",
+      "component": "hw_rcs_pack_h",
+      "position": [
+        0,
+        -1.1,
+        0
+      ]
+    },
+    {
+      "slot": "radiator_port_upper",
+      "component": "hw_rad_panel_m",
+      "position": [
+        -2.8,
+        2.8,
+        10.3
+      ]
+    },
+    {
+      "slot": "radiator_port_lower",
+      "component": "hw_rad_panel_m",
+      "position": [
+        -3.5,
+        0.3,
+        10.3
+      ]
+    },
+    {
+      "slot": "radiator_starboard_upper",
+      "component": "hw_rad_panel_m",
+      "position": [
+        2.8,
+        2.8,
+        10.3
+      ]
+    },
+    {
+      "slot": "radiator_starboard_lower",
+      "component": "hw_rad_panel_m",
+      "position": [
+        3.5,
+        0.3,
+        10.3
+      ]
+    },
+    {
+      "slot": "shield",
+      "component": "hw_sg1_shield",
+      "position": [
+        2.0,
+        0.2,
+        5.0
+      ]
+    },
+    {
+      "slot": "sensors",
+      "component": "hw_sa2_sensor",
+      "position": [
+        0,
+        -0.4,
+        -10.9
+      ]
+    },
+    {
+      "slot": "cargo",
+      "component": "hw_cr2_cargo",
+      "position": [
+        1.0,
+        -1.0,
+        1.0
+      ]
+    },
+    {
+      "slot": "decoy_port",
+      "component": "hw_cd16_decoy_dispenser",
+      "position": [
+        -2.0,
+        -0.7,
+        7.4
+      ]
+    },
+    {
+      "slot": "decoy_starboard",
+      "component": "hw_cd16_decoy_dispenser",
+      "position": [
+        2.0,
+        -0.7,
+        7.4
+      ]
+    },
+    {
+      "slot": "life_support",
+      "component": "hw_ls6_life_support",
+      "position": [
+        -1.8,
+        0.2,
+        4.2
+      ]
+    },
+    {
+      "slot": "long_range_drive",
+      "component": "hw_lr1_drive",
+      "position": [
+        0,
+        0.5,
+        8.4
+      ]
+    }
+  ],
+  "hullSections": [
+    {
+      "name": "nose",
+      "min": [
+        -1.9,
+        -1.4,
+        -11.7
+      ],
+      "max": [
+        1.9,
+        1.2,
+        -9.4
+      ],
+      "slots": [
+        "sensors"
+      ]
+    },
+    {
+      "name": "cockpit",
+      "min": [
+        -3.0,
+        -0.8,
+        -9.4
+      ],
+      "max": [
+        3.0,
+        2.4,
+        -5.4
+      ],
+      "slots": [],
+      "pressurized": true
+    },
+    {
+      "name": "treatment",
+      "min": [
+        -3.9,
+        -0.8,
+        -5.4
+      ],
+      "max": [
+        3.9,
+        2.65,
+        -1.2
+      ],
+      "slots": [],
+      "pressurized": true
+    },
+    {
+      "name": "receiving",
+      "min": [
+        -1.0,
+        -0.8,
+        -1.2
+      ],
+      "max": [
+        4.1,
+        2.65,
+        2.8
+      ],
+      "slots": [],
+      "pressurized": true
+    },
+    {
+      "name": "airlock",
+      "min": [
+        -4.2,
+        -0.8,
+        -1.2
+      ],
+      "max": [
+        -1.0,
+        2.65,
+        2.8
+      ],
+      "slots": [],
+      "pressurized": true
+    },
+    {
+      "name": "engineering",
+      "min": [
+        -3.9,
+        -0.8,
+        2.8
+      ],
+      "max": [
+        3.9,
+        2.6,
+        5.5
+      ],
+      "slots": [
+        "life_support",
+        "shield"
+      ],
+      "pressurized": true
+    },
+    {
+      "name": "keel",
+      "min": [
+        -3.6,
+        -1.6,
+        -9.4
+      ],
+      "max": [
+        3.6,
+        -0.8,
+        5.5
+      ],
+      "slots": [
+        "rcs",
+        "cargo"
+      ]
+    },
+    {
+      "name": "engine",
+      "min": [
+        -3.3,
+        -1.5,
+        5.5
+      ],
+      "max": [
+        3.3,
+        2.5,
+        11.3
+      ],
+      "slots": [
+        "reactor",
+        "main_engine_port",
+        "main_engine_starboard",
+        "long_range_drive",
+        "decoy_port",
+        "decoy_starboard"
+      ]
+    },
+    {
+      "name": "petals_port",
+      "min": [
+        -5.2,
+        -1.6,
+        8.9
+      ],
+      "max": [
+        -1.9,
+        3.9,
+        12.0
+      ],
+      "slots": [
+        "radiator_port_upper",
+        "radiator_port_lower"
+      ]
+    },
+    {
+      "name": "petals_starboard",
+      "min": [
+        1.9,
+        -1.6,
+        8.9
+      ],
+      "max": [
+        5.2,
+        3.9,
+        12.0
+      ],
+      "slots": [
+        "radiator_starboard_upper",
+        "radiator_starboard_lower"
+      ]
+    }
+  ]
+}

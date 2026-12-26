@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <title>Averline Coachworks</title>
+  <defs>
+    <mask id="gap"><rect width="1024" height="1024" fill="#fff"/>
+      <path d="M20 716 C300 770 660 650 1010 392" fill="none" stroke="#000" stroke-width="132"/></mask>
+  </defs>
+  <g fill="#C97B4F">
+    <!-- the hoop: one arch, heavy at the crown, lighter at the feet -->
+    <path mask="url(#gap)" d="M150 944 C206 500 336 72 524 72 C712 72 828 500 880 944 L790 944 C728 560 640 250 520 250 C402 250 304 560 240 944 Z"/>
+    <!-- the sheer line: one stroke, nose to tail, swelling amidships -->
+    <path d="M20 712 C330 726 670 610 1008 380 C710 708 340 834 20 712 Z"/>
+  </g>
+</svg>
