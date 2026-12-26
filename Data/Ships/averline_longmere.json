@@ -1,0 +1,105 @@
+{
+  "id": "averline_longmere",
+  "manufacturer": "Averline Coachworks",
+  "model": "Longmere",
+  "classification": "Explorer",
+  "hull": {
+    "structureMassKg": 47000,
+    "integrity": 1900,
+    "width": 15.0,
+    "height": 8.0,
+    "length": 33.9,
+    "heatCapacityJPerK": 6800000,
+    "maxTemperatureK": 450,
+    "overheatDamagePerKelvinSecond": 0.05,
+    "signature": 1.9
+  },
+  "propellantCapacityKg": 19000,
+  "interiorGravity": 9.81,
+  "extinguisherAgentKg": 6,
+  "weaponConvergenceM": 600,
+  "cabin": {
+    "volumeM3": 279,
+    "min": [-2.5, -0.5, -12.9],
+    "max": [2.5, 2.05, 11.85],
+    "zones": [
+      {"id": "bridge", "name": "Bridge", "volumeM3": 40, "min": [-1.6, -0.5, -12.9], "max": [1.6, 1.2, -8.6]},
+      {"id": "laboratory", "name": "Survey laboratory", "volumeM3": 46, "min": [-2.2, -0.5, -8.6], "max": [2.2, 1.95, -4.65]},
+      {"id": "quarters", "name": "Crew quarters", "volumeM3": 66, "min": [-2.5, -0.5, -4.65], "max": [2.5, 2.05, 1.05]},
+      {"id": "saloon", "name": "Saloon", "volumeM3": 56, "min": [-2.5, -0.5, 1.05], "max": [2.5, 2.05, 5.75]},
+      {"id": "lobby", "name": "Equipment lobby", "volumeM3": 22, "min": [-0.6, -0.5, 5.75], "max": [2.5, 2.05, 8.15]},
+      {"id": "airlock", "name": "Airlock", "volumeM3": 8.5, "min": [-2.45, -0.5, 5.85], "max": [-0.65, 1.75, 8.05]},
+      {"id": "engineering", "name": "Engineering", "volumeM3": 40.5, "min": [-1.7, -0.5, 8.15], "max": [1.7, 1.65, 11.85]}
+    ],
+    "doors": [
+      {"id": "bridge_door", "zones": ["bridge", "laboratory"], "areaM2": 2.2, "openS": 1.2, "autoClose": true, "open": true},
+      {"id": "quarters_door", "zones": ["laboratory", "quarters"], "areaM2": 1.8, "openS": 1.2, "autoClose": true, "open": true},
+      {"id": "saloon_door", "zones": ["quarters", "saloon"], "areaM2": 1.8, "openS": 1.2, "autoClose": true, "open": true},
+      {"id": "lobby_door", "zones": ["saloon", "lobby"], "areaM2": 1.8, "openS": 1.2, "autoClose": true, "open": true},
+      {"id": "airlock_inner", "zones": ["lobby", "airlock"], "areaM2": 1.8, "openS": 1.2, "autoClose": true, "open": false},
+      {"id": "engineering_door", "zones": ["lobby", "engineering"], "areaM2": 1.8, "openS": 1.2, "autoClose": true, "open": true}
+    ],
+    "airlocks": [{"id": "port_airlock", "zone": "airlock", "innerDoor": "airlock_inner", "pumpKgPerS": 0.45, "ventBelowPa": 5000, "repressKgPerS": 1.0}]
+  },
+  "assist": {
+    "maxForwardSpeed": 220,
+    "maxReverseSpeed": 50,
+    "maxLateralSpeed": 50,
+    "maxVerticalSpeed": 50,
+    "maxPitchRateDeg": 28,
+    "maxYawRateDeg": 24,
+    "maxRollRateDeg": 50,
+    "linearGain": 2.0,
+    "angularGain": 5
+  },
+  "components": [
+    {"slot": "reactor", "component": "hw_fr5_reactor", "position": [0, 0.5, 12.9]},
+    {"slot": "main_engine_port", "component": "hw_md900_drive", "position": [-6.6, 2.1, 14.0]},
+    {"slot": "main_engine_starboard", "component": "hw_md900_drive", "position": [6.6, 2.1, 14.0]},
+    {"slot": "rcs", "component": "hw_rcs_pack_h", "position": [0, -1.1, 4.0]},
+    {"slot": "radiator_port_upper", "component": "hw_rad_panel_l", "position": [-6.5, 3.0, 11.4]},
+    {"slot": "radiator_port_lower", "component": "hw_rad_panel_l", "position": [-6.5, 1.0, 11.4]},
+    {"slot": "radiator_starboard_upper", "component": "hw_rad_panel_l", "position": [6.5, 3.0, 11.4]},
+    {"slot": "radiator_starboard_lower", "component": "hw_rad_panel_l", "position": [6.5, 1.0, 11.4]},
+    {"slot": "shield", "component": "hw_sg3_shield", "position": [0, -1.1, -3.0]},
+    {"slot": "sensors", "component": "hw_sa2_sensor", "position": [0, 2.9, -4.6]},
+    {"slot": "cargo_forward", "component": "hw_cr2_cargo", "position": [0, -1.1, 0.0]},
+    {"slot": "cargo_middle", "component": "hw_cr2_cargo", "position": [0, -1.1, 2.4]},
+    {"slot": "cargo_aft", "component": "hw_cr2_cargo", "position": [0, -1.1, 6.8]},
+    {"slot": "capacitor", "component": "hw_wc800_capacitor", "position": [0.8, -0.95, -10.5]},
+    {"slot": "hardpoint_port", "component": "hw_hp_s2", "position": [-1.05, -0.95, -12.6]},
+    {"slot": "hardpoint_starboard", "component": "hw_hp_s2", "position": [1.05, -0.95, -12.6]},
+    {"slot": "weapon_port", "component": "hw_ac20_autocannon", "position": [-1.05, -0.98, -14.9], "hardpoint": "hardpoint_port", "group": 1},
+    {"slot": "weapon_starboard", "component": "hw_ac20_autocannon", "position": [1.05, -0.98, -14.9], "hardpoint": "hardpoint_starboard", "group": 1},
+    {"slot": "decoy_port", "component": "hw_cd16_decoy_dispenser", "position": [-0.8, 0.3, 14.2]},
+    {"slot": "decoy_starboard", "component": "hw_cd16_decoy_dispenser", "position": [0.8, 0.3, 14.2]},
+    {"slot": "life_support", "component": "hw_ls6_life_support", "position": [1.4, 0.2, 10.0]},
+    {"slot": "long_range_drive", "component": "hw_lr3_drive", "position": [0, 0.5, 15.2]}
+  ],
+  "hullSections": [
+    {
+      "name": "nose",
+      "min": [-2.2, -1.5, -17.4],
+      "max": [2.2, 1.4, -12.9],
+      "slots": ["hardpoint_port", "hardpoint_starboard", "weapon_port", "weapon_starboard"]
+    },
+    {"name": "bridge", "min": [-2.9, -0.7, -12.9], "max": [2.9, 2.7, -8.6], "slots": ["capacitor"], "pressurized": true},
+    {"name": "laboratory", "min": [-3.1, -0.7, -8.6], "max": [3.1, 2.8, -4.65], "slots": ["shield"], "pressurized": true},
+    {"name": "quarters", "min": [-3.2, -0.7, -4.65], "max": [3.2, 2.8, 1.05], "slots": ["shield", "cargo_forward"], "pressurized": true},
+    {"name": "saloon", "min": [-3.2, -0.7, 1.05], "max": [3.2, 2.8, 5.75], "slots": ["cargo_middle"], "pressurized": true},
+    {"name": "lobby", "min": [-3.2, -0.7, 5.75], "max": [3.2, 2.7, 8.15], "slots": ["cargo_aft"], "pressurized": true},
+    {"name": "engineering", "min": [-2.8, -0.7, 8.15], "max": [2.8, 2.5, 11.9], "slots": ["life_support"], "pressurized": true},
+    {"name": "sensor_blister", "min": [-0.8, 2.6, -6.9], "max": [0.8, 3.4, -2.4], "slots": ["sensors"]},
+    {
+      "name": "keel",
+      "min": [-2.8, -1.65, -12.9],
+      "max": [2.8, -0.7, 11.9],
+      "slots": ["shield", "rcs", "cargo_forward", "cargo_middle", "cargo_aft", "capacitor"]
+    },
+    {"name": "drive", "min": [-2.0, -1.0, 11.9], "max": [2.0, 2.1, 17.0], "slots": ["reactor", "long_range_drive", "decoy_port", "decoy_starboard"]},
+    {"name": "hoop_port", "min": [-7.0, -1.6, 9.4], "max": [-2.6, 5.8, 15.4], "slots": ["radiator_port_upper", "radiator_port_lower"]},
+    {"name": "hoop_starboard", "min": [2.6, -1.6, 9.4], "max": [7.0, 5.8, 15.4], "slots": ["radiator_starboard_upper", "radiator_starboard_lower"]},
+    {"name": "pod_port", "min": [-7.5, 1.2, 8.6], "max": [-5.7, 3.0, 16.8], "slots": ["main_engine_port"]},
+    {"name": "pod_starboard", "min": [5.7, 1.2, 8.6], "max": [7.5, 3.0, 16.8], "slots": ["main_engine_starboard"]}
+  ]
+}
