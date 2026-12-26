@@ -1,0 +1,222 @@
+{
+  "id": "squall_sr1",
+  "manufacturer": "Skerrow Speedworks",
+  "model": "Squall SR-1",
+  "classification": "Racer",
+  "hull": {
+    "structureMassKg": 6200,
+    "integrity": 360,
+    "width": 9.8,
+    "height": 4.0,
+    "length": 15.9,
+    "heatCapacityJPerK": 1100000,
+    "maxTemperatureK": 450,
+    "overheatDamagePerKelvinSecond": 0.06,
+    "signature": 1.1
+  },
+  "propellantCapacityKg": 1400,
+  "interiorGravity": 9.81,
+  "extinguisherAgentKg": 2,
+  "weaponConvergenceM": 500,
+  "cabin": {
+    "volumeM3": 19.3,
+    "min": [-0.95, -0.95, -4.5],
+    "max": [0.95, 1.05, 1.45],
+    "zones": [
+      {
+        "id": "cabin",
+        "name": "Cabin",
+        "volumeM3": 14,
+        "min": [-0.95, -0.95, -4.5],
+        "max": [0.95, 1.05, -0.05]
+      },
+      {
+        "id": "airlock",
+        "name": "Airlock",
+        "volumeM3": 5.3,
+        "min": [-0.95, -0.95, 0.05],
+        "max": [0.95, 1.05, 1.45]
+      }
+    ],
+    "doors": [
+      {
+        "id": "airlock_inner",
+        "zones": [
+          "cabin",
+          "airlock"
+        ],
+        "areaM2": 1.6,
+        "openS": 1.0,
+        "autoClose": true,
+        "open": false
+      }
+    ],
+    "airlocks": [
+      {
+        "id": "port_airlock",
+        "zone": "airlock",
+        "innerDoor": "airlock_inner",
+        "pumpKgPerS": 0.45,
+        "ventBelowPa": 5000,
+        "repressKgPerS": 1.0
+      }
+    ]
+  },
+  "assist": {
+    "maxForwardSpeed": 340,
+    "maxReverseSpeed": 70,
+    "maxLateralSpeed": 110,
+    "maxVerticalSpeed": 110,
+    "maxPitchRateDeg": 80,
+    "maxYawRateDeg": 60,
+    "maxRollRateDeg": 160,
+    "linearGain": 3.0,
+    "angularGain": 7
+  },
+  "components": [
+    {
+      "slot": "reactor",
+      "component": "hw_fr2_reactor",
+      "position": [0, 0.1, 2.9]
+    },
+    {
+      "slot": "main_engine_port",
+      "component": "sk_sv33_drive",
+      "position": [-3.35, 0, 5.0]
+    },
+    {
+      "slot": "main_engine_starboard",
+      "component": "sk_sv33_drive",
+      "position": [3.35, 0, 5.0]
+    },
+    {
+      "slot": "rcs",
+      "component": "hw_rcs_pack_l",
+      "position": [0, -0.6, 2.2]
+    },
+    {
+      "slot": "radiator_port",
+      "component": "hw_rad_panel_m",
+      "position": [-4.4, 1.2, 4.3]
+    },
+    {
+      "slot": "radiator_starboard",
+      "component": "hw_rad_panel_m",
+      "position": [4.4, 1.2, 4.3]
+    },
+    {
+      "slot": "shield",
+      "component": "hw_sg1_shield",
+      "position": [0, 0.8, 1.9]
+    },
+    {
+      "slot": "sensors",
+      "component": "hw_sa1_sensor",
+      "position": [0, -0.5, -6.6]
+    },
+    {
+      "slot": "cargo",
+      "component": "sk_cl1_locker",
+      "position": [0, -1.1, -1.9]
+    },
+    {
+      "slot": "capacitor",
+      "component": "hw_wc300_capacitor",
+      "position": [0, -0.8, -5.4]
+    },
+    {
+      "slot": "hardpoint_nose",
+      "component": "hw_hp_s2",
+      "position": [0, -1.2, -4.6]
+    },
+    {
+      "slot": "weapon_nose",
+      "component": "hw_ac20_autocannon",
+      "hardpoint": "hardpoint_nose",
+      "group": 1,
+      "position": [0, -1.32, -6.7]
+    },
+    {
+      "slot": "decoy_dispenser",
+      "component": "hw_cd16_decoy_dispenser",
+      "position": [0, -0.3, 5.6]
+    },
+    {
+      "slot": "life_support",
+      "component": "hw_ls2_life_support",
+      "position": [0, -0.7, 1.8]
+    },
+    {
+      "slot": "long_range_drive",
+      "component": "hw_lr1_drive",
+      "position": [0, 0.15, 5.8]
+    }
+  ],
+  "hullSections": [
+    {
+      "name": "nose",
+      "min": [-1.0, -1.4, -7.6],
+      "max": [1.0, 0.3, -5.1],
+      "slots": [
+        "sensors",
+        "capacitor",
+        "hardpoint_nose",
+        "weapon_nose"
+      ]
+    },
+    {
+      "name": "cabin",
+      "min": [-1.42, -1.4, -5.1],
+      "max": [1.42, 1.46, 1.55],
+      "slots": [
+        "cargo"
+      ],
+      "pressurized": true
+    },
+    {
+      "name": "machinery",
+      "min": [-1.4, -1.4, 1.55],
+      "max": [1.4, 1.45, 6.6],
+      "slots": [
+        "reactor",
+        "rcs",
+        "shield",
+        "decoy_dispenser",
+        "life_support",
+        "long_range_drive"
+      ]
+    },
+    {
+      "name": "nacelle_port",
+      "min": [-4.4, -1.05, 1.8],
+      "max": [-2.35, 1.05, 7.8],
+      "slots": [
+        "main_engine_port"
+      ]
+    },
+    {
+      "name": "nacelle_starboard",
+      "min": [2.35, -1.05, 1.8],
+      "max": [4.4, 1.05, 7.8],
+      "slots": [
+        "main_engine_starboard"
+      ]
+    },
+    {
+      "name": "blade_port",
+      "min": [-5.0, 0.6, 4.0],
+      "max": [-3.6, 2.2, 7.2],
+      "slots": [
+        "radiator_port"
+      ]
+    },
+    {
+      "name": "blade_starboard",
+      "min": [3.6, 0.6, 4.0],
+      "max": [5.0, 2.2, 7.2],
+      "slots": [
+        "radiator_starboard"
+      ]
+    }
+  ]
+}
