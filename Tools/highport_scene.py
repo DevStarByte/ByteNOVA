@@ -10,7 +10,11 @@ existing mesh keep their name and place. Geometry under Hull is walkable collisi
 MeshColliders), so the self-check at the bottom proves the outer skin stays out of the walkable
 spaces, the hangar approach and the observation window view.
 """
+import json
 import math
+
+import highport_detail
+import surfaces
 
 OUT = "Scenes/Stations/Highport.tscn"
 
@@ -34,14 +38,15 @@ def col(r, g, b, a=1.0):
     return f"Color({r}, {g}, {b}, {a})"
 
 
-M = {
-    "hull": 'ExtResource("m_hull")',
-    "panel": 'ExtResource("m_panel")',
-    "deck": 'ExtResource("m_deck")',
-}
+M, ROUND = {}, {}     # material by name: for boxes, for cylinders
 
 
-def paint(name, r, g, b, metallic=0.5, rough=0.6, emit=None, energy=1.0, alpha=None, unshaded=False):
+def paint(name, r, g, b, metallic=0.5, rough=0.6, emit=None, energy=1.0, alpha=None, unshaded=False, **surface):
+    """Plain material for lights and glass; everything solid is a worn built surface (surfaces.py), one per mesh shape."""
+    if emit is None and alpha is None and not unshaded:
+        for rp in (False, True):
+            (ROUND if rp else M)[name] = f'SubResource("{sub("ShaderMaterial", surfaces.params((r, g, b), metallic, rough, round_part=rp, **surface))}")'
+        return
     p = {"albedo_color": col(r, g, b, 1.0 if alpha is None else alpha), "metallic": metallic, "roughness": rough}
     if alpha is not None:
         p["transparency"] = 1
@@ -55,33 +60,43 @@ def paint(name, r, g, b, metallic=0.5, rough=0.6, emit=None, energy=1.0, alpha=N
 
 
 paint("trim", 0.17, 0.19, 0.22, 0.75, 0.42)
-paint("armor", 0.26, 0.29, 0.33, 0.65, 0.50)
+paint("armor", 0.36, 0.38, 0.41, 0.25, 0.50, plate=(4.0, 2.6), fasteners=True, bevel=0.03, seam=0.012)
 paint("dark", 0.07, 0.08, 0.10, 0.55, 0.60)
-paint("white", 0.72, 0.74, 0.76, 0.30, 0.55)
+paint("white", 0.72, 0.74, 0.76, 0.0, 0.5, plate=(2.4, 1.2), seam=0.01)
 paint("hazard", 0.86, 0.62, 0.12, 0.15, 0.75)
 paint("pad", 0.85, 0.62, 0.15, 0.20, 0.80)
 paint("radiator", 0.45, 0.30, 0.20, 0.70, 0.35)
-paint("solar", 0.05, 0.09, 0.20, 0.50, 0.15)
+paint("solar", 0.8, 0.85, 1.0, 0.3, 0.3, tile="solar", wear=0, grime=0.1)
 paint("crate", 0.36, 0.40, 0.30, 0.10, 0.80)
 paint("crate2", 0.50, 0.33, 0.18, 0.10, 0.80)
-paint("fabric", 0.30, 0.42, 0.52, 0.0, 0.95)
+paint("fabric", 0.7, 0.95, 1.15, 0.0, 0.95, tile="fabric", wear=0, grime=0.2, bevel=0.03)
 paint("glass", 0.55, 0.70, 0.80, 0.90, 0.05, alpha=0.12)
 paint("button", 0.30, 0.85, 1.0, 0.0, 0.4, unshaded=True)
-paint("light_warm", 1.0, 0.92, 0.78, 0.0, 0.5, emit=(1.0, 0.92, 0.78), energy=2.5)
-paint("light_cyan", 0.30, 0.85, 1.0, 0.0, 0.5, emit=(0.30, 0.85, 1.0), energy=2.5)
+paint("hull", 0.52, 0.53, 0.54, 0.15, 0.48, plate=(4.8, 3.2), fasteners=True, wear=0.4, grime=0.6, seam=0.014)
+paint("panel", 0.47, 0.48, 0.48, 0.0, 0.55, plate=(1.2, 2.4), fasteners=True, wear=0.2, grime=0.35, seam=0.005)
+paint("deck", 0.95, 0.96, 0.98, 0.4, 0.85, plate=(2.0, 2.0), wear=0.2, grime=0.6, tile="tread")
+paint("hangar_wall", 0.44, 0.45, 0.45, 0.05, 0.6, plate=(5.0, 4.6), wear=0.2, grime=0.5, seam=0.012)
+paint("hangar_ceiling", 0.30, 0.31, 0.32, 0.1, 0.7, plate=(5.0, 5.0), wear=0.1, grime=0.5, seam=0.012)
+paint("hangar_floor", 0.27, 0.28, 0.29, 0.1, 0.62, plate=(4.0, 6.0), wear=0.35, grime=0.75, seam=0.012)
+paint("pad_deck", 0.17, 0.18, 0.19, 0.1, 0.7, plate=(4.0, 3.0), wear=0.3, grime=0.7, seam=0.012)
+paint("screen", 0.012, 0.03, 0.036, 0.0, 0.35, emit=(0.10, 0.32, 0.38), energy=0.12)
+paint("diffuser", 0.6, 0.6, 0.58, 0.0, 0.6, emit=(1.0, 0.94, 0.84), energy=1.0)
+paint("strip", 0.4, 0.4, 0.39, 0.0, 0.6, emit=(1.0, 0.93, 0.82), energy=0.8)
+paint("light_warm", 1.0, 0.92, 0.78, 0.0, 0.5, emit=(1.0, 0.88, 0.70), energy=1.1)
+paint("light_cyan", 0.5, 0.6, 0.65, 0.0, 0.5, emit=(0.62, 0.82, 0.92), energy=0.9)
 paint("light_red", 1.0, 0.15, 0.10, 0.0, 0.5, emit=(1.0, 0.15, 0.10), energy=2.0)
 paint("light_green", 0.20, 1.0, 0.40, 0.0, 0.5, emit=(0.20, 1.0, 0.40), energy=2.0)
-paint("light_cool", 0.72, 0.86, 1.0, 0.0, 0.5, emit=(0.72, 0.86, 1.0), energy=2.2)
-paint("window_dim", 1.0, 0.82, 0.58, 0.0, 0.5, emit=(1.0, 0.82, 0.58), energy=1.2)
-paint("ring_plate", 0.30, 0.33, 0.38, 0.70, 0.45)
+paint("light_cool", 0.72, 0.86, 1.0, 0.0, 0.5, emit=(0.80, 0.90, 1.0), energy=0.9)
+paint("window_dim", 1.0, 0.82, 0.58, 0.0, 0.5, emit=(1.0, 0.78, 0.52), energy=0.4)
+paint("ring_plate", 0.40, 0.43, 0.47, 0.25, 0.45, plate=(2.0, 1.2), fasteners=True, seam=0.01, bevel=0.03)
 paint("ring_frame", 0.14, 0.16, 0.19, 0.80, 0.35)
 paint("accent", 0.58, 0.20, 0.12, 0.35, 0.55)
-paint("solar_cell", 0.03, 0.06, 0.16, 0.55, 0.15)
+paint("solar_cell", 0.8, 0.85, 1.0, 0.3, 0.3, tile="solar", wear=0, grime=0.1)
 paint("thruster", 0.02, 0.02, 0.03, 0.90, 0.20)
 paint("tank", 0.55, 0.58, 0.62, 0.85, 0.30)
 paint("pipe", 0.20, 0.22, 0.25, 0.80, 0.35)
 paint("rail", 0.35, 0.38, 0.42, 0.85, 0.30)
-paint("rubber", 0.04, 0.04, 0.05, 0.0, 0.95)
+paint("rubber", 0.35, 0.35, 0.35, 0.0, 0.95, tile="rubber", wear=0)
 
 # --------------------------------------------------------------------------------------------- node helpers
 nodes = []
@@ -121,8 +136,7 @@ def box(parent, name, center, size, m, rot=None):
 
 
 def span(parent, name, lo, hi, m):
-    lo = [min(a, b) for a, b in zip(lo, hi)]
-    hi = [max(a, b) for a, b in zip(lo, hi)]
+    lo, hi = [min(a, b) for a, b in zip(lo, hi)], [max(a, b) for a, b in zip(lo, hi)]
     center = [(a + b) / 2 for a, b in zip(lo, hi)]
     size = [b - a for a, b in zip(lo, hi)]
     box(parent, name, center, size, m)
@@ -130,7 +144,7 @@ def span(parent, name, lo, hi, m):
 
 def cyl(parent, name, center, radius, height, m, rot=None, top=None, segments=16):
     sid = sub("CylinderMesh", {
-        "material": M[m],
+        "material": ROUND.get(m, M[m]),
         "top_radius": f"{radius if top is None else top:.4g}",
         "bottom_radius": f"{radius:.4g}",
         "height": f"{height:.4g}",
@@ -216,14 +230,14 @@ def skin_cyl(name, center, radius, height, m, rot=None, top=None, segments=12):
 # --------------------------------------------------------------------------------------------- original structure
 # Names, places and sizes are as before: gameplay, crew rota and smoke tests depend on them.
 ORIGINAL = [
-    ("Floor", (0, -1, -25), (54, 2, 64), "deck"),
-    ("Ceiling", (0, 19, -25), (54, 2, 64), "panel"),
-    ("WallL", (-26, 9, -25), (2, 18, 64), "panel"),
-    ("WallR", (26, 9, -25), (2, 18, 64), "panel"),
-    ("BackL", (-13.25, 9, -56), (23.5, 18, 2), "panel"),
-    ("BackR", (13.25, 9, -56), (23.5, 18, 2), "panel"),
-    ("BackLintel", (0, 10.5, -56), (3, 15, 2), "panel"),
-    ("PadMarking", (0, 0.025, -25), (16, 0.05, 18), "pad"),
+    ("Floor", (0, -1, -25), (54, 2, 64), "hangar_floor"),
+    ("Ceiling", (0, 19, -25), (54, 2, 64), "hangar_ceiling"),
+    ("WallL", (-26, 9, -25), (2, 18, 64), "hangar_wall"),
+    ("WallR", (26, 9, -25), (2, 18, 64), "hangar_wall"),
+    ("BackL", (-13.25, 9, -56), (23.5, 18, 2), "hangar_wall"),
+    ("BackR", (13.25, 9, -56), (23.5, 18, 2), "hangar_wall"),
+    ("BackLintel", (0, 10.5, -56), (3, 15, 2), "hangar_wall"),
+    ("PadMarking", (0, 0.025, -25), (16, 0.05, 18), "pad_deck"),
     ("CorFloor", (0, -0.2, -65), (4, 0.4, 16), "deck"),
     ("CorCeiling", (0, 3.7, -65), (4, 0.4, 16), "panel"),
     ("CorWallL", (-2.2, 1.75, -60), (0.4, 3.5, 6), "panel"),
@@ -440,7 +454,7 @@ for sx, s in ((-1, "L"), (1, "R")):
     detail(f"HangarStripe{s}", (sx * 25.0, 4.8, -55.0), (sx * 24.86, 5.2, 7.0), "white")
     for z in (-50.0, -40.0, -30.0, -20.0, -10.0, 0.0):
         detail(f"HangarRib{s}{z}", (sx * 25.0, 0.0, z - 0.3), (sx * 24.62, 17.25, z + 0.3), "armor")
-        detail(f"HangarRibGlow{s}{z}", (sx * 24.62, 9.0, z - 0.08), (sx * 24.55, 14.0, z + 0.08), "light_cyan")
+        detail(f"HangarRibGlow{s}{z}", (sx * 24.62, 9.0, z - 0.08), (sx * 24.55, 14.0, z + 0.08), "strip")
 detail("BackSkirtL", (-25.0, 0.0, -55.0), (-1.9, 0.55, -54.72), "dark")
 detail("BackSkirtR", (1.9, 0.0, -55.0), (25.0, 0.55, -54.72), "dark")
 detail("BackStripeL", (-25.0, 4.8, -55.0), (-1.9, 5.2, -54.86), "white")
@@ -448,7 +462,7 @@ detail("BackStripeR", (1.9, 4.8, -55.0), (25.0, 5.2, -54.86), "white")
 for z in (-50.0, -40.0, -30.0, -20.0, -10.0, 0.0):
     detail(f"HangarBeam{z}", (-25.0, 17.25, z - 0.3), (25.0, 18.0, z + 0.3), "armor")
 for x in (-16.0, 0.0, 16.0):
-    detail(f"CeilLight{x}", (x - 0.5, 17.84, -54.0), (x + 0.5, 17.96, 6.0), "light_warm")
+    detail(f"CeilLight{x}", (x - 0.5, 17.84, -54.0), (x + 0.5, 17.96, 6.0), "diffuser")
 # pad border markings and approach line (flush)
 detail("PadEdgeL", (-8.35, 0.0, -34.4), (-8.1, 0.02, -15.6), "hazard")
 detail("PadEdgeR", (8.1, 0.0, -34.4), (8.35, 0.02, -15.6), "hazard")
@@ -473,7 +487,7 @@ detail("ContainerW1Top", (-24.5, 2.6, -38.0), (-21.0, 2.75, -34.0), "trim")
 for sx in (-1, 1):
     detail(f"CorSkirt{sx}", (sx * 2.0, 0.0, -73.0), (sx * 1.86, 0.35, -57.0), "dark")
     detail(f"CorStripe{sx}", (sx * 2.0, 2.2, -73.0), (sx * 1.94, 2.4, -57.0), "white")
-detail("CorCeilStrip", (-0.3, 3.42, -72.0), (0.3, 3.5, -58.0), "light_warm")
+detail("CorCeilStrip", (-0.3, 3.42, -72.0), (0.3, 3.5, -58.0), "diffuser")
 for z in (-70.0, -66.0, -62.0, -58.5):
     detail(f"CorBeam{z}", (-2.0, 3.3, z - 0.14), (2.0, 3.5, z + 0.14), "armor")
 for sx, zs in ((-1, (-71.0, -59.5)), (1, (-71.0, -66.0, -62.0, -59.0))):
@@ -482,7 +496,7 @@ for sx, zs in ((-1, (-71.0, -59.5)), (1, (-71.0, -66.0, -62.0, -59.0))):
 detail("OpsLintelHazard", (-2.0, 3.5, -72.84), (2.0, 3.68, -72.8), "hazard")
 for z, m in ((-66.0, "dark"), (-63.0, "dark")):
     detail(f"PassSkirt{z}", (-6.6, 0.0, z), (-2.0, 0.35, z + 0.14), m)
-detail("PassCeilStrip", (-6.2, 3.42, -64.6), (-2.4, 3.5, -64.4), "light_warm")
+detail("PassCeilStrip", (-6.2, 3.42, -64.6), (-2.4, 3.5, -64.4), "diffuser")
 
 # --------------------------------------------------------------------------------------------- interior detail: ops room
 for sx in (-1, 1):
@@ -492,25 +506,25 @@ for sx in (-1, 1):
     detail(f"OpsFrontStripe{sx}", (sx * 6.0, 3.0, -73.0), (sx * 2.0, 3.2, -72.9), "white")
 detail("OpsBackSkirt", (-6.0, 0.0, -85.0), (6.0, 0.4, -84.86), "dark")
 for x0, x1 in ((-4.8, -1.6), (-1.2, 1.2)):
-    detail(f"OpsCeilLight{x0}", (x0, 3.9, -84.4), (x1, 3.98, -73.6), "light_warm")
+    detail(f"OpsCeilLight{x0}", (x0, 3.9, -84.4), (x1, 3.98, -73.6), "diffuser")
 # back wall console with a glowing screen
 detail("OpsConsoleBase", (-1.6, 0.0, -84.86), (2.0, 0.9, -84.35), "dark")
 detail("OpsConsoleTop", (-1.7, 0.9, -84.86), (2.1, 1.0, -84.3), "trim")
-detail("OpsConsoleScreen", (-1.35, 1.1, -84.42), (1.75, 1.75, -84.34), "light_cyan")
+detail("OpsConsoleScreen", (-1.35, 1.1, -84.42), (1.75, 1.75, -84.34), "screen")
 # east wall console and wall screens
 detail("EastConsoleBase", (5.5, 0.0, -80.4), (6.0, 0.95, -74.2), "dark")
 detail("EastConsoleTop", (5.45, 0.95, -80.5), (6.0, 1.02, -74.1), "trim")
 for z0, z1 in ((-79.2, -77.8), (-77.0, -75.6)):
-    detail(f"EastScreen{z0}", (5.9, 1.6, z0), (5.98, 2.4, z1), "light_cyan")
+    detail(f"EastScreen{z0}", (5.9, 1.6, z0), (5.98, 2.4, z1), "screen")
 
 # --------------------------------------------------------------------------------------------- interior detail: observation deck
 for sx in (-1, 1):
     detail(f"DeckSkirt{sx}", (sx * 6.0, 10.0, -85.0), (sx * 5.85, 10.4, -73.0), "dark")
-    detail(f"DeckPanel{sx}", (sx * 6.0, 11.2, -82.0), (sx * 5.94, 12.2, -80.0), "light_cyan")
-    detail(f"DeckPanelB{sx}", (sx * 6.0, 11.2, -78.0), (sx * 5.94, 12.2, -76.0), "light_cyan")
+    detail(f"DeckPanel{sx}", (sx * 6.0, 11.2, -82.0), (sx * 5.94, 12.2, -80.0), "screen")
+    detail(f"DeckPanelB{sx}", (sx * 6.0, 11.2, -78.0), (sx * 5.94, 12.2, -76.0), "screen")
 detail("DeckFrontSkirt", (-6.0, 10.0, -73.0), (6.0, 10.4, -72.86), "dark")
 detail("DeckBackSkirt", (-6.0, 10.0, -85.0), (6.0, 10.4, -84.86), "dark")
-detail("DeckCeilStrip", (-2.5, 13.84, -84.0), (2.5, 13.94, -74.0), "light_warm")
+detail("DeckCeilStrip", (-2.5, 13.84, -84.0), (2.5, 13.94, -74.0), "diffuser")
 # window frame and mullions on the inside
 detail("WinFrameBot", (-6.0, 10.4, -85.0), (6.0, 10.52, -84.88), "trim")
 detail("WinFrameTop", (-6.0, 13.28, -85.0), (6.0, 13.4, -84.88), "trim")
@@ -879,7 +893,7 @@ for sx, s in ((-1, "L"), (1, "R")):
         detail(f"HandrailPost{s}{z}", (sx * 24.45, 0.55, z - 0.04), (sx * 24.58, 1.1, z + 0.04), "rail")
     # wall panel insets between the structural ribs
     for k, (z0, z1) in enumerate(((-49.5, -40.6), (-39.5, -30.6), (-29.5, -20.6), (-19.5, -10.6), (-9.5, -0.6), (0.5, 6.0))):
-        detail(f"HangarPanel{s}{k}", (sx * 24.88, 6.0, z0), (sx * 25.0, 15.0, z1), "armor")
+        detail(f"HangarPanel{s}{k}", (sx * 24.88, 6.0, z0), (sx * 25.0, 15.0, z1), "hangar_wall")
         detail(f"HangarPanelSeam{s}{k}", (sx * 24.84, 6.0, (z0 + z1) / 2 - 0.06), (sx * 24.9, 15.0, (z0 + z1) / 2 + 0.06), "dark")
 # ceiling trusses, trays, pipes and light housings
 for x in (-20.0, -4.0, 8.0, 20.0):
@@ -928,13 +942,13 @@ label_node(DETAIL, "PAD 1", (-24.82, 5.2, -25.0), 1.5708)
 # door surround
 panel_lo, panel_hi = (-2.6, 4.05, -54.86), (2.6, 5.35, -54.8)
 detail("DoorSignPanel", panel_lo, panel_hi, "trim")
-detail("DoorSignGlowL", (-2.35, 4.15, -54.8), (-2.25, 5.25, -54.76), "light_cyan")
-detail("DoorSignGlowR", (2.25, 4.15, -54.8), (2.35, 5.25, -54.76), "light_cyan")
+detail("DoorSignGlowL", (-2.35, 4.15, -54.8), (-2.25, 5.25, -54.76), "strip")
+detail("DoorSignGlowR", (2.25, 4.15, -54.8), (2.35, 5.25, -54.76), "strip")
 detail("DoorFloorHazard", (-2.4, 0.0, -54.4), (2.4, 0.02, -54.1), "hazard")
 
 # --------------------------------------------------------------------------------------------- interior detail: corridor & passage upgrades
 for sx in (-1, 1):
-    detail(f"CorWallGlow{sx}", (sx * 1.87, 2.6, -72.0), (sx * 1.93, 2.75, -57.0), "light_warm")
+    detail(f"CorWallGlow{sx}", (sx * 1.87, 2.6, -72.0), (sx * 1.93, 2.75, -57.0), "strip")
     detail(f"CorHandrail{sx}", (sx * 1.82, 0.95, -72.0), (sx * 1.92, 1.03, -57.0), "rail")
     detail(f"CorPipe{sx}", (sx * 1.52, 3.15, -73.0), (sx * 1.72, 3.33, -57.0), "pipe")
     detail(f"CorFloorStrip{sx}", (sx * 1.5 - 0.05, 0.0, -72.0), (sx * 1.5 + 0.05, 0.015, -57.0), "dark")
@@ -943,16 +957,16 @@ for sx in (-1, 1):
         detail(f"CorPipeClamp{sx}{z}", (sx * 1.48, 3.1, z - 0.14), (sx * 1.76, 3.38, z + 0.14), "trim")
 for z in (-70.0, -66.0, -62.0, -58.5):
     detail(f"CorLampFrame{z}", (-0.55, 3.36, z - 0.52), (0.55, 3.5, z + 0.52), "trim")
-    detail(f"CorLamp{z}", (-0.45, 3.38, z - 0.42), (0.45, 3.48, z + 0.42), "light_warm")
+    detail(f"CorLamp{z}", (-0.45, 3.38, z - 0.42), (0.45, 3.48, z + 0.42), "diffuser")
 detail("CorFloorHazardN", (-1.5, 0.0, -57.35), (1.5, 0.02, -57.1), "hazard")
 detail("CorFloorHazardS", (-1.5, 0.0, -72.9), (1.5, 0.02, -72.65), "hazard")
 detail("PassPipeA", (-6.4, 3.15, -65.5), (-2.2, 3.33, -65.3), "pipe")
 detail("PassPipeB", (-6.4, 3.15, -63.7), (-2.2, 3.33, -63.5), "pipe")
-detail("PassGlowS", (-6.3, 2.5, -66.34), (-2.3, 2.65, -66.28), "light_warm")
-detail("PassGlowN", (-6.3, 2.5, -62.72), (-2.3, 2.65, -62.66), "light_warm")
+detail("PassGlowS", (-6.3, 2.5, -66.34), (-2.3, 2.65, -66.28), "strip")
+detail("PassGlowN", (-6.3, 2.5, -62.72), (-2.3, 2.65, -62.66), "strip")
 detail("PassFloorLine", (-6.4, 0.0, -64.32), (-2.1, 0.015, -64.18), "pad")
 detail("PassLampFrame", (-6.0, 3.38, -65.0), (-2.6, 3.5, -64.0), "trim")
-detail("PassLamp", (-5.8, 3.4, -64.85), (-2.8, 3.48, -64.15), "light_warm")
+detail("PassLamp", (-5.8, 3.4, -64.85), (-2.8, 3.48, -64.15), "diffuser")
 
 # --------------------------------------------------------------------------------------------- interior detail: ops room upgrades
 for sx in (-1, 1):
@@ -971,16 +985,16 @@ for x0, x1 in ((-4.8, -1.6), (-1.2, 1.2)):
 # server racks and overhead lockers at the back wall corners
 detail("OpsRackA", (-5.8, 0.0, -84.95), (-4.5, 2.5, -84.4), "dark")
 detail("OpsRackATop", (-5.85, 2.5, -84.95), (-4.45, 2.62, -84.36), "trim")
-detail("OpsRackAGlow", (-5.6, 0.9, -84.4), (-4.7, 2.1, -84.35), "light_cyan")
+detail("OpsRackAGlow", (-5.6, 0.9, -84.4), (-4.7, 2.1, -84.35), "screen")
 detail("OpsRackB", (-4.1, 0.0, -84.95), (-2.8, 2.5, -84.4), "dark")
 detail("OpsRackBTop", (-4.15, 2.5, -84.95), (-2.75, 2.62, -84.36), "trim")
-detail("OpsRackBGlow", (-3.9, 0.9, -84.4), (-3.0, 2.1, -84.35), "light_warm")
+detail("OpsRackBGlow", (-3.9, 0.9, -84.4), (-3.0, 2.1, -84.35), "screen")
 detail("OpsOverhead", (-5.8, 2.85, -85.0), (-2.6, 3.55, -84.6), "armor")
 for k in range(4):
-    detail(f"OpsOverheadLamp{k}", (-5.5 + k * 0.72, 2.98, -84.6), (-5.2 + k * 0.72, 3.42, -84.56), "light_cyan" if k % 2 else "light_warm")
+    detail(f"OpsOverheadLamp{k}", (-5.5 + k * 0.72, 2.98, -84.6), (-5.2 + k * 0.72, 3.42, -84.56), "screen")
 for sx in (-1, 1):
     for k, z in enumerate((-79.8, -78.2, -76.6, -75.0)):
-        detail(f"OpsEastGlow{sx}{k}", (5.42 if sx > 0 else -6.0, 0.58, z - 0.35), (5.5 if sx > 0 else -5.92, 0.66, z + 0.35), "light_cyan")
+        detail(f"OpsEastGlow{sx}{k}", (5.42 if sx > 0 else -6.0, 0.58, z - 0.35), (5.5 if sx > 0 else -5.92, 0.66, z + 0.35), "dark")
 # lift pit hazard frame (flush) and floor guide line
 detail("LiftHazN", (2.5, 0.0, -81.9), (5.1, 0.02, -81.76), "hazard")
 detail("LiftHazS", (2.5, 0.0, -84.64), (5.1, 0.02, -84.5), "hazard")
@@ -995,14 +1009,14 @@ for sx in (-1, 1):
     detail(f"DeckBenchBase{sx}", (sx * 5.3, 10.0, -80.1), (sx * 5.85, 10.3, -77.9), "dark")
     detail(f"DeckBenchBack{sx}", (sx * 5.78, 10.45, -80.5), (sx * 5.9, 11.15, -77.5), "fabric")
     detail(f"DeckWallBand{sx}", (sx * 5.9, 13.4, -84.0), (sx * 6.0, 13.8, -74.0), "armor")
-    detail(f"DeckSideStrip{sx}", (sx * 4.7, 13.84, -84.0), (sx * 4.2, 13.94, -74.0), "light_warm")
+    detail(f"DeckSideStrip{sx}", (sx * 4.7, 13.84, -84.0), (sx * 4.2, 13.94, -74.0), "diffuser")
     for k, z in enumerate((-84.5, -73.5)):
         detail(f"DeckPilaster{sx}{k}", (sx * 5.85, 10.0, z - 0.13), (sx * 6.0, 13.8, z + 0.13), "trim")
     for k, (z0, z1) in enumerate(((-82.0, -80.0), (-78.0, -76.0))):
         detail(f"DeckPanelFrame{sx}{k}", (sx * 5.92, 11.12, z0 - 0.12), (sx * 6.0, 12.28, z1 + 0.12), "trim")
 for z in (-82.0, -79.0, -76.0):
     detail(f"DeckCeilBeam{z}", (-6.0, 13.72, z - 0.13), (6.0, 14.0, z + 0.13), "armor")
-detail("DeckSillGlow", (-5.8, 10.28, -84.86), (5.8, 10.36, -84.78), "light_cyan")
+detail("DeckSillGlow", (-5.8, 10.28, -84.86), (5.8, 10.36, -84.78), "strip")
 detail("DeckWindowHazard", (-6.0, 10.0, -84.9), (6.0, 10.02, -84.74), "hazard")
 detail("DeckGuideLine", (3.7, 10.0, -83.0), (3.9, 10.015, -74.0), "pad")
 detail("DeckBorderE", (5.75, 10.0, -84.0), (5.9, 10.015, -74.0), "dark")
@@ -1112,25 +1126,33 @@ rotation = Vector3(0, 1.5708, 0)
 script = ExtResource("12_yard")
 Port = NodePath("../DockingPort")
 
+SHOWROOM
 [node name="HangarLight" type="OmniLight3D" parent="."]
 position = Vector3(0, 15, -25)
 light_energy = 8.0
+light_specular = 0.3
 omni_range = 70.0
 omni_attenuation = 0.6
 
 [node name="CorridorLight" type="OmniLight3D" parent="."]
 position = Vector3(0, 3, -65)
-light_energy = 1.5
+light_color = Color(1, 0.95, 0.87, 1)
+light_energy = 2.4
+light_specular = 0.2
 omni_range = 12.0
 
 [node name="OpsLight" type="OmniLight3D" parent="."]
 position = Vector3(0, 3.6, -79)
-light_energy = 2.0
+light_color = Color(1, 0.95, 0.87, 1)
+light_energy = 3.2
+light_specular = 0.2
 omni_range = 14.0
 
 [node name="DeckLight" type="OmniLight3D" parent="."]
 position = Vector3(0, 13.6, -76)
-light_energy = 1.5
+light_color = Color(1, 0.95, 0.87, 1)
+light_energy = 2.2
+light_specular = 0.2
 omni_range = 14.0
 
 [node name="Infirmary" type="Marker3D" parent="Hull"]
@@ -1143,6 +1165,12 @@ Port = NodePath("../../DockingPort")
 [node name="StationLife" type="Node" parent="." node_paths=PackedStringArray("Grid")]
 script = ExtResource("11_life")
 Grid = NodePath("../Hull")
+
+[node name="FleetConsole" type="Node3D" parent="."]
+position = Vector3(-5.95, 1.45, -73.5)
+rotation = Vector3(0, 1.5708, 0)
+script = ExtResource("fleet_console")
+SizeM = Vector2(0.7, 0.45)
 '''
 
 # --------------------------------------------------------------------------------------------- self-check
@@ -1202,6 +1230,9 @@ for link in layout["links"]:
 if blocked:
     raise SystemExit("trim inside an NPC route at chest height:\n  " + "\n  ".join(blocked))
 
+# ConcourseBuilder's crates, solid at run time
+CRATES = [("CrateA", (-23.5, 0, -52), (-21.5, 2, -50)), ("CrateB", (-23.5, 0, -49.5), (-21.5, 2, -47.5)), ("CrateC", (-23.5, 2, -52), (-21.5, 4, -50))]
+
 # --------------------------------------------------------------------------------------------- write scene
 HEADER_EXT = '''[ext_resource type="Script" path="res://World/Stations/MeshColliders.cs" id="1_colliders"]
 [ext_resource type="Script" path="res://Gameplay/Ships/ShipInterior.cs" id="2_grid"]
@@ -1215,13 +1246,21 @@ HEADER_EXT = '''[ext_resource type="Script" path="res://World/Stations/MeshColli
 [ext_resource type="Script" path="res://World/Stations/ConcourseBuilder.cs" id="10_concourse"]
 [ext_resource type="Script" path="res://World/Stations/StationLife.cs" id="11_life"]
 [ext_resource type="Script" path="res://Gameplay/Interaction/ShipyardKiosk.cs" id="12_yard"]
-[ext_resource type="Material" path="res://Assets/Materials/hull_plates.tres" id="m_hull"]
-[ext_resource type="Material" path="res://Assets/Materials/interior_panels.tres" id="m_panel"]
-[ext_resource type="Material" path="res://Assets/Materials/deck_plate.tres" id="m_deck"]
-'''
+[ext_resource type="Script" path="res://Gameplay/Interaction/FleetConsole.cs" id="fleet_console"]
+''' + surfaces.ext_resources()
 body_mat = None
 button_mat = sub("StandardMaterial3D", {"shading_mode": 0, "albedo_color": col(0.30, 0.85, 1.0, 1.0)})
 TAIL = TAIL.replace("MESH_button", sub("BoxMesh", {"material": f'SubResource("{button_mat}")', "size": vec((0.25, 0.35, 0.1))}))
+# Shipyard showroom on the hangar's back wall: a screen for every ship Highport sells but the first (the ops room kiosk's)
+OFFERS = [o["ship"] for o in json.load(open("Data/Economy/halden_economy.json"))["shipyard"] if "veyra_highport" in o["stations"]][1:]
+assert len(OFFERS) <= 12, "the showroom wall is full"
+TAIL = TAIL.replace("SHOWROOM", "\n".join(f'''[node name="Showroom_{ship}" type="Node3D" parent="." node_paths=PackedStringArray("Port")]
+position = Vector3({4.4 + 1.7 * i:.4g}, 1.5, -54.88)
+script = ExtResource("12_yard")
+Port = NodePath("../DockingPort")
+ShipId = "{ship}"
+ScreenM = Vector2(1.12, 0.8)
+''' for i, ship in enumerate(OFFERS)))
 assert body_mat is None
 
 ROOT = '''[node name="Highport" type="AnimatableBody3D"]
@@ -1235,6 +1274,9 @@ script = ExtResource("2_grid")
 [node name="Detail" type="Node3D" parent="Hull"]
 '''
 
+fit_ext, fit_nodes = highport_detail.build(sub, skin_boxes, [(n, [c - s / 2 for c, s in zip(at, size)], [c + s / 2 for c, s in zip(at, size)]) for n, at, size, _ in ORIGINAL]
+                                           + detail_boxes + CRATES, ZONES)
+HEADER_EXT += fit_ext
 n_ext = HEADER_EXT.count("[ext_resource")
 scene = f'[gd_scene load_steps={n_ext + len(subs) + 2} format=3]\n\n'
 scene += HEADER_EXT + "\n"
@@ -1246,6 +1288,7 @@ scene += ROOT
 scene += "\n".join(nodes) + "\n"
 scene += TAIL
 scene += EXTRA_LIGHTS
+scene += fit_nodes
 with open(OUT, "w") as f:
     f.write(scene)
 

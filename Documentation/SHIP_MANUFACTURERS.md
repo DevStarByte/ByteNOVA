@@ -6,10 +6,18 @@ Names, logos and shapes are our own: nothing copied from Star Citizen, other gam
 | Manufacturer | Niche | Ships |
 |---|---|---|
 | Halden Orbital Works | sturdy general-purpose working ships | Kestrel Mk I, Petrel GS-1 |
+| Tarnholt Heavy Works | heavy haulage and mining | Drover, Auger (in work) |
+| Averline Coachworks | elegant touring and exploration | Solenne, Longmere (in work) |
+| Isenmark Arsenal | military | IM-7 Ravelin; IM-21 Barbican (in work) |
+| Ruddock Yard | cheap, rugged frontier craft | Tinker; Bollard (in work) |
+| Celandine Institute | science and medical | Comfrey RA-2, Eyebright SV-4 (in work) |
+| Skerrow Speedworks | racing and fast couriers | Squall SR-1, Courant SC-2 (in work) |
 
 ## A brand has
 - A name, a two-sentence history in the Halden system, a palette (hull, armour, accent, interior), and three shape rules
   you can recognise in silhouette from 500 m (Halden: boxy pressure hull, wrap-on armour, exposed engine drums).
+- `Assets/Branding/Manufacturers/<brand>/`: its logo (`logo.svg`, and `logo.png` 1024 x 1024 with transparency) and a `README.md`
+  in its own voice: history, design, palette, logo use, line-up with pictures. The logo is painted on its ships.
 - Painted markings: brand name, model, registry. Interior style follows the brand too.
 
 ## A ship is these files (one brand never edits another's)
@@ -28,9 +36,17 @@ Names, logos and shapes are our own: nothing copied from Star Citizen, other gam
   Keep doors, walkways (1.9 m headroom), hatches, canopy view, guns and thrusters clear.
 - Must fit the hangar: mouth 50 m wide, 18 m high; pad 16 x 18 m. Up to about 40 m long, 24 m wide, 10 m high.
 - Budget per ship: 350 draw calls, 200k triangles. Few small lights without shadows; one ReflectionProbe per main room.
+- Ceiling strips follow the alarm light per ship only if both `strip_mat` and every BoxMesh using it have
+  `resource_local_to_scene = true` (see `box()` in `Tools/petrel_scene.py`); without it one ship's alarm lights them all, or none.
+- `Door` and `Airlock` take a `PanelMaterial` (a sub-resource from `surfaces.params()`), so hatches match the brand's paint.
 - No HUD: information only on displays in the world.
 - Do not edit `Scenes/Main.tscn`, `Data/Economy`, C#, `surface.gdshader`, `surfaces.py`, `meshes.py`, `Program.cs` or this table:
   the lead session registers ships (world, shipyard, docs) at merge. Need something there? Ask the lead.
+
+## Registering a ship (lead session, at merge)
+- `Scenes/Main.tscn`: an instance `Player<Ship>` parked far below the origin, and its path in `ShipSwap.Hulls`.
+- `Data/Economy/halden_economy.json`: a `shipyard` offer with its price; then `python3 Tools/highport_scene.py` adds its showroom screen
+  (it shows `Assets/Branding/Manufacturers/<first word of the maker's name, lower case>/logo.png`).
 
 ## Check before handing over
 - `python3 Tools/<brand>_<ship>.py` has a self-check that no exterior part cuts into a cabin zone (as the Petrel's).

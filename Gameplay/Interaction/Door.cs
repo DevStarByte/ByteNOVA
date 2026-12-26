@@ -19,6 +19,8 @@ public partial class Door : Interactable
     [Export] public Vector3 SlideAxis { get; set; } = Vector3.Up;
     [Export] public ShipController? Ship { get; set; }
     [Export] public string PressureDoorId { get; set; } = "";
+    /// <summary>The panel's surface; empty = plain interior panelling.</summary>
+    [Export] public Material? PanelMaterial { get; set; }
 
     bool _open;
     float _fraction;
@@ -36,7 +38,7 @@ public partial class Door : Interactable
         _panel = new MeshInstance3D
         {
             Mesh = new BoxMesh { Size = Size },
-            MaterialOverride = GD.Load<Material>("res://Assets/Materials/interior_panels.tres"),
+            MaterialOverride = PanelMaterial ?? GD.Load<Material>("res://Assets/Materials/interior_panels.tres"),
         };
         AddChild(_panel);
         var local = Grid.Host.GlobalTransform.AffineInverse() * GlobalTransform;
