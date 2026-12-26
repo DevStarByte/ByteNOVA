@@ -176,8 +176,7 @@ with s.inside():
     face = lambda x, t: (x, 0.13 - 0.45 * t, -4.33 + 0.21 * t)
     tilt = -0.437
     for k, x in enumerate((-2.17, -2.03, -0.37, -0.23)):      # steam gauges either side of the screens
-        for t in (0.2,):
-            parts.gauge(s, face(x, t), (tilt, 0, 0), 0.6 + k + t * 4)
+        parts.gauge(s, face(x, 0.2), (tilt, 0, 0), ("FUEL", "AIR", "HEAT", "CHARGE")[k])
     for k in range(15):      # toggles under the screens
         if k % 5 != 4:
             with s.at(face(-1.83 + k * 0.09, 0.87), (tilt, 0, 0)):

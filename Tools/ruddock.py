@@ -299,8 +299,11 @@ SCRIPTS = {
     "breaches": "Gameplay/Ships/CabinBreaches", "light": "Presentation/Cockpit/CabinLighting", "airlock": "Gameplay/Interaction/Airlock",
     "door": "Gameplay/Interaction/Door", "extinguisher": "Gameplay/Interaction/ExtinguisherStation", "fires": "Gameplay/Ships/CabinFires",
     "airlock_panel": "Gameplay/Interaction/AirlockPanel", "cargo": "Gameplay/Interaction/CargoAccess", "locker": "Gameplay/Interaction/SuitLocker",
-    "fleet": "Gameplay/Interaction/FleetConsole",
+    "fleet": "Gameplay/Interaction/FleetConsole", "gauge": "Gameplay/Ships/Brands/Ruddock/NeedleGauge",
 }
+# Screens: cream print on warm black in an umber frame, like the dials beside them. Cabin light: old warm lamps.
+SCREEN = {"Tint": "Color(0.9, 0.87, 0.74, 1)", "Background": "Color(0.035, 0.03, 0.022, 1)", "Bezel": "Color(0.17, 0.15, 0.13, 1)"}
+CABIN = "Color(1, 0.88, 0.72, 1)"
 
 
 def vec(v): return f"Vector3({v[0]:.5g}, {v[1]:.5g}, {v[2]:.5g})"
@@ -365,6 +368,7 @@ class Ship(Shapes):
     def node(self, name, script, pos=None, rot=None, links=None, **props):
         """A scripted node on the ship root; links: exported node references."""
         self.scripts.add(script)
+        props = SCREEN | props if script == "mfd" else props
         links = {"Ship": ".."} if links is None else links
         head = f' node_paths=PackedStringArray({", ".join(json.dumps(k) for k in links)})' if links else ""
         kind = "OmniLight3D" if script == "light" else "Node3D"
@@ -378,7 +382,7 @@ class Ship(Shapes):
 
     def lamp(self, name, pos, reach, energy=0.6):
         """A cabin light that follows the ship's condition."""
-        self.node(name, "light", pos, light_color="Color(1, 0.9, 0.78, 1)", light_energy=energy, omni_range=reach, Strips='SubResource("strip_mat")')
+        self.node(name, "light", pos, light_color=CABIN, light_energy=energy, omni_range=reach, Normal=CABIN, Strips='SubResource("strip_mat")')
 
     def glow(self, name, pos, reach, energy, rgb=(1, 0.75, 0.45)):
         """A small fixed light."""

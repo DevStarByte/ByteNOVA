@@ -291,12 +291,12 @@ SEATZ = -6.9
 tilt = -0.437
 with s.inside():
     glare = lambda y: parts.ring(parts.outline(PODX, PODW, TUCK), y)[3:7]
+    for x, n in ((-4.05, "FUEL"), (-2.32, "AIR"), (-2.17, "HEAT"), (-2.02, "CHARGE"), (-0.33, "HOLD")):
+        parts.gauge(s, (x, 0.04, -4.288 + AFT), (tilt, 0, 0), n)
     with s.at((0, 0, AFT)):
         s.loft("dark", [glare(y) + [(-0.2, y, -4.3), (-4.2, y, -4.3)] for y in (0.13, 0.17)])
         s.tube("leather", [(-4.2, 0.16, -4.31), (-0.2, 0.16, -4.31)], 0.035)
         s.loft("sage", [[(x, 0.13, -4.42), (x, 0.13, -4.33), (x, -0.32, -4.12), (x, -0.4, -4.16), (x, -0.4, -4.5)] for x in (-4.19, -0.21)])
-        for x, n in ((-4.05, 0.4), (-2.32, 1.9), (-2.17, 0.9), (-2.02, 2.6), (-0.33, 1.4)):
-            parts.gauge(s, (x, 0.04, -4.288), (tilt, 0, 0), n)
         for k in range(26):
             if k % 6 != 5:
                 with s.at((-3.72 + k * 0.125, -0.262, -4.147), (tilt, 0, 0)):
@@ -526,8 +526,8 @@ with s.inside():
         s.tube("copper", [(-1.5, 0.95, z), (-1.5, 1.2, z), (-1.78, 1.2, z)], 0.02, 0.05)
     for k in range(9):
         s.box("dark", (-1.152, -0.45 + k * 0.05, 7.4), (-1.143, -0.425 + k * 0.05, 7.95), 0)
-    with s.at((-1.15, 0.35, 8.25), (0, PI / 2, 0)):
-        parts.gauge(s, (0, 0, 0), (0, 0, 0), 0.7); parts.gauge(s, (0.14, 0, 0), (0, 0, 0), 2.0)
+    parts.gauge(s, (-1.15, 0.35, 8.25), (0, PI / 2, 0), "HEAT")
+    parts.gauge(s, (-1.15, 0.35, 8.11), (0, PI / 2, 0), "FUEL")
     for j in range(4):
         for i in range(8):
             y, z = 0.95 - j * 0.28, 6.78 + i * 0.115
