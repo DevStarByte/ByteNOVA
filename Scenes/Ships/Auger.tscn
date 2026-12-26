@@ -1,4 +1,4 @@
-[gd_scene load_steps=197 format=3]
+[gd_scene load_steps=207 format=3]
 
 [ext_resource type="Script" path="res://Gameplay/Ships/ShipController.cs" id="ctrl"]
 [ext_resource type="Script" path="res://Gameplay/Ships/ShipInterior.cs" id="interior"]
@@ -11,6 +11,9 @@
 [ext_resource type="Script" path="res://Gameplay/Interaction/Door.cs" id="door"]
 [ext_resource type="Script" path="res://Gameplay/Interaction/ExtinguisherStation.cs" id="extinguisher"]
 [ext_resource type="Script" path="res://Gameplay/Ships/CabinFires.cs" id="fires"]
+[ext_resource type="Script" path="res://Presentation/Diegetic/CanopyHud.cs" id="hud"]
+[ext_resource type="Script" path="res://Gameplay/Ships/Brands/Tarnholt/BinGauges.cs" id="gauges"]
+[ext_resource type="Script" path="res://Gameplay/Ships/Brands/Tarnholt/CutterRig.cs" id="cutter"]
 [ext_resource type="Script" path="res://Gameplay/Interaction/AirlockPanel.cs" id="airlock_panel"]
 [ext_resource type="Script" path="res://Gameplay/Interaction/CargoAccess.cs" id="cargo"]
 [ext_resource type="Shader" path="res://Assets/Materials/surface.gdshader" id="surface"]
@@ -61,9 +64,9 @@
 [ext_resource type="ArrayMesh" path="res://Assets/Models/auger/ext_plasma.obj" id="o_ext_plasma"]
 [ext_resource type="ArrayMesh" path="res://Assets/Models/auger/ext_radiator.obj" id="o_ext_radiator"]
 [ext_resource type="ArrayMesh" path="res://Assets/Models/auger/ext_bone.obj" id="o_ext_bone"]
-[ext_resource type="ArrayMesh" path="res://Assets/Models/auger/ext_amber.obj" id="o_ext_amber"]
 [ext_resource type="ArrayMesh" path="res://Assets/Models/auger/ext_foil.obj" id="o_ext_foil"]
 [ext_resource type="ArrayMesh" path="res://Assets/Models/auger/ext_ore.obj" id="o_ext_ore"]
+[ext_resource type="ArrayMesh" path="res://Assets/Models/auger/ext_amber.obj" id="o_ext_amber"]
 [ext_resource type="ArrayMesh" path="res://Assets/Models/auger/int_frame.obj" id="o_int_frame"]
 [ext_resource type="ArrayMesh" path="res://Assets/Models/auger/int_hazard.obj" id="o_int_hazard"]
 [ext_resource type="ArrayMesh" path="res://Assets/Models/auger/int_black.obj" id="o_int_black"]
@@ -91,6 +94,13 @@
 [ext_resource type="ArrayMesh" path="res://Assets/Models/auger/int_bell.obj" id="o_int_bell"]
 [ext_resource type="ArrayMesh" path="res://Assets/Models/auger/int_plasma.obj" id="o_int_plasma"]
 [ext_resource type="ArrayMesh" path="res://Assets/Models/auger/int_foil.obj" id="o_int_foil"]
+[ext_resource type="ArrayMesh" path="res://Assets/Models/auger/roll_steel.obj" id="o_roll_steel"]
+[ext_resource type="ArrayMesh" path="res://Assets/Models/auger/roll_bell.obj" id="o_roll_bell"]
+[ext_resource type="ArrayMesh" path="res://Assets/Models/auger/claw_frame2.obj" id="o_claw_frame2"]
+[ext_resource type="ArrayMesh" path="res://Assets/Models/auger/claw_ochre2.obj" id="o_claw_ochre2"]
+[ext_resource type="ArrayMesh" path="res://Assets/Models/auger/claw_steel.obj" id="o_claw_steel"]
+[ext_resource type="ArrayMesh" path="res://Assets/Models/auger/barrel_frame.obj" id="o_barrel_frame"]
+[ext_resource type="ArrayMesh" path="res://Assets/Models/auger/rod_steel.obj" id="o_rod_steel"]
 
 [sub_resource type="StandardMaterial3D" id="strip_mat"]
 resource_local_to_scene = true
@@ -657,15 +667,7 @@ shader_parameter/free_form = true
 shader_parameter/scratch_map = ExtResource("t_scratches003_color")
 shader_parameter/grime_map = ExtResource("t_surfaceimperfections015_color")
 
-[sub_resource type="StandardMaterial3D" id="s98"]
-albedo_color = Color(0.9, 0.5, 0.1, 1)
-metallic = 0.0
-roughness = 0.4
-emission_enabled = true
-emission = Color(1, 0.55, 0.12, 1)
-emission_energy_multiplier = 2.5
-
-[sub_resource type="ShaderMaterial" id="s99"]
+[sub_resource type="ShaderMaterial" id="s98"]
 shader = ExtResource("surface")
 shader_parameter/base_color = Color(0.72, 0.52, 0.22, 1)
 shader_parameter/metallic = 0.85
@@ -682,7 +684,7 @@ shader_parameter/map_color = ExtResource("t_foil002_color")
 shader_parameter/map_normal = ExtResource("t_foil002_normalgl")
 shader_parameter/map_rough = ExtResource("t_foil002_roughness")
 
-[sub_resource type="ShaderMaterial" id="s100"]
+[sub_resource type="ShaderMaterial" id="s99"]
 shader = ExtResource("surface")
 shader_parameter/base_color = Color(0.2, 0.125, 0.085, 1)
 shader_parameter/metallic = 0.1
@@ -693,6 +695,14 @@ shader_parameter/grime = 0.8
 shader_parameter/free_form = true
 shader_parameter/scratch_map = ExtResource("t_scratches003_color")
 shader_parameter/grime_map = ExtResource("t_surfaceimperfections015_color")
+
+[sub_resource type="StandardMaterial3D" id="s100"]
+albedo_color = Color(0.9, 0.5, 0.1, 1)
+metallic = 0.0
+roughness = 0.4
+emission_enabled = true
+emission = Color(1, 0.55, 0.12, 1)
+emission_energy_multiplier = 2.5
 
 [sub_resource type="ShaderMaterial" id="s101"]
 shader = ExtResource("surface")
@@ -1623,6 +1633,14 @@ font_size = 128
 outline_size = 0
 line_spacing = -20.0
 
+[node name="RollPort" type="Node3D" parent="Fittings"]
+position = Vector3(-0.36, -0.12, 2.275)
+rotation = Vector3(0, 0, 0)
+
+[node name="RollStbd" type="Node3D" parent="Fittings"]
+position = Vector3(0.36, -0.12, 2.275)
+rotation = Vector3(0, 0, 0)
+
 [node name="Mark30" type="Label3D" parent="Fittings"]
 transform = Transform3D(0, 0, -1, -0, 1, 0, 1, 0, 0, -0.288, -0.98, -5.1)
 pixel_size = 0.0035417
@@ -1650,6 +1668,58 @@ font = SubResource("paint_font")
 font_size = 128
 outline_size = 0
 line_spacing = -20.0
+
+[node name="CutterHead" type="Node3D" parent="Fittings"]
+position = Vector3(0, 0.1, -12)
+rotation = Vector3(0, 3.1416, 0)
+
+[node name="Jaw1" type="Node3D" parent="Fittings/CutterHead"]
+position = Vector3(0, 0, 0)
+rotation = Vector3(0, 0, 0)
+
+[node name="Claw" type="Node3D" parent="Fittings/CutterHead/Jaw1"]
+position = Vector3(0, 0.8, 0.68)
+rotation = Vector3(0, 0, 0)
+
+[node name="Barrel" type="Node3D" parent="Fittings/CutterHead/Jaw1"]
+position = Vector3(0, 0.68, 0.05)
+rotation = Vector3(0, 0, 0)
+
+[node name="Rod" type="Node3D" parent="Fittings/CutterHead/Jaw1"]
+position = Vector3(0, 1.2, 0.95)
+rotation = Vector3(0, 0, 0)
+
+[node name="Jaw2" type="Node3D" parent="Fittings/CutterHead"]
+position = Vector3(0, 0, 0)
+rotation = Vector3(0, 0, 2.0944)
+
+[node name="Claw" type="Node3D" parent="Fittings/CutterHead/Jaw2"]
+position = Vector3(0, 0.8, 0.68)
+rotation = Vector3(0, 0, 0)
+
+[node name="Barrel" type="Node3D" parent="Fittings/CutterHead/Jaw2"]
+position = Vector3(0, 0.68, 0.05)
+rotation = Vector3(0, 0, 0)
+
+[node name="Rod" type="Node3D" parent="Fittings/CutterHead/Jaw2"]
+position = Vector3(0, 1.2, 0.95)
+rotation = Vector3(0, 0, 0)
+
+[node name="Jaw3" type="Node3D" parent="Fittings/CutterHead"]
+position = Vector3(0, 0, 0)
+rotation = Vector3(0, 0, 4.1888)
+
+[node name="Claw" type="Node3D" parent="Fittings/CutterHead/Jaw3"]
+position = Vector3(0, 0.8, 0.68)
+rotation = Vector3(0, 0, 0)
+
+[node name="Barrel" type="Node3D" parent="Fittings/CutterHead/Jaw3"]
+position = Vector3(0, 0.68, 0.05)
+rotation = Vector3(0, 0, 0)
+
+[node name="Rod" type="Node3D" parent="Fittings/CutterHead/Jaw3"]
+position = Vector3(0, 1.2, 0.95)
+rotation = Vector3(0, 0, 0)
 
 [node name="Mark32" type="Label3D" parent="Fittings"]
 transform = Transform3D(0, 0, -1, -0, 1, 0, 1, 0, 0, -4.615, 3.69, 3.6)
@@ -1792,17 +1862,17 @@ mesh = ExtResource("o_ext_radiator")
 material_override = SubResource("s97")
 mesh = ExtResource("o_ext_bone")
 
-[node name="ext_amber" type="MeshInstance3D" parent="Fittings"]
-material_override = SubResource("s98")
-mesh = ExtResource("o_ext_amber")
-
 [node name="ext_foil" type="MeshInstance3D" parent="Fittings"]
-material_override = SubResource("s99")
+material_override = SubResource("s98")
 mesh = ExtResource("o_ext_foil")
 
 [node name="ext_ore" type="MeshInstance3D" parent="Fittings"]
-material_override = SubResource("s100")
+material_override = SubResource("s99")
 mesh = ExtResource("o_ext_ore")
+
+[node name="ext_amber" type="MeshInstance3D" parent="Fittings"]
+material_override = SubResource("s100")
+mesh = ExtResource("o_ext_amber")
 
 [node name="int_frame" type="MeshInstance3D" parent="Fittings"]
 cast_shadow = 0
@@ -1821,7 +1891,7 @@ mesh = ExtResource("o_int_black")
 
 [node name="int_amber" type="MeshInstance3D" parent="Fittings"]
 cast_shadow = 0
-material_override = SubResource("s98")
+material_override = SubResource("s100")
 mesh = ExtResource("o_int_amber")
 
 [node name="int_frame2" type="MeshInstance3D" parent="Fittings"]
@@ -1936,8 +2006,84 @@ mesh = ExtResource("o_int_plasma")
 
 [node name="int_foil" type="MeshInstance3D" parent="Fittings"]
 cast_shadow = 0
-material_override = SubResource("s99")
+material_override = SubResource("s98")
 mesh = ExtResource("o_int_foil")
+
+[node name="roll_steel" type="MeshInstance3D" parent="Fittings/RollPort"]
+material_override = SubResource("s45")
+mesh = ExtResource("o_roll_steel")
+
+[node name="roll_steel" type="MeshInstance3D" parent="Fittings/RollStbd"]
+material_override = SubResource("s45")
+mesh = ExtResource("o_roll_steel")
+
+[node name="roll_bell" type="MeshInstance3D" parent="Fittings/RollPort"]
+material_override = SubResource("s89")
+mesh = ExtResource("o_roll_bell")
+
+[node name="roll_bell" type="MeshInstance3D" parent="Fittings/RollStbd"]
+material_override = SubResource("s89")
+mesh = ExtResource("o_roll_bell")
+
+[node name="claw_frame2" type="MeshInstance3D" parent="Fittings/CutterHead/Jaw1/Claw"]
+material_override = SubResource("s84")
+mesh = ExtResource("o_claw_frame2")
+
+[node name="claw_frame2" type="MeshInstance3D" parent="Fittings/CutterHead/Jaw2/Claw"]
+material_override = SubResource("s84")
+mesh = ExtResource("o_claw_frame2")
+
+[node name="claw_frame2" type="MeshInstance3D" parent="Fittings/CutterHead/Jaw3/Claw"]
+material_override = SubResource("s84")
+mesh = ExtResource("o_claw_frame2")
+
+[node name="claw_ochre2" type="MeshInstance3D" parent="Fittings/CutterHead/Jaw1/Claw"]
+material_override = SubResource("s82")
+mesh = ExtResource("o_claw_ochre2")
+
+[node name="claw_ochre2" type="MeshInstance3D" parent="Fittings/CutterHead/Jaw2/Claw"]
+material_override = SubResource("s82")
+mesh = ExtResource("o_claw_ochre2")
+
+[node name="claw_ochre2" type="MeshInstance3D" parent="Fittings/CutterHead/Jaw3/Claw"]
+material_override = SubResource("s82")
+mesh = ExtResource("o_claw_ochre2")
+
+[node name="claw_steel" type="MeshInstance3D" parent="Fittings/CutterHead/Jaw1/Claw"]
+material_override = SubResource("s45")
+mesh = ExtResource("o_claw_steel")
+
+[node name="claw_steel" type="MeshInstance3D" parent="Fittings/CutterHead/Jaw2/Claw"]
+material_override = SubResource("s45")
+mesh = ExtResource("o_claw_steel")
+
+[node name="claw_steel" type="MeshInstance3D" parent="Fittings/CutterHead/Jaw3/Claw"]
+material_override = SubResource("s45")
+mesh = ExtResource("o_claw_steel")
+
+[node name="barrel_frame" type="MeshInstance3D" parent="Fittings/CutterHead/Jaw1/Barrel"]
+material_override = SubResource("s79")
+mesh = ExtResource("o_barrel_frame")
+
+[node name="barrel_frame" type="MeshInstance3D" parent="Fittings/CutterHead/Jaw2/Barrel"]
+material_override = SubResource("s79")
+mesh = ExtResource("o_barrel_frame")
+
+[node name="barrel_frame" type="MeshInstance3D" parent="Fittings/CutterHead/Jaw3/Barrel"]
+material_override = SubResource("s79")
+mesh = ExtResource("o_barrel_frame")
+
+[node name="rod_steel" type="MeshInstance3D" parent="Fittings/CutterHead/Jaw1/Rod"]
+material_override = SubResource("s45")
+mesh = ExtResource("o_rod_steel")
+
+[node name="rod_steel" type="MeshInstance3D" parent="Fittings/CutterHead/Jaw2/Rod"]
+material_override = SubResource("s45")
+mesh = ExtResource("o_rod_steel")
+
+[node name="rod_steel" type="MeshInstance3D" parent="Fittings/CutterHead/Jaw3/Rod"]
+material_override = SubResource("s45")
+mesh = ExtResource("o_rod_steel")
 
 [node name="AvionicsPanel" type="Node3D" parent="." node_paths=PackedStringArray("Ship")]
 position = Vector3(1.08, 2, -5.13)
@@ -1954,6 +2100,14 @@ script = ExtResource("repair")
 Ship = NodePath("..")
 Title = "Shield access"
 Slots = PackedStringArray("shield")
+
+[node name="CanopyHud" type="Node3D" parent="." node_paths=PackedStringArray("Ship")]
+position = Vector3(-0.72, 2.3, -7.05)
+rotation = Vector3(0.12, 0, 0)
+script = ExtResource("hud")
+Ship = NodePath("..")
+Tint = Color(0.9, 0.92, 0.84, 1)
+Bezel = Color(0.04, 0.042, 0.046, 1)
 
 [node name="PilotSeat" type="Node3D" parent="." node_paths=PackedStringArray("Ship")]
 position = Vector3(-0.72, 1.5, -6.3)
@@ -1979,6 +2133,9 @@ script = ExtResource("mfd")
 Ship = NodePath("..")
 Page = 1
 SizeM = Vector2(0.4, 0.31)
+Tint = Color(0.9, 0.92, 0.84, 1)
+Background = Color(0.018, 0.02, 0.022, 1)
+Bezel = Color(0.04, 0.042, 0.046, 1)
 
 [node name="MfdSystems" type="Node3D" parent="." node_paths=PackedStringArray("Ship")]
 position = Vector3(-0.49, 1.6647, -7.3381)
@@ -1987,6 +2144,9 @@ script = ExtResource("mfd")
 Ship = NodePath("..")
 Page = 0
 SizeM = Vector2(0.4, 0.31)
+Tint = Color(0.9, 0.92, 0.84, 1)
+Background = Color(0.018, 0.02, 0.022, 1)
+Bezel = Color(0.04, 0.042, 0.046, 1)
 
 [node name="MfdNav" type="Node3D" parent="." node_paths=PackedStringArray("Ship")]
 position = Vector3(0, 1.6647, -7.3381)
@@ -1995,6 +2155,9 @@ script = ExtResource("mfd")
 Ship = NodePath("..")
 Page = 3
 SizeM = Vector2(0.4, 0.31)
+Tint = Color(0.9, 0.92, 0.84, 1)
+Background = Color(0.018, 0.02, 0.022, 1)
+Bezel = Color(0.04, 0.042, 0.046, 1)
 
 [node name="MfdDamage" type="Node3D" parent="." node_paths=PackedStringArray("Ship")]
 position = Vector3(0.49, 1.6647, -7.3381)
@@ -2003,6 +2166,9 @@ script = ExtResource("mfd")
 Ship = NodePath("..")
 Page = 2
 SizeM = Vector2(0.4, 0.31)
+Tint = Color(0.9, 0.92, 0.84, 1)
+Background = Color(0.018, 0.02, 0.022, 1)
+Bezel = Color(0.04, 0.042, 0.046, 1)
 
 [node name="MfdPower" type="Node3D" parent="." node_paths=PackedStringArray("Ship")]
 position = Vector3(0.98, 1.6647, -7.3381)
@@ -2011,6 +2177,9 @@ script = ExtResource("mfd")
 Ship = NodePath("..")
 Page = 4
 SizeM = Vector2(0.4, 0.31)
+Tint = Color(0.9, 0.92, 0.84, 1)
+Background = Color(0.018, 0.02, 0.022, 1)
+Bezel = Color(0.04, 0.042, 0.046, 1)
 
 [node name="Airlock" type="Node3D" parent="." node_paths=PackedStringArray("Ship")]
 position = Vector3(-3.48, 1.85, -1.9)
@@ -2086,7 +2255,8 @@ Extinguisher = NodePath("../ExtinguisherStation")
 
 [node name="CockpitLight" type="OmniLight3D" parent="." node_paths=PackedStringArray("Ship")]
 position = Vector3(0, 2.75, -5.9)
-light_color = Color(1, 0.9, 0.78, 1)
+light_color = Color(1, 0.94, 0.86, 1)
+Normal = Color(1, 0.94, 0.86, 1)
 light_energy = 0.8
 omni_range = 3.8
 script = ExtResource("light")
@@ -2095,7 +2265,8 @@ Strips = SubResource("strip_mat")
 
 [node name="CabinLight" type="OmniLight3D" parent="." node_paths=PackedStringArray("Ship")]
 position = Vector3(0, 2.7, -3.6)
-light_color = Color(1, 0.9, 0.78, 1)
+light_color = Color(1, 0.94, 0.86, 1)
+Normal = Color(1, 0.94, 0.86, 1)
 light_energy = 1.3
 omni_range = 5.0
 script = ExtResource("light")
@@ -2104,7 +2275,8 @@ Strips = SubResource("strip_mat")
 
 [node name="CabinLightAft" type="OmniLight3D" parent="." node_paths=PackedStringArray("Ship")]
 position = Vector3(0.2, 2.7, -0.9)
-light_color = Color(1, 0.9, 0.78, 1)
+light_color = Color(1, 0.94, 0.86, 1)
+Normal = Color(1, 0.94, 0.86, 1)
 light_energy = 1.1
 omni_range = 4.5
 script = ExtResource("light")
@@ -2113,7 +2285,8 @@ Strips = SubResource("strip_mat")
 
 [node name="LockLight" type="OmniLight3D" parent="." node_paths=PackedStringArray("Ship")]
 position = Vector3(-2.8, 2.7, -1.9)
-light_color = Color(1, 0.9, 0.78, 1)
+light_color = Color(1, 0.94, 0.86, 1)
+Normal = Color(1, 0.94, 0.86, 1)
 light_energy = 1.0
 omni_range = 3.0
 script = ExtResource("light")
@@ -2140,7 +2313,8 @@ Ship = NodePath("..")
 
 [node name="SpineLight" type="OmniLight3D" parent="." node_paths=PackedStringArray("Ship")]
 position = Vector3(0, 2.65, 1.8)
-light_color = Color(1, 0.9, 0.78, 1)
+light_color = Color(1, 0.94, 0.86, 1)
+Normal = Color(1, 0.94, 0.86, 1)
 light_energy = 0.9
 omni_range = 3.8
 script = ExtResource("light")
@@ -2149,7 +2323,8 @@ Strips = SubResource("strip_mat")
 
 [node name="SpineLightAft" type="OmniLight3D" parent="." node_paths=PackedStringArray("Ship")]
 position = Vector3(0, 2.65, 5)
-light_color = Color(1, 0.9, 0.78, 1)
+light_color = Color(1, 0.94, 0.86, 1)
+Normal = Color(1, 0.94, 0.86, 1)
 light_energy = 0.9
 omni_range = 3.8
 script = ExtResource("light")
@@ -2168,7 +2343,8 @@ PanelMaterial = SubResource("s42")
 
 [node name="EngineeringLight" type="OmniLight3D" parent="." node_paths=PackedStringArray("Ship")]
 position = Vector3(0, 2.7, 8.5)
-light_color = Color(1, 0.9, 0.78, 1)
+light_color = Color(1, 0.94, 0.86, 1)
+Normal = Color(1, 0.94, 0.86, 1)
 light_energy = 1.3
 omni_range = 5.0
 script = ExtResource("light")
@@ -2182,6 +2358,9 @@ script = ExtResource("mfd")
 Ship = NodePath("..")
 Page = 4
 SizeM = Vector2(0.42, 0.32)
+Tint = Color(0.9, 0.92, 0.84, 1)
+Background = Color(0.018, 0.02, 0.022, 1)
+Bezel = Color(0.04, 0.042, 0.046, 1)
 
 [node name="MfdEngDamage" type="Node3D" parent="." node_paths=PackedStringArray("Ship")]
 position = Vector3(1.165, 2.11, 8.025)
@@ -2190,6 +2369,9 @@ script = ExtResource("mfd")
 Ship = NodePath("..")
 Page = 2
 SizeM = Vector2(0.42, 0.32)
+Tint = Color(0.9, 0.92, 0.84, 1)
+Background = Color(0.018, 0.02, 0.022, 1)
+Bezel = Color(0.04, 0.042, 0.046, 1)
 
 [node name="ThermalPanel" type="Node3D" parent="." node_paths=PackedStringArray("Ship")]
 position = Vector3(-1.69, 2.1, 8.92)
@@ -2206,3 +2388,23 @@ script = ExtResource("repair")
 Ship = NodePath("..")
 Title = "Drive and reactor access"
 Slots = PackedStringArray("reactor", "main_engine_port", "main_engine_starboard", "long_range_drive", "decoy_port", "decoy_starboard")
+
+[node name="CutterRig" type="Node3D" parent="." node_paths=PackedStringArray("Ship", "Claws", "Barrels", "Rods", "Rolls", "CrusherLight")]
+position = Vector3(0, 0, -12)
+script = ExtResource("cutter")
+Ship = NodePath("..")
+Claws = [NodePath("../Fittings/CutterHead/Jaw1/Claw"), NodePath("../Fittings/CutterHead/Jaw2/Claw"), NodePath("../Fittings/CutterHead/Jaw3/Claw")]
+Barrels = [NodePath("../Fittings/CutterHead/Jaw1/Barrel"), NodePath("../Fittings/CutterHead/Jaw2/Barrel"), NodePath("../Fittings/CutterHead/Jaw3/Barrel")]
+Rods = [NodePath("../Fittings/CutterHead/Jaw1/Rod"), NodePath("../Fittings/CutterHead/Jaw2/Rod"), NodePath("../Fittings/CutterHead/Jaw3/Rod")]
+Eye = Vector3(0, 0.4, 0.27)
+ClosedRad = 0.355
+Rolls = [NodePath("../Fittings/RollPort"), NodePath("../Fittings/RollStbd")]
+CrusherLight = NodePath("../Fittings/CrusherGlow")
+
+[node name="BinGauges" type="Node3D" parent="." node_paths=PackedStringArray("Ship")]
+script = ExtResource("gauges")
+Ship = NodePath("..")
+At = PackedVector3Array(-0.6825, 2.465, 2.075, -0.6825, 2.465, 2.145, -0.6825, 2.465, 2.215, -0.6825, 2.465, 2.285, -0.6825, 2.465, 2.355, -0.6825, 2.465, 2.425, -0.6825, 2.465, 4.875, -0.6825, 2.465, 4.945, -0.6825, 2.465, 5.015, -0.6825, 2.465, 5.085, -0.6825, 2.465, 5.155, -0.6825, 2.465, 5.225, 0.6825, 2.465, 2.075, 0.6825, 2.465, 2.145, 0.6825, 2.465, 2.215, 0.6825, 2.465, 2.285, 0.6825, 2.465, 2.355, 0.6825, 2.465, 2.425, 0.6825, 2.465, 4.875, 0.6825, 2.465, 4.945, 0.6825, 2.465, 5.015, 0.6825, 2.465, 5.085, 0.6825, 2.465, 5.155, 0.6825, 2.465, 5.225, 4.071, 0.385, 1.416, 4.071, 0.513, 1.416, 4.071, 0.641, 1.416, 4.071, 0.769, 1.416, 4.071, 0.897, 1.416, 4.071, 1.025, 1.416, 4.071, 1.153, 1.416, 4.071, 1.281, 1.416, 4.071, 1.409, 1.416, 4.071, 1.537, 1.416, 4.071, 0.385, 4.216, 4.071, 0.513, 4.216, 4.071, 0.641, 4.216, 4.071, 0.769, 4.216, 4.071, 0.897, 4.216, 4.071, 1.025, 4.216, 4.071, 1.153, 4.216, 4.071, 1.281, 4.216, 4.071, 1.409, 4.216, 4.071, 1.537, 4.216, -4.071, 0.385, 1.416, -4.071, 0.513, 1.416, -4.071, 0.641, 1.416, -4.071, 0.769, 1.416, -4.071, 0.897, 1.416, -4.071, 1.025, 1.416, -4.071, 1.153, 1.416, -4.071, 1.281, 1.416, -4.071, 1.409, 1.416, -4.071, 1.537, 1.416, -4.071, 0.385, 4.216, -4.071, 0.513, 4.216, -4.071, 0.641, 4.216, -4.071, 0.769, 4.216, -4.071, 0.897, 4.216, -4.071, 1.025, 4.216, -4.071, 1.153, 4.216, -4.071, 1.281, 4.216, -4.071, 1.409, 4.216, -4.071, 1.537, 4.216)
+Size = PackedVector3Array(0.015, 0.03, 0.05, 0.015, 0.03, 0.05, 0.015, 0.03, 0.05, 0.015, 0.03, 0.05, 0.015, 0.03, 0.05, 0.015, 0.03, 0.05, 0.015, 0.03, 0.05, 0.015, 0.03, 0.05, 0.015, 0.03, 0.05, 0.015, 0.03, 0.05, 0.015, 0.03, 0.05, 0.015, 0.03, 0.05, 0.015, 0.03, 0.05, 0.015, 0.03, 0.05, 0.015, 0.03, 0.05, 0.015, 0.03, 0.05, 0.015, 0.03, 0.05, 0.015, 0.03, 0.05, 0.015, 0.03, 0.05, 0.015, 0.03, 0.05, 0.015, 0.03, 0.05, 0.015, 0.03, 0.05, 0.015, 0.03, 0.05, 0.015, 0.03, 0.05, 0.022, 0.06, 0.06, 0.022, 0.06, 0.06, 0.022, 0.06, 0.06, 0.022, 0.06, 0.06, 0.022, 0.06, 0.06, 0.022, 0.06, 0.06, 0.022, 0.06, 0.06, 0.022, 0.06, 0.06, 0.022, 0.06, 0.06, 0.022, 0.06, 0.06, 0.022, 0.06, 0.06, 0.022, 0.06, 0.06, 0.022, 0.06, 0.06, 0.022, 0.06, 0.06, 0.022, 0.06, 0.06, 0.022, 0.06, 0.06, 0.022, 0.06, 0.06, 0.022, 0.06, 0.06, 0.022, 0.06, 0.06, 0.022, 0.06, 0.06, 0.022, 0.06, 0.06, 0.022, 0.06, 0.06, 0.022, 0.06, 0.06, 0.022, 0.06, 0.06, 0.022, 0.06, 0.06, 0.022, 0.06, 0.06, 0.022, 0.06, 0.06, 0.022, 0.06, 0.06, 0.022, 0.06, 0.06, 0.022, 0.06, 0.06, 0.022, 0.06, 0.06, 0.022, 0.06, 0.06, 0.022, 0.06, 0.06, 0.022, 0.06, 0.06, 0.022, 0.06, 0.06, 0.022, 0.06, 0.06, 0.022, 0.06, 0.06, 0.022, 0.06, 0.06, 0.022, 0.06, 0.06, 0.022, 0.06, 0.06)
+Level = PackedFloat32Array(0.04167, 0.125, 0.2083, 0.2917, 0.375, 0.4583, 0.5417, 0.625, 0.7083, 0.7917, 0.875, 0.9583, 0.04167, 0.125, 0.2083, 0.2917, 0.375, 0.4583, 0.5417, 0.625, 0.7083, 0.7917, 0.875, 0.9583, 0.025, 0.075, 0.125, 0.175, 0.225, 0.275, 0.325, 0.375, 0.425, 0.475, 0.525, 0.575, 0.625, 0.675, 0.725, 0.775, 0.825, 0.875, 0.925, 0.975, 0.025, 0.075, 0.125, 0.175, 0.225, 0.275, 0.325, 0.375, 0.425, 0.475, 0.525, 0.575, 0.625, 0.675, 0.725, 0.775, 0.825, 0.875, 0.925, 0.975)
+Lit = Color(0.9, 0.92, 0.84, 1)

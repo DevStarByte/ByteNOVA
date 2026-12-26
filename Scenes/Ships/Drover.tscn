@@ -1,4 +1,4 @@
-[gd_scene load_steps=189 format=3]
+[gd_scene load_steps=190 format=3]
 
 [ext_resource type="Script" path="res://Gameplay/Ships/ShipController.cs" id="ctrl"]
 [ext_resource type="Script" path="res://Gameplay/Ships/ShipInterior.cs" id="interior"]
@@ -11,6 +11,8 @@
 [ext_resource type="Script" path="res://Gameplay/Interaction/Door.cs" id="door"]
 [ext_resource type="Script" path="res://Gameplay/Interaction/ExtinguisherStation.cs" id="extinguisher"]
 [ext_resource type="Script" path="res://Gameplay/Ships/CabinFires.cs" id="fires"]
+[ext_resource type="Script" path="res://Presentation/Diegetic/CanopyHud.cs" id="hud"]
+[ext_resource type="Script" path="res://Gameplay/Ships/Brands/Tarnholt/BinGauges.cs" id="gauges"]
 [ext_resource type="Script" path="res://Gameplay/Interaction/AirlockPanel.cs" id="airlock_panel"]
 [ext_resource type="Script" path="res://Gameplay/Interaction/CargoAccess.cs" id="cargo"]
 [ext_resource type="Shader" path="res://Assets/Materials/surface.gdshader" id="surface"]
@@ -58,7 +60,6 @@
 [ext_resource type="ArrayMesh" path="res://Assets/Models/drover/ext_green.obj" id="o_ext_green"]
 [ext_resource type="ArrayMesh" path="res://Assets/Models/drover/ext_white.obj" id="o_ext_white"]
 [ext_resource type="ArrayMesh" path="res://Assets/Models/drover/ext_bone.obj" id="o_ext_bone"]
-[ext_resource type="ArrayMesh" path="res://Assets/Models/drover/ext_amber.obj" id="o_ext_amber"]
 [ext_resource type="ArrayMesh" path="res://Assets/Models/drover/ext_copper.obj" id="o_ext_copper"]
 [ext_resource type="ArrayMesh" path="res://Assets/Models/drover/ext_plasma.obj" id="o_ext_plasma"]
 [ext_resource type="ArrayMesh" path="res://Assets/Models/drover/ext_radiator.obj" id="o_ext_radiator"]
@@ -601,15 +602,7 @@ shader_parameter/free_form = true
 shader_parameter/scratch_map = ExtResource("t_scratches003_color")
 shader_parameter/grime_map = ExtResource("t_surfaceimperfections015_color")
 
-[sub_resource type="StandardMaterial3D" id="s89"]
-albedo_color = Color(0.9, 0.5, 0.1, 1)
-metallic = 0.0
-roughness = 0.4
-emission_enabled = true
-emission = Color(1, 0.55, 0.12, 1)
-emission_energy_multiplier = 2.5
-
-[sub_resource type="ShaderMaterial" id="s90"]
+[sub_resource type="ShaderMaterial" id="s89"]
 shader = ExtResource("surface")
 shader_parameter/base_color = Color(0.5, 0.25, 0.13, 1)
 shader_parameter/metallic = 0.9
@@ -621,7 +614,7 @@ shader_parameter/free_form = true
 shader_parameter/scratch_map = ExtResource("t_scratches003_color")
 shader_parameter/grime_map = ExtResource("t_surfaceimperfections015_color")
 
-[sub_resource type="StandardMaterial3D" id="s91"]
+[sub_resource type="StandardMaterial3D" id="s90"]
 albedo_color = Color(0.1, 0.1, 0.1, 1)
 metallic = 0.0
 roughness = 0.4
@@ -629,7 +622,7 @@ emission_enabled = true
 emission = Color(0.45, 0.72, 1, 1)
 emission_energy_multiplier = 5.0
 
-[sub_resource type="ShaderMaterial" id="s92"]
+[sub_resource type="ShaderMaterial" id="s91"]
 shader = ExtResource("surface")
 shader_parameter/base_color = Color(0.1, 0.088, 0.082, 1)
 shader_parameter/metallic = 0.35
@@ -644,7 +637,7 @@ shader_parameter/free_form = true
 shader_parameter/scratch_map = ExtResource("t_scratches003_color")
 shader_parameter/grime_map = ExtResource("t_surfaceimperfections015_color")
 
-[sub_resource type="ShaderMaterial" id="s93"]
+[sub_resource type="ShaderMaterial" id="s92"]
 shader = ExtResource("surface")
 shader_parameter/base_color = Color(0.9, 0.9, 0.92, 1)
 shader_parameter/metallic = 0.7
@@ -660,6 +653,14 @@ shader_parameter/grime_map = ExtResource("t_surfaceimperfections015_color")
 shader_parameter/map_color = ExtResource("t_metalwalkway010_color")
 shader_parameter/map_normal = ExtResource("t_metalwalkway010_normalgl")
 shader_parameter/map_rough = ExtResource("t_metalwalkway010_roughness")
+
+[sub_resource type="StandardMaterial3D" id="s93"]
+albedo_color = Color(0.9, 0.5, 0.1, 1)
+metallic = 0.0
+roughness = 0.4
+emission_enabled = true
+emission = Color(1, 0.55, 0.12, 1)
+emission_energy_multiplier = 2.5
 
 [sub_resource type="ShaderMaterial" id="s94"]
 shader = ExtResource("surface")
@@ -1747,25 +1748,21 @@ mesh = ExtResource("o_ext_white")
 material_override = SubResource("s88")
 mesh = ExtResource("o_ext_bone")
 
-[node name="ext_amber" type="MeshInstance3D" parent="Fittings"]
-material_override = SubResource("s89")
-mesh = ExtResource("o_ext_amber")
-
 [node name="ext_copper" type="MeshInstance3D" parent="Fittings"]
-material_override = SubResource("s90")
+material_override = SubResource("s89")
 mesh = ExtResource("o_ext_copper")
 
 [node name="ext_plasma" type="MeshInstance3D" parent="Fittings"]
 cast_shadow = 0
-material_override = SubResource("s91")
+material_override = SubResource("s90")
 mesh = ExtResource("o_ext_plasma")
 
 [node name="ext_radiator" type="MeshInstance3D" parent="Fittings"]
-material_override = SubResource("s92")
+material_override = SubResource("s91")
 mesh = ExtResource("o_ext_radiator")
 
 [node name="ext_grating" type="MeshInstance3D" parent="Fittings"]
-material_override = SubResource("s93")
+material_override = SubResource("s92")
 mesh = ExtResource("o_ext_grating")
 
 [node name="int_frame" type="MeshInstance3D" parent="Fittings"]
@@ -1785,7 +1782,7 @@ mesh = ExtResource("o_int_black")
 
 [node name="int_amber" type="MeshInstance3D" parent="Fittings"]
 cast_shadow = 0
-material_override = SubResource("s89")
+material_override = SubResource("s93")
 mesh = ExtResource("o_int_amber")
 
 [node name="int_frame2" type="MeshInstance3D" parent="Fittings"]
@@ -1860,7 +1857,7 @@ mesh = ExtResource("o_int_liner")
 
 [node name="int_copper" type="MeshInstance3D" parent="Fittings"]
 cast_shadow = 0
-material_override = SubResource("s90")
+material_override = SubResource("s89")
 mesh = ExtResource("o_int_copper")
 
 [node name="int_lamp" type="MeshInstance3D" parent="Fittings"]
@@ -1885,7 +1882,7 @@ mesh = ExtResource("o_int_bell")
 
 [node name="int_plasma" type="MeshInstance3D" parent="Fittings"]
 cast_shadow = 0
-material_override = SubResource("s91")
+material_override = SubResource("s90")
 mesh = ExtResource("o_int_plasma")
 
 [node name="int_glass" type="MeshInstance3D" parent="Fittings"]
@@ -1900,7 +1897,7 @@ mesh = ExtResource("o_int_foil")
 
 [node name="int_grating" type="MeshInstance3D" parent="Fittings"]
 cast_shadow = 0
-material_override = SubResource("s93")
+material_override = SubResource("s92")
 mesh = ExtResource("o_int_grating")
 
 [node name="AvionicsPanel" type="Node3D" parent="." node_paths=PackedStringArray("Ship")]
@@ -1918,6 +1915,14 @@ script = ExtResource("repair")
 Ship = NodePath("..")
 Title = "Shield access"
 Slots = PackedStringArray("shield")
+
+[node name="CanopyHud" type="Node3D" parent="." node_paths=PackedStringArray("Ship")]
+position = Vector3(-0.72, 1.05, -11.05)
+rotation = Vector3(0.12, 0, 0)
+script = ExtResource("hud")
+Ship = NodePath("..")
+Tint = Color(0.9, 0.92, 0.84, 1)
+Bezel = Color(0.04, 0.042, 0.046, 1)
 
 [node name="PilotSeat" type="Node3D" parent="." node_paths=PackedStringArray("Ship")]
 position = Vector3(-0.72, 0.25, -10.3)
@@ -1943,6 +1948,9 @@ script = ExtResource("mfd")
 Ship = NodePath("..")
 Page = 1
 SizeM = Vector2(0.4, 0.31)
+Tint = Color(0.9, 0.92, 0.84, 1)
+Background = Color(0.018, 0.02, 0.022, 1)
+Bezel = Color(0.04, 0.042, 0.046, 1)
 
 [node name="MfdSystems" type="Node3D" parent="." node_paths=PackedStringArray("Ship")]
 position = Vector3(-0.49, 0.41474, -11.338)
@@ -1951,6 +1959,9 @@ script = ExtResource("mfd")
 Ship = NodePath("..")
 Page = 0
 SizeM = Vector2(0.4, 0.31)
+Tint = Color(0.9, 0.92, 0.84, 1)
+Background = Color(0.018, 0.02, 0.022, 1)
+Bezel = Color(0.04, 0.042, 0.046, 1)
 
 [node name="MfdNav" type="Node3D" parent="." node_paths=PackedStringArray("Ship")]
 position = Vector3(0, 0.41474, -11.338)
@@ -1959,6 +1970,9 @@ script = ExtResource("mfd")
 Ship = NodePath("..")
 Page = 3
 SizeM = Vector2(0.4, 0.31)
+Tint = Color(0.9, 0.92, 0.84, 1)
+Background = Color(0.018, 0.02, 0.022, 1)
+Bezel = Color(0.04, 0.042, 0.046, 1)
 
 [node name="MfdDamage" type="Node3D" parent="." node_paths=PackedStringArray("Ship")]
 position = Vector3(0.49, 0.41474, -11.338)
@@ -1967,6 +1981,9 @@ script = ExtResource("mfd")
 Ship = NodePath("..")
 Page = 2
 SizeM = Vector2(0.4, 0.31)
+Tint = Color(0.9, 0.92, 0.84, 1)
+Background = Color(0.018, 0.02, 0.022, 1)
+Bezel = Color(0.04, 0.042, 0.046, 1)
 
 [node name="MfdPower" type="Node3D" parent="." node_paths=PackedStringArray("Ship")]
 position = Vector3(0.98, 0.41474, -11.338)
@@ -1975,6 +1992,9 @@ script = ExtResource("mfd")
 Ship = NodePath("..")
 Page = 4
 SizeM = Vector2(0.4, 0.31)
+Tint = Color(0.9, 0.92, 0.84, 1)
+Background = Color(0.018, 0.02, 0.022, 1)
+Bezel = Color(0.04, 0.042, 0.046, 1)
 
 [node name="Airlock" type="Node3D" parent="." node_paths=PackedStringArray("Ship")]
 position = Vector3(-3.48, 0.6, -5.9)
@@ -2050,7 +2070,8 @@ Extinguisher = NodePath("../ExtinguisherStation")
 
 [node name="CockpitLight" type="OmniLight3D" parent="." node_paths=PackedStringArray("Ship")]
 position = Vector3(0, 1.5, -9.9)
-light_color = Color(1, 0.9, 0.78, 1)
+light_color = Color(1, 0.94, 0.86, 1)
+Normal = Color(1, 0.94, 0.86, 1)
 light_energy = 0.8
 omni_range = 3.8
 script = ExtResource("light")
@@ -2059,7 +2080,8 @@ Strips = SubResource("strip_mat")
 
 [node name="CabinLight" type="OmniLight3D" parent="." node_paths=PackedStringArray("Ship")]
 position = Vector3(0, 1.45, -7.6)
-light_color = Color(1, 0.9, 0.78, 1)
+light_color = Color(1, 0.94, 0.86, 1)
+Normal = Color(1, 0.94, 0.86, 1)
 light_energy = 1.3
 omni_range = 5.0
 script = ExtResource("light")
@@ -2068,7 +2090,8 @@ Strips = SubResource("strip_mat")
 
 [node name="CabinLightAft" type="OmniLight3D" parent="." node_paths=PackedStringArray("Ship")]
 position = Vector3(0.2, 1.45, -4.9)
-light_color = Color(1, 0.9, 0.78, 1)
+light_color = Color(1, 0.94, 0.86, 1)
+Normal = Color(1, 0.94, 0.86, 1)
 light_energy = 1.1
 omni_range = 4.5
 script = ExtResource("light")
@@ -2077,7 +2100,8 @@ Strips = SubResource("strip_mat")
 
 [node name="LockLight" type="OmniLight3D" parent="." node_paths=PackedStringArray("Ship")]
 position = Vector3(-2.8, 1.45, -5.9)
-light_color = Color(1, 0.9, 0.78, 1)
+light_color = Color(1, 0.94, 0.86, 1)
+Normal = Color(1, 0.94, 0.86, 1)
 light_energy = 1.0
 omni_range = 3.0
 script = ExtResource("light")
@@ -2096,7 +2120,8 @@ PanelMaterial = SubResource("s42")
 
 [node name="EngineeringLight" type="OmniLight3D" parent="." node_paths=PackedStringArray("Ship")]
 position = Vector3(0, 1.45, 7.3)
-light_color = Color(1, 0.9, 0.78, 1)
+light_color = Color(1, 0.94, 0.86, 1)
+Normal = Color(1, 0.94, 0.86, 1)
 light_energy = 1.3
 omni_range = 5.0
 script = ExtResource("light")
@@ -2110,6 +2135,9 @@ script = ExtResource("mfd")
 Ship = NodePath("..")
 Page = 4
 SizeM = Vector2(0.42, 0.32)
+Tint = Color(0.9, 0.92, 0.84, 1)
+Background = Color(0.018, 0.02, 0.022, 1)
+Bezel = Color(0.04, 0.042, 0.046, 1)
 
 [node name="MfdEngDamage" type="Node3D" parent="." node_paths=PackedStringArray("Ship")]
 position = Vector3(1.165, 0.86, 6.825)
@@ -2118,6 +2146,9 @@ script = ExtResource("mfd")
 Ship = NodePath("..")
 Page = 2
 SizeM = Vector2(0.42, 0.32)
+Tint = Color(0.9, 0.92, 0.84, 1)
+Background = Color(0.018, 0.02, 0.022, 1)
+Bezel = Color(0.04, 0.042, 0.046, 1)
 
 [node name="ThermalPanel" type="Node3D" parent="." node_paths=PackedStringArray("Ship")]
 position = Vector3(-1.69, 0.85, 7.72)
@@ -2155,7 +2186,8 @@ Ship = NodePath("..")
 
 [node name="SpineLight" type="OmniLight3D" parent="." node_paths=PackedStringArray("Ship")]
 position = Vector3(0, 1.4, -1.7)
-light_color = Color(1, 0.9, 0.78, 1)
+light_color = Color(1, 0.94, 0.86, 1)
+Normal = Color(1, 0.94, 0.86, 1)
 light_energy = 0.9
 omni_range = 4.0
 script = ExtResource("light")
@@ -2164,9 +2196,18 @@ Strips = SubResource("strip_mat")
 
 [node name="SpineLightAft" type="OmniLight3D" parent="." node_paths=PackedStringArray("Ship")]
 position = Vector3(0, 1.4, 3.5)
-light_color = Color(1, 0.9, 0.78, 1)
+light_color = Color(1, 0.94, 0.86, 1)
+Normal = Color(1, 0.94, 0.86, 1)
 light_energy = 0.9
 omni_range = 4.0
 script = ExtResource("light")
 Ship = NodePath("..")
 Strips = SubResource("strip_mat")
+
+[node name="BinGauges" type="Node3D" parent="." node_paths=PackedStringArray("Ship")]
+script = ExtResource("gauges")
+Ship = NodePath("..")
+At = PackedVector3Array(4.071, 0.139, -2.584, 4.071, 0.267, -2.584, 4.071, 0.395, -2.584, 4.071, 0.523, -2.584, 4.071, 0.651, -2.584, 4.071, 0.779, -2.584, 4.071, 0.907, -2.584, 4.071, 1.035, -2.584, 4.071, 1.163, -2.584, 4.071, 1.291, -2.584, 4.071, 0.139, 0.2156, 4.071, 0.267, 0.2156, 4.071, 0.395, 0.2156, 4.071, 0.523, 0.2156, 4.071, 0.651, 0.2156, 4.071, 0.779, 0.2156, 4.071, 0.907, 0.2156, 4.071, 1.035, 0.2156, 4.071, 1.163, 0.2156, 4.071, 1.291, 0.2156, 4.071, 0.139, 3.016, 4.071, 0.267, 3.016, 4.071, 0.395, 3.016, 4.071, 0.523, 3.016, 4.071, 0.651, 3.016, 4.071, 0.779, 3.016, 4.071, 0.907, 3.016, 4.071, 1.035, 3.016, 4.071, 1.163, 3.016, 4.071, 1.291, 3.016, -4.071, 0.139, -2.584, -4.071, 0.267, -2.584, -4.071, 0.395, -2.584, -4.071, 0.523, -2.584, -4.071, 0.651, -2.584, -4.071, 0.779, -2.584, -4.071, 0.907, -2.584, -4.071, 1.035, -2.584, -4.071, 1.163, -2.584, -4.071, 1.291, -2.584, -4.071, 0.139, 0.2156, -4.071, 0.267, 0.2156, -4.071, 0.395, 0.2156, -4.071, 0.523, 0.2156, -4.071, 0.651, 0.2156, -4.071, 0.779, 0.2156, -4.071, 0.907, 0.2156, -4.071, 1.035, 0.2156, -4.071, 1.163, 0.2156, -4.071, 1.291, 0.2156, -4.071, 0.139, 3.016, -4.071, 0.267, 3.016, -4.071, 0.395, 3.016, -4.071, 0.523, 3.016, -4.071, 0.651, 3.016, -4.071, 0.779, 3.016, -4.071, 0.907, 3.016, -4.071, 1.035, 3.016, -4.071, 1.163, 3.016, -4.071, 1.291, 3.016, -0.6825, 1.215, -1.925, -0.6825, 1.215, -1.855, -0.6825, 1.215, -1.785, -0.6825, 1.215, -1.715, -0.6825, 1.215, -1.645, -0.6825, 1.215, -1.575, -0.6825, 1.215, 0.875, -0.6825, 1.215, 0.945, -0.6825, 1.215, 1.015, -0.6825, 1.215, 1.085, -0.6825, 1.215, 1.155, -0.6825, 1.215, 1.225, -0.6825, 1.215, 3.675, -0.6825, 1.215, 3.745, -0.6825, 1.215, 3.815, -0.6825, 1.215, 3.885, -0.6825, 1.215, 3.955, -0.6825, 1.215, 4.025, 0.6825, 1.215, -1.925, 0.6825, 1.215, -1.855, 0.6825, 1.215, -1.785, 0.6825, 1.215, -1.715, 0.6825, 1.215, -1.645, 0.6825, 1.215, -1.575, 0.6825, 1.215, 0.875, 0.6825, 1.215, 0.945, 0.6825, 1.215, 1.015, 0.6825, 1.215, 1.085, 0.6825, 1.215, 1.155, 0.6825, 1.215, 1.225, 0.6825, 1.215, 3.675, 0.6825, 1.215, 3.745, 0.6825, 1.215, 3.815, 0.6825, 1.215, 3.885, 0.6825, 1.215, 3.955, 0.6825, 1.215, 4.025)
+Size = PackedVector3Array(0.022, 0.06, 0.06, 0.022, 0.06, 0.06, 0.022, 0.06, 0.06, 0.022, 0.06, 0.06, 0.022, 0.06, 0.06, 0.022, 0.06, 0.06, 0.022, 0.06, 0.06, 0.022, 0.06, 0.06, 0.022, 0.06, 0.06, 0.022, 0.06, 0.06, 0.022, 0.06, 0.06, 0.022, 0.06, 0.06, 0.022, 0.06, 0.06, 0.022, 0.06, 0.06, 0.022, 0.06, 0.06, 0.022, 0.06, 0.06, 0.022, 0.06, 0.06, 0.022, 0.06, 0.06, 0.022, 0.06, 0.06, 0.022, 0.06, 0.06, 0.022, 0.06, 0.06, 0.022, 0.06, 0.06, 0.022, 0.06, 0.06, 0.022, 0.06, 0.06, 0.022, 0.06, 0.06, 0.022, 0.06, 0.06, 0.022, 0.06, 0.06, 0.022, 0.06, 0.06, 0.022, 0.06, 0.06, 0.022, 0.06, 0.06, 0.022, 0.06, 0.06, 0.022, 0.06, 0.06, 0.022, 0.06, 0.06, 0.022, 0.06, 0.06, 0.022, 0.06, 0.06, 0.022, 0.06, 0.06, 0.022, 0.06, 0.06, 0.022, 0.06, 0.06, 0.022, 0.06, 0.06, 0.022, 0.06, 0.06, 0.022, 0.06, 0.06, 0.022, 0.06, 0.06, 0.022, 0.06, 0.06, 0.022, 0.06, 0.06, 0.022, 0.06, 0.06, 0.022, 0.06, 0.06, 0.022, 0.06, 0.06, 0.022, 0.06, 0.06, 0.022, 0.06, 0.06, 0.022, 0.06, 0.06, 0.022, 0.06, 0.06, 0.022, 0.06, 0.06, 0.022, 0.06, 0.06, 0.022, 0.06, 0.06, 0.022, 0.06, 0.06, 0.022, 0.06, 0.06, 0.022, 0.06, 0.06, 0.022, 0.06, 0.06, 0.022, 0.06, 0.06, 0.022, 0.06, 0.06, 0.015, 0.03, 0.05, 0.015, 0.03, 0.05, 0.015, 0.03, 0.05, 0.015, 0.03, 0.05, 0.015, 0.03, 0.05, 0.015, 0.03, 0.05, 0.015, 0.03, 0.05, 0.015, 0.03, 0.05, 0.015, 0.03, 0.05, 0.015, 0.03, 0.05, 0.015, 0.03, 0.05, 0.015, 0.03, 0.05, 0.015, 0.03, 0.05, 0.015, 0.03, 0.05, 0.015, 0.03, 0.05, 0.015, 0.03, 0.05, 0.015, 0.03, 0.05, 0.015, 0.03, 0.05, 0.015, 0.03, 0.05, 0.015, 0.03, 0.05, 0.015, 0.03, 0.05, 0.015, 0.03, 0.05, 0.015, 0.03, 0.05, 0.015, 0.03, 0.05, 0.015, 0.03, 0.05, 0.015, 0.03, 0.05, 0.015, 0.03, 0.05, 0.015, 0.03, 0.05, 0.015, 0.03, 0.05, 0.015, 0.03, 0.05, 0.015, 0.03, 0.05, 0.015, 0.03, 0.05, 0.015, 0.03, 0.05, 0.015, 0.03, 0.05, 0.015, 0.03, 0.05, 0.015, 0.03, 0.05)
+Level = PackedFloat32Array(0.01667, 0.05, 0.08333, 0.1167, 0.15, 0.1833, 0.2167, 0.25, 0.2833, 0.3167, 0.35, 0.3833, 0.4167, 0.45, 0.4833, 0.5167, 0.55, 0.5833, 0.6167, 0.65, 0.6833, 0.7167, 0.75, 0.7833, 0.8167, 0.85, 0.8833, 0.9167, 0.95, 0.9833, 0.01667, 0.05, 0.08333, 0.1167, 0.15, 0.1833, 0.2167, 0.25, 0.2833, 0.3167, 0.35, 0.3833, 0.4167, 0.45, 0.4833, 0.5167, 0.55, 0.5833, 0.6167, 0.65, 0.6833, 0.7167, 0.75, 0.7833, 0.8167, 0.85, 0.8833, 0.9167, 0.95, 0.9833, 0.02778, 0.08333, 0.1389, 0.1944, 0.25, 0.3056, 0.3611, 0.4167, 0.4722, 0.5278, 0.5833, 0.6389, 0.6944, 0.75, 0.8056, 0.8611, 0.9167, 0.9722, 0.02778, 0.08333, 0.1389, 0.1944, 0.25, 0.3056, 0.3611, 0.4167, 0.4722, 0.5278, 0.5833, 0.6389, 0.6944, 0.75, 0.8056, 0.8611, 0.9167, 0.9722)
+Lit = Color(0.9, 0.92, 0.84, 1)

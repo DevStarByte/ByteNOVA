@@ -102,7 +102,7 @@ for sx in (-1, 1):
     for z0, z1 in ((-3.45, -2.5), (-2.4, -1.1), (-1.0, 0.3), (0.4, 1.7), (1.8, 3.1), (3.2, 4.5), (4.6, 5.25)):
         th.wall_dress(n, sx * 0.75, -sx, z0, z1, pitch=1.3, rail=False)
     for k, z in enumerate((-1.75, 1.05, 3.85)):              # hatches into the ore bins
-        mod.bin_hatch(n, s, sx, z, 2 * k + (1 if sx < 0 else 2), 4 + k % 2)
+        mod.bin_hatch(n, s, sx, z, 2 * k + (1 if sx < 0 else 2), 3)
 n.box("grating", (-0.36, DECK, -3.4), (0.36, DECK + 0.008, 5.25), 0)
 for z in (-3.0, -0.35, 2.45, 5.0):
     n.box("frame2", (-0.2, CEIL - 0.05, z - 0.14), (0.2, CEIL, z + 0.14), 0.012)
