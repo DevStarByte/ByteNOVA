@@ -36,12 +36,15 @@ public partial class Briefing : Node
     Simulation.Stations.Npc? _briefer;
     Node3D _beacon = null!;
     WorldScreen _screen = null!;
+    AudioStreamPlayer _voice = null!;
     float _inStep, _time;
     bool _waved;
 
     public override void _Ready()
     {
         AddToGroup(Group);
+        _voice = new AudioStreamPlayer { Name = "BriefingVoice", VolumeDb = 0f };
+        AddChild(_voice);
         var scene = GetTree().CurrentScene;
         _player = scene.GetNode<PlayerCharacter>("Player");
         _station = scene.GetNode<World.Stations.OrbitalAnchor>("VeyraHighport");
@@ -85,6 +88,7 @@ public partial class Briefing : Node
         hull.AddChild(_screen);
         if (_life?.Crew?.People.FirstOrDefault(n => n.Role == "medic" && n.Activity == Simulation.Stations.Activity.Duty) is { } m) { _briefer = m; _life.Crew.Hold(m, "i_brief"); medic = m.Name.ToUpperInvariant(); }
         _steps = _steps.Select(s => s.Speaker == "MEDIC" ? s with { Speaker = medic } : s).ToArray();
+        PlayVoice();
         GD.Print("[briefing] started");
     }
 
@@ -112,14 +116,28 @@ public partial class Briefing : Node
         if (++StepIndex >= _steps.Length) { End(); return; }
         GD.Print($"[briefing] {Speaker}: {Subtitle}");
         _screen.Redraw();
+        PlayVoice();
     }
 
     void End()
     {
         Finished = true;
+        if (_voice != null && _voice.Playing) _voice.Stop();
         if (_briefer != null) _life?.Crew?.Release(_briefer);
         _beacon.Visible = false;
         _screen.Redraw();
+    }
+
+    void PlayVoice()
+    {
+        if (Finished || _voice == null || _steps.Length == 0) return;
+        string path = $"res://Assets/Audio/Voice/tutorial/{StepIndex:D2}.wav";
+        if (!ResourceLoader.Exists(path)) return;
+        var stream = GD.Load<AudioStream>(path);
+        if (stream == null) return;
+        if (_voice.Playing) _voice.Stop();
+        _voice.Stream = stream;
+        _voice.Play();
     }
 
     void Draw(Presentation.Cockpit.MfdCanvas c)
