@@ -313,6 +313,9 @@ class Ship:
 
     def script(self, name, script, pos, props=None, rot=None, paths=None, kind="Node3D"):
         paths = {"Ship": ".."} if paths is None else paths
+        if script in ("door", "airlock"):       # panels in the brand's paint; "panel" names another
+            props = dict(props or {})
+            props["PanelMaterial"] = f'SubResource("{self.material(props.pop("panel", "white" if script == "door" else "teal"), False)}")'
         linked = f' node_paths=PackedStringArray({", ".join(chr(34) + p + chr(34) for p in paths)})' if paths else ""
         lines = [f'[node name="{name}" type="{kind}" parent="."{linked}]', f"position = {vec(pos)}"]
         if rot:

@@ -42,6 +42,7 @@ def fuselage():
     z0, z1, y1 = HATCH - 0.45, HATCH + 0.45, DECK + 1.9
     frame, skin = split(hull.faces, region(-9, 0, DECK - 0.09, y1 + 0.09, z0 - 0.09, z1 + 0.09))
     ext("citron", split(frame, region(-9, 0, DECK, y1, z0, z1))[1])
+    squall.mount(ship, hull, COCKPIT)
     skin = shifted(squall.canopy_cut(shifted(skin, -COCKPIT)), COCKPIT)
 
     # The cabin window, its frame proud of the skin
@@ -109,7 +110,7 @@ def outriggers():
     for i in range(5):
         t = 0.08 + i * 0.21
         ext("trim", box(1.55 + 1.5 * t, -0.68 + 0.23 * t, 5.43 - 0.70 * t, 0.05, 0.11, 0.38, 0.012), True)
-    quad_rcs(ship, hull.x(-0.60, 0.30), -0.60, 0.30)
+    quad_rcs(ship, hull.x(-0.62, 3.32), -0.62, 3.32)
 
 
 def fittings():
@@ -163,12 +164,14 @@ def structure():
     ship.span(I, "SafePort", (-WALL, DECK, 0.42), (-0.58, 0.78, 3.12), "graphite")
     ship.span(I, "SafeStbd", (0.58, DECK, 1.32), (WALL, 0.78, 3.12), "graphite")
     # Furniture
-    ship.span(I, "NavConsole", (-WALL, DECK, -5.10), (-0.84, -0.22, -3.78), "graphite")
-    ship.span(I, "NavSeatBase", (-0.62, -0.66, -4.77), (0.02, -0.54, -4.11), None)
-    ship.span(I, "NavSeatBack", (-0.04, -0.62, -4.79), (0.12, 0.44, -4.09), None)
-    ship.span(I, "NavSeatPlinth", (-0.45, DECK, -4.62), (-0.05, -0.66, -4.26), "graphite")
+    ship.span(I, "NavConsole", (-WALL, -0.36, -5.10), (-0.84, -0.22, -3.78), "graphite")
+    ship.span(I, "NavCabinet", (-WALL, DECK, -5.10), (-0.84, -0.36, -4.76), "graphite")
+    ship.span(I, "NavCabinet", (-WALL, DECK, -4.02), (-0.84, -0.36, -3.78), "graphite")
+    ship.span(I, "NavSeatBase", (-0.74, -0.66, -4.71), (-0.10, -0.54, -4.05), None)
+    ship.span(I, "NavSeatBack", (-0.16, -0.62, -4.73), (0.00, 0.44, -4.03), None)
+    ship.span(I, "NavSeatPlinth", (-0.57, DECK, -4.56), (-0.17, -0.66, -4.20), "graphite")
     ship.span(I, "BunkBox", (-WALL, DECK, -3.62), (-0.46, -0.52, -1.72), "graphite")
-    ship.span(I, "BunkHead", (-WALL, DECK, -3.70), (-0.46, 0.92, -3.62), "graphite")
+    ship.span(I, "BunkHead", (-WALL, DECK, -3.70), (-0.46, -0.18, -3.62), "graphite")
     ship.span(I, "Galley", (0.70, DECK, -3.62), (WALL, -0.05, -2.75), "graphite")
     ship.span(I, "GalleyUpper", (0.86, 0.42, -3.62), (WALL, 0.98, -2.75), "graphite")
     ship.span(I, "SuitCabinet", (0.70, DECK, -2.70), (WALL, 0.92, -1.86), "graphite")
@@ -216,12 +219,16 @@ def cabin():
         pads(ship, s, 0.95, -6.08, -5.42, rows, 1)
     pads(ship, 1, WALL, -5.15, -4.80, rows, 1)
     pads(ship, 1, WALL, -4.75, -3.90, ((-0.86, -0.36), (-0.34, 0.14)), 2)
-    pads(ship, 1, WALL, -0.02, 0.12, rows, 1)
+    pads(ship, 1, WALL, -1.24, -0.92, ((-0.86, -0.30), (-0.28, 0.26)), 1)
+    pads(ship, 1, WALL, -0.32, 0.10, ((-0.86, -0.30), (-0.28, 0.26)), 1)
+    for z in (-1.52, 0.0):      # lock: suit hooks and a boot rail either side of the hatch
+        inn("trim", box(-1.18, 0.62, z, 0.04, 0.05, 0.10, 0.01))
+        inn("citron", tube([(-1.17, 0.62, z), (-1.10, 0.60, z), (-1.08, 0.64, z)], 0.009, 8))
     pads(ship, -1, WALL, -3.58, -1.76, ((-0.36, 0.06), (0.08, 0.50)), 4)
     for z, w in ((-6.10, 0.95), (-5.40, 0.95), (-5.20, WALL), (-1.75, WALL), (0.30, WALL), (3.25, WALL)):
         rib(z, w)
     services(0, -6.06, -5.36), services(0, -5.24, -1.72), services(0, 0.26, 3.29)
-    runner(-0.33, 0.33, -6.8, -5.37), runner(0.17, 0.66, -5.23, -3.70), runner(-0.42, 0.66, -3.68, -1.72), runner(0.30, 0.95, -1.68, 0.13), runner(-0.52, 0.52, 0.28, 3.27)
+    runner(-0.33, 0.33, -6.8, -5.37), runner(0.17, 0.66, -5.23, -3.70), runner(-0.42, 0.66, -3.68, -1.72), runner(0.30, 0.95, -1.68, 0.13), runner(-0.95, -0.25, -1.57, 0.13), runner(-0.52, 0.52, 0.28, 3.27)
     doorway(0, -5.30), doorway(0.63, 0.20), doorway(0, -0.31, True)
     # Window reveal, from the pressure wall out to the glass, and its frame inside
     a, b, c, d = WINDOW
@@ -239,9 +246,9 @@ def cabin():
 
 def navigator():
     """The second seat, facing port, at a console with its screens on the wall."""
-    seat(ship, -0.30, -0.52, -4.44, math.pi / 2)
-    for z in (-4.62, -4.26):
-        inn("trim", box(-0.27, -0.70, z, 0.70, 0.06, 0.05, 0.01))
+    seat(ship, -0.42, -0.52, -4.38, math.pi / 2)
+    for z in (-4.56, -4.20):
+        inn("trim", box(-0.39, -0.70, z, 0.70, 0.06, 0.05, 0.01))
     inn("trim", box(-1.02, -0.212, -4.44, 0.34, 0.016, 1.28, 0.006))
     inn("dark", box(-1.185, 0.17, -4.44, 0.03, 0.66, 1.26, 0.01))
     inn("leather", solid([[(x, y, z) for x, y in ((-1.19, 0.53), (-1.02, 0.53), (-0.98, 0.555), (-1.02, 0.58), (-1.19, 0.58))] for z in (-5.08, -3.80)]))
@@ -252,9 +259,9 @@ def navigator():
             inn("dark", box(-1.036 + j * 0.038, -0.199, -4.629 + i * 0.042, 0.032, 0.014, 0.036, 0.004))
     for z in (-4.92, -3.96):
         switches(ship, -1.0, -0.204, z, 4, 4, 0.055, 0.055)
-    for z in (-5.02, -3.86):
+    for z, w in ((-4.93, 0.28), (-3.90, 0.18)):
         for i in range(5):
-            inn("trim", box(-0.832, -0.80 + i * 0.05, z + (0.18 if z < -4 else -0.18), 0.012, 0.016, 0.34, 0.003))
+            inn("trim", box(-0.832, -0.80 + i * 0.05, z, 0.012, 0.016, w, 0.003))
     inn("citron", tube([(-0.835, -0.235, -5.08), (-0.835, -0.235, -3.80)], 0.006, 6))
 
 
@@ -278,6 +285,7 @@ def bunk():
         inn(m, box(-1.06, 0.635 + h / 2, z, 0.20, h, 0.11, 0.012))
     inn("lamp_white", box(-1.14, 0.42, -3.52, 0.05, 0.05, 0.14, 0.01))
     inn("trim", tube([(-0.46, 0.90, -3.60), (-0.46, 0.90, -1.74)], 0.012, 8))
+    inn("trim", tube([(-0.46, 0.90, -3.60), (-0.46, 1.05, -3.60)], 0.012, 8) + tube([(-0.46, 0.90, -2.67), (-0.46, 1.05, -2.67)], 0.012, 8))
     curtain = [(-0.46 + 0.035 * math.sin(i * 1.9), -1.98 + i * 0.012) for i in range(21)]
     inn("pad", both_sides([((x0, -0.45, z0), (x0, 0.89, z0), (x1, 0.89, z1), (x1, -0.45, z1)) for (x0, z0), (x1, z1) in zip(curtain, curtain[1:])]))
 
@@ -321,13 +329,13 @@ def hold():
         put("dark", box(0.576, y, z, 0.012, h - 0.02, w - 0.02, 0.003))
         put("white" if n % 3 == 1 else "teal", box(0.565, y, z, 0.026, h - 0.05, w - 0.05, 0.010))
         put("trim", box(0.550, y, z, 0.012, h - 0.20, w - 0.22, 0.005))
-        put("metal", [tuple((0.532 - c, y + b, z + a) for a, b, c in reversed(f)) for f in ring(0, 0, 0, 0.055, 0.02, 0.014, 20)])
+        put("metal", [tuple((0.532 - c, y + b, z + a) for a, b, c in f) for f in ring(0, 0, 0, 0.055, 0.02, 0.014, 20)])
         put("citron", cyl(0.534, y, z, 0.022, 0.03, "x", 16))
         for a in (-1, 1):
             for b in (-1, 1):
                 put("metal", cyl(0.551, y + b * (h / 2 - 0.06), z + a * (w / 2 - 0.06), 0.016, 0.014, "x", 6))
         put("lamp_green", box(0.541, y + h / 2 - 0.14, z + w / 2 - 0.18, 0.008, 0.018, 0.05, 0.002))
-        ship.label(f"{n:02d}", (s * 0.542, y + h / 2 - 0.155, z - s * (w / 2 - 0.2)), -90 * s, 0.07)
+        ship.label(f"{n:02d}", (s * 0.542, y + h / 2 - 0.155, z - (w / 2 - 0.2)), -90 * s, 0.07)
     n = 1
     for s, z0, cols in ((-1, 0.42, 3), (1, 1.32, 2)):
         for i in range(cols):
@@ -347,7 +355,7 @@ def hold():
 
 def scripted():
     half = math.pi / 2
-    ship.script("NavigatorSeat", "seat", (-0.30, -0.5, -4.44), {"EyeOffset": "Vector3(0, 0.85, 0.1)", "ExitOffset": "Vector3(0.95, -0.45, 0.75)", "Role": 1, "Prompt": '"Sit at the navigator\'s station"'}, (0, half, 0))
+    ship.script("NavigatorSeat", "seat", (-0.42, -0.5, -4.38), {"EyeOffset": "Vector3(0, 0.85, 0.1)", "ExitOffset": "Vector3(0.95, -0.45, 0.75)", "Role": 1, "Prompt": '"Sit at the navigator\'s station"'}, (0, half, 0))
     for name, z, y, page, size in (("MfdNavChart", -4.44, 0.24, 3, (0.50, 0.40)), ("MfdNavRadar", -4.885, 0.24, 1, (0.34, 0.27)), ("MfdNavSystems", -3.995, 0.24, 0, (0.34, 0.27))):
         ship.script(name, "mfd", (-1.13, y, z), {"Page": page, "SizeM": "Vector2({}, {})".format(*size)}, (0, half, 0))
 
@@ -365,7 +373,7 @@ def scripted():
     doors = {"Grid": "../Hull", "Ship": ".."}
     ship.script("CockpitDoor", "door", (0, 0, -5.30), {"Size": "Vector3(0.84, 1.9, 0.05)", "SlideAxis": "Vector3(1, 0, 0)", "PressureDoorId": '"cockpit_door"'}, paths=doors)
     ship.script("AirlockInnerDoor", "door", (0, 0, -0.31), {"Size": "Vector3(0.82, 1.9, 0.05)", "SlideAxis": "Vector3(1, 0, 0)", "PressureDoorId": '"airlock_inner"'}, (0, half, 0), doors)
-    ship.script("HoldDoor", "door", (0.63, 0, 0.20), {"Size": "Vector3(0.84, 1.9, 0.07)", "SlideAxis": "Vector3(-1, 0, 0)", "PressureDoorId": '"hold_door"'}, paths=doors)
+    ship.script("HoldDoor", "door", (0.63, 0, 0.20), {"Size": "Vector3(0.84, 1.9, 0.07)", "SlideAxis": "Vector3(-1, 0, 0)", "PressureDoorId": '"hold_door"', "panel": "graphite"}, paths=doors)
     ship.script("AirlockPanel", "lockpanel", (-0.62, 0.25, -1.575), {"AirlockId": '"port_airlock"'})
     ship.script("AirlockPanelPassage", "lockpanel", (0.075, 0.25, -0.95), {"AirlockId": '"port_airlock"'}, (0, half, 0))
     ship.script("SuitLocker", "locker", (0.70, 0.1, -2.28), paths={})
@@ -389,7 +397,7 @@ def paint():
         ship.decal("courant", (s * 1.72, 0.17, z), out, up, 1.75, 0.2145, far=60)
         ship.decal("number_24", (s * (ENGINE[0] + 1.2), 0.07, 5.98), out, up, 1.30, 0.743, 0.6)
         ship.decal("logo", (s * 0.08, 1.42, 4.35 + TAIL), out, up, 0.62, 0.62, 0.16)
-        ship.label("RESCUE", (s * (hull.x(0.95, -5.0) + 0.012), 0.95, -5.0), 90 * s, 0.07, far=30)
+        ship.label("RESCUE", (s * (hull.x(0.15, -5.0) + 0.012), 0.15, -5.0), 90 * s, 0.07, far=30)
     ship.decal("logo", (1.70, 0.36, 1.75), (1, 0, 0), up, 0.95, 0.95)
     ship.decal("number_24", (0, hull.top(-9.6) + 0.02, -9.4), (0, 0.93, -0.36), (0, 0.36, 0.93), 0.72, 0.41, 0.5)
     ship.label("COCKPIT", (0, 0.99, -5.235), 0, 0.045)
