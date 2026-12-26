@@ -65,5 +65,62 @@
     "integrity": 80,
     "powerDrawW": 0,
     "capacityM3": 4
+  },
+  {
+    "type": "reactor",
+    "id": "ry_potbelly44_reactor",
+    "name": "Potbelly 44 Fusion Plant",
+    "massKg": 5200,
+    "integrity": 400,
+    "powerDrawW": 0,
+    "outputW": 4400000,
+    "conversionEfficiency": 0.55,
+    "idleHeatW": 420000
+  },
+  {
+    "type": "engine",
+    "id": "ry_mule1100_drive",
+    "name": "Mule 1100 Magnetic Fusion Drive",
+    "massKg": 3400,
+    "integrity": 380,
+    "powerDrawW": 1780000,
+    "thrustN": 1100000,
+    "ispS": 18000,
+    "driveHeatW": 1250000
+  },
+  {
+    "type": "rcs",
+    "id": "ry_shove_rcs",
+    "name": "Shove Plasma RCS Set",
+    "massKg": 1500,
+    "integrity": 190,
+    "powerDrawW": 750000,
+    "reverseN": 600000,
+    "lateralN": 560000,
+    "verticalN": 620000,
+    "pitchNm": 2600000,
+    "yawNm": 2700000,
+    "rollNm": 800000,
+    "ispS": 7500,
+    "driveHeatW": 450000
+  },
+  {
+    "type": "radiator",
+    "id": "ry_mainsail_radiator",
+    "name": "Mainsail Radiator, single fin",
+    "massKg": 1150,
+    "integrity": 220,
+    "powerDrawW": 15000,
+    "rejectionW": 7000000,
+    "referenceTemperatureK": 400
+  },
+  {
+    "type": "cargo",
+    "id": "ry_salvage_rack",
+    "name": "Salvage Rack and Hold",
+    "massKg": 900,
+    "integrity": 160,
+    "powerDrawW": 0,
+    "capacityM3": 26
   }
 ]

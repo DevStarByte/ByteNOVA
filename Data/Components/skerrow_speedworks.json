@@ -18,5 +18,52 @@
     "integrity": 40,
     "powerDrawW": 0,
     "capacityM3": 1
+  },
+  {
+    "type": "reactor",
+    "id": "sk_sp3_reactor",
+    "name": "SP-3 Sprint Fusion Plant",
+    "massKg": 3000,
+    "integrity": 170,
+    "powerDrawW": 0,
+    "outputW": 2700000,
+    "conversionEfficiency": 0.6,
+    "idleHeatW": 270000
+  },
+  {
+    "type": "engine",
+    "id": "sk_sv47_drive",
+    "name": "SV-47 Slipstream Drive",
+    "massKg": 1160,
+    "integrity": 120,
+    "powerDrawW": 755000,
+    "thrustN": 470000,
+    "ispS": 16000,
+    "driveHeatW": 530000
+  },
+  {
+    "type": "rcs",
+    "id": "sk_qr6_rcs",
+    "name": "QR-6 Quick-Response RCS",
+    "massKg": 900,
+    "integrity": 120,
+    "powerDrawW": 420000,
+    "reverseN": 330000,
+    "lateralN": 380000,
+    "verticalN": 420000,
+    "pitchNm": 1500000,
+    "yawNm": 1550000,
+    "rollNm": 900000,
+    "ispS": 8000,
+    "driveHeatW": 280000
+  },
+  {
+    "type": "cargo",
+    "id": "sk_sh8_secure_hold",
+    "name": "SH-8 Secure Hold",
+    "massKg": 420,
+    "integrity": 160,
+    "powerDrawW": 0,
+    "capacityM3": 8
   }
 ]

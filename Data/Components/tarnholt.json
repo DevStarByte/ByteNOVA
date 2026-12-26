@@ -7,5 +7,25 @@
     "integrity": 420,
     "powerDrawW": 0,
     "capacityM3": 96
+  },
+  {
+    "type": "cargo",
+    "id": "th_ob80_ore_bins",
+    "name": "OB-80 Ore Bin Set",
+    "massKg": 4800,
+    "integrity": 440,
+    "powerDrawW": 0,
+    "capacityM3": 80
+  },
+  {
+    "type": "mining_laser",
+    "id": "th_cl2_cutter",
+    "name": "CL-2 Boom Cutter",
+    "massKg": 1500,
+    "integrity": 180,
+    "powerDrawW": 2000000,
+    "beamEfficiency": 0.45,
+    "specificEnergyJPerKg": 100000,
+    "rangeM": 200
   }
 ]

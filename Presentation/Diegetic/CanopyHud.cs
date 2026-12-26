@@ -19,6 +19,11 @@ public partial class CanopyHud : Node3D
     [Export] public ShipController Ship { get; set; } = null!;
     [Export] public Vector2 SizeM { get; set; } = new(0.36f, 0.25f);
 
+    /// <summary>The manufacturer's display colour; warnings stay amber and red in every ship.</summary>
+    [Export] public Color Tint { get; set; } = WorldScreen.Primary;
+    [Export] public Color Bezel { get; set; } = new(0.08f, 0.085f, 0.09f);
+
+    Color Dim => new(Tint, WorldScreen.Dim.A);
     WorldScreen _glass = null!;
     Node? _scene;
     T? Main<T>(string name) where T : class => _scene?.GetNodeOrNull(name) as T;
@@ -34,7 +39,7 @@ public partial class CanopyHud : Node3D
         {
             Mesh = new BoxMesh { Size = new Vector3(SizeM.X + 0.03f, 0.015f, 0.03f) },
             Position = new Vector3(0f, -SizeM.Y / 2f - 0.008f, 0f),
-            MaterialOverride = new StandardMaterial3D { AlbedoColor = new Color(0.08f, 0.085f, 0.09f), Roughness = 0.6f },
+            MaterialOverride = new StandardMaterial3D { AlbedoColor = Bezel, Roughness = 0.6f },
         });
     }
 
@@ -50,7 +55,7 @@ public partial class CanopyHud : Node3D
         var eye = player.Eyes.GlobalPosition;
         Vector2? At(Vector3 world) => _glass.Project(eye, world);
         var size = new Vector2(_glass.Resolution.X, _glass.Resolution.Y);
-        var P = WorldScreen.Primary;
+        var P = Tint;
         var W = WorldScreen.Warn;
         var t = Ship.GetGlobalTransformInterpolated();
 
@@ -62,7 +67,7 @@ public partial class CanopyHud : Node3D
             if (Main<PlayerShipInput>("PlayerInput") is { } input) // the virtual stick around the boresight
             {
                 const float radius = 60f;
-                c.DrawArc(nose, radius, 0f, MathF.Tau, 64, WorldScreen.Dim, 1.5f);
+                c.DrawArc(nose, radius, 0f, MathF.Tau, 64, Dim, 1.5f);
                 c.DrawCircle(nose + new Vector2(input.VirtualStick.X, -input.VirtualStick.Y) * radius, 4f, P);
             }
         }
@@ -94,8 +99,8 @@ public partial class CanopyHud : Node3D
                     if (i == nav.Selected) continue;
                     var d = nav.DirectionTo(nav.Destinations[i]);
                     if (d == Vector3.Zero || At(eye + d * 10_000f) is not { } q) continue;
-                    c.DrawArc(q, 8f, 0f, MathF.Tau, 16, WorldScreen.Dim, 1f);
-                    WorldScreen.Text(c, q + new Vector2(12f, 5f), nav.Destinations[i].Name.ToUpperInvariant(), WorldScreen.Dim, 16);
+                    c.DrawArc(q, 8f, 0f, MathF.Tau, 16, Dim, 1f);
+                    WorldScreen.Text(c, q + new Vector2(12f, 5f), nav.Destinations[i].Name.ToUpperInvariant(), Dim, 16);
                 }
             var aim = nav.AimPoint;
             var here = nav.Here;
@@ -119,10 +124,10 @@ public partial class CanopyHud : Node3D
         var gravity = Main<World.Universe.GravityField>("GravityField");
         WorldScreen.Lines(c, new Vector2(14, 70), new (string, Color)[]
         {
-            ($"F {-v.Z,6:F1}", WorldScreen.Dim), ($"L {v.X,6:F1}", WorldScreen.Dim), ($"V {v.Y,6:F1}", WorldScreen.Dim),
-            ($"{g:F2} g", WorldScreen.Dim),
-            ($"P{r.X,5:F0} Y{-r.Y,4:F0} R{-r.Z,4:F0}", WorldScreen.Dim),
-            (gravity?.Frame is { } frame ? $"{frame.Name.ToUpperInvariant()} {gravity.Acceleration.Length():F1}" : "", WorldScreen.Dim),
+            ($"F {-v.Z,6:F1}", Dim), ($"L {v.X,6:F1}", Dim), ($"V {v.Y,6:F1}", Dim),
+            ($"{g:F2} g", Dim),
+            ($"P{r.X,5:F0} Y{-r.Y,4:F0} R{-r.Z,4:F0}", Dim),
+            (gravity?.Frame is { } frame ? $"{frame.Name.ToUpperInvariant()} {gravity.Acceleration.Length():F1}" : "", Dim),
         }, 15);
         float y = size.Y - 70f;
         if (nav != null) { WorldScreen.Text(c, new Vector2(14, y), NavText(nav, state), state.Drive?.State is Simulation.Ships.LongRangeDrive.DriveState.Idle or null ? P : W, 17); y += 22f; }
