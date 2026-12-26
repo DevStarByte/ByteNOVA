@@ -6,17 +6,18 @@
 [ext_resource type="Script" path="res://Presentation/Diegetic/CanopyHud.cs" id="c3"]
 [ext_resource type="Script" path="res://Gameplay/Interaction/FleetConsole.cs" id="c4"]
 [ext_resource type="Script" path="res://Gameplay/Interaction/RepairPanel.cs" id="c5"]
-[ext_resource type="Script" path="res://Gameplay/Ships/CabinBreaches.cs" id="c6"]
-[ext_resource type="Script" path="res://Gameplay/Interaction/ExtinguisherStation.cs" id="c7"]
-[ext_resource type="Script" path="res://Gameplay/Ships/CabinFires.cs" id="c8"]
-[ext_resource type="Script" path="res://Gameplay/Interaction/SuitLocker.cs" id="c9"]
-[ext_resource type="Script" path="res://Gameplay/Interaction/CargoAccess.cs" id="c10"]
-[ext_resource type="Script" path="res://Gameplay/Interaction/Airlock.cs" id="c11"]
-[ext_resource type="Script" path="res://Gameplay/Interaction/AirlockPanel.cs" id="c12"]
-[ext_resource type="Script" path="res://Gameplay/Interaction/Door.cs" id="c13"]
-[ext_resource type="Script" path="res://Presentation/Cockpit/CabinLighting.cs" id="c14"]
-[ext_resource type="Script" path="res://Gameplay/Ships/ShipController.cs" id="c15"]
-[ext_resource type="Script" path="res://Gameplay/Ships/ShipInterior.cs" id="c16"]
+[ext_resource type="Script" path="res://Gameplay/Ships/Brands/Celandine/VitalsMonitor.cs" id="c6"]
+[ext_resource type="Script" path="res://Gameplay/Ships/CabinBreaches.cs" id="c7"]
+[ext_resource type="Script" path="res://Gameplay/Interaction/ExtinguisherStation.cs" id="c8"]
+[ext_resource type="Script" path="res://Gameplay/Ships/CabinFires.cs" id="c9"]
+[ext_resource type="Script" path="res://Gameplay/Interaction/SuitLocker.cs" id="c10"]
+[ext_resource type="Script" path="res://Gameplay/Interaction/CargoAccess.cs" id="c11"]
+[ext_resource type="Script" path="res://Gameplay/Interaction/Airlock.cs" id="c12"]
+[ext_resource type="Script" path="res://Gameplay/Interaction/AirlockPanel.cs" id="c13"]
+[ext_resource type="Script" path="res://Gameplay/Interaction/Door.cs" id="c14"]
+[ext_resource type="Script" path="res://Presentation/Cockpit/CabinLighting.cs" id="c15"]
+[ext_resource type="Script" path="res://Gameplay/Ships/ShipController.cs" id="c16"]
+[ext_resource type="Script" path="res://Gameplay/Ships/ShipInterior.cs" id="c17"]
 [ext_resource type="Texture2D" path="res://Assets/Branding/Manufacturers/celandine/logo.png" id="logo"]
 [ext_resource type="Shader" path="res://Assets/Materials/surface.gdshader" id="surface"]
 [ext_resource type="Texture2D" path="res://Assets/Textures/Foil002/Foil002_Color.jpg" id="t_foil002_color"]
@@ -589,7 +590,7 @@ gravity_scale = 0.0
 center_of_mass_mode = 1
 linear_damp_mode = 1
 angular_damp_mode = 1
-script = ExtResource("c15")
+script = ExtResource("c16")
 DefinitionPath = "res://Data/Ships/comfrey_ra2.json"
 
 [node name="Fuselage" type="CollisionShape3D" parent="."]
@@ -633,7 +634,7 @@ position = Vector3(2.75, 2.85, 10.5)
 shape = SubResource("shape9")
 
 [node name="Hull" type="Node3D" parent="." node_paths=PackedStringArray("SpawnPoint")]
-script = ExtResource("c16")
+script = ExtResource("c17")
 SpawnPoint = NodePath("SpawnPoint")
 
 [node name="PortalTop" type="MeshInstance3D" parent="Hull"]
@@ -1257,6 +1258,9 @@ script = ExtResource("c1")
 Ship = NodePath("..")
 Page = 1
 SizeM = Vector2(0.38, 0.29)
+Tint = Color(0.74, 0.95, 0.82, 1)
+Background = Color(0.008, 0.04, 0.03, 1)
+Bezel = Color(0.045, 0.17, 0.14, 1)
 
 [node name="MfdPilotSystems" type="Node3D" parent="." node_paths=PackedStringArray("Ship")]
 position = Vector3(-0.78, 0.66, -8.06)
@@ -1265,6 +1269,9 @@ script = ExtResource("c1")
 Ship = NodePath("..")
 Page = 0
 SizeM = Vector2(0.38, 0.29)
+Tint = Color(0.74, 0.95, 0.82, 1)
+Background = Color(0.008, 0.04, 0.03, 1)
+Bezel = Color(0.045, 0.17, 0.14, 1)
 
 [node name="MfdPilotNav" type="Node3D" parent="." node_paths=PackedStringArray("Ship")]
 position = Vector3(-0.34, 0.66, -8.035)
@@ -1273,6 +1280,9 @@ script = ExtResource("c1")
 Ship = NodePath("..")
 Page = 3
 SizeM = Vector2(0.38, 0.29)
+Tint = Color(0.74, 0.95, 0.82, 1)
+Background = Color(0.008, 0.04, 0.03, 1)
+Bezel = Color(0.045, 0.17, 0.14, 1)
 
 [node name="MfdRightPower" type="Node3D" parent="." node_paths=PackedStringArray("Ship")]
 position = Vector3(0.34, 0.66, -8.035)
@@ -1281,6 +1291,9 @@ script = ExtResource("c1")
 Ship = NodePath("..")
 Page = 4
 SizeM = Vector2(0.38, 0.29)
+Tint = Color(0.74, 0.95, 0.82, 1)
+Background = Color(0.008, 0.04, 0.03, 1)
+Bezel = Color(0.045, 0.17, 0.14, 1)
 
 [node name="MfdRightDamage" type="Node3D" parent="." node_paths=PackedStringArray("Ship")]
 position = Vector3(0.78, 0.66, -8.06)
@@ -1289,6 +1302,9 @@ script = ExtResource("c1")
 Ship = NodePath("..")
 Page = 2
 SizeM = Vector2(0.38, 0.29)
+Tint = Color(0.74, 0.95, 0.82, 1)
+Background = Color(0.008, 0.04, 0.03, 1)
+Bezel = Color(0.045, 0.17, 0.14, 1)
 
 [node name="MfdRightRadar" type="Node3D" parent="." node_paths=PackedStringArray("Ship")]
 position = Vector3(1.22, 0.66, -8.03)
@@ -1297,6 +1313,9 @@ script = ExtResource("c1")
 Ship = NodePath("..")
 Page = 1
 SizeM = Vector2(0.38, 0.29)
+Tint = Color(0.74, 0.95, 0.82, 1)
+Background = Color(0.008, 0.04, 0.03, 1)
+Bezel = Color(0.045, 0.17, 0.14, 1)
 
 [node name="MasterCaution" type="Node3D" parent="." node_paths=PackedStringArray("Ship")]
 position = Vector3(0, 0.56, -7.95)
@@ -1309,6 +1328,8 @@ position = Vector3(-0.8, 0.98, -7.75)
 rotation = Vector3(0.1, 0, 0)
 script = ExtResource("c3")
 Ship = NodePath("..")
+Tint = Color(0.74, 0.95, 0.82, 1)
+Bezel = Color(0.045, 0.17, 0.14, 1)
 
 [node name="FleetConsole" type="Node3D" parent="."]
 position = Vector3(1.45, 0.34, -7.25)
@@ -1322,6 +1343,9 @@ script = ExtResource("c1")
 Ship = NodePath("..")
 Page = 0
 SizeM = Vector2(0.42, 0.32)
+Tint = Color(0.74, 0.95, 0.82, 1)
+Background = Color(0.008, 0.04, 0.03, 1)
+Bezel = Color(0.045, 0.17, 0.14, 1)
 
 [node name="AvionicsPanel" type="Node3D" parent="." node_paths=PackedStringArray("Ship")]
 position = Vector3(-1.25, 0.85, -5.27)
@@ -1355,36 +1379,49 @@ Ship = NodePath("..")
 Title = "Services access"
 Slots = PackedStringArray("life_support", "cargo", "decoy_port", "decoy_starboard")
 
+[node name="TraumaMonitor" type="Node3D" parent="." node_paths=PackedStringArray("Ship")]
+position = Vector3(2.74, 0.68, -3.96)
+rotation = Vector3(0, -1.5708, 0)
+script = ExtResource("c6")
+Ship = NodePath("..")
+SizeM = Vector2(0.96, 0.4)
+Resolution = Vector2i(768, 320)
+RefreshS = 0.5
+ActiveDistanceM = 8.0
+Table = Vector3(1.4, -0.5, -3.7)
+Tint = Color(0.74, 0.95, 0.82, 1)
+Background = Color(0.008, 0.04, 0.03, 1)
+
 [node name="CabinBreaches" type="Node3D" parent="." node_paths=PackedStringArray("Ship")]
 position = Vector3(0, 0, 0)
-script = ExtResource("c6")
+script = ExtResource("c7")
 Ship = NodePath("..")
 
 [node name="ExtinguisherStation" type="Node3D" parent="." node_paths=PackedStringArray("Ship", "Mesh")]
 position = Vector3(-0.86, 0.45, -1.05)
-script = ExtResource("c7")
+script = ExtResource("c8")
 Ship = NodePath("..")
 Mesh = NodePath("../Fittings/Extinguisher")
 
 [node name="CabinFires" type="Node3D" parent="." node_paths=PackedStringArray("Ship", "Extinguisher")]
 position = Vector3(0, 0, 0)
-script = ExtResource("c8")
+script = ExtResource("c9")
 Ship = NodePath("..")
 Extinguisher = NodePath("../ExtinguisherStation")
 
 [node name="SuitLocker" type="Node3D" parent="."]
 position = Vector3(2.3, 0.6, 1.7)
-script = ExtResource("c9")
+script = ExtResource("c10")
 
 [node name="CargoAccess" type="Node3D" parent="." node_paths=PackedStringArray("Ship")]
 position = Vector3(0.9, -0.42, 1.9)
-script = ExtResource("c10")
+script = ExtResource("c11")
 Ship = NodePath("..")
 Prompt = "Medical stores hold"
 
 [node name="Airlock" type="Node3D" parent="." node_paths=PackedStringArray("Ship")]
 position = Vector3(-3.74, 0.6, 1.55)
-script = ExtResource("c11")
+script = ExtResource("c12")
 Ship = NodePath("..")
 OuterOffset = Vector3(-5.300000000000001, 0.4, 0.5)
 InnerStandPoint = Vector3(-2.4, -0.5, 0.5)
@@ -1397,20 +1434,20 @@ PanelMaterial = SubResource("white")
 
 [node name="AirlockPanel" type="Node3D" parent="." node_paths=PackedStringArray("Ship")]
 position = Vector3(-1.8, 0.95, -0.875)
-script = ExtResource("c12")
+script = ExtResource("c13")
 Ship = NodePath("..")
 AirlockId = "stretcher_airlock"
 
 [node name="AirlockPanelInside" type="Node3D" parent="." node_paths=PackedStringArray("Ship")]
 position = Vector3(-0.97, 0.95, -0.55)
 rotation = Vector3(0, 1.5708, 0)
-script = ExtResource("c12")
+script = ExtResource("c13")
 Ship = NodePath("..")
 AirlockId = "stretcher_airlock"
 
 [node name="CockpitDoor" type="Node3D" parent="." node_paths=PackedStringArray("Grid", "Ship")]
 position = Vector3(0, 0.49, -5.4)
-script = ExtResource("c13")
+script = ExtResource("c14")
 Ship = NodePath("..")
 Grid = NodePath("../Hull")
 Size = Vector3(0.96, 1.98, 0.05)
@@ -1420,7 +1457,7 @@ PanelMaterial = SubResource("panel")
 
 [node name="TreatmentDoor" type="Node3D" parent="." node_paths=PackedStringArray("Grid", "Ship")]
 position = Vector3(0.3, 0.49, -1.25)
-script = ExtResource("c13")
+script = ExtResource("c14")
 Ship = NodePath("..")
 Grid = NodePath("../Hull")
 Size = Vector3(1.46, 1.98, 0.05)
@@ -1431,7 +1468,7 @@ PanelMaterial = SubResource("panel")
 [node name="AirlockInnerDoor" type="Node3D" parent="." node_paths=PackedStringArray("Grid", "Ship")]
 position = Vector3(-1.05, 0.49, 0.5)
 rotation = Vector3(0, 1.5708, 0)
-script = ExtResource("c13")
+script = ExtResource("c14")
 Ship = NodePath("..")
 Grid = NodePath("../Hull")
 Size = Vector3(1.46, 1.98, 0.05)
@@ -1441,7 +1478,7 @@ PanelMaterial = SubResource("panel")
 
 [node name="EngineeringDoor" type="Node3D" parent="." node_paths=PackedStringArray("Grid", "Ship")]
 position = Vector3(0.9, 0.49, 2.75)
-script = ExtResource("c13")
+script = ExtResource("c14")
 Ship = NodePath("..")
 Grid = NodePath("../Hull")
 Size = Vector3(0.96, 1.98, 0.05)
@@ -1451,64 +1488,70 @@ PanelMaterial = SubResource("panel")
 
 [node name="TreatmentLight" type="OmniLight3D" parent="." node_paths=PackedStringArray("Ship")]
 position = Vector3(-0.6, 1.45, -4.1)
-light_color = Color(1, 0.94, 0.86, 1)
+light_color = Color(1, 0.97, 0.92, 1)
 light_energy = 1.7
 light_specular = 0.2
 omni_range = 5.2
 omni_attenuation = 0.8
-script = ExtResource("c14")
+script = ExtResource("c15")
 Ship = NodePath("..")
+Normal = Color(1, 0.97, 0.92, 1)
 Strips = SubResource("strip")
 
 [node name="TreatmentLightAft" type="OmniLight3D" parent="." node_paths=PackedStringArray("Ship")]
 position = Vector3(0.6, 1.45, -2.2)
-light_color = Color(1, 0.94, 0.86, 1)
+light_color = Color(1, 0.97, 0.92, 1)
 light_energy = 1.5
 light_specular = 0.2
 omni_range = 4.8
 omni_attenuation = 0.8
-script = ExtResource("c14")
+script = ExtResource("c15")
 Ship = NodePath("..")
+Normal = Color(1, 0.97, 0.92, 1)
 
 [node name="ReceivingLight" type="OmniLight3D" parent="." node_paths=PackedStringArray("Ship")]
 position = Vector3(0.9, 1.45, 0.6)
-light_color = Color(1, 0.94, 0.86, 1)
+light_color = Color(1, 0.97, 0.92, 1)
 light_energy = 1.7
 light_specular = 0.2
 omni_range = 5.0
 omni_attenuation = 0.8
-script = ExtResource("c14")
+script = ExtResource("c15")
 Ship = NodePath("..")
+Normal = Color(1, 0.97, 0.92, 1)
 
 [node name="AirlockLight" type="OmniLight3D" parent="." node_paths=PackedStringArray("Ship")]
 position = Vector3(-2.45, 1.25, 0.5)
-light_color = Color(1, 0.94, 0.86, 1)
+light_color = Color(1, 0.97, 0.92, 1)
 light_energy = 1.2
 light_specular = 0.2
 omni_range = 3.4
 omni_attenuation = 0.8
-script = ExtResource("c14")
+script = ExtResource("c15")
 Ship = NodePath("..")
+Normal = Color(1, 0.97, 0.92, 1)
 
 [node name="EngineeringLight" type="OmniLight3D" parent="." node_paths=PackedStringArray("Ship")]
 position = Vector3(0, 1.3, 4.1)
-light_color = Color(1, 0.94, 0.86, 1)
+light_color = Color(1, 0.97, 0.92, 1)
 light_energy = 1.4
 light_specular = 0.2
 omni_range = 4.4
 omni_attenuation = 0.8
-script = ExtResource("c14")
+script = ExtResource("c15")
 Ship = NodePath("..")
+Normal = Color(1, 0.97, 0.92, 1)
 
 [node name="CockpitLight" type="OmniLight3D" parent="." node_paths=PackedStringArray("Ship")]
 position = Vector3(0, 1.4, -6.5)
-light_color = Color(1, 0.94, 0.86, 1)
+light_color = Color(1, 0.97, 0.92, 1)
 light_energy = 0.7
 light_specular = 0.2
 omni_range = 4.0
 omni_attenuation = 0.8
-script = ExtResource("c14")
+script = ExtResource("c15")
 Ship = NodePath("..")
+Normal = Color(1, 0.97, 0.92, 1)
 
 [node name="CockpitProbe" type="ReflectionProbe" parent="."]
 position = Vector3(0, 0.55, -6.7)
