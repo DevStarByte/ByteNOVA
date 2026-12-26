@@ -46,6 +46,8 @@ public partial class FleetPilot : Node
     {
         Agent = agent;
         _noBeamS = 0f;
+        Ship = PlayerShipSwap.Of(this)?.PoolHull(this, Ship, agent.Ship.Definition.Id) ?? Ship;
+        _laser.Ship = Ship;
         Director.Origin.Release(Ship);
         Ship.ProcessMode = ProcessModeEnum.Inherit;
         var position = WorldOrigin.ToWorld(at);

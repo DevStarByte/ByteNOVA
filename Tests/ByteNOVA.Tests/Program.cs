@@ -1539,6 +1539,18 @@ Section("Player fleet");
     WorldSave.CaptureEconomy(save, markets, new[] { mine }, wallet, new CargoHold(8));
     var back = WorldSave.Deserialize(WorldSave.Serialize(save));
     Check(back.Traders.Single().PlayerOwned, "the save remembers which traders are the player's");
+    Check(back.Traders.Single().Model == "kestrel_mk1", "a trader with no model given flies a Kestrel");
+    var tug = new Trader("Your Bollard 1", "veyra_highport", 26, wallet, 600, playerOwned: true) { Model = "ruddock_bollard" };
+    WorldSave.CaptureEconomy(save, markets, new[] { tug }, wallet, new CargoHold(8));
+    string json = WorldSave.Serialize(save);
+    Check(WorldSave.Deserialize(json).Traders.Single().Model == "ruddock_bollard", "the save keeps a fleet ship's model");
+    var old = System.Text.Json.Nodes.JsonNode.Parse(json)!;
+    Check(old["traders"]![0]!.AsObject().Remove("model") && WorldSave.Deserialize(old.ToJsonString()).Traders.Single() is { Model: null, PlayerOwned: true },
+          "a save from before models still loads (no model: the game makes it a Kestrel)");
+    var names = Directory.GetFiles(Path.Combine(root, "Data/Ships"), "*.json").Select(f => ShipDefinition.FromJson(File.ReadAllText(f), f).Model).ToDictionary(m => m, m => Shipyard.FleetName(m, Array.Empty<string>()));
+    Check(names["Kestrel Mk I"] == "Your Kestrel 1" && names["IM-21 Barbican"] == "Your Barbican 1" && names["Petrel GS-1"] == "Your Petrel 1" && names.Values.Distinct().Count() == names.Count,
+          $"fleet ships are named after their model ({string.Join(", ", names.Values)})");
+    Check(Shipyard.FleetName("Tinker", new[] { "Your Tinker 1", "Your Tinker 3", "Your Kestrel 2" }) == "Your Tinker 2", "with the first number that is free");
 }
 
 Section("Revival after death (TD-066)");

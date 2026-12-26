@@ -129,6 +129,8 @@ public sealed class WorldSaveData
         public Dictionary<string, double> Cargo { get; set; } = new();
         public bool RaidPending { get; set; }
         public bool PlayerOwned { get; set; }
+        /// <summary>Definition id of its ship (optional, no version change: absent = a Kestrel).</summary>
+        public string? Model { get; set; }
     }
 }
 
@@ -146,7 +148,7 @@ public static class WorldSave
         save.Traders = traders.Select(t => new WorldSaveData.TraderSave
         {
             Name = t.Name, State = t.State, Location = t.Location, Destination = t.Destination, Carrying = t.Carrying,
-            SecondsLeft = t.SecondsLeft, Credits = t.Account.Credits, Cargo = Holdings(t.Hold), RaidPending = t.RaidPending, PlayerOwned = t.PlayerOwned,
+            SecondsLeft = t.SecondsLeft, Credits = t.Account.Credits, Cargo = Holdings(t.Hold), RaidPending = t.RaidPending, PlayerOwned = t.PlayerOwned, Model = t.Model,
         }).ToList();
     }
 

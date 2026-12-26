@@ -305,6 +305,15 @@ public static class Shipyard
         account.Credits -= offer.Price;
         return true;
     }
+
+    /// <summary>"Your Petrel 2" for a "Petrel GS-1": the model's name without its type number, with the first free number (saves match traders by name).</summary>
+    public static string FleetName(string model, IEnumerable<string> taken)
+    {
+        string name = model.Split(' ').FirstOrDefault(w => w.Length > 0 && w.All(char.IsLetter)) ?? model;
+        int n = 1;
+        while (taken.Contains($"Your {name} {n}")) n++;
+        return $"Your {name} {n}";
+    }
 }
 
 public sealed class Account

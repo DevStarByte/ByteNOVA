@@ -222,10 +222,12 @@ public partial class PlayerRespawn : Node
     {
         if (rescued != null && !ShipLost) Abandon(); // the adrift ship left behind stays out there as a derelict
         var plan = Revival.Decide(at ?? LastDockedAt, Economy.Markets, _account == null ? Economy.Fleet : Enumerable.Empty<Simulation.Economy.Trader>(), Economy.Data);
+        // A fleet ship taken over is its own model; otherwise the insurer replaces the hull flown (TD-086).
+        var next = plan.FleetShip is { } taken && PlayerShipSwap.Of(this) is { } swap ? swap.Hull(taken.Model) ?? swap.Hulls[0] : Ship;
         var station = Economy.Station(plan.Station);
         // The main pad if it is free (or this ship's own); in co-op a friend may stand on it, then a berth.
         var pads = station?.FindChildren("*", "", true, false).OfType<DockingPort>().ToList();
-        var port = pads?.FirstOrDefault(p => (p.Docked == null || p.Docked == Ship) && p.Fits(Ship.State.Definition)) ?? pads?.FirstOrDefault();
+        var port = pads?.FirstOrDefault(p => (p.Docked == null || p.Docked == Ship) && p.Fits(next.State.Definition)) ?? pads?.FirstOrDefault();
         if (station == null || port == null) { GD.PushError($"[respawn] station '{plan.Station}' has no docking port"); return; }
 
         // The body left behind: the hulk drifts on as it was going, with the cargo still in its hold (a lost ship left it already).
@@ -242,9 +244,7 @@ public partial class PlayerRespawn : Node
         Player.ReturnAboard(); // out of the EVA body, if in one
         Player.Eva.Carry(null); // whatever was in hand is lost
         Ship.DockedAt?.Toggle(Ship);
-        // A fleet ship taken over is a Kestrel (captains fly Kestrels, TD-063); otherwise the insurer replaces the hull flown (TD-086).
-        if (plan.FleetShip != null && GetTree().GetFirstNodeInGroup(PlayerShipSwap.Group) is PlayerShipSwap swap && swap.Hulls.FirstOrDefault() is { } kestrel)
-            swap.Board(kestrel); // retargets this node's Ship
+        if (next != Ship) PlayerShipSwap.Of(this)!.Board(next); // retargets this node's Ship
 
         // The station may be an AU away: put it at the engine origin exactly.
         if (World.Universe.Bubbles.Current is { } spaces)

@@ -153,21 +153,17 @@ public partial class EconomyWorld : Node
     {
         if (!_markets.ContainsKey(marketId) || Account.Credits < Data.FleetShipPrice) return null;
         Account.Credits -= Data.FleetShipPrice;
-        int n = 1;
-        while (_traders.Any(t => t.Name == $"Your Kestrel {n}")) n++; // saves match traders by name: never reuse a taken one
-        return AddFleetTrader($"Your Kestrel {n}", marketId);
+        return AddFleetTrader(null, marketId, Trader.DefaultModel);
     }
 
     /// <summary>
-    /// Buys a yard ship at this station (TD-086). The Kestrel the player came in joins the fleet with a hired captain,
+    /// Buys a yard ship at this station (TD-086). The ship the player came in (<paramref name="old"/>, a definition id) joins the fleet with a hired captain,
     /// trading from here like a ship bought with <see cref="HireTrader"/>. Null (nothing charged) if not sold here or unaffordable.
     /// </summary>
-    public Trader? TradeIn(Simulation.Economy.ShipOffer offer, string marketId)
+    public Trader? TradeIn(Simulation.Economy.ShipOffer offer, string marketId, string old)
     {
         if (!_markets.ContainsKey(marketId) || !Simulation.Economy.Shipyard.Buy(Account, offer, marketId)) return null;
-        int n = 1;
-        while (_traders.Any(t => t.Name == $"Your Kestrel {n}")) n++;
-        return AddFleetTrader($"Your Kestrel {n}", marketId);
+        return AddFleetTrader(null, marketId, old);
     }
 
     /// <summary>The player takes over a fleet ship (TD-066): it stops trading, and what it carries is now in <paramref name="into"/>.</summary>
@@ -177,9 +173,13 @@ public partial class EconomyWorld : Node
         Simulation.Economy.Salvage.MoveAll(ship.Hold, into, Data);
     }
 
-    Trader AddFleetTrader(string name, string marketId)
+    /// <summary>A fleet ship of this model with its real hold; null <paramref name="name"/>: a new one, named after the model. A model this build doesn't have becomes a Kestrel.</summary>
+    Trader AddFleetTrader(string? name, string marketId, string model)
     {
-        var trader = new Trader(name, marketId, _holdM3, Account, Data.DockSeconds, playerOwned: true);
+        var swap = Gameplay.Ships.PlayerShipSwap.Of(this);
+        var hull = (swap?.Hull(model) ?? swap?.Hull(Trader.DefaultModel))?.State;
+        name ??= Simulation.Economy.Shipyard.FleetName(hull?.Definition.Model ?? "Kestrel", _traders.Select(t => t.Name));
+        var trader = new Trader(name, marketId, hull?.Cargo.CapacityM3 ?? _holdM3, Account, Data.DockSeconds, playerOwned: true) { Model = hull?.Definition.Id ?? Trader.DefaultModel };
         _traders.Add(trader);
         return trader;
     }
@@ -188,7 +188,7 @@ public partial class EconomyWorld : Node
     public void PrepareFleet(Simulation.Persistence.WorldSaveData save)
     {
         _traders.RemoveAll(t => t.PlayerOwned);
-        foreach (var t in save.Traders.Where(t => t.PlayerOwned)) AddFleetTrader(t.Name, t.Location);
+        foreach (var t in save.Traders.Where(t => t.PlayerOwned)) AddFleetTrader(t.Name, t.Location, t.Model ?? Trader.DefaultModel);
     }
 
     /// <summary>Chance a straight route between two stations gets raided: every pirate zone it crosses gets a try.</summary>
