@@ -53,10 +53,10 @@ class Shapes:
         self._moves = []
 
     @contextmanager
-    def at(self, pos=(0, 0, 0), rot=(0, 0, 0)):
-        """Everything added inside is turned, then moved."""
+    def at(self, pos=(0, 0, 0), rot=(0, 0, 0), scale=1.0):
+        """Everything added inside is scaled, turned, then moved."""
         turn = euler(*rot)
-        self._moves.append(lambda p: add3(turn(p), pos))
+        self._moves.append(lambda p: add3(turn(mul3(p, scale)), pos))
         yield
         self._moves.pop()
 
