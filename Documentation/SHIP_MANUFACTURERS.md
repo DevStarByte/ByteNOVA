@@ -6,12 +6,12 @@ Names, logos and shapes are our own: nothing copied from Star Citizen, other gam
 | Manufacturer | Niche | Ships |
 |---|---|---|
 | Halden Orbital Works | sturdy general-purpose working ships | Kestrel Mk I, Petrel GS-1 |
-| Tarnholt Heavy Works | heavy haulage and mining | Drover H-96; Auger (in work) |
+| Tarnholt Heavy Works | heavy haulage and mining | Drover H-96, Auger M-80 |
 | Averline Coachworks | elegant touring and exploration | Solenne; Longmere (in work) |
 | Isenmark Arsenal | military | IM-7 Ravelin, IM-21 Barbican |
 | Ruddock Yard | cheap, rugged frontier craft | Tinker, Bollard |
-| Celandine Institute | science and medical | Comfrey RA-2; Eyebright SV-4 (in work) |
-| Skerrow Speedworks | racing and fast couriers | Squall SR-1; Courant SC-2 (in work) |
+| Celandine Institute | science and medical | Comfrey RA-2, Eyebright SV-4 |
+| Skerrow Speedworks | racing and fast couriers | Squall SR-1, Courant SC-2 |
 
 ## A brand has
 - A name, a two-sentence history in the Halden system, a palette (hull, armour, accent, interior), and three shape rules
@@ -19,6 +19,12 @@ Names, logos and shapes are our own: nothing copied from Star Citizen, other gam
 - `Assets/Branding/Manufacturers/<brand>/`: its logo (`logo.svg`, and `logo.png` 1024 x 1024 with transparency) and a `README.md`
   in its own voice: history, design, palette, logo use, line-up with pictures. The logo is painted on its ships.
 - Painted markings: brand name, model, registry. Interior style follows the brand too.
+
+- Displays (optional): `CockpitMfd` has `Tint`, `Background`, `Bezel` and `Typeface`; `CanopyHud` has `Tint` and `Bezel`; `CabinLighting`
+  has `Normal`. Set them in the ship's generator. Amber and red stay reserved for warnings, so don't pick a tint near them.
+- Special features (optional): something only your ship has. Your own scripts go in `Gameplay/Ships/Brands/<Brand>/`; shared C# stays
+  untouched. In-world only (no screen overlay), physically plausible, and safe in co-op: a feature that changes game state (cargo,
+  damage, motion, credits) needs the lead's OK on a short plan first.
 
 ## A ship is these files (one brand never edits another's)
 - `Data/Ships/<id>.json`: same format as `petrel_gs1.json` / `kestrel_mk1.json` (cabin zones, doors, airlocks, seats, components, thrusters).

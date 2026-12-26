@@ -44,7 +44,14 @@ Five plates with gaps, so anyone can cut the stencil and spray it on.
 ### Drover H-96: ore and cargo hauler
 ![Drover H-96 from ahead](drover.jpg)
 
-Six bins, one spine to walk between them, two drives. Flown by one, lived in by two.
+Six bins, one spine to walk between them, two drives. The Drover moves ore, ice, plate and crated freight from where it is dug
+to where it is wanted. One person flies it; two live in it without falling out.
+
+**Who flies it.** Owner-drivers on the Kessin Belt run, and claim crews who are tired of paying someone else's freight.
+
+**Good at:** volume, reaching every component without a suit, and leaving a pad briskly when it is empty.
+**Bad at:** stopping when it is full. Loaded, it has a quarter of the push it had on the way out, so start braking early.
+It turns like a dock, and one autocannon is there to make a point, not to win a fight.
 
 | | |
 |---|---|
@@ -61,3 +68,44 @@ Six bins, one spine to walk between them, two drives. Flown by one, lived in by 
 
 ![Drover H-96 from astern](drover_stern.jpg)
 ![Drover H-96 engineering room](drover_engineering.jpg)
+
+**How it came to be.** The ship the repair gang built that winter had no name, only a job: bring the herd home. The herd was
+eleven ore bins adrift off a Kessin claim after another yard's hauler broke its back. It took two trips, and the dock foreman
+wrote "drover" in the berth log because the form needed something in the box. The H-96 is the same frame, drawn properly and
+with a galley. Crews still say *"count them out, count them in"* on the spine walk, and touch each bin hatch on the way past.
+
+### Auger M-80: mining ship
+![Auger M-80 from ahead, boom out](auger.jpg)
+
+A Drover's cab and drives, raised over a boom. The CL-2 cutter works 5 m ahead of the nose: a laser opens the rock, three jaws are
+there to break it, and a duct runs back to a crusher under the spine walk. You can stand on the sight glass and look into the rolls.
+
+**Who flies it.** Claim holders who dig and carry their own ore, usually a pair: one on the stick, one asleep.
+
+**Good at:** cutting. It frees rock more than five times as fast as the laser on a Kestrel and carries ten times the ore home.
+**Bad at:** everything that isn't a rock. It is slower to turn than a Drover, the boom makes it nose-long in a hangar, and filling
+all four bins takes at least a shift and a half on the richest rock in the belt.
+
+| | |
+|---|---|
+| Length × width × height | 28.6 × 11.7 × 9.5 m |
+| Crew | 1 to 2 |
+| Cutter | CL-2, 2 MW, 900 kW beam, 9 kg of rock a second, 200 m reach |
+| Cargo | 80 m³ in four OB-20 bins (200 t of iron-nickel ore) |
+| Mass, tanks full and bins empty | 80 t (10 t of it propellant) |
+| Main drives | 2 × MD-900, 1.8 MN together |
+| Acceleration | 2.3 g empty, 0.7 g with full bins |
+| Reactor | FR-5, 5.2 MW |
+| Radiators | 4 sails, 9.6 MW |
+| Defence | 1 × AC-20 autocannon, SG-1 shield, 2 × 16 decoys |
+| Aboard | two bunks, galley, wash cell, cycling airlock, crusher sight glass, workshop |
+
+![Auger M-80 spine walk, over the crusher](auger_spine.jpg)
+
+**How it came to be.** A claim crew sent a Drover back with a rock drill lashed under the cab and a note: *"Works. Shakes. Please
+fix the second part."* We fixed it by giving the drill its own arm and lifting the cab out of the way. The sight glass was their
+idea too. On their old rig, somebody had to open a hatch to see whether the crusher was jammed, and the crews have a saying about
+that: *"Look through the glass. You'll want the fingers later."*
+
+> **What works in the game today:** the cutter does. In Mining mode the beam fires from the boom tip and the ore goes into the bins.
+> The boom, the jaws and the crusher don't move yet, and the fill lamps on both ships' bins don't follow the load.

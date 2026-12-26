@@ -1,0 +1,25 @@
+[remap]
+
+importer="wavefront_obj"
+importer_version=1
+type="Mesh"
+uid="uid://c2631gwifj0k6"
+path="res://.godot/imported/ext_green.obj-92234f0ae22be6ffdd08909864da454e.mesh"
+
+[deps]
+
+files=["res://.godot/imported/ext_green.obj-92234f0ae22be6ffdd08909864da454e.mesh"]
+
+source_file="res://Assets/Models/auger/ext_green.obj"
+dest_files=["res://.godot/imported/ext_green.obj-92234f0ae22be6ffdd08909864da454e.mesh", "res://.godot/imported/ext_green.obj-92234f0ae22be6ffdd08909864da454e.mesh"]
+
+[params]
+
+generate_tangents=true
+generate_lods=true
+generate_shadow_mesh=true
+generate_lightmap_uv2=false
+generate_lightmap_uv2_texel_size=0.2
+scale_mesh=Vector3(1, 1, 1)
+offset_mesh=Vector3(0, 0, 0)
+force_disable_mesh_compression=false

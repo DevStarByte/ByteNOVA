@@ -1,0 +1,25 @@
+[remap]
+
+importer="wavefront_obj"
+importer_version=1
+type="Mesh"
+uid="uid://u32ipd66was2"
+path="res://.godot/imported/ext_redlamp.obj-3954b1d8f9f9df10abc599528958e638.mesh"
+
+[deps]
+
+files=["res://.godot/imported/ext_redlamp.obj-3954b1d8f9f9df10abc599528958e638.mesh"]
+
+source_file="res://Assets/Models/auger/ext_redlamp.obj"
+dest_files=["res://.godot/imported/ext_redlamp.obj-3954b1d8f9f9df10abc599528958e638.mesh", "res://.godot/imported/ext_redlamp.obj-3954b1d8f9f9df10abc599528958e638.mesh"]
+
+[params]
+
+generate_tangents=true
+generate_lods=true
+generate_shadow_mesh=true
+generate_lightmap_uv2=false
+generate_lightmap_uv2_texel_size=0.2
+scale_mesh=Vector3(1, 1, 1)
+offset_mesh=Vector3(0, 0, 0)
+force_disable_mesh_compression=false

@@ -10,18 +10,12 @@ import math
 from celandine import *
 
 DATA = json.load(open("Data/Ships/comfrey_ra2.json"))
-CEIL, LOW, ENG = 1.85, 1.6, 1.7       # ceilings: rooms, cockpit and airlock, engineering
-HATCH = dict(z0=-0.3, z1=1.3, y0=DECK, y1=1.5, x=-4.2)
 TAIL = 0.5                            # height of the thrust axis
 hull = Shell([
-    (-11.75, 0.10, -0.24, -0.44, 2.0), (-11.6, 0.42, 0.02, -0.66, 2.0), (-11.2, 0.88, 0.24, -0.90, 2.0), (-10.4, 1.42, 0.62, -1.12, 2.1),
-    (-9.5, 1.90, 1.14, -1.28, 2.3), (-8.5, 2.32, 1.72, -1.40, 2.5), (-7.2, 2.92, 2.20, -1.50, 2.7), (-5.4, 3.62, 2.50, -1.55, 2.9),
+    *NOSE, (-5.4, 3.62, 2.50, -1.55, 2.9),
     (-2.5, 4.02, 2.62, -1.57, 3.2), (0.5, 4.15, 2.65, -1.57, 3.3), (3.0, 4.04, 2.62, -1.54, 3.1), (5.5, 3.32, 2.48, -1.42, 2.8),
     (7.5, 2.42, 2.22, -1.14, 2.4), (8.8, 1.72, 1.98, -0.96, 2.1), (9.8, 1.42, 1.88, -0.88, 2.0), (10.6, 1.30, 1.80, -0.80, 2.0)],
     rake=lambda v: 0.55 * math.exp(-((v + 7.6) / 1.5) ** 2))
-GLASS_V = (-10.15, -9.0, -7.75, -6.7)       # glazing rows; bars between them
-GLASS_D = (27.0, 58.0, 122.0, 153.0)
-JAMB = 0.15
 
 
 def outside():
@@ -38,20 +32,7 @@ def outside():
         return "belly" if d < -52 or d > 232 else "shell"
     hull.skin("ext", paint, row_list(hull.z0, hull.z1, (-11.6, -11.45, *GLASS_V, HATCH["z0"] - JAMB, HATCH["z1"] + JAMB), 0.2),
               deg_list((-52.0, 232.0, *GLASS_D, 90.0, *pd), 3.6), lip=0.09)
-    # Glazing bars: a dark wrap round the brow, one arch and two spines
-    for v in (GLASS_V[0], GLASS_V[-1]):
-        hull.ribbon("ext", "trim", [(v, d) for d in range(27, 154, 7)], 0.11, 0.022)
-    for v in GLASS_V[1:-1]:
-        hull.ribbon("ext", "trim", [(v, d) for d in range(27, 154, 7)], 0.06, 0.014, 0.05)
-    for d in GLASS_D:
-        w = 0.11 if d in (GLASS_D[0], GLASS_D[-1]) else 0.06
-        hull.ribbon("ext", "trim", [(GLASS_V[0] + (GLASS_V[-1] - GLASS_V[0]) * k / 14, d) for k in range(15)], w, 0.022 if w > 0.1 else 0.014, 0.05)
-    # Inside of the skin round the cockpit, below and behind the glass
-    rows = [-10.6 + 0.35 * k for k in range(15)]
-    for lo, hi in ((-20, GLASS_D[0]), (GLASS_D[-1], 200)):
-        hull.patch("int", "smooth", rows, lambda v: lo, lambda v: hi, 8, -0.09, inward=True)
-    hull.patch("int", "smooth", [-6.7 + 0.24 * k for k in range(6)], lambda v: GLASS_D[0], lambda v: GLASS_D[-1], 22, -0.09, inward=True)
-
+    brow(hull, 0)
     # Livery: a green sepal along each flank running out to a point forward, a yellow vein above it
     def sepal(v):
         t = min(max((v + 6.2) / 12.5, 0.0), 1.0)
@@ -107,41 +88,6 @@ def outside():
         hull.place("ext", "white", box(-0.15, 0.004, 0, 0.27, 0.014, 1.24, 0.005) + box(0.15, 0.004, 0, 0.27, 0.014, 1.24, 0.005), v, d)
     for v in (-4.5, -1.0, 1.4):
         hull.place("ext", "trim", box(0, 0.004, 0, 1.4, 0.016, 0.9, 0.006), v, -90)
-
-
-def revolve_y(profile, n=24):
-    """A smooth dome standing on Y from (height, radius) pairs, as plain faces (place() turns points only)."""
-    rows = [[(r * math.cos(math.tau * k / n), h, -r * math.sin(math.tau * k / n)) for k in range(n)] for h, r in profile]
-    return solid([[p for p in row] for row in rows if True][:-1] + [[(p[0] * 0.05, profile[-1][0], p[2] * 0.05) for p in rows[0]]])
-
-
-def rescue_door():
-    """The stretcher hatch: a proud portal in the port flank, floodlit, with rails the panel slides aft on."""
-    z0, z1, y0, y1, x = (HATCH[k] for k in ("z0", "z1", "y0", "y1", "x"))
-    inner = -3.82
-    for lo, hi in (((x - 0.05, y1, z0 - JAMB), (inner, y1 + JAMB, z1 + JAMB)), ((x - 0.05, y0 - JAMB, z0 - JAMB), (inner, y0 - 0.002, z1 + JAMB)),
-                   ((x - 0.05, y0, z0 - JAMB), (inner, y1, z0)), ((x + 0.045, y0, z1), (inner, y1, z1 + JAMB))):
-        block("green", lo, hi, 0.03, "ext")
-    solid_box("PortalTop", (x + 0.05, y1, z0 - JAMB), (-3.7, y1 + 0.12, z1 + JAMB))
-    solid_box("PortalFwd", (x + 0.05, y0, z0 - JAMB), (-3.7, y1, z0))
-    solid_box("PortalAft", (x + 0.05, y0, z1), (-3.7, y1, z1 + JAMB))
-    solid_box("PortalSill", (x + 0.03, y0 - 0.1, z0 - JAMB), (-3.7, y0, z1 + JAMB))
-    block("floor", (x + 0.05, y0 - 0.06, z0), (-3.88, y0 + 0.001, z1), 0.002, "int")
-    block("yellow", (x - 0.06, y1 + 0.02, z0 - 0.02), (x - 0.045, y1 + 0.05, z1 + 0.02), 0.003, "ext")
-    block("yellow", (x - 0.06, y0, z0 - 0.05), (x - 0.045, y1 + 0.05, z0 - 0.02), 0.003, "ext")
-    # Rails and carriages
-    for y in (y1 + 0.09, y0 - 0.09):
-        block("metal", (x + 0.02, y - 0.03, z1 + JAMB), (x + 0.06, y + 0.03, 3.25), 0.01, "ext")
-        for z in (1.75, 2.45, 3.15):
-            w = -hull.point(z, hull.deg_at(z, y, True))[0]
-            block("trim", (x + 0.05, y - 0.04, z - 0.05), (-w + 0.05, y + 0.04, z + 0.05), 0.01, "ext")
-    # Flood lights over the hatch and grab bars beside it
-    for z in (z0 + 0.25, 0.5, z1 - 0.25):
-        block("trim", (x - 0.12, y1 + 0.16, z - 0.17), (-3.95, y1 + 0.27, z + 0.17), 0.02, "ext")
-        block("lamp", (x - 0.10, y1 + 0.145, z - 0.14), (x + 0.08, y1 + 0.165, z + 0.14), 0.005, "ext")
-    add("ext", "yellow", tube([(-4.0, 0.0, z0 - 0.28), (-4.22, 0.05, z0 - 0.28), (-4.22, 1.25, z0 - 0.28), (-4.0, 1.3, z0 - 0.28)], 0.018, 10))
-    nodes.append(f'[node name="HatchFlood" type="SpotLight3D" parent="Fittings"]\ntransform = {transform((0, 0, -1), unit((-0.75, 0.66, 0)), unit((0.66, 0.75, 0)), (-4.15, 1.6, 0.5))}\n'
-                 'light_color = Color(0.92, 0.96, 1, 1)\nlight_energy = 2.5\nspot_range = 7.0\nspot_angle = 48.0\n')
 
 
 def tail():
@@ -233,75 +179,6 @@ def rooms():
     door_frame("z", -1.25, 0.3, 1.4, 1.5)
     door_frame("x", -1.05, 0.5, 1.4, 1.5)
     door_frame("z", 2.75, 0.9, 0.9, 1.5)
-
-
-def cockpit():
-    # Glare shield and instrument coaming, lofted across the brow
-    def coaming(x):
-        k = abs(x) / 1.9
-        return 0.50 - 0.10 * k * k, -7.84 + 0.28 * k * k
-    xs = [-1.9 + 3.8 * i / 16 for i in range(17)]
-    add("int", "trim", solid([[(x, DECK, coaming(x)[1] - 0.18), (x, 0.18, coaming(x)[1] - 0.10), (x, coaming(x)[0] - 0.05, coaming(x)[1] - 0.02), (x, coaming(x)[0], coaming(x)[1] - 0.04),
-                               (x, coaming(x)[0] + 0.02, coaming(x)[1] - 0.25), (x * 0.78, coaming(x)[0] - 0.10, -9.3), (x * 0.9, DECK, -8.6)] for x in xs]))
-    add("int", "pad", tube([(x, coaming(x)[0] - 0.015, coaming(x)[1] - 0.02) for x in xs], 0.032, 8))
-    add("int", "yellow", tube([(x, coaming(x)[0] - 0.075, coaming(x)[1] - 0.005) for x in xs], 0.007, 6))
-    solid_box("Dash", (-1.6, DECK, -8.3), (1.6, 0.45, -7.9))
-    for x in (-1.22, -0.78, -0.34, 0.34, 0.78, 1.22):       # arms behind the displays
-        add("int", "trim", tube([(x, 0.45, -8.12), (x, 0.66, -8.12)], 0.03, 10))
-    # Fascia below the coaming: breaker strips, rotary knobs, vents, a lit edge; pedal wells either side
-    for s in (-1, 1):
-        for i in range(12):
-            x = s * (0.30 + i * 0.105)
-            z = coaming(x)[1] - 0.085
-            add("int", "steel" if i % 3 else "yellow", cyl(x, 0.245, z + 0.012, 0.016, 0.03, "z", 12))
-            add("int", "dark", box(x, 0.16, z - 0.012, 0.06, 0.05, 0.03, 0.006))
-            add("int", "trace" if i % 4 else "trace2", box(x, 0.295, z + 0.012, 0.03, 0.007, 0.004, 0.001))
-        for i in range(6):
-            add("int", "smooth", box(s * 0.8, 0.06 - i * 0.045, -7.985, 0.9, 0.018, 0.05, 0.005))
-        add("int", "smooth", box(s * 0.8, -0.30, -8.0, 1.0, 0.12, 0.08, 0.02))
-        add("int", "strip", box(s * 0.8, -0.245, -7.965, 0.8, 0.008, 0.02, 0.002))
-    # Centre pedestal: throttle quadrant, keys, an amber-guarded rescue panel
-    add("int", "smooth", solid([[(-0.17, DECK, z), (0.17, DECK, z), (0.17, y - 0.03, z), (0.14, y, z), (-0.14, y, z), (-0.17, y - 0.03, z)] for z, y in ((-6.75, 0.02), (-7.3, 0.12), (-7.9, 0.30))]))
-    solid_box("Pedestal", (-0.17, DECK, -7.9), (0.17, 0.10, -6.75))
-    for i in range(5):
-        for j in range(4):
-            add("int", "dark", box(-0.09 + 0.045 * i, 0.055 + 0.0182 * j, -6.92 - 0.1 * j, 0.036, 0.025, 0.07, 0.006))
-    for x in (-0.05, 0.05):
-        add("int", "steel", tube([(x, 0.13, -7.45), (x, 0.27, -7.40)], 0.010, 8))
-        add("int", "yellow", box(x, 0.285, -7.395, 0.06, 0.035, 0.05, 0.012))
-    for s in (-1, 1):
-        # Side ledges under the glass, meeting the lining; stowage below, switches on top
-        rows = []
-        for k in range(9):
-            z = -8.6 + 3.05 * k / 8
-            w = hull.at(z)[0] * 0.985 - 0.09
-            rows.append([(1.42, DECK, z), (w * 0.93, DECK, z), (w, 0.10, z), (w, 0.16, z), (1.46, 0.16, z), (1.42, 0.12, z)])
-        add("int", "smooth", solid(rows) if s > 0 else flip_x(solid(rows)))
-        solid_box("SideLedge", (s * 1.42, DECK, -7.9), (s * 1.6, 0.16, -5.5))
-        block("trim", (s * 1.50, 0.155, -7.45), (s * 1.95, 0.175, -6.45), 0.006)
-        for i in range(4):
-            for j in range(9):
-                block("dark" if (i + j) % 7 else "yellow", (s * (1.56 + i * 0.09) - 0.03, 0.17, -7.38 + j * 0.1), (s * (1.56 + i * 0.09) + 0.03, 0.19, -7.32 + j * 0.1), 0.004)
-        add("int", "steel", tube([(s * 1.60, 0.17, -6.3), (s * 1.60, 0.24, -6.27), (s * 1.60, 0.24, -5.83), (s * 1.60, 0.17, -5.8)], 0.012, 8))
-        # Controls where the seated hands rest
-        for x, grip in ((s * 0.8 - 0.36, "yellow"), (s * 0.8 + 0.36, "rubber")):
-            add("int", "trim", box(x, 0.17, -7.14, 0.10, 0.05, 0.16, 0.015))
-            add("int", "steel", tube([(x, 0.18, -7.16), (x, 0.28, -7.18)], 0.012, 8))
-            add("int", grip, box(x, 0.33, -7.185, 0.045, 0.12, 0.055, 0.02))
-        seat(s * 0.8, 0.17, -6.85)
-    # Overhead: between the glass's last arch and the bulkhead
-    block("trim", (-0.75, 1.72, -6.55), (0.75, 1.80, -5.85), 0.03)
-    for i in range(12):
-        for j in range(3):
-            block("dark" if (i * 2 + j) % 9 else "yellow", (-0.66 + i * 0.115, 1.705, -6.44 + j * 0.17), (-0.60 + i * 0.115, 1.725, -6.36 + j * 0.17), 0.006)
-    block("strip", (-0.7, 1.75, -5.80), (0.7, 1.77, -5.74), 0.004)
-    # Lockers on the aft bulkhead beside the door
-    for s in (-1, 1):
-        block("smooth", (s * 0.75, DECK, -5.86), (s * 1.42, 1.25, -5.5), 0.03)
-        solid_box("CockpitLocker", (s * 0.75, DECK, -5.86), (s * 1.42, 1.25, -5.5))
-        for y in (-0.42, 0.14, 0.70):
-            block("panel", (s * 0.78, y, -5.88), (s * 1.39, y + 0.52, -5.85), 0.008)
-            block("steel", (s * 0.85, y + 0.44, -5.90), (s * 1.02, y + 0.455, -5.875), 0.004)
 
 
 def treatment():
@@ -462,79 +339,11 @@ def receiving():
     ceiling_light(0.95, 1.5, 1.1, 0.5, CEIL)
 
 
-def airlock():
-    # Fold-down bench, hose reels, warning lamps, tread and guide rails for a stretcher
-    block("pad", (-3.0, -0.08, -0.88), (-1.45, 0.0, -0.52), 0.03)
-    block("smooth", (-3.02, -0.14, -0.9), (-1.43, -0.08, -0.5), 0.02)
-    solid_box("AirlockBench", (-3.02, DECK, -0.9), (-1.43, 0.0, -0.52))
-    for x in (-2.9, -1.55):
-        add("int", "steel", tube([(x, -0.12, -0.55), (x, DECK + 0.02, -0.85)], 0.016, 8))
-    for y in (0.35, 1.05):
-        add("int", "yellow", tube([(-3.35, y, 1.89), (-3.35, y, 1.82), (-1.4, y, 1.82), (-1.4, y, 1.89)], 0.016, 8))
-    for x in (-2.9, -2.35):
-        add("int", "smooth", cyl(x, 0.70, 1.84, 0.17, 0.1, "z", 28))
-        add("int", "green", cyl(x, 0.70, 1.79, 0.09, 0.02, "z", 20))
-        add("int", "rubber", ring(x, 0.70, 1.80, 0.155, 0.06, 0.03, 24))
-    for z in (-0.12, 1.10):
-        block("steel", (-3.75, DECK, z), (-1.15, DECK + 0.012, z + 0.03), 0.003)
-    block("yellow", (-3.8, DECK, -0.3), (-3.66, DECK + 0.004, 1.3), 0.001)
-    ceiling_light(-2.45, 0.5, 1.6, 0.5, LOW)
-    for x in (-3.4, -1.5):
-        block("beacon", (x - 0.12, LOW - 0.03, -0.62), (x + 0.12, LOW, -0.55), 0.008)
-    for s0, s1 in ((-3.8, -1.1),):
-        for z, k in ((-0.9, 1), (1.9, -1)):
-            block("sage", (s0, DECK, z), (s1, DECK + 0.12, z + k * 0.025), 0.01)
-            block("green", (s0, 0.60, z), (s1, 0.68, z + k * 0.006), 0.002)
-
-
-def engineering():
-    # Aft: the reactor's inspection door between its coolant risers
-    add("int", "trim", cyl(0, 0.55, 5.37, 0.62, 0.07, "z", 40))
-    add("int", "smooth", cyl(0, 0.55, 5.33, 0.55, 0.05, "z", 40))
-    add("int", "steel", ring(0, 0.55, 5.27, 0.22, 0.03, 0.028, 28) + cyl(0, 0.55, 5.29, 0.05, 0.08) + box(0, 0.55, 5.27, 0.42, 0.025, 0.02, 0.006) + box(0, 0.55, 5.27, 0.025, 0.42, 0.02, 0.006))
-    for k in range(12):
-        a = math.tau * k / 12
-        add("int", "steel", cyl(0.585 * math.cos(a), 0.55 + 0.585 * math.sin(a), 5.325, 0.022, 0.03, n=6))
-    solid_box("ReactorDoor", (-0.62, DECK, 5.25), (0.62, 1.2, 5.4))
-    for s in (-1, 1):
-        for x, r, m in ((0.78, 0.055, "foil"), (0.95, 0.04, "steel"), (1.08, 0.04, "steel"), (1.22, 0.055, "foil")):
-            add("int", m, tube([(s * x, DECK, 5.30), (s * x, 1.15, 5.30), (s * (x + 0.06), 1.45, 5.22), (s * (x + 0.06), 1.55, 5.0), (s * (x + 0.06), 1.55, 2.85)], r, 10))
-            add("int", "sage", cyl(s * x, 0.35, 5.30, r + 0.016, 0.06, "y", 14) + cyl(s * x, 0.95, 5.30, r + 0.016, 0.06, "y", 14))
-        for z in (3.3, 4.2, 5.0):
-            block("trim", (s * 0.76, 1.60, z), (s * 1.36, ENG, z + 0.05), 0.008)
-    # Port: life support, two scrubber drums and a fan housing; starboard: breaker cabinets
-    solid_box("LifeSupport", (-2.2, DECK, 3.35), (-1.55, 1.05, 5.0))
-    block("smooth", (-2.2, DECK, 3.35), (-1.60, -0.05, 5.0), 0.03)
-    for z in (3.72, 4.62):
-        add("int", "green", cyl(-1.90, 0.38, z, 0.26, 0.80, "y", 28))
-        for y in (0.08, 0.68):
-            add("int", "steel", cyl(-1.90, y, z, 0.27, 0.035, "y", 28))
-        add("int", "smooth", cyl(-1.90, 0.83, z, 0.26, 0.1, "y", 28, 0.17))
-        add("int", "steel", tube([(-1.90, 0.88, z), (-1.90, 1.08, z), (-1.98, 1.22, z), (-2.15, 1.24, z)], 0.045, 10))
-        add("int", "yellow", cyl(-1.63, 0.42, z, 0.045, 0.02, "x", 16))
-    for i in range(8):
-        block("dark", (-1.605, -0.42 + i * 0.04, 3.9), (-1.595, -0.40 + i * 0.04, 4.45), 0.002)
-    solid_box("Breakers", (1.72, DECK, 3.1), (2.2, 1.35, 5.0))
-    lockers(1.74, 3.1, 5.0, DECK + 0.05, 1.3, 2.2, 3, 2, s=-1)
-    for k in range(3):
-        for i in range(6):
-            block("trace" if (i * 5 + k) % 7 else "trace2", (1.714, 0.70, 3.2 + k * 0.634 + i * 0.06), (1.722, 0.715, 3.225 + k * 0.634 + i * 0.06), 0.001)
-    ceiling_light(0, 3.7, 0.9, 0.5, ENG)
-    ceiling_light(0, 4.8, 0.9, 0.4, ENG)
-
-
 def stations():
     y90 = math.pi / 2
-    for n, s, role, prompt in (("PilotSeat", -1, 0, "Sit in pilot seat"), ("MedicSeat", 1, 1, "Sit in the medic's seat")):
-        script_node(n, "Gameplay/Interaction/PilotSeat.cs", (s * 0.8, 0.25, -6.9), {"EyeOffset": "Vector3(0, 0.85, 0.12)", "ExitOffset": f"Vector3({-s * 0.75}, -0.75, 0.85)", "Role": role, "Prompt": f'"{prompt}"'})
+    cockpit_stations("MedicSeat", "Sit in the medic's seat")
     mfd = "Presentation/Cockpit/CockpitMfd.cs"
-    for n, x, yaw, page in (("MfdPilotRadar", -1.22, 0.3, 1), ("MfdPilotSystems", -0.78, 0.0, 0), ("MfdPilotNav", -0.34, -0.25, 3),
-                            ("MfdMedicPower", 0.34, 0.25, 4), ("MfdMedicDamage", 0.78, 0.0, 2), ("MfdMedicRadar", 1.22, -0.3, 1)):
-        script_node(n, mfd, (x, 0.66, -8.06 + 0.10 * abs(yaw)), {"Page": page, "SizeM": "Vector2(0.38, 0.29)"}, rot=(-0.28, yaw, 0))
     script_node("MfdEngineering", mfd, (-0.9, 1.12, 2.835), {"Page": 0, "SizeM": "Vector2(0.42, 0.32)"})
-    script_node("MasterCaution", "Presentation/Cockpit/MasterCaution.cs", (0, 0.56, -7.95), {}, rot=(-0.3, 0, 0))
-    script_node("CanopyHud", "Presentation/Diegetic/CanopyHud.cs", (-0.8, 0.98, -7.75), {}, rot=(0.1, 0, 0))
-    script_node("FleetConsole", "Gameplay/Interaction/FleetConsole.cs", (1.45, 0.34, -7.25), {"SizeM": "Vector2(0.3, 0.2)"}, rot=(-0.4, -0.9, 0), paths=())
     panel = "Gameplay/Interaction/RepairPanel.cs"
     for n, pos, yaw, title, slots in (
             ("AvionicsPanel", (-1.25, 0.85, -5.27), 0, "Avionics access", ["sensors", "rcs"]),
@@ -549,18 +358,11 @@ def stations():
     script_node("CargoAccess", "Gameplay/Interaction/CargoAccess.cs", (0.9, -0.42, 1.9), {"Prompt": '"Medical stores hold"'})
     block("steel", (0.55, DECK, 1.55), (1.25, DECK + 0.008, 2.25), 0.003)
     block("trim", (0.80, DECK, 2.12), (1.0, DECK + 0.014, 2.17), 0.004)
-    x, zc, h = HATCH["x"], 0.5, 0.5
-    script_node("Airlock", "Gameplay/Interaction/Airlock.cs", (-3.74, 0.6, 1.55), {
-        "OuterOffset": f"Vector3({x - 1.1}, 0.4, {zc})", "InnerStandPoint": f"Vector3(-2.4, {DECK}, {zc})", "AirlockId": '"stretcher_airlock"', "Prompt": '"Open the outer hatch"',
-        "OpeningCenter": f"Vector3({x}, {h}, {zc})", "OpeningNormal": "Vector3(-1, 0, 0)", "OpeningSize": "Vector2(1.6, 2)"})
-    block("trim", (-3.8, 0.45, 1.45), (-3.75, 0.75, 1.65), 0.01)
-    block("yellow", (-3.755, 0.50, 1.52), (-3.70, 0.70, 1.56), 0.01)
-    script_node("AirlockPanel", "Gameplay/Interaction/AirlockPanel.cs", (-1.8, 0.95, -0.875), {"AirlockId": '"stretcher_airlock"'})
-    script_node("AirlockPanelInside", "Gameplay/Interaction/AirlockPanel.cs", (-0.97, 0.95, -0.55), {"AirlockId": '"stretcher_airlock"'}, rot=(0, y90, 0))
+    airlock_stations("stretcher_airlock")
     door = "Gameplay/Interaction/Door.cs"
     for n, pos, rot, w, axis, did in (("CockpitDoor", (0, 0.49, -5.4), None, 0.96, 1, "cockpit_door"), ("TreatmentDoor", (0.3, 0.49, -1.25), None, 1.46, 1, "treatment_door"),
                                       ("AirlockInnerDoor", (-1.05, 0.49, 0.5), (0, y90, 0), 1.46, -1, "airlock_inner"), ("EngineeringDoor", (0.9, 0.49, 2.75), None, 0.96, 1, "engineering_door")):
-        script_node(n, door, pos, {"Grid": 'NodePath("../Hull")', "Size": f"Vector3({w}, 1.98, 0.05)", "SlideAxis": f"Vector3({axis}, 0, 0)", "PressureDoorId": f'"{did}"'}, rot, ("Grid", "Ship"))
+        script_node(n, door, pos, {"Grid": 'NodePath("../Hull")', "Size": f"Vector3({w}, 1.98, 0.05)", "SlideAxis": f"Vector3({axis}, 0, 0)", "PressureDoorId": f'"{did}"', "PanelMaterial": 'SubResource("panel")'}, rot, ("Grid", "Ship"))
     for i, (n, pos, rng, e) in enumerate((("TreatmentLight", (-0.6, 1.45, -4.1), 5.2, 1.7), ("TreatmentLightAft", (0.6, 1.45, -2.2), 4.8, 1.5), ("ReceivingLight", (0.9, 1.45, 0.6), 5.0, 1.7),
                                           ("AirlockLight", (-2.45, 1.25, 0.5), 3.4, 1.2), ("EngineeringLight", (0, 1.3, 4.1), 4.4, 1.4), ("CockpitLight", (0, 1.4, -6.5), 4.0, 0.7))):
         cabin_light(n, pos, rng, e, first=i == 0)
@@ -596,7 +398,7 @@ COLLISION = [("Fuselage", (-3.6, -1.57, -5.4), (3.6, 2.6, 6.0)), ("Belt", (-4.1,
              ("PetalLowL", (-5.2, 0.0, 9.2), (-2.1, 1.0, 11.8)), ("PetalLowR", (2.1, 0.0, 9.2), (5.2, 1.0, 11.8)), ("PetalHighL", (-4.1, 1.8, 9.2), (-1.4, 3.9, 11.8)), ("PetalHighR", (1.4, 1.8, 9.2), (4.1, 3.9, 11.8))]
 
 if __name__ == "__main__":
-    outside(), rescue_door(), tail(), rooms(), cockpit(), treatment(), receiving(), airlock(), engineering(), stations(), markings()
+    outside(), portal(hull, 0), tail(), rooms(), cockpit(hull, 0), treatment(), receiving(), airlock_room(), engineering_room(), stations(), markings()
     check(hull, DATA)
     check_walk([[(-0.05, -6.05), (0, -5.4), (0, -4.0), (0.1, -1.9), (0.3, -1.25), (0.3, 0.5), (-1.05, 0.5), (-4.0, 0.5)], [(0.3, 0.5), (0.9, 1.9), (0.9, 2.75), (0.6, 4.0)]])
     write_scene("Comfrey", DATA["id"], COLLISION, (0.6, DECK, 0.6), (-0.86, 0.45, -1.05))

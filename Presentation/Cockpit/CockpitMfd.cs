@@ -28,15 +28,20 @@ public partial class CockpitMfd : Node3D
     [Export] public float ActiveDistanceM { get; set; } = 30f;
     [Export] public float RadarRangeM { get; set; } = 8000f;
 
-    static readonly Color Background = new(0.01f, 0.03f, 0.05f);
-    static readonly Color Primary = new(0.55f, 0.9f, 1f);
-    static readonly Color Dim = new(0.55f, 0.9f, 1f, 0.35f);
+    // The manufacturer's look. Warnings keep the same colours in every ship, so a pilot never has to relearn them.
+    [Export] public Color Tint { get; set; } = Diegetic.WorldScreen.Primary;
+    [Export] public Color Background { get; set; } = new(0.01f, 0.03f, 0.05f);
+    [Export] public Color Bezel { get; set; } = new(0.08f, 0.085f, 0.09f);
+    [Export] public Font? Typeface { get; set; }
+
+    Color Primary => Tint;
+    Color Dim => new(Tint, 0.35f);
     static readonly Color Warn = new(1f, 0.68f, 0.25f);
     static readonly Color Danger = new(1f, 0.3f, 0.25f);
     static readonly Color Friendly = new(0.45f, 1f, 0.55f);
     const int Font = 20;
 
-    readonly Font _font = new SystemFont { FontNames = new[] { "JetBrains Mono", "DejaVu Sans Mono", "Liberation Mono", "monospace" } };
+    Font _font = new SystemFont { FontNames = new[] { "JetBrains Mono", "DejaVu Sans Mono", "Liberation Mono", "monospace" } };
     SubViewport _viewport = null!;
     MfdCanvas _canvas = null!;
     CombatWorld? _combat;
@@ -48,6 +53,7 @@ public partial class CockpitMfd : Node3D
     public override void _Ready()
     {
         AddToGroup(Group);
+        _font = Typeface ?? _font;
         if (Page == PageKind.Nav) Nav ??= GetTree().GetFirstNodeInGroup(NavigationComputer.Group) as NavigationComputer; // a ship scene can't link the scene's computer
         _viewport = new SubViewport
         {
@@ -74,7 +80,7 @@ public partial class CockpitMfd : Node3D
         {
             Mesh = new BoxMesh { Size = new Vector3(SizeM.X + 0.04f, SizeM.Y + 0.04f, 0.04f) },
             Position = new Vector3(0f, 0f, -0.025f),
-            MaterialOverride = new StandardMaterial3D { AlbedoColor = new Color(0.08f, 0.085f, 0.09f), Roughness = 0.6f, Metallic = 0.4f },
+            MaterialOverride = new StandardMaterial3D { AlbedoColor = Bezel, Roughness = 0.6f, Metallic = 0.4f },
         });
     }
 
