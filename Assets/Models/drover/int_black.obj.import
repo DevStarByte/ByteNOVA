@@ -1,0 +1,25 @@
+[remap]
+
+importer="wavefront_obj"
+importer_version=1
+type="Mesh"
+uid="uid://ciatoxe0plhr4"
+path="res://.godot/imported/int_black.obj-36f33f5e70e95a597512992657423dbb.mesh"
+
+[deps]
+
+files=["res://.godot/imported/int_black.obj-36f33f5e70e95a597512992657423dbb.mesh"]
+
+source_file="res://Assets/Models/drover/int_black.obj"
+dest_files=["res://.godot/imported/int_black.obj-36f33f5e70e95a597512992657423dbb.mesh", "res://.godot/imported/int_black.obj-36f33f5e70e95a597512992657423dbb.mesh"]
+
+[params]
+
+generate_tangents=true
+generate_lods=true
+generate_shadow_mesh=true
+generate_lightmap_uv2=false
+generate_lightmap_uv2_texel_size=0.2
+scale_mesh=Vector3(1, 1, 1)
+offset_mesh=Vector3(0, 0, 0)
+force_disable_mesh_compression=false
