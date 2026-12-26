@@ -54,6 +54,14 @@ Files: [logo.svg](logo.svg) (master), [logo.png](logo.png) (1024 × 1024, transp
 
 A one-person runabout: cockpit, one good cabin and a real airlock. The hatch slides on rails like a barn door, and will until the rails wear out, and then you turn them over.
 
+**Who flies it.** First-time owners, claim hands going home, couriers with small parcels and long routes.
+
+**Good at:** being cheap to buy and easy to mend. It pulls 2.0 g with full tanks, crosses the system on its own long-range drive, and you can live in it.
+
+**Bad at:** hauling and fighting. The hold takes 4 m³, the deflector is a Tarp by name and by nature, and there's one gun. There's no mining laser either.
+
+![The Tinker's cabin, looking forward](tinker_cabin.jpg)
+
 | | |
 |---|---|
 | Class | Runabout, crew of 1 |
@@ -66,6 +74,10 @@ A one-person runabout: cockpit, one good cabin and a real airlock. The hatch sli
 | Long range | LR-1 Long-Range Drive |
 | Protection | Tarp Deflector, one AC-20 autocannon, one decoy dispenser |
 
+**How it came to be.** The first one was never meant for sale. The slip needed something to fetch parts from Kessin Claim, so the crew put a hauler's cockpit on the front of a crew cabin and hung the tanks where there was room. It came back from its third run without its pilot, who had sold it to a miner on the pad and bought a ticket home with the money. Old Ruddock asked what the miner had paid, thought about it, and had the crew build two more.
+
+There's a custom that you don't paint over the last owner's patches. Tinker pilots meeting on a pad count each other's, and the one with fewer buys the tea.
+
 ### Bollard
 
 *Something to tie up to.*
@@ -73,6 +85,16 @@ A one-person runabout: cockpit, one good cabin and a real airlock. The hatch sli
 ![Bollard](bollard.jpg)
 
 A salvage and rescue tug for two. The grapple sits beside the wheelhouse, where the winch operator can see its fingers, with the winch and its gantry on the roof. Behind the mess there's a recovery bay with four strapped berths, a medical bench and an airlock wide enough for a stretcher. The cage on the port side holds whatever was worth bringing home.
+
+> **Not in the game yet:** the winch and the grapple can't be used. They're fixed parts of the hull, so the Bollard can't tow or grab anything for now. The recovery berths are furniture too.
+
+**Who flies it.** Salvage crews, usually in pairs, and stations that want one ship on call for bad days.
+
+**Good at:** long trips with room to spare. It has 26 m³ for cargo, a long-range drive a class above the Tinker's, two seats up front and a proper mess.
+
+**Bad at:** getting out of the way. It's 61 tonnes with full tanks, and one autocannon won't win an argument with pirates. At 25.5 m it hangs over the end of a standard pad.
+
+![The Bollard's recovery bay, looking aft](bollard_bay.jpg)
 
 | | |
 |---|---|
@@ -85,3 +107,7 @@ A salvage and rescue tug for two. The grapple sits beside the wheelhouse, where 
 | Cargo | 26 m³, hold and salvage rack |
 | Long range | LR-3 Long-Range Drive |
 | Protection | SG-1 Deflector Emitter, one AC-20 autocannon, one decoy dispenser |
+
+**How it came to be.** A breaker's slip hears about every wreck, and for years Ruddock crews flew out to them for the metal. One day in the Kessin belt they cut into a hauler and found three people still breathing in the galley, and nowhere to put them but the scrap cage. All three lived. The yard drew the Bollard that winter, starting with the berths, and built the tug around them.
+
+The berths are numbered 1 to 4. Crews never say how many are full over the radio. They say how many kettles to put on.
