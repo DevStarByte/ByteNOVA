@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <title>Celandine Institute</title>
+  <!-- The ring stands open at the top, like the halo at every ship's working end; one petal reaches out through it. -->
+  <path fill="none" stroke="#0E3B2E" stroke-width="58" stroke-linecap="round" d="M677.9 139.3 A408 408 0 1 1 346.1 139.3"/>
+  <!-- Eight petals, as the lesser celandine has. -->
+  <g fill="#F2B705">
+    <path d="M512 436 C436 372 424 226 512 40 C600 226 588 372 512 436 Z"/>
+    <path transform="rotate(45 512 512)" d="M512 436 C436 380 414 262 512 176 C610 262 588 380 512 436 Z"/>
+    <path transform="rotate(90 512 512)" d="M512 436 C436 380 414 262 512 176 C610 262 588 380 512 436 Z"/>
+    <path transform="rotate(135 512 512)" d="M512 436 C436 380 414 262 512 176 C610 262 588 380 512 436 Z"/>
+    <path transform="rotate(180 512 512)" d="M512 436 C436 380 414 262 512 176 C610 262 588 380 512 436 Z"/>
+    <path transform="rotate(225 512 512)" d="M512 436 C436 380 414 262 512 176 C610 262 588 380 512 436 Z"/>
+    <path transform="rotate(270 512 512)" d="M512 436 C436 380 414 262 512 176 C610 262 588 380 512 436 Z"/>
+    <path transform="rotate(315 512 512)" d="M512 436 C436 380 414 262 512 176 C610 262 588 380 512 436 Z"/>
+  </g>
+  <!-- The seed. -->
+  <circle cx="512" cy="512" r="54" fill="#0E3B2E"/>
+</svg>
