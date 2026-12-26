@@ -1,0 +1,25 @@
+[remap]
+
+importer="wavefront_obj"
+importer_version=1
+type="Mesh"
+uid="uid://cv2kg311ijtbl"
+path="res://.godot/imported/interior_teal.obj-31517b9a058d667435600d2abfd556af.mesh"
+
+[deps]
+
+files=["res://.godot/imported/interior_teal.obj-31517b9a058d667435600d2abfd556af.mesh"]
+
+source_file="res://Assets/Models/averline_longmere/interior_teal.obj"
+dest_files=["res://.godot/imported/interior_teal.obj-31517b9a058d667435600d2abfd556af.mesh", "res://.godot/imported/interior_teal.obj-31517b9a058d667435600d2abfd556af.mesh"]
+
+[params]
+
+generate_tangents=true
+generate_lods=true
+generate_shadow_mesh=true
+generate_lightmap_uv2=false
+generate_lightmap_uv2_texel_size=0.2
+scale_mesh=Vector3(1, 1, 1)
+offset_mesh=Vector3(0, 0, 0)
+force_disable_mesh_compression=false

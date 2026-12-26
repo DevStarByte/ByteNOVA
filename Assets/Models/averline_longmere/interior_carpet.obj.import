@@ -1,0 +1,25 @@
+[remap]
+
+importer="wavefront_obj"
+importer_version=1
+type="Mesh"
+uid="uid://tttax1ad36eo"
+path="res://.godot/imported/interior_carpet.obj-9e7970d3be08e6baf376d7d93a0683a7.mesh"
+
+[deps]
+
+files=["res://.godot/imported/interior_carpet.obj-9e7970d3be08e6baf376d7d93a0683a7.mesh"]
+
+source_file="res://Assets/Models/averline_longmere/interior_carpet.obj"
+dest_files=["res://.godot/imported/interior_carpet.obj-9e7970d3be08e6baf376d7d93a0683a7.mesh", "res://.godot/imported/interior_carpet.obj-9e7970d3be08e6baf376d7d93a0683a7.mesh"]
+
+[params]
+
+generate_tangents=true
+generate_lods=true
+generate_shadow_mesh=true
+generate_lightmap_uv2=false
+generate_lightmap_uv2_texel_size=0.2
+scale_mesh=Vector3(1, 1, 1)
+offset_mesh=Vector3(0, 0, 0)
+force_disable_mesh_compression=false

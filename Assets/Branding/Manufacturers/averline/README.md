@@ -46,12 +46,15 @@ Files: `logo.svg`, `logo.png` (1024 x 1024, transparent), `wordmark.svg`, `wordm
 
 ## The ships
 
-### Solenne
+### Solenne, personal tourer
 
 ![Solenne](solenne.jpg)
 
-A personal tourer for one or two. Two seats under one sweep of glass; behind them a saloon with a day berth, galley and
-writing desk, a washroom, and a proper airlock.
+A tourer for one or two: two seats under one sweep of glass, and behind them a saloon with a day berth, galley and writing
+desk, a washroom, and a proper airlock. Owners who travel for the sake of it fly her, and couples who have sold the flat.
+
+- **Good at:** getting away quickly (2.8 g fuelled), living aboard for weeks, being looked after by one person.
+- **Bad at:** carrying anything. The hold takes 8 m³. One gun and a light shield will see her out of trouble, not through it.
 
 | | |
 |---|---|
@@ -66,5 +69,55 @@ writing desk, a washroom, and a proper airlock.
 | Defence | SG-1 shield, one AC-20 autocannon, 16 decoys |
 | Crew | 1-2 |
 
+**How she came to be.** The Solenne is that first hull of our own. The third customer wanted a room she could wake up in with
+nothing but sky ahead of the bed, so the day berth was drawn first and looks straight through the cockpit door and out of the
+canopy. The door has been in line with the glass on every one since. She paid in instalments, the last from the far side of
+Halden, with a note we still have on the shop wall: *"Late because I went the long way. You'll understand."* Solenne
+owners now say "the long way" when they mean "on purpose".
+
 ![Under the hoop](solenne_rear.jpg)
 ![The saloon](solenne_saloon.jpg)
+
+### Longmere, long-range explorer
+
+![Longmere](longmere.jpg)
+
+The Solenne's big sister, for people who mean to be gone a while. Fore to aft: a glazed bridge with a chart desk and a fleet
+comms desk, a survey laboratory, two twin cabins and a captain's cabin, a washroom, a saloon with a galley and a table for the
+whole crew, a lobby with the suits and the airlock, and an engineering room with its own station. Private expeditions, chart
+makers and families fly her.
+
+- **Good at:** going far with company, in comfort. Berths for five, two drives, a long-range drive, 24 m³ of stores under the
+  floor, and every component within reach from inside.
+- **Bad at:** hiding and fitting in. She is long, turns slowly, shows up on sensors, and her two guns only point forward.
+  A hauler of her mass carries far more.
+
+| | |
+|---|---|
+| Length x width x height | 33.9 x 15.0 x 8.0 m |
+| Mass, fitted and dry | 66.3 t |
+| Propellant | 19 t |
+| Main drives | two MD-900, 1800 kN together (2.2 g fuelled) |
+| Reactor | FR-5, 5.2 MW |
+| Long-range drive | LR-3 |
+| Sensors | SA-2, 22 km |
+| Cargo | 3 x 8 m³ |
+| Defence | SG-3 shield, two AC-20 autocannons, 32 decoys |
+| Crew | 2-5: pilot, co-pilot, engineer, two passengers or scientists |
+
+**How she came to be.** A Solenne came home to Highport eleven weeks overdue with rock cores in the shower and a chart of a
+stretch of the outer belt drawn on the back of the galley door. Her owners asked for the same ship with somewhere to put the
+rocks. We kept the door; its chart was the pattern for the round table in the first Longmere's laboratory, and it is why that table
+stands in the middle of the ship's only thoroughfare: everybody aboard has to walk round the map to get anywhere. Crews have a
+saying for it, *"Mind the table"*, which means both what it says and "remember where we are".
+
+![Under the hoop, with the two drive pods](longmere_rear.jpg)
+![The survey laboratory](longmere_laboratory.jpg)
+![The saloon](longmere_saloon.jpg)
+![The bridge](longmere_bridge.jpg)
+
+**What does not work in the game yet.** The survey suite is mostly for show. The ship sees as far as her SA-2 array, the same
+22 km as the Solenne. The dorsal scope and its eyepiece, the radome on the hoop, the ground-mapping eye, the side-looking
+arrays and the two field booms add nothing to that, and there is no surveying or sample work to do. The chart table shows a
+fixed drawing, and the microscope, samples, bunks, galley and the suits in the lobby are furniture. The laboratory's two standing
+displays, the engineering station, the comms desk, the hold hatches, the doors and the airlock are the real thing.

@@ -1,0 +1,25 @@
+[remap]
+
+importer="wavefront_obj"
+importer_version=1
+type="Mesh"
+uid="uid://cky0fg5bul7vy"
+path="res://.godot/imported/exterior_lens.obj-0a81cf2c474648c9c29ddd75d4c667bf.mesh"
+
+[deps]
+
+files=["res://.godot/imported/exterior_lens.obj-0a81cf2c474648c9c29ddd75d4c667bf.mesh"]
+
+source_file="res://Assets/Models/averline_longmere/exterior_lens.obj"
+dest_files=["res://.godot/imported/exterior_lens.obj-0a81cf2c474648c9c29ddd75d4c667bf.mesh", "res://.godot/imported/exterior_lens.obj-0a81cf2c474648c9c29ddd75d4c667bf.mesh"]
+
+[params]
+
+generate_tangents=true
+generate_lods=true
+generate_shadow_mesh=true
+generate_lightmap_uv2=false
+generate_lightmap_uv2_texel_size=0.2
+scale_mesh=Vector3(1, 1, 1)
+offset_mesh=Vector3(0, 0, 0)
+force_disable_mesh_compression=false

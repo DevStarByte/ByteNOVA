@@ -7,7 +7,7 @@ Ship frame: +X starboard, +Y up, -Z forward, floor top at y = -0.5; data in Data
 import json
 import math
 
-from averline_common import TAU, Body, Coach, Meshes, Scene, check_clear, curve, lerp, unit
+from averline_common import TAU, Body, Coach, Meshes, Scene, check_clear, curve
 
 ID, FOLDER = "averline_solenne", "Assets/Models/averline_solenne"
 FLOOR = -0.5
@@ -48,19 +48,7 @@ C.nozzle((0, 0.42, 0), TAIL, HULL.half_w(TAIL))
 RX, RY, RC = 4.72, 2.5, 0.98
 
 
-def hoop(u, v):
-    s2 = math.sin(u) ** 2
-    up = math.sin(u) > 0
-    mid = 6.1 + (1.75 if up else 0.75) * s2
-    chord = lerp(2.5, 1.55 if up else 1.5, s2)
-    thick = lerp(0.30, 0.17, s2)
-    x, y = RX * math.cos(u), RC + RY * math.sin(u)
-    nx, ny = unit((math.cos(u) / RX, math.sin(u) / RY, 0))[:2]
-    d = thick / 2 * math.sin(v) * (1 - 0.55 * math.cos(v)) * 0.9     # round leading edge, fine trailing edge
-    return (x + nx * d, y + ny * d, mid + chord / 2 * math.cos(v))
-
-
-C.paint_hoop(hoop)
+C.paint_hoop(C.hoop(RX, RY, RC, 6.1, (1.75, 0.75), (2.5, 1.55, 1.5), (0.30, 0.17)))
 blade = C.blade
 FINS = [(blade((1.98, 0.10, 2.7, 6.9), (4.62, 0.98, 5.0, 7.2), 0.42, 0.20, (0, 1), 0.10), -1, "teal"),
         (blade((-1.98, 0.10, 2.7, 6.9), (-4.62, 0.98, 5.0, 7.2), 0.42, 0.20, (0, 1), 0.10), 1, "teal"),
@@ -167,6 +155,10 @@ seat(-1.28, 0.22, -PI / 2 - 0.35, "wool", "tan")
 M.lathe("copper", (-1.62, 0, -0.52), [(FLOOR, 0.13), (FLOOR + 0.012, 0.13), (FLOOR + 0.02, 0.018), (0.02, 0.014)], "y", 24)
 M.lathe("walnut", (-1.62, 0, -0.52), [(0.02, 0.0), (0.02, 0.19), (0.04, 0.20), (0.045, 0.195), (0.045, 0.0)], "y", 32)
 M.lathe("white", (-1.60, 0.045, -0.50), [(0, 0.03), (0.07, 0.036), (0.07, 0.03), (0.02, 0.026)], "y", 18)
+# hatch to the hold under the saloon floor
+M.box("copper", (-0.42, FLOOR, -1.42), (0.42, FLOOR + 0.006, -0.58), 0.002)
+M.box("walnut", (-0.40, FLOOR, -1.40), (0.40, FLOOR + 0.010, -0.60), 0.002)
+M.box("black", (-0.92 - 0.29, 0.75, 0.903), (-0.92 + 0.29, 1.15, 0.918), 0.004)      # fleet comms bezel
 # -- saloon, starboard: galley
 M.box("walnut", (1.13, FLOOR + 0.07, -3.0), (1.85, 0.33, -1.15), 0.01)
 M.box("black", (1.20, FLOOR, -2.98), (1.85, FLOOR + 0.07, -1.17), 0.004)
@@ -318,25 +310,21 @@ for name, lo, hi in (("Fuselage", (-2.40, -1.50, -6.0), (2.40, 2.40, 0.6)), ("Fu
 
 QUARTER = (0.0, PI / 2, 0.0)
 S.node("MfdTechnical", "Node3D", ".", "mfd", ("Ship",), position=(-0.78, 1.0, BULK_AFT + 0.075), rotation=(0.0, 0.0, 0.0), Page=2, SizeM=(0.42, 0.32))
-for name, pos, rot, title, slots in (
-        ("CockpitPanel", (-0.88, 0.75, BULK_FWD - 0.09), (0.0, PI, 0.0), "Avionics access", ["sensors", "capacitor", "hardpoint_nose", "weapon_nose"]),
-        ("SaloonPanel", (0.88, 0.1, 0.91), (0.0, PI, 0.0), "Under-floor access", ["shield", "cargo"]),
-        ("DrivePanel", (-0.9, 0.95, STERN - 0.03), (0.0, PI, 0.0), "Drive access", ["reactor", "main_engine", "long_range_drive", "decoy_dispenser"]),
-        ("SupportPanel", (0.95, 0.95, STERN - 0.03), (0.0, PI, 0.0), "Life support and radiators", ["rcs", "radiator_port", "radiator_starboard", "life_support"])):
-    S.node(name, "Node3D", ".", "repair", ("Ship",), position=pos, rotation=rot, Title=f'"{title}"', Slots="PackedStringArray({})".format(", ".join(f'"{q}"' for q in slots)))
+S.access("CockpitPanel", (-0.88, 0.75, BULK_FWD - 0.09), (0.0, PI, 0.0), "Avionics access", ["sensors", "capacitor", "hardpoint_nose", "weapon_nose"])
+S.access("SaloonPanel", (0.88, 0.1, 0.91), (0.0, PI, 0.0), "Under-floor access", ["shield", "cargo"])
+S.access("DrivePanel", (-0.9, 0.95, STERN - 0.03), (0.0, PI, 0.0), "Drive access", ["reactor", "main_engine", "long_range_drive", "decoy_dispenser"])
+S.access("SupportPanel", (0.95, 0.95, STERN - 0.03), (0.0, PI, 0.0), "Life support and radiators", ["rcs", "radiator_port", "radiator_starboard", "life_support"])
+S.node("FleetConsole", "Node3D", ".", "fleet", position=(-0.92, 0.95, 0.90), rotation=(0.0, PI, 0.0), SizeM=(0.52, 0.34))
+S.node("CargoAccess", "Node3D", ".", "cargo", ("Ship",), position=(0.0, FLOOR + 0.02, -1.0))
 S.node("CabinBreaches", "Node3D", ".", "breaches", ("Ship",))
 S.node("CabinFires", "Node3D", ".", "fires", ("Ship", "Extinguisher"), Extinguisher='NodePath("../ExtinguisherStation")')
-S.node("Airlock", "Node3D", ".", "airlock", ("Ship",), position=(-1.80, 0.6, 2.06), OuterOffset=(-3.6, 0.45, 1.5), InnerStandPoint=(-1.2, FLOOR, 1.5), AirlockId='"port_airlock"',
-       Prompt='"Open the outer hatch"', OpeningCenter=(-1.93, 0.5, 1.5), OpeningNormal=(-1.0, 0.0, 0.0), OpeningSize=(1.0, 2.0))
+S.hatch((-1.93, 0.5, 1.5), (1.0, 2.0), "port_airlock")
 S.node("AirlockPanel", "Node3D", ".", "airlock_panel", ("Ship",), position=(-1.2, 0.9, 2.83), rotation=(0.0, PI, 0.0), AirlockId='"port_airlock"')
 S.node("AirlockPanelInside", "Node3D", ".", "airlock_panel", ("Ship",), position=(PX + 0.085, 0.9, 2.45), rotation=QUARTER, AirlockId='"port_airlock"')
-for name, pos, rot, size, axis, pressure in (
-        ("CockpitDoor", (0, 0.48, BULK_FWD), None, (1.1, 1.95, 0.05), (1.0, 0.0, 0.0), "cockpit_door"), ("TechnicalDoor", (0, 0.48, BULK_AFT), None, (0.9, 1.95, 0.05), (1.0, 0.0, 0.0), "technical_door"),
-        ("AirlockInnerDoor", (PX, 0.48, 1.5), QUARTER, (0.9, 1.95, 0.05), (-1.0, 0.0, 0.0), "airlock_inner"), ("WashroomDoor", (WX, 0.48, 1.5), QUARTER, (0.9, 1.95, 0.04), (-1.0, 0.0, 0.0), None)):
-    extra = {"rotation": rot} if rot else {}
-    if pressure:
-        extra["PressureDoorId"] = f'"{pressure}"'
-    S.node(name, "Node3D", ".", "door", ("Grid", "Ship") if pressure else ("Grid",), position=pos, Grid='NodePath("../Hull")', Size=size, SlideAxis=axis, **extra)
+S.door("CockpitDoor", (0.0, 0.48, BULK_FWD), (1.1, 1.95, 0.05), (1.0, 0.0, 0.0), pressure="cockpit_door")
+S.door("TechnicalDoor", (0.0, 0.48, BULK_AFT), (0.9, 1.95, 0.05), (1.0, 0.0, 0.0), pressure="technical_door")
+S.door("AirlockInnerDoor", (PX, 0.48, 1.5), (0.9, 1.95, 0.05), (-1.0, 0.0, 0.0), QUARTER, "airlock_inner", "white")
+S.door("WashroomDoor", (WX, 0.48, 1.5), (0.9, 1.95, 0.04), (-1.0, 0.0, 0.0), QUARTER)
 S.light("CockpitLight", (0, 1.45, -3.7), 3.8, 0.7)
 S.light("SaloonLight", (0, 1.45, -1.9), 4.6, 1.3)
 S.light("SaloonLightAft", (0, 1.45, 0.0), 4.0, 1.1)
@@ -359,22 +347,12 @@ C.decal("LogoSaloon", "logo", (0, 1.67, BULK_AFT - 0.06), (0, 0, -1), (-1, 0, 0)
 for side in (1, -1):
     S.label("Registry" + ("Starboard" if side > 0 else "Port"), "SOLENNE   HAL-2217", (side * (HULL.x_at(3.6, 0.78) + 0.012), 0.78, 3.9), (0.0, side * (PI / 2 - 0.12), 0.0), 0.11)
 
-# ---- the extinguisher is its own mesh: the crew take it off the wall
-red = S.sub("StandardMaterial3D", {"albedo_color": "Color(0.62, 0.045, 0.035, 1)", "roughness": 0.4})
-S.node("Extinguisher", "MeshInstance3D", "Fittings", position=(0.36, -0.22, BULK_AFT - 0.16), mesh='SubResource("{}")'.format(
-    S.sub("CylinderMesh", {"material": f'SubResource("{red}")', "top_radius": 0.055, "bottom_radius": 0.06, "height": 0.42, "radial_segments": 20})))
-S.node("ExtinguisherStation", "Node3D", ".", "extinguisher", ("Ship", "Mesh"), position=(0.36, -0.22, BULK_AFT - 0.16), Mesh='NodePath("../Fittings/Extinguisher")')
+S.extinguisher((0.36, -0.22, BULK_AFT - 0.16))
 
 # ===================================================================================================== checks
 zones = json.load(open(f"Data/Ships/{ID}.json"))["cabin"]["zones"]
 check_clear(M, zones)
-for (group, mat), fs in M.faces.items():                       # nothing from the cabin may come through the shell
-    for pts, _ in fs if group == "interior" else ():
-        for q in pts:
-            assert HULL.contains(q, 0.005) or DOOR[0] - 0.05 < q[2] < DOOR[1] + 0.05, f"{mat} pokes out at {[round(c, 2) for c in q]}"
-for z in [q / 10 for q in range(-32, 48)]:                     # linings stay inside the hull
-    for k in range(0, 360, 5):
-        assert HULL.contains(LINER.at(z, math.radians(k)), 0.06) or not (BULK_FWD <= z <= STERN), f"lining through the hull at z {z}, {k} deg"
+C.check_inside(BULK_FWD, STERN)
 for z in (2.0, 2.6, 3.09):                                     # the open hatch slides aft inside the shell
     for y in (-0.55, 1.55):
         assert HULL.contains((-1.96, y, z), 0.02), f"open hatch pokes out at z {z}, y {y}"

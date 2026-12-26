@@ -207,7 +207,7 @@ class Meshes:
                         k = (sx, sy, sz)
                         emit([tuple(c[i] + k[i] * (h[i] - (0 if i == a else b)) for i in range(3)) for a in range(3)])
 
-    def pillow(self, mat, centre, size, n=3.2, f=None, seg=(10, 20)):
+    def pillow(self, mat, centre, size, n=3.2, f=None, seg=(9, 18)):
         """A soft block (superellipsoid): cushions, seat pads, fairings."""
         g = frame(centre)
         rows = []
@@ -376,6 +376,9 @@ PALETTE = {
     "white": std((0.72, 0.71, 0.68), 0, 0.42),
     "black": std((0.022, 0.024, 0.027), 0.1, 0.38),
     "rubber": std((0.03, 0.03, 0.032), 0, 0.85),
+    "teal_light": std((0.05, 0.2, 0.22), 0, 0.5, (0.25, 0.8, 0.85), 1.2),
+    "leaf": std((0.10, 0.22, 0.07), 0, 0.7),
+    "array": paint((0.95, 0.62, 0.34), metallic=0.5, rough=0.45, tile="solar", wear=0.05, grime=0.1),
     "red": std((0.62, 0.045, 0.035), 0.1, 0.4),
     "amber": std((0.7, 0.45, 0.2), 0, 0.5, (1, 0.62, 0.28), 1.6),
     "screen": std((0.01, 0.02, 0.03), 0.1, 0.15, (0.12, 0.34, 0.42), 0.35),
@@ -474,6 +477,29 @@ class Scene:
         """A small fixed lamp (reading light, floor glow), not tied to the alert lighting."""
         self.node(name, "OmniLight3D", "Fittings", position=pos, light_color="Color(1, 0.74, 0.48, 1)", light_energy=energy, light_specular=0.2, omni_range=reach)
 
+    def door(self, name, pos, size, slide, rot=(0.0, 0.0, 0.0), pressure=None, mat="walnut"):
+        extra = {"PressureDoorId": f'"{pressure}"'} if pressure else {}
+        self.node(name, "Node3D", ".", "door", ("Grid", "Ship") if pressure else ("Grid",), position=pos, rotation=rot, Grid='NodePath("../Hull")',
+                  Size=size, SlideAxis=slide, PanelMaterial=f'SubResource("m_{mat}")', **extra)
+
+    def hatch(self, centre, size, airlock):
+        """The port outer hatch: its panel is pearl, like the hull round it."""
+        x, y, z = centre
+        self.node("Airlock", "Node3D", ".", "airlock", ("Ship",), position=(x + 0.13, y + 0.1, z + size[0] / 2 + 0.06), OuterOffset=(x - 1.67, y - 0.05, z),
+                  InnerStandPoint=(x + 0.73, y - size[1] / 2, z), AirlockId=f'"{airlock}"', Prompt='"Open the outer hatch"', OpeningCenter=centre,
+                  OpeningNormal=(-1.0, 0.0, 0.0), OpeningSize=size, PanelMaterial='SubResource("m_pearl")')
+
+    def access(self, name, pos, rot, title, slots):
+        self.node(name, "Node3D", ".", "repair", ("Ship",), position=pos, rotation=rot, Title=f'"{title}"',
+                  Slots="PackedStringArray({})".format(", ".join(f'"{q}"' for q in slots)))
+
+    def extinguisher(self, pos):
+        """The bottle is its own mesh: the crew take it off the wall."""
+        red = self.sub("StandardMaterial3D", {"albedo_color": "Color(0.62, 0.045, 0.035, 1)", "roughness": 0.4})
+        can = self.sub("CylinderMesh", {"material": f'SubResource("{red}")', "top_radius": 0.055, "bottom_radius": 0.06, "height": 0.42, "radial_segments": 20})
+        self.node("Extinguisher", "MeshInstance3D", "Fittings", position=pos, mesh=f'SubResource("{can}")')
+        self.node("ExtinguisherStation", "Node3D", ".", "extinguisher", ("Ship", "Mesh"), position=pos, Mesh='NodePath("../Fittings/Extinguisher")')
+
     def probe(self, name, lo, hi):
         self.node(name, "ReflectionProbe", ".", position=tuple((a + b) / 2 for a, b in zip(lo, hi)),
                   size=tuple(b - a for a, b in zip(lo, hi)), interior=True, box_projection=True, ambient_mode=2,
@@ -481,7 +507,7 @@ class Scene:
 
     def write(self, path, meshes, folder, spawn):
         made = meshes.write(folder)
-        used = {m for _, m, _ in made}
+        used = {m for _, m, _ in made} | set(re.findall(r'SubResource\("m_(\w+)"\)', "".join(self.nodes)))
         body = [f'[node name="{self.name}" type="RigidBody3D"]\ncan_sleep = false\ngravity_scale = 0.0\ncenter_of_mass_mode = 1\n'
                 f'linear_damp_mode = 1\nangular_damp_mode = 1\nscript = ExtResource("x_ctrl")\nDefinitionPath = "res://Data/Ships/{self.ship_id}.json"\n',
                 '[node name="Hull" type="Node3D" parent="." node_paths=PackedStringArray("SpawnPoint")]\nscript = ExtResource("x_interior")\nSpawnPoint = NodePath("SpawnPoint")\n',
@@ -652,18 +678,35 @@ class Coach:
                         self.M.panel("radiator", cooling_fin, PI + 0.75, TAU - 0.75, 0, 1, 8, 1, gap=0, depth=0, lift=0.002, out=out)
 
     @staticmethod
-    def blade(root, tip, th0, th1, normal, bow=0.0):
-        """A swept fin between two chords ((x, y, z_lead, z_trail)); normal is its thickness direction."""
+    def hoop(rx, ry, rc, z, sweep, chords, thick):
+        """The ring wing's surface (u round the ring, v round the section). sweep: how far crown and foot trail the flanks;
+        chords: flank, crown, foot; thick: flank, crown."""
+        def P(u, v):
+            s2, up = math.sin(u) ** 2, math.sin(u) > 0
+            mid = z + sweep[0 if up else 1] * s2
+            chord = lerp(chords[0], chords[1 if up else 2], s2)
+            x, y = rx * math.cos(u), rc + ry * math.sin(u)
+            nx, ny = unit((math.cos(u) / rx, math.sin(u) / ry, 0))[:2]
+            d = lerp(*thick, s2) / 2 * math.sin(v) * (1 - 0.55 * math.cos(v)) * 0.9     # round leading edge, fine trailing edge
+            return (x + nx * d, y + ny * d, mid + chord / 2 * math.cos(v))
+        return P
+
+    def blade(self, root, tip, th0, th1, normal, bow=0.0):
+        """A swept fin between two chords ((x, y, z_lead, z_trail)); normal is its thickness direction. Every fin starts
+        just under the hull's skin all along its root; bow > 0 marks a side fin and arches it."""
         def P(k, v):
             e = k * k * (3 - 2 * k)
             chord = lerp(root[3] - root[2], tip[3] - tip[2], k)
-            mid = lerp((root[3] + root[2]) / 2, (tip[3] + tip[2]) / 2, k)
+            z = lerp((root[3] + root[2]) / 2, (tip[3] + tip[2]) / 2, k) + chord / 2 * math.cos(v)
             d = lerp(th0, th1, k) / 2 * math.sin(v) * (1 - 0.5 * math.cos(v)) * (1 + 1.2 * (max(0, 0.18 - k) / 0.18) ** 2)
-            return (lerp(root[0], tip[0], k) + normal[0] * d, lerp(root[1], tip[1], e if bow else k) + bow * math.sin(PI * k) + normal[1] * d, mid + chord / 2 * math.cos(v))
+            y0 = root[1] if bow else self.HULL.top(z) - 0.06 if tip[1] > root[1] else self.HULL.bottom(z) + 0.06
+            y = lerp(y0, tip[1], e if bow else k) + bow * math.sin(PI * k) + normal[1] * d
+            x0 = math.copysign(self.HULL.x_at(z, y) - 0.05, root[0]) if bow else root[0]
+            return (lerp(x0, tip[0], k) + normal[0] * d, y, z)
         return P
 
     def paint_fin(self, P, out, under):
-        self.M.panel("void", P, 0.02, 0.98, 0.1, TAU - 0.1, 20, 24, gap=0, depth=0, lift=-0.014, out=out)
+        self.M.panel("void", P, 0.02, 0.98, 0.1, TAU - 0.1, 14, 16, gap=0, depth=0, lift=-0.014, out=out)
         for k0, k1 in ((0.0, 0.42), (0.42, 1.0)):
             self.M.panel("pearl", P, k0, k1, 0.35, PI - 0.4, 10, 10, out=out)
             self.M.panel(under, P, k0, k1, PI + 0.4, TAU - 0.35, 10, 10, out=out)
@@ -683,7 +726,7 @@ class Coach:
         else:
             self.M.lathe("gunmetal", p, prof, axis, 20)
         core = tuple(c + (sign * 0.004 if "xyz"[i] == axis else 0) for i, c in enumerate(p))
-        self.M.pillow("void", core, tuple(0.02 if "xyz"[i] == axis else 0.13 for i in range(3)), 2.0, seg=(6, 14))
+        self.M.pillow("void", core, tuple(0.02 if "xyz"[i] == axis else 0.13 for i in range(3)), 2.0, seg=(4, 12))
 
     def spine_grips(self, places):
         for z in places:
@@ -872,13 +915,29 @@ class Coach:
             self.M.tube("black", [back((s * 0.10, 0.70, -0.06)), back((s * 0.09, 0.40, -0.075)), back((s * 0.10, 0.10, -0.075))], 0.014, 6)
         self.M.lathe("gunmetal", (x, 0, z), [(self.FLOOR, 0.22), (self.FLOOR + 0.03, 0.21), (self.FLOOR + 0.05, 0.08), (-0.10, 0.07), (-0.04, 0.17)], "y", 24)
 
+    def check_inside(self, z0, z1):
+        """Nothing from the cabin may come through the shell; the linings z0..z1 keep clear of it."""
+        low = min(q[1] for (group, _), fs in self.M.faces.items() if group == "exterior" for pts, _ in fs for q in pts)
+        assert low > -1.64, f"the belly touches the pad deck (1.66 below the origin): {low:.2f}"
+        bad = {}
+        for (group, mat), fs in self.M.faces.items():
+            for pts, _ in fs if group == "interior" else ():
+                for q in pts:
+                    if not (self.HULL.contains(q, 0.005) or self.door[0] - 0.05 < q[2] < self.door[1] + 0.05):
+                        bad.setdefault((mat, round(q[0]), round(q[2])), tuple(round(v, 2) for v in q))
+        assert not bad, "interior parts through the shell:\n  " + "\n  ".join(f"{k[0]} at {q}" for k, q in bad.items())
+        for i in range(int((z1 - z0) * 10) + 1):
+            for k in range(0, 360, 5):
+                p = self.LINER.at(z0 + i / 10, math.radians(k))
+                assert self.HULL.contains(p, 0.06), f"lining through the hull at {[round(c, 2) for c in p]}"
+
     # ---- livery
     def decal(self, name, texture, centre, normal, right, size, depth=0.25):
         """Livery that follows the hull's curve. size = width, height; right = reading direction."""
         down = cross(right, normal)
         m = (right, normal, down)
         t = "Transform3D({}, {})".format(", ".join(f"{m[c][r]:.5g}" for r in range(3) for c in range(3)), ", ".join(f"{v:.4g}" for v in centre))
-        self.S.node(name, "Decal", "Fittings", transform=t, size=(size[0], depth, size[1]), texture_albedo=f'ExtResource("{texture}")', modulate="Color(0.62, 0.5, 0.44, 1)", upper_fade=0.0001, lower_fade=0.0001)
+        self.S.node(name, "Decal", "Fittings", transform=t, size=(size[0], depth, size[1]), texture_albedo=f'ExtResource("{texture}")', modulate="Color(0.62, 0.5, 0.44, 1)", upper_fade=0.0001, lower_fade=0.0001, normal_fade=0.6)      # normal_fade: not on the lining behind the skin
 
 
 def check_clear(meshes, zones, keep=("exterior",), margin=0.05):

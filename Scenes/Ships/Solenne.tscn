@@ -1019,6 +1019,17 @@ Title = "Life support and radiators"
 Slots = PackedStringArray("rcs", "radiator_port", "radiator_starboard", "life_support")
 Ship = NodePath("..")
 
+[node name="FleetConsole" type="Node3D" parent="."]
+script = ExtResource("x_fleet")
+position = Vector3(-0.92, 0.95, 0.9)
+rotation = Vector3(0, 3.142, 0)
+SizeM = Vector2(0.52, 0.34)
+
+[node name="CargoAccess" type="Node3D" parent="." node_paths=PackedStringArray("Ship")]
+script = ExtResource("x_cargo")
+position = Vector3(0, -0.48, -1)
+Ship = NodePath("..")
+
 [node name="CabinBreaches" type="Node3D" parent="." node_paths=PackedStringArray("Ship")]
 script = ExtResource("x_breaches")
 Ship = NodePath("..")
@@ -1038,6 +1049,7 @@ Prompt = "Open the outer hatch"
 OpeningCenter = Vector3(-1.93, 0.5, 1.5)
 OpeningNormal = Vector3(-1, 0, 0)
 OpeningSize = Vector2(1, 2)
+PanelMaterial = SubResource("m_pearl")
 Ship = NodePath("..")
 
 [node name="AirlockPanel" type="Node3D" parent="." node_paths=PackedStringArray("Ship")]
@@ -1057,38 +1069,44 @@ Ship = NodePath("..")
 [node name="CockpitDoor" type="Node3D" parent="." node_paths=PackedStringArray("Grid", "Ship")]
 script = ExtResource("x_door")
 position = Vector3(0, 0.48, -3.2)
+rotation = Vector3(0, 0, 0)
 Grid = NodePath("../Hull")
 Size = Vector3(1.1, 1.95, 0.05)
 SlideAxis = Vector3(1, 0, 0)
+PanelMaterial = SubResource("m_walnut")
 PressureDoorId = "cockpit_door"
 Ship = NodePath("..")
 
 [node name="TechnicalDoor" type="Node3D" parent="." node_paths=PackedStringArray("Grid", "Ship")]
 script = ExtResource("x_door")
 position = Vector3(0, 0.48, 2.95)
+rotation = Vector3(0, 0, 0)
 Grid = NodePath("../Hull")
 Size = Vector3(0.9, 1.95, 0.05)
 SlideAxis = Vector3(1, 0, 0)
+PanelMaterial = SubResource("m_walnut")
 PressureDoorId = "technical_door"
 Ship = NodePath("..")
 
 [node name="AirlockInnerDoor" type="Node3D" parent="." node_paths=PackedStringArray("Grid", "Ship")]
 script = ExtResource("x_door")
 position = Vector3(-0.55, 0.48, 1.5)
+rotation = Vector3(0, 1.571, 0)
 Grid = NodePath("../Hull")
 Size = Vector3(0.9, 1.95, 0.05)
 SlideAxis = Vector3(-1, 0, 0)
-rotation = Vector3(0, 1.571, 0)
+PanelMaterial = SubResource("m_white")
 PressureDoorId = "airlock_inner"
 Ship = NodePath("..")
 
 [node name="WashroomDoor" type="Node3D" parent="." node_paths=PackedStringArray("Grid")]
 script = ExtResource("x_door")
 position = Vector3(0.55, 0.48, 1.5)
+rotation = Vector3(0, 1.571, 0)
 Grid = NodePath("../Hull")
 Size = Vector3(0.9, 1.95, 0.04)
 SlideAxis = Vector3(-1, 0, 0)
-rotation = Vector3(0, 1.571, 0)
+PanelMaterial = SubResource("m_walnut")
 
 [node name="CockpitLight" type="OmniLight3D" parent="." node_paths=PackedStringArray("Ship")]
 script = ExtResource("x_light")
@@ -1199,6 +1217,7 @@ texture_albedo = ExtResource("logo")
 modulate = Color(0.62, 0.5, 0.44, 1)
 upper_fade = 0.0001
 lower_fade = 0.0001
+normal_fade = 0.6
 
 [node name="WordmarkStarboard" type="Decal" parent="Fittings"]
 transform = Transform3D(0, 1, 0, 0, 0, -1, -1, 0, 0, 2.42, -0.1, -1.55)
@@ -1207,6 +1226,7 @@ texture_albedo = ExtResource("wordmark")
 modulate = Color(0.62, 0.5, 0.44, 1)
 upper_fade = 0.0001
 lower_fade = 0.0001
+normal_fade = 0.6
 
 [node name="LogoPort" type="Decal" parent="Fittings"]
 transform = Transform3D(0, -1, 0, 0, 0, -1, 1, 0, 0, -2.02, 0.32, -4.55)
@@ -1215,6 +1235,7 @@ texture_albedo = ExtResource("logo")
 modulate = Color(0.62, 0.5, 0.44, 1)
 upper_fade = 0.0001
 lower_fade = 0.0001
+normal_fade = 0.6
 
 [node name="WordmarkPort" type="Decal" parent="Fittings"]
 transform = Transform3D(0, -1, 0, 0, 0, -1, 1, 0, 0, -2.42, -0.1, -1.55)
@@ -1223,6 +1244,7 @@ texture_albedo = ExtResource("wordmark")
 modulate = Color(0.62, 0.5, 0.44, 1)
 upper_fade = 0.0001
 lower_fade = 0.0001
+normal_fade = 0.6
 
 [node name="LogoSaloon" type="Decal" parent="Fittings"]
 transform = Transform3D(-1, 0, 0, 0, 0, -1, 0, -1, 0, 0, 1.67, 2.89)
@@ -1231,6 +1253,7 @@ texture_albedo = ExtResource("logo")
 modulate = Color(0.62, 0.5, 0.44, 1)
 upper_fade = 0.0001
 lower_fade = 0.0001
+normal_fade = 0.6
 
 [node name="RegistryStarboard" type="Label3D" parent="Fittings"]
 position = Vector3(2.27, 0.78, 3.9)
