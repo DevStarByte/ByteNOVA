@@ -123,9 +123,13 @@ public partial class ShipController : RigidBody3D
         UpdateReference();
         var output = State.Step(Command, FlightAssist, ToNumerics(toLocal * (LinearVelocity - ReferenceVelocity)), ToNumerics(toLocal * AngularVelocity), (float)delta);
         var force = basis * ToGodot(output.Force);
-        ApplyCentralForce(force);
-        ApplyTorque(basis * ToGodot(output.Torque));
-        _expectedVelocity = LinearVelocity + force / Mass * (float)delta;
+        if (Freeze) _expectedVelocity = LinearVelocity; // clamped to a pad: forces would pile up and throw the ship off at release
+        else
+        {
+            ApplyCentralForce(force);
+            ApplyTorque(basis * ToGodot(output.Torque));
+            _expectedVelocity = LinearVelocity + force / Mass * (float)delta;
+        }
         UpdateMassProperties();
     }
 

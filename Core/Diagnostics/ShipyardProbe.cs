@@ -116,7 +116,7 @@ public partial class ShipyardProbe : Node
             port.Disembark(player);
             await Wait(0.3);
         }
-        await Fleet(player, eco, station, port);
+        if (!OS.GetCmdlineUserArgs().Any(a => a.StartsWith("--ship="))) await Fleet(player, eco, station, port); // needs ships traded in along the way
     }
 
     /// <summary>The traded-in ships keep their model in space, through a save and when the player takes one over after dying.</summary>

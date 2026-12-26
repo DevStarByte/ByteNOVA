@@ -29,6 +29,9 @@ public partial class Ladder : Node3D
     /// <summary>Near the top: a body centred this high (its host's frame) has its feet about level with the floor above, so walking carries it off.</summary>
     public bool AtTop(Vector3 hostLocal) => (Transform.AffineInverse() * hostLocal).Y > Size.Y / 2f - 1.3f;
 
+    /// <summary>Near the bottom: a body centred this low can have its feet on the floor below.</summary>
+    public bool AtFoot(Vector3 hostLocal) => (Transform.AffineInverse() * hostLocal).Y < 1.1f - Size.Y / 2f;
+
     /// <summary>Does this ladder's box hold a body centred at <paramref name="hostLocal"/> (its host's frame)?</summary>
     public bool Holds(Vector3 hostLocal)
     {

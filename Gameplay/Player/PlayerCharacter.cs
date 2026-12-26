@@ -205,7 +205,9 @@ public partial class PlayerCharacter : CharacterBody3D
         if (ladder != null)
         {
             // On a ladder: forward climbs, back climbs down; the hands hold you, so no fall. Forward also carries you off the top.
-            var off = ladder.AtTop(local) && input.Y < 0f ? new Basis(Vector3.Up, _yaw) * new Vector3(input.X, 0f, input.Y) * (WalkSpeed * 0.3f) : Vector3.Zero; // hands on the rungs until the top
+            // With the feet on the floor, back steps away from the ladder.
+            bool atFoot = input.Y > 0f && ladder.AtFoot(local) && TestMove(GlobalTransform, Vector3.Down * 0.05f);
+            var off = atFoot || ladder.AtTop(local) && input.Y < 0f ? new Basis(Vector3.Up, _yaw) * new Vector3(input.X, 0f, input.Y) * (WalkSpeed * 0.3f) : Vector3.Zero; // hands on the rungs until the top
             Velocity = new Vector3(off.X, -input.Y * Interaction.Ladder.ClimbSpeed, off.Z);
             MoveAndSlide();
             CrossThresholds();
@@ -229,11 +231,29 @@ public partial class PlayerCharacter : CharacterBody3D
             _bobPhase += horizontal.Length() * dt * 2.2f;
         }
         Velocity = v + felt * dt;
+        if (!weightless && IsOnFloor()) StepUp(new Vector3(v.X, 0f, v.Z));
         MoveAndSlide();
         if (CrossThresholds()) return;
 
         Focus = FindFocus();
         if (Focus != null && !InputLocked && Controls.Held("interact") && !Networking.NetSession.IsClient) Focus.Hold(this, dt);
+    }
+
+    /// <summary>Feet lift over a low edge in the way, such as a hatch sill.</summary>
+    void StepUp(Vector3 velocity)
+    {
+        const float height = 0.2f, reach = 0.08f;
+        if (velocity.LengthSquared() < 0.01f) return;
+        var ahead = velocity.Normalized() * reach;
+        var at = GlobalTransform;
+        var hit = new KinematicCollision3D();
+        if (!TestMove(at, ahead, hit) || hit.GetNormal().Y > 0.7f) return; // free, or a slope that walking climbs by itself
+        if (TestMove(at, Vector3.Up * height)) return;
+        at = at.Translated(Vector3.Up * height);
+        if (TestMove(at, ahead)) return; // a wall, not a step
+        var floor = new KinematicCollision3D();
+        if (TestMove(at.Translated(ahead), Vector3.Down * height, floor) && floor.GetNormal().Y > 0.7f)
+            GlobalPosition += ahead + Vector3.Up * (height - floor.GetTravel().Length());
     }
 
     public override void _Process(double delta)
