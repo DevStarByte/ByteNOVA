@@ -256,6 +256,12 @@ public partial class ShipyardProbe : Node
         await Wait(0.3);
         Check(down != null && player.IsOnFloor() && Mathf.Abs(Local(player).Y - ramp.DeckY - 0.9f) < 0.15f,
               $"{Id(ship)}: walks out of the hatch and down the {ramp.Run:F1} m ramp onto the hangar deck ({down:F1} s, at {Local(player)} on {player.Interior.Host.Name})");
+        if (down == null)
+        {
+            if (hatch.OuterOpen) hatch.Interact(player);
+            player.MoveToGrid(hull, home - Vector3.Up * 0.9f, Vector3.Forward);
+            return;
+        }
         var chamberOnStation = ramp.ShipToStation * chamber;
         var up = await Along(chamberOnStation, () => player.Interior == hull && Flat(Local(player) - chamber).Length() < 0.3f);
         await Wait(0.3);
@@ -326,7 +332,7 @@ public partial class ShipyardProbe : Node
         {
             if (s != ship) return;
             if (e.Kind == ShipEventKind.WeaponFired) fired.Add(e.Slot ?? "");
-            if (e.Kind is ShipEventKind.ShieldHit or ShipEventKind.HullHit) hurt.Add($"{e.Kind} at {G(e.LocalPoint)} from {e.SourceId}, {ship.GlobalPosition.DistanceTo(port.GlobalPosition):F1} m from the pad at {ship.LocalVelocity}");
+            if (e.Kind is ShipEventKind.ShieldHit or ShipEventKind.HullHit) hurt.Add($"{string.Join("+", ship.GetCollidingBodies().Select(b => b.GetPath()))} {ship.GlobalPosition.DistanceTo(port.GlobalPosition):F0} m from the pad, at {port.GlobalTransform.AffineInverse() * ship.GlobalPosition} in the pad's frame, turned {(port.GlobalBasis.Inverse() * ship.GlobalBasis).GetEuler()}");
         }
         // Holds a command for a while, or until something is true.
         async Task<float?> Hold(Vector3 thrust, Vector3 turn, float seconds, Func<bool>? done = null)
@@ -344,6 +350,7 @@ public partial class ShipyardProbe : Node
         ship.FlightAssist = true;
         await Hold(Vector3.Up, Vector3.Zero, 0.5f);
         await Hold(Vector3.Zero, Vector3.Zero, 1f);
+        GD.Print($"      off the pad: at {port.GlobalTransform.AffineInverse() * ship.GlobalPosition}, moving {ship.LocalVelocity}");
         float before = -ship.LocalVelocity.Z, expect = state.Limits.Forward / state.Mass;
         await Hold(Vector3.Forward, Vector3.Zero, 2f);
         float got = (-ship.LocalVelocity.Z - before) / 2f;
@@ -360,6 +367,8 @@ public partial class ShipyardProbe : Node
         }
         Check(hurt.Count == 0 && state.HullHealth == 1f, $"{id}: nothing touched on the way out (hull {state.HullHealth:P0}{(hurt.Count > 0 ? ", hit " + string.Join(", ", hurt.Distinct()) : "")})");
 
+        hurt.Clear();
+        float healthy = state.HullHealth;
         var guns = state.Weapons.Where(w => w.Turret == null).ToList();
         if (guns.Count > 0)
         {
@@ -373,7 +382,7 @@ public partial class ShipyardProbe : Node
                 Check(InTheWay(shell, G(gun.Muzzle), G(state.FireDirection(gun))) is not { } hit, $"{id}: {gun.Component.Slot} has a clear line of fire{(InTheWay(shell, G(gun.Muzzle), G(state.FireDirection(gun))) is { } h ? $", but {h.Part} is in it {h.Distance:F1} m from the muzzle" : "")}");
         }
         foreach (var seat in ship.GetChildren().OfType<TurretSeat>()) await FireTurret(player, ship, seat, combat, fired);
-        Check(hurt.Count == 0 && state.HullHealth == 1f, $"{id}: its own fire leaves it unhurt");
+        Check(hurt.Count == 0 && state.HullHealth == healthy, $"{id}: its own fire leaves it unhurt");
         Check(hottest < state.Definition.Hull.MaxTemperatureK, $"{id}: at most {hottest:F0} K in flight (limit {state.Definition.Hull.MaxTemperatureK:F0} K)");
         combat.ShipEventRaised -= Heard;
     }
@@ -403,11 +412,11 @@ public partial class ShipyardProbe : Node
         var def = turret.Definition;
         int limit = (int)Mathf.Min(def.YawLimitDeg, 180f);
         for (int yaw = -limit; yaw < limit; yaw += 3)
-            for (float pitch = def.MinPitchDeg; pitch <= def.MaxPitchDeg; pitch += 3f)
+            for (float pitch = def.MinPitchDeg; pitch <= def.MaxPitchDeg; pitch += 1f)
             {
                 turret.Restore(Mathf.DegToRad(yaw), Mathf.DegToRad(pitch));
                 foreach (var gun in slots)
-                    if (InTheWay(shell, G(gun.Muzzle), G(turret.Direction)) is { } hit) blocked[yaw] = (hit.Part, pitch + 3f);
+                    if (InTheWay(shell, G(gun.Muzzle), G(turret.Direction)) is { } hit) blocked[yaw] = (hit.Part, pitch + 1f);
             }
         turret.Restore(0f, 0f);
         var ahead = blocked.Where(b => Mathf.Abs(b.Key) <= 60).ToList();
@@ -432,13 +441,13 @@ public partial class ShipyardProbe : Node
     }
 
     /// <summary>
-    /// The first of the ship's own parts a round leaving here meets within 40 m. Rounds never hit their own ship in the
+    /// The first of the ship's own parts a round leaving here meets within 40 m, past its own muzzle brake. Rounds never hit their own ship in the
     /// simulation (it skips the owner), so this is what tells a gun that shoots through its own hull.
     /// </summary>
     static (string Part, float Distance)? InTheWay(List<(string Part, Transform3D ToPart, TriangleMesh Mesh)> shell, Vector3 muzzle, Vector3 direction)
     {
         (string Part, float Distance)? first = null;
-        var from = muzzle + direction * 0.05f;
+        var from = muzzle + direction * 0.5f;
         foreach (var (part, toPart, mesh) in shell)
         {
             var hit = mesh.IntersectRay(toPart * from, toPart.Basis * direction);
