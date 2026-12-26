@@ -119,6 +119,17 @@ public partial class OrbitalAnchor : Node3D
         Place();
     }
 
+    /// <summary>Several stations share one scene: the name boards on the hull show this one's name, shrunk to fit if it is longer.</summary>
+    public override void _Ready()
+    {
+        foreach (var node in FindChildren("Name?", nameof(Label3D), true, false))
+        {
+            var board = (Label3D)node;
+            board.PixelSize *= Mathf.Min(1f, (float)board.Text.Length / DisplayName.Length);
+            board.Text = DisplayName.ToUpperInvariant();
+        }
+    }
+
     public override void _PhysicsProcess(double delta) => Place();
 
     void Place()

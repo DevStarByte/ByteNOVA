@@ -1,0 +1,25 @@
+[remap]
+
+importer="wavefront_obj"
+importer_version=1
+type="Mesh"
+uid="uid://bhi0wp1lb4yl2"
+path="res://.godot/imported/turret_warn.obj-e378dd8fe3d604bf59d3ee78984f6948.mesh"
+
+[deps]
+
+files=["res://.godot/imported/turret_warn.obj-e378dd8fe3d604bf59d3ee78984f6948.mesh"]
+
+source_file="res://Assets/Models/petrel/turret_warn.obj"
+dest_files=["res://.godot/imported/turret_warn.obj-e378dd8fe3d604bf59d3ee78984f6948.mesh", "res://.godot/imported/turret_warn.obj-e378dd8fe3d604bf59d3ee78984f6948.mesh"]
+
+[params]
+
+generate_tangents=true
+generate_lods=true
+generate_shadow_mesh=true
+generate_lightmap_uv2=false
+generate_lightmap_uv2_texel_size=0.2
+scale_mesh=Vector3(1, 1, 1)
+offset_mesh=Vector3(0, 0, 0)
+force_disable_mesh_compression=false

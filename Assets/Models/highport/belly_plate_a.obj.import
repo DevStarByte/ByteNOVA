@@ -1,0 +1,25 @@
+[remap]
+
+importer="wavefront_obj"
+importer_version=1
+type="Mesh"
+uid="uid://dxpal3ayd5s1u"
+path="res://.godot/imported/belly_plate_a.obj-78c9334d3528a46cfe02e44c49f21d3c.mesh"
+
+[deps]
+
+files=["res://.godot/imported/belly_plate_a.obj-78c9334d3528a46cfe02e44c49f21d3c.mesh"]
+
+source_file="res://Assets/Models/highport/belly_plate_a.obj"
+dest_files=["res://.godot/imported/belly_plate_a.obj-78c9334d3528a46cfe02e44c49f21d3c.mesh", "res://.godot/imported/belly_plate_a.obj-78c9334d3528a46cfe02e44c49f21d3c.mesh"]
+
+[params]
+
+generate_tangents=true
+generate_lods=true
+generate_shadow_mesh=true
+generate_lightmap_uv2=false
+generate_lightmap_uv2_texel_size=0.2
+scale_mesh=Vector3(1, 1, 1)
+offset_mesh=Vector3(0, 0, 0)
+force_disable_mesh_compression=false

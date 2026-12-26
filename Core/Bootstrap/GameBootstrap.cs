@@ -31,6 +31,11 @@ public partial class GameBootstrap : Node3D
             AddChild(new FlightSmokeTest());
             return;
         }
+        if (OS.GetCmdlineUserArgs().Contains("--shipyard-test"))
+        {
+            AddChild(new ShipyardProbe());
+            return;
+        }
         if (OS.GetCmdlineUserArgs().Contains("--multicrew-test"))
         {
             AddChild(new MultiCrewSmokeTest());

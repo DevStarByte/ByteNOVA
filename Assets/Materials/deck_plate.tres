@@ -9,8 +9,8 @@
 
 [resource]
 shader = ExtResource("surface")
-shader_parameter/base_color = Color(0.62, 0.63, 0.65, 1)
-shader_parameter/metallic = 0.55
+shader_parameter/base_color = Color(1.0, 1.0, 1.02, 1)
+shader_parameter/metallic = 0.35
 shader_parameter/roughness = 0.85
 shader_parameter/bevel_m = 0.012
 shader_parameter/wear = 0.2

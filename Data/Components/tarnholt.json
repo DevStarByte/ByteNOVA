@@ -1,0 +1,11 @@
+[
+  {
+    "type": "cargo",
+    "id": "th_ob96_ore_bins",
+    "name": "OB-96 Ore Bin Set",
+    "massKg": 5400,
+    "integrity": 420,
+    "powerDrawW": 0,
+    "capacityM3": 96
+  }
+]

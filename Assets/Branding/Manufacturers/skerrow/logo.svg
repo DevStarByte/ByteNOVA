@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <!-- Skerrow Speedworks: two blades leaning forward, with the gap a ship slips through between them. One colour. -->
+  <g fill="#D8E021">
+    <polygon points="361,200 971,200 846,330 436,330 387,447 527,447 413,577 203,577"/>
+    <polygon points="663,824 53,824 178,694 588,694 637,577 497,577 611,447 821,447"/>
+  </g>
+</svg>

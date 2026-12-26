@@ -85,6 +85,7 @@ godot-mono --path . -- --docked --trade              # ...with the trade termina
 godot-mono --path . -- --docked --stand=0,10,-74     # diagnostics: stand at a grid-local point (here: observation deck)
 godot-mono --path . -- --view-body=veyra --dump-mfd  # diagnostics: zoomed snapshot of a star-system body
 godot-mono --headless --fixed-fps 60 -- --autoplay=180  # balance probe: AI flies your ship, prints the fight every 15 s
+godot-mono --headless --path . -- --shipyard-test        # buys, boards, sits in and wrecks every ship the yard sells, exit code 0 = pass
 godot-mono --headless --path . -- --net-test             # co-op over ENet on localhost: host + a client process, exit code 0 = pass
 godot-mono --headless --path . -- --steam-selftest       # Steam (needs the Steam client running): AppID 480, relays, lobby, P2P peer loopback
 godot-mono --path . -- --host-enet[=port]                # debug co-op without Steam: host by address (default port 24597)

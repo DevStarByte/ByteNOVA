@@ -1,0 +1,25 @@
+[remap]
+
+importer="wavefront_obj"
+importer_version=1
+type="Mesh"
+uid="uid://h0aj5v0qgr4f"
+path="res://.godot/imported/ext_amber.obj-59611513e2a77640eafc002696f77394.mesh"
+
+[deps]
+
+files=["res://.godot/imported/ext_amber.obj-59611513e2a77640eafc002696f77394.mesh"]
+
+source_file="res://Assets/Models/drover/ext_amber.obj"
+dest_files=["res://.godot/imported/ext_amber.obj-59611513e2a77640eafc002696f77394.mesh", "res://.godot/imported/ext_amber.obj-59611513e2a77640eafc002696f77394.mesh"]
+
+[params]
+
+generate_tangents=true
+generate_lods=true
+generate_shadow_mesh=true
+generate_lightmap_uv2=false
+generate_lightmap_uv2_texel_size=0.2
+scale_mesh=Vector3(1, 1, 1)
+offset_mesh=Vector3(0, 0, 0)
+force_disable_mesh_compression=false
