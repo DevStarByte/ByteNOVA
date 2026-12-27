@@ -1868,7 +1868,7 @@ scale exactly. Encoding switches to H.264 `preset fast`, `crf 16`, AAC 256k abov
 project uses `canvas_items` stretch; `Tools/make_trailer.sh` therefore writes a temporary `override.cfg`
 (`window/size/viewport_width/height`, windowed, borderless) for the duration of the run and restores or removes it on
 exit, and no longer passes `--resolution`. `WIDTH` and `HEIGHT` default to 1920 and 1080; 2560x1440 gives 2K and
-3840x2160 gives 4K (both slower). **YouTube:** the trailer is at https://youtu.be/QxXtlRUO9bU; `Tools/build_site.py` uses
+3840x2160 gives 4K (both slower). **YouTube:** the trailer is at https://youtu.be/C-FHPcR_mXs; `Tools/build_site.py` uses
 that id as `DEFAULT_YT_ID` and still lets `TRAILER_YT_ID` or a local `Trailer/youtube.txt` (id or any YouTube link)
 override it. The trailer modal holds a lazy privacy-enhanced YouTube iframe
 (`youtube-nocookie.com/embed/<id>?autoplay=1`), created on open and cleared on close, plus an "Open on YouTube" link.
@@ -1892,3 +1892,486 @@ play it again. The main menu now has a permanent **Play tutorial (Veyra Highport
 any time, without touching the one-time offer or the saved world. The first-time choices read "Play the tutorial at
 Veyra Highport" and "Skip the tutorial: start in the Kessin belt", so skipping stays optional. No simulation or save
 change: `StartGame(briefing: true)` already sets `Briefing.Requested` and the existing `Briefing` node runs it.
+
+### TD-113: On-foot personal weapons (2026-12-27)
+The player could walk the ship and stations but could not shoot on foot. Ten personal weapons now live in
+`Data/Weapons/*.json` (one file per weapon, like suits), validated by `PersonalWeaponCatalog` (engine-free, in
+`Simulation/Combat/PersonalWeapons.cs`). Slots 1–5 are physical (PX-9 sidearm, Vanguard SMG, Ranger carbine, Breaker
+shotgun, Sentry LMG): they spend rounds from a magazine, reload from a reserve, and have automatic or semi-automatic
+fire. Slots 6–0 are electric (Spark arc pistol, Ion repeater, ARC-7 carbine, Tesla coil, Nova lance): they spend
+capacitor charge that recharges over time and need no ammunition. `PersonalArmory` holds the belt, selects and cycles
+slots, and runs firing, reload and recharge state.
+
+On foot, `PlayerWeapons` (created for the local player) listens for keys 1–9 and 0, the mouse wheel and R, and the
+trigger (automatic: held; semi-automatic: click). A shot is a ray from the eyes through the walkable grid proxy,
+tested against the interior and crew colliders, with spread and pellets; it draws a short tracer and an impact burst
+(amber for physical, cyan for electric) and plays a synthesized shot sound. A procedural first-person weapon view on
+the first-person layer shows the gun, recoil, sway, walk bob, reload dip and muzzle flash. The helmet visor shows the
+held weapon, physical rounds or electric charge and the 10-slot belt.
+
+**Limits:** there are no damageable on-foot targets or NPC health yet, so hits only mark the world (tracers, impacts);
+shots are resolved in the local view only (co-op peers do not see another player's tracers or weapon), and there is no
+weapons shop or save entry yet. **Check:** engine-free tests in `Tests/ByteNOVA.Tests` cover catalog loading,
+validation and every firing/reload/recharge/switch rule; a temporary headless `--weapons-test` probe (removed after the
+check) confirmed input switching, both weapon families firing and the view/effects nodes starting without errors.
+
+### TD-114: Landing on every planet and walkable terrain round the sites (2026-12-27)
+Only Ores, Veyra and Tull had landing sites (small 68 m slabs, Aurax none) and the slab props had no colliders in the
+walkable grid: the builder runs its first `_PhysicsProcess` after `ShipInterior._Ready` has already collected hull
+meshes, and the `collider` flag on the builder's boxes was unused. Every Halden body now has a site, each site has
+terrain, and the site geometry is solid to walk on.
+
+**Terrain:** `Simulation/Universe/PlanetTerrain.cs` is an engine-free, deterministic height field for a 768 m square
+(193 × 193 vertices at 4 m, ±384 m): flat at −6 cm within 50 m of the pad centre (clears the slab corners at 48 m),
+theme-shaped hills blended in to 100 m, and a raised rim (roughly 21–30 m average) near the edge so the horizon hides
+the mesh boundary. Each theme has its own `TerrainStyle` (amplitude, feature scale, ridge weight, rim height, seed):
+mining 26 m hills, colony 21 m, ice 26 m, cloud 26 m. `World/Planets/PlanetTerrainBuilder.cs` turns the grid into an
+`ArrayMesh` (vertex colours from the theme palette, slope tone and broad patches; normals from the height grid) with
+`Assets/Materials/terrain.gdshader` (palette × tiled `Rock050` grain, softer for cloud) and adds the same mesh as a
+`ConcavePolygonShape3D` trimesh to the Hull's walkable grid proxy. `PlanetSurfaceBuilder` builds the terrain first and
+now adds primitive colliders (box, cylinder, sphere, and an upright cylinder for ellipsoids) to the proxy for every
+solid prop, honouring the existing `collider` flag; a theme scatter (boulders on Ores, shrubs/outcrops on Veyra, ice
+shards on Tull, vapour banks on Aurax) at 72–230 m puts landmarks and cover on the hills. The builder still runs only
+when the anchor comes near and still uses a stable RNG seed, so the layout is the same every run.
+
+**Aurax and daylight:** A new `AuraxDeck` node in `Scenes/Main.tscn` uses the cloud theme (gas-intake stacks, condenser
+spheres, a moored aerostat, a condenser mast, vapour banks) and a new `aurax_deck` market (propellant and water
+condensed from the gas giant, owned by the Halden authority; the every-market propellant stock == target rule still
+holds). Aurax's mass is now 6.0e26 kg (Saturn-like) instead of 1.7e27: the old 26.05 m/s² surface gravity was above
+any ship's vertical RCS acceleration (Kestrel 15.6 m/s²), so no ship could hover or land there; the new 9.19 m/s² is
+landable like Veyra. All four site offsets in `Main.tscn` now put the site at about 38° sun elevation: the site's up
+vector is tilted 52° from the star direction, and `OrbitalAnchor.Place()` builds the surface basis with local +Z (the
+open front of the base) toward the star's ground direction, so every site stands in daylight and the old night-side
+sites are lit too. `--site=ores|veyra|tull|aurax` (matched by body, node name or display name) boots straight into a
+site on foot (MainMenu direct-boot list + `GameBootstrap.StartSite`), for trailer capture and quick checks.
+
+**Checks:** unit tests in `Tests/ByteNOVA.Tests` cover flat pads at every theme, determinism, per-theme shape
+differences, bounds, hills and rim, all four sites and Aurax's market/gravity, and the economy tests include the new
+market; rendered 1600×900 frames from `--site=…` show all four sites daylit with terrain, and a headless/rendered run
+standing at (0, 20, 120) on Ores settled the player on the terrain collider at about 7 m. **Limits:** the terrain is a
+fixed 768 m square (no streaming beyond it, and the mesh edge is open); colliders are the 4 m grid, not per-pixel;
+there are still no on-foot enemies or targets for a full combat shot.
+
+### TD-115: Planet and on-foot first-person shots in the trailer (2026-12-27)
+The trailer showed stations, ships, a dogfight and the station interior, but not the landable planets or on-foot
+first-person play. It now shows the four landing sites and a first-person on-foot shot.
+
+**Captures:** a new diagnostics node `Core/Diagnostics/PlanetTrailer.cs` starts from `GameBootstrap` with
+`--trailer-planet=ores|veyra|tull|aurax` (a 3.5 s exterior shot) or `--trailer-onfoot[=seconds]` (first person, 5 s by
+default). Both stage a real landing the same way `--site=` does: recentre on the site, place the anchor, call the
+Site's `Surface._PhysicsProcess` once so the terrain mesh, colliders and base props build in that frame, dock the ship
+on the pad (`port.Toggle`) and step the player out (`port.Disembark`). Nothing is posed or faked.
+
+- **Planet shots:** HUD CanvasLayers are hidden (like the battle and interior captures). A free camera parented to the
+  site's Hull (grid-local: +Y up, +Z toward the star) makes one slow orbit around the base: radius 132 → 80 m,
+  elevation 13° → 8°, a ±38° azimuth sweep whose direction differs per body, FOV 46, looking near the base centre. The
+  sun angle from TD-114 keeps base, landed ship, boulders/props and terrain hills lit; the outer rim of the terrain
+  forms the horizon.
+- **On-foot shot:** HUD stays visible. The player is moved onto the Ores terrain at grid-local (4, Height("mining", 4,
+  106), 106), looking back at the base; the look pans yaw −0.16 → 0.10 rad and pitch −0.08 → −0.13 rad while the body
+  walks forward-right for 4 s; two trigger bursts (1.0–2.3 s, 2.9–3.8 s) fire the Ranger Carbine (slot 3). The shot
+  therefore shows the real first-person body view, weapon view, tracers/impacts, helmet rim and visor readout ("3 RANGER
+  CARBINE", PHYSICAL, rounds, slot belt), with the Kestrel on the pad and the mine base in the valley.
+- **Diagnostics hooks (all default off, play unchanged):** `PlayerCharacter.DebugLockLook` stops mouse motion turning
+  the look; `PlayerWeapons.DebugControlled` + `DebugTrigger` take slot keys, wheel and trigger from the capture script
+  instead of the mouse; `DebugSelectSlot(int)` holds a slot (same code as a key press). This keeps captures
+  deterministic when a desktop mouse or window manager sends stray events.
+- **Movie Maker HUD aspect:** Movie Maker records at the project viewport size (1600×900 default, 1920×1080 under
+  make_trailer.sh's temporary `override.cfg`), but the desktop window can have another shape (tiling window manager);
+  the `canvas_items` layout then gives the HUD the window aspect, so the visor glass no longer matched the recorded
+  frame. `PlanetTrailer.Stage` sets the window's `ContentScaleSize` to the project viewport, `ContentScaleMode`
+  CanvasItems and `ContentScaleAspect` Keep, so 2D layers and the visor glass fill the movie frame whatever the window
+  shape. The capture runs 0.4 s longer than the shot; make_trailer.sh drops the first 3 start-up frames and keeps 105
+  frames per planet and 150 for the on-foot shot.
+- **Pipeline:** `Tools/make_trailer.sh` gained capture blocks 1d (four planet captures → `planet_<body>_*.png`) and 1e
+  (`--trailer-onfoot=5` → `onfoot_*.png`). `Tools/build_trailer.py` inserts the four planet shots after the Aurax
+  Refinery station shot and the on-foot shot before the hangar, with lower-third cards for the planet sites and a
+  centred "ON FOOT / FIRST PERSON · REAL HUD · TEN WEAPONS" card, chords (F, C, Am, G, Gm), energy levels, drums, bass
+  pulse, arpeggio, lead motif, brass stabs and impact hits, so the score covers 18 shots (84.1 s).
+
+**Check:** `dotnet build ByteNOVA.csproj` is clean (0 warnings, 0 errors) and `dotnet run --project
+Tests/ByteNOVA.Tests` passes. A full `Tools/make_trailer.sh` run rebuilt the trailer end to end (25m53s on this
+machine): 2523 frames at 1920×1080, 30 fps, `Trailer/ByteNOVA_trailer.mp4` 84.1 s (310.9 MB), poster and GIF preview
+rebuilt; frames extracted from the finished MP4 show the four planet shots (Ores brown with boulders, Veyra green with
+domes and greenhouses, Tull ice with spires, Aurax cloud dunes with the aerostat), each with its card, and the on-foot
+shot with the card, weapon, terrain and visor HUD. **Limits:** there are still no on-foot enemies or targets, so the
+on-foot shot fires across the terrain towards the base; the trailer's bottom letterbox bar covers the lower part of
+the visor readout (weapon name and PHYSICAL line stay above the bar, the round count and slot row do not); the
+trailer and website were not re-uploaded (YouTube/README still describe the older 65 s cut until the new MP4 is
+uploaded).
+
+### TD-116: Planet surfaces read as worlds, not noise spheres (2026-12-27)
+The bodies were lit noise: one fbm term gave mottled patches with no shape, no poles, no atmosphere, and mountains
+never caught the light. `Presentation/Environment/planet.gdshader` now builds a surface instead of a colour patch, and
+`StarSystemView` feeds it per-body data.
+
+- **Rocky bodies and moons:** a domain-warped elevation (`elevation()`) makes ragged coastlines instead of round
+  blobs; three tones (dark basin, mottled plain, bright upland) come from that elevation, then a fine grain at 19×.
+  A normal is bent from the height gradient (two extra samples of a cheap `bump_height()`, lifted into view space
+  with `VIEW_MATRIX * MODEL_MATRIX`), so hills shade and catch the terminator. Polar ice falls off with latitude
+  (broken up by elevation) and frosts the highest ground; `ice_caps` scales it (Ores 0.35, Tull 1.0 as an ice moon,
+  Aurax 0).
+- **Gas giants:** latitude bands come from noise sampled stretched along the equator (`d * (3, 9, 3)`), warped into
+  wavy edges, with two band frequencies and warm/cool tones; a fixed oval storm sits in the body's own frame and
+  turns with it.
+- **Atmosphere:** an additive emission on the limb (`1 - N·V)³`) tinted by `atmosphere_color` (the body's colour
+  paled) and scaled by `atmosphere_strength` (gas giant 0.9, planet 0.4, moon 0.12), faded on the night side by
+  `sun_object`, a new uniform holding the direction to the star in the body's own frame. Godot 4 exposes no `LIGHT`
+  in the fragment stage, so `StarSystemView` sets `sun_object` each frame from the star's and body's universe
+  positions (the body meshes carry no rotation, so their frame is the universe's); the main menu sets it from the
+  sun's basis, so the sunrise tween keeps the haze pointed at Halden.
+- **Mesh:** the body spheres go from 48×24 to 96×48 segments, so a limb or a flyby does not show facets.
+
+**Check:** `dotnet build ByteNOVA.csproj` is clean (0 warnings, 0 errors). Rendered views: a 4-sphere test render of
+Ores, Veyra, Tull and Aurax (continents, coasts, relief at the terminator, ice, bands, storm), and the main menu
+(1600×900) now shows Veyra with its cap, continents and a lit limb haze. The in-session `--view-body=veyra` frame is
+the body's night side at that game time, so the day side was not seen in game. **Limits:** no water or clouds yet
+(TD-117), and the relief is a shading normal only (silhouette stays a sphere).
+
+### TD-117: Veyra gets an ocean and a cloud deck (2026-12-27)
+Every rocky body was bare rock, so the settled water world read the same as a desert. The planet shader now has three
+optional layers, all off by default so the other bodies keep their look: a sea level, a cloud deck and a sun glint.
+
+- **Sea:** `ocean_level` is a height in the terrain field. Land is `smoothstep(0, 0.03, elevation - ocean_level)`, so
+  coastlines are the terrain's own edges and the shore gets a sand band. Water is turquoise at the coast
+  (`1.25 × ocean_color`) and dark blue in deep water (`0.55 × ocean_color`). With `ocean_level = 0` the land factor
+  stays 1 everywhere and nothing changes (as before). Land on a water world is tinted green (plant life), scaled by
+  `ocean_level`, so dry worlds stay bare.
+- **Shiny water:** the sea's normal gets a cheap ripple gradient (`noise(d * 70)`, faded with `fwidth(d)` when one
+  pixel covers many ripples), `ROUGHNESS` drops to 0.05 and `SPECULAR` rises to 0.75. A tight specular highlight from
+  the scene light was too small to see, so the shader also adds its own glint: the Blinn half-vector of the object-space
+  view direction and `sun_object`, raised to 70, modulated by `noise(d * 42)`, and added to `EMISSION` on water only.
+  The object-space view direction comes from `inverse(MODEL_MATRIX) * INV_VIEW_MATRIX[3].xyz` (Godot 4 has no light
+  direction in the fragment stage; TD-116 hit the same limit).
+- **Clouds:** `clouds` is a coverage 0..1. A warped `fbm` sampled stretched with latitude (`d * (3, 7, 3)`) makes
+  bands, thresholded at 0.52–0.70 and mixed in as `cloud_color`, then a second fbm varies the brightness. Clouds
+  flatten the normal under them and raise roughness, so the glint and the relief die out beneath them.
+- **Veyra:** `StarSystemView` and the main menu set `ocean_level` 0.46 (about half water), `ocean_color`
+  (0.04, 0.14, 0.30) and `clouds` 0.5. Data files are unchanged (there is no ocean field in `halden.json`).
+
+**Check:** `dotnet build ByteNOVA.csproj` is clean (0 warnings, 0 errors). Rendered views: a three-sphere test render
+(dry body, Veyra with clouds, Veyra without) shows green land, dark seas, white cloud bands, ice caps and a sun glint
+on open water (a debug pass rendered the glint alone to confirm it lands on water and not on land), and the main menu
+at 2560×1440 shows the ocean world with its cloud deck. **Limits:** the ocean is a shading layer, not geometry (no
+waves in the silhouette); cloud shadows are not cast on the sea; the glint is a fixed highlight, not an animated
+sparkle field.
+
+### TD-116: Cinematic trailer pass: camera moves, cut rhythm, story cards, sound effects (2026-12-27)
+TD-115 finished the trailer with the right content, but every shot was a slow orbit from the same height, all cuts
+crossfaded, the score had no sound effects, and the text was a list of labels. This pass makes the trailer read as a film.
+
+**Camera work (`Tools/trailer.gd`).** Scripted shots now follow keyframed paths instead of one slow orbit, with camera
+roll supported (each frame callback can return a roll angle; the camera rotates round its view axis). New `probe` mode
+renders 3 stills per shot (start, middle, end) for fast checks (`godot-mono --path . --script Tools/trailer.gd -- OUTDIR
+960 540 30 probe [shot=<name>]`). Shots:
+- Highport: starts low under the hull, swoops up and back to the wide hero shot as the logo arrives; the second
+  Highport shot is a low fly-by past the bays with a roll.
+- Ores, Kessin, Aurax: low rising sweeps past the hangar bays, silos and tanks, with roll and field of view changes.
+- Kestrel, Petrel: close low on the hull, pulling back or sweeping round to show the whole ship; Thel: low tight pass
+  over the formation with the flagship filling the frame.
+- Hangar: low dolly in between the pads, rising under the Kestrel nose. End card (`space`): the Highport drifts in the
+  lower third with slow push-in and roll, stars above for the logo.
+
+**Planet shots (`Core/Diagnostics/PlanetTrailer.cs`).** Each landing-site shot now swoops: start high and far (about
+180-196 m out, 19-22 degrees up, FOV 42), fall toward the hills and push in to a low hero view of the camp (about
+74-78 m out, 7.5 degrees up, FOV 35) with a small camera roll. Each body has its own arc (direction, start distance,
+roll sign); azimuth stays in the daylight hemisphere in front of the site.
+
+**Edit and post (`Tools/build_trailer.py`).**
+- Hard cuts between shots; crossfades only at chapter changes (into the planet block, into the station walk, into the
+  end card). A shot-level `CROSSFADE` table replaces the global 9-frame crossfade.
+- Post camera move per shot (`MOTION`): slow push or pull (1.02x-1.10x), hand-held drift from smoothed noise, and
+  decaying shake impulses (in pixels at 1080p, scaled with height): explosions in the battle at 3.4, 6.9 and 9.6 s
+  (9-14 px), carbine bursts in the on-foot shot (2.5 px), the docking clank in the hangar (5 px). The battle also uses
+  hard zoom "camera steps" (1.05x-1.20x with lateral crop offsets swapping every 2.5-3 s) so one 11 s capture reads as
+  multi-camera coverage. The crop window is clamped inside the frame; zoom never drops below what the shake needs.
+- Per-shot letterbox (`SHOT_BAR`): the on-foot shot uses 30/900 bars instead of 104/900 so the full visor readout
+  (weapon name, PHYSICAL, rounds, slot row) is visible. This resolves the TD-115 limit about the bottom bar cutting the
+  round count.
+- Story cards: new centred hook card on Highport 2 ("LAND ANYWHERE. WALK EVERYTHING." / "STATIONS · PLANETS · SHIPS ·
+  ON FOOT"); battle title now leaves after 4.8 s instead of holding over the whole fight; end card is icon + "ByteNOVA"
+  + "LAND. FLY. FIGHT. WALK." + "A HARD SCI-FI SPACE SIMULATION · LINUX · WINDOWS · STEAM CO-OP" + the build line, over
+  a darker centre band (alpha 175) so the text stays crisp over the station.
+
+**Sound effects (`build_audio` in `Tools/build_trailer.py`, procedural numpy, mixed under the score).**
+- Beds per shot: engine rumble and 54 Hz hum on stations, ships, battle and space; wind on the planet shots and on
+  foot; low room tone in the concourse and cantina.
+- Braams (low brass-like swells) on the logo intro, the battle drop, the on-foot cut and the end card; sub booms on
+  every chapter cut; the existing risers and cut whooshes stay.
+- Battle: automatic gun bursts from both ships across the fight and three explosions (sub boom + noise + cymbal) that
+  match the 3.4, 6.9 and 9.6 s shake impulses.
+- Ships: fly-by whooshes into the Kestrel, Petrel and Thel cuts. Hangar: docking clank and air hiss.
+- On foot: dirt footsteps at 0.42 s spacing for the 4 s walk, two Ranger Carbine bursts synced to the capture's fire
+  windows (1.0-2.3 s and 2.9-3.8 s), and a reload click between them.
+- Mix check: 84.1 s, per-shot loudness rises from the quiet intro (RMS 0.135) to the battle and on-foot peaks (RMS 0.25
+  and 0.23, peaks 0.92-0.93), the interior drops back (about 0.18), then the end card lifts to 0.23.
+
+**Limits:** there are still no on-foot enemies or targets, so the on-foot bursts hit terrain and rocks. The planet
+base pads are still flat squares on the terrain. There is no real landing (descent) capture; the swoop is a camera
+move over the landed site. Music and effects are synthesized in Python, not recorded or mixed by a sound designer.
+
+**Check:** `dotnet build ByteNOVA.csproj` is clean (0 warnings, 0 errors) and `dotnet run --project
+Tests/ByteNOVA.Tests` passes. Camera paths were checked with probe stills for all 10 scripted shots, planet swoops with
+renders of all four sites (start, middle, end frames), and the edit/cards/bars/zooms on a 960x540 test build before the
+final run. A full `Tools/make_trailer.sh` rebuilt the trailer end to end (22m19s on this machine): 2523 frames at
+1920x1080, 30 fps, `Trailer/ByteNOVA_trailer.mp4` 84.1 s; frames from the finished MP4 were inspected across all 18
+shots (low Highport opener with logo, hook card, close station sweeps, planet swoops with cards, ship close-ups, battle
+with zoom steps and explosions, on-foot shot with full HUD readout, hangar dolly, tagline end card). After moving the
+end-card station lower and darkening its centre band, only the `space` shot was re-rendered and the video was rebuilt
+with `Tools/make_trailer.sh --build-only`. The audio was checked by levels and timing, not by listening.
+
+### TD-118: Landing sites get a big construction and an ordered yard (2026-12-27)
+The four landing sites were one small pad with loose props round it: no large building, nothing across the back of the
+yard and nothing that says where the base starts and ends. Each site now has a common main block plus a theme plant
+west of the pad, and every prop sits in a planned zone.
+
+- **Terminal block (every site):** a 48 × 10 m, 13 m tall building across the back (z −34…−24) with a stepped roof
+  cap, an accent band, seven lit window panels, a door, two roof masts and its own light. The site title is painted on
+  it at 1.65 m cap height with a dark outline (labels of 100 px and up get the outline, TD-114 signs did not).
+  A plant room (x ±9, z −24…−19.6) fills the gap behind the trade shelter, so the shelter reads as the front room of
+  the terminal.
+- **Yard (every site):** hazard strips round the pad edge, four 10 m flood masts at the slab corners, and a cargo yard
+  of two-high containers with bright caps on the east side (x 23…30, z 6…21). The west side belongs to the theme
+  plant, the front stays open.
+- **Theme plants (west, about x −33…−18):** mining gets an ore mill with two window bands, a conveyor, two silos and a
+  26 m flue with a glowing band; colony gets a four-floor habitat tower (each floor steps in, a lit band at every
+  floor join, dome roof) and a clinic hall; ice gets a 22 m cryo tower with frost bands, a 5.4 m heat-exchanger sphere
+  and a pipe run to the propellant depot; cloud gets a 26 m fractionation tower with platform rings and a glow band, a
+  condenser drum and a flare stack. All of them use the existing primitive helpers and add colliders, so the buildings
+  block walking and shots.
+- **Layout fixes:** the mining silos moved behind the mill (they shaded its front), the ore stockpile moved to the
+  front-left yard, the colony domes moved off the plant footprints, and the rim rocks/ice spires now scatter at
+  40…62 m instead of 24…31 m so they sit on the hills outside the slab, at the terrain height. A reserve list keeps
+  them out of every building footprint.
+- **Veyra:** greenhouse covers are a pale translucent film (alpha 0.24) with a structural frame on top, so the plants
+  show through instead of reading as solid green blocks.
+
+**Check:** `dotnet build ByteNOVA.csproj` is clean (0 warnings, 0 errors). Rendered captures of all four sites
+(`--trailer-planet=…` via the movie writer) show the terminal, yard and plant from the sunlit side; the Veyra capture
+also used a temporary wide camera arc, since its old arc now ends too close to the new tower, and that arc was put
+back. **Limits:** the buildings are solid blocks with no interiors; the roof masts, flood masts and roof lights are
+lit only by their own omni lights; the trailer arc for Veyra still ends close to the tower.
+
+### TD-119: On-foot squad firefights on planet landing sites (2026-12-27)
+The landing sites had no one to fight on foot: the player could walk and shoot, but only rocks and terrain took the
+hits. Every planet site now has a small firefight on the hillside in front of the base: two rival raider crews of four
+fight each other (orange "Raider rig" vs teal "Claim guard rig"), and the player can walk in and shoot either side.
+
+- **Rules (`Simulation/Combat/SquadFight.cs`, engine-free, deterministic, seeded):** each fighter picks the nearest
+  enemy it can see (line of sight is a chest-height ray passed in by the world), faces it, and closes to its preferred
+  range (15 m, backs off under 7 m, sidesteps between bursts, keeps 1.4 m apart). It holds still and fires short
+  automatic bursts (0.28-0.55 s) from a real `PersonalWeaponState` with the Ranger Carbine from `Data/Weapons`
+  (28 damage, 0.14 s interval, 24-round magazine, 2 s reload, 160 m range), then pauses 0.75-1.6 s. Each round rolls a
+  hit (30 % at 8 m falling to 12 % at 42 m); 100 HP means four hits kill. Magazines, reloads and reserve ammo use the
+  same code as the player's guns. Fighters stay inside the hillside arena (x -24..16, z 56..102).
+- **World (`World/Planets/PlanetSquadFight.cs`, one node per site, added by `PlanetSurfaceBuilder` after the terrain
+  and props):** starts two crews of four (`SuitBody` with a simple rifle mesh, a 3D rifle shot voice and a capsule
+  collider in the walkable grid) on fixed spots about 20 m apart across the slope. It runs only while the player is on
+  the site grid or within 800 m; leaving stops and cleans it up. Bodies follow the analytic terrain height, animate
+  with `SuitBody.Animate`, and fall onto their back over 0.5 s when killed (collider disabled). Shots draw through
+  `OnFootShotEffects` (tracers, chest-hit glows, dust kicks behind misses) and play through the fighter's own
+  `AudioStreamPlayer3D`.
+- **Player hits (`Gameplay/Combat/OnFootHitboxes.cs`):** a static registry keyed by collider instance id. Squad
+  colliders register themselves; `PlayerWeapons.FireShot` calls `TryHit` on the collider its pellet hit, so any
+  weapon's damage reaches a fighter (either crew) and the killing hit drops the body and counts as a player kill.
+- **Trailer:** the on-foot capture (`Core/Diagnostics/PlanetTrailer.cs`) now looks slightly down the slope at the
+  fight (yaw 0.10 to 0.18, pitch -0.19 to -0.20), walks toward it and fires two bursts; the first burst lands four
+  hits on the centre raider (impact flashes) and kills him, the second covers the fallen body. `Tools/build_trailer.py`
+  changes the on-foot card sub to "FIRST PERSON  ·  REAL HUD  ·  SQUAD FIREFIGHT" and adds synthetic squad gunfire
+  bursts (4-7 rounds, 0.085-0.11 s spacing, amplitude 0.10-0.15, alternating pans up to +/-0.55) through the on-foot
+  shot alongside the player's two bursts.
+
+**Why:** the smallest complete on-foot fight: real rules and real bodies the player can shoot, without a new health,
+save or AI framework. **Limits:** there is no player health or damage system yet, so the squads never target or shoot
+at the player; they fight only each other. Fights exist on planet landing sites only (not stations or ships), one
+fixed seeded fight per site: leaving and returning restarts the same fight, and dead fighters stay where they fell
+until then. Fighter shots use one hit roll (no per-round spread or cover model beyond line of sight). The trailer
+audio addition was checked by scripting and levels, not by listening.
+
+**Check:** `dotnet build ByteNOVA.csproj` is clean (0 warnings, 0 errors) and `dotnet run --project
+Tests/ByteNOVA.Tests` passes, including 20 new squad-fight checks (both sides fire, hits/misses, no friendly fire, the
+dead never fire or move, damage in whole 28-point hits, arena bounds, reloads in a long duel, fight ends, no shots
+when line of sight is blocked, out-of-range closing at 2.2 m/s, determinism by seed). A full-HD on-foot capture
+(`--trailer-onfoot=5`) with the real squad node staged reported 4 player hits and 1 player kill (the centre raider
+drops in the first burst; 5 of 8 fighters still standing at the end), and frames were inspected for the tracers,
+chest impact flashes, the fall, the lying body and the continuing firefight. The trailer was rebuilt from the
+re-captured on-foot frames with `Tools/make_trailer.sh --build-only`; frames from the finished MP4 were inspected
+around the on-foot shot (card, HUD, kill and squad firefight).
+### TD-120: Landing sites get a plate-steel surface and a fine detail pass (2026-12-27)
+The sites had big, correct shapes but flat colours: no plate seams, no trim, no small parts. The geometry was also
+too clean to read as a working base. Two changes, both inside `PlanetSurfaceBuilder`, raise the level of detail
+without new scenes, models or textures.
+
+- **Surface:** solid parts now use `Assets/Materials/surface.gdshader` (already used by ships and stations) instead of
+  a plain `StandardMaterial3D`: plate seams on a metre grid, bolt rows, worn paint on edges and bolts, scratches,
+  grime and dirt stains. Each material keeps its colour, roughness and metallicity; `Mat(...)` takes the plate size,
+  wear and grime. The ground slab uses 4 m plates, buildings 2.6 × 1.3 m, steel 1.8 × 1.1 m. Glass and lit parts
+  stay plain (the shader has no alpha or emission), and lit window strips got a dim new material (`_window`, emission
+  0.55), because the bright lamp material burned out the mill's window bands.
+- **Round and free shapes:** the shader must know a shape's kind, so `Cyl` asks `RoundOf(m)` (wraps seams round the
+  axis) and `Sphere`/`Ellipsoid` ask `FreeOf(m)` (no edge wear). Both are made from the same look on first use.
+- **Fine detail:** a detail kit builds small parts (boxes, pipes, rails, ladders, louvres, steps, torus handrail
+  rings) through `DBox`/`DCyl`/`DPipe`/`DRailX`/`DRailZ`/`DLadder`/`DVent`/`DStairs`/`DRing`. Every part of one
+  material goes into one `SurfaceTool` batch, flushed after the site is built, so hundreds of trimmings cost one
+  draw call per material instead of hundreds. Detail parts have no colliders (they are thin and the big shapes
+  already block walking).
+- **What was added:** pad inset lights, tie-down rings, entry chevrons and a refuel cabinet with hose and line; a
+  fence with a gate, hazard bollards, painted lanes; terminal pilasters, cornice, door canopy with lamps, door slats,
+  downpipes, wall lamps, roof louvres, a stair hut with steps, a water tank, roof railings and a service ladder;
+  yard racking with a catwalk, stair and rail, a yard cart, drums and pallets; per theme: mill pilasters, window
+  mullions, roof vents, ladders, an overhead pipe to the flue, silo bands, ladders and roof rings, flue stays,
+  smelter stairs and tap hole, headframe bracing and hoist rope, crate straps; colony tower fins and balcony posts
+  with rings, entrance porch, clinic mullions and vents, dome ribs, crop hoops, water tank, jetty, mast guy wires;
+  ice tower ribs, ladder, rail, exchanger legs and valve wheels, pipe supports and flanges, depot ladders and rails,
+  rig railings and derrick rungs; cloud platform rails and rings, riser pipe, drum legs, flare stays, intake valve
+  boxes, condenser legs and lines, aerostat moorings and gondola, mast guy wires.
+
+**Check:** `dotnet build ByteNOVA.csproj` is clean (0 warnings, 0 errors); no shader errors in any capture log.
+Captures of all four sites (`--trailer-planet=…`, movie writer, 1600×900) were inspected: plate seams and grime are
+visible on walls, towers and the slab, the terminal signs read without clipped letters, the mill window bands stay
+warm instead of white, and the rings/railings/ladders read as built parts. GPU time in those captures was 5.8–22.2 ms
+per frame (ores and Veyra are the heavy ones); there is no earlier baseline with the same capture settings, so this
+is not a measured cost of the change. **Limits:** the detail is geometry, so it does not change with distance; the
+merged batches use the free-form shader path, which has no edge wear (only seams, grime and scratches); buildings
+still have no interiors.
+### TD-121: Walkable interiors for the terminal and the theme plants (2026-12-27)
+The terminal block and the theme plants were solid boxes, so the player could only walk round them. Both now have a
+room to enter, built from the same primitive helpers and the same collision path.
+
+- **Terminal hall (every site):** the solid body became a shell: front wall split round a doorway at x 15…19 (4.2 m
+  high), back wall, two side walls, and a ceiling deck at 5.6 m. The roof cap, facade (pilasters, band, windows,
+  lamps) and the big sign stay outside, so nothing changes on the approach except the new door with its frame,
+  header, sill, lamp and "OPS HALL" sign. The window panels and one pilaster that fell in the doorway are skipped.
+  Inside: an ops room in the back-left corner (partition with a doorway, desk, chair, screen, its own light), ceiling
+  light panels, a cable tray, two pipe runs, bumper rails, a painted lane, cargo crates, a tool rack and two omni
+  lights. The hall floor is the site slab, and the ceiling keeps the room at human height instead of 13 m.
+- **Control room at every theme plant:** one helper, `BuildControlRoom`, builds a 6 × 4.4 m room (3.4 m high) with a
+  1.7 m doorway facing the pad, a window, a sign, a console with two lit screens, a stool, a rack, a bumper rail and
+  an inside light. Each site puts it on the sunward side of its plant: mill (MILL CONTROL), clinic (CLINIC ANNEX),
+  cryo tower (CRYO CONTROL), fractionation tower (GAS CONTROL). Each one reserves its footprint, so scatter stays
+  clear.
+- **Why a shell instead of cutting the box:** the walkable grid takes box colliders, so four wall boxes with a gap
+  give a real doorway and real walls, and the big body collider had to go or the hall would be sealed. Door frames,
+  sills, signs and lamps have no collider.
+
+**Check:** `dotnet build ByteNOVA.csproj` is clean (0 warnings, 0 errors) and the four site captures show the new
+doorway and the three control rooms in place, with warm light visible inside the hall through the open door. The
+on-foot capture harness moves the player in grid space, but its camera override ignored the staged position, so the
+hall was not inspected from inside and walking in was not tested. **Limits:** the hall has no daylight through its
+windows (the facade glass sits on a solid wall; the hall is lit by its own lights), the ops room and control rooms
+have no doors to close, and none of the interiors has a save or interaction point yet.
+### TD-122: Raidable raider outposts on planet landing sites (2026-12-27)
+Landing sites had a trade terminal and a squad firefight, but nothing hostile to attack for a reward. Each site now
+has one small raider outpost east of the base: a walled compound with a gate, low cover, a bunker with a supply cache,
+and five armed guards. It is part of the site's walkable grid (floor and walls are ordinary grid colliders), and its
+footprint is reserved from the terrain scatter.
+
+- **Rules:** `Simulation/Combat/RaiderRaid` is engine-free and deterministic. Five guards hold posts inside the yard,
+  raise the alarm when they see the player within 26 m with line of sight (34 m to lose them), advance, back off or
+  sidestep around a 12 m preferred range (2 m/s, clamped to the yard), and fire bursts from the real Ranger Carbine
+  state (28 damage, 24-round magazine, 2 s reload, 26 m range, hit chance 0.24 near to 0.10 far). A hit wakes a guard;
+  four player hits (28 damage each) drop him. A guard who loses line of sight stays alert and moves inside the yard,
+  but holds fire.
+- **World:** `World/Planets/PlanetRaiderOutpost` builds the compound (floor, walls, gate and sign, gate frame and
+  lamps, bunker, cache crate, cover, crates, beacon) and adds its colliders to the site grid. It creates `SuitBody`
+  guards with grid colliders and rifles only while the player is on or near the site, moves them, draws tracers and
+  impacts, and plays 3D shot voices. The player hits guards through `OnFootHitboxes`; dead guards fall and stay down.
+  The node keeps guard, clear and loot state in memory when the player leaves the site area and rebuilds only the
+  living guards on return.
+- **Raid cache:** `Gameplay/Interaction/RaidCache` is an interactable whose prompt comes from the outpost. While
+  guards stand it reads "clear the guards (N left)", and interact tells the player to kill them first. When all five
+  are down the cache opens (green glow, "OPEN"); interact pays 1,800 credits and puts 2.0 t refined metal and 1.0 t
+  electronics (2.5 m³) into the player's hold, or as much as fits with a HOLD FULL note. It can be claimed once;
+  afterwards it reads "Raider supply cache (empty)". Credits, cargo and the notice use the existing account, ship
+  hold and visor notice (`PlayerWeapons.ShowNotice`).
+- **Limits:** there is no player health yet, so guard rounds are visual feedback only: hits are marked and shown as
+  tracers and impacts near the player's view, but cost nothing. Raid state is not saved; reloading the game resets
+  the outpost. There is one outpost per landing site, not on stations.
+
+**Check:** `dotnet build ByteNOVA.csproj` is clean (0 warnings, 0 errors); `dotnet run --project Tests/ByteNOVA.Tests`
+passes, including 25 new checks for the raid rules (posts, sight, alarm, movement and clamp, firing, dead guards,
+stand-down, hit and kill, cache gating, loot, small hold, determinism). Rendered 1600×900 captures of Ores
+(`--site=ores`, player outside the gate) show the compound, sign, cache and guards; after fixing the player-position
+lookup to use `ShipInterior.ToShipLocal`, guards raise the alarm ("UNDER FIRE — RAIDERS") and fire. A temporary
+live probe (removed after the run) aimed the real Ranger Carbine at all five guards: 20 hits and 5 kills cleared the
+outpost; cache focus read "Raid the raider supply cache", interact added 1,800 cr and cargo (5000→6800 cr; metal 0→2 t;
+electronics 0→1 t), and the prompt changed to empty. Guard return fire and full-hold loot were checked by unit tests
+only.
+
+### TD-123: Friendly site guards defend the landing base (2026-12-27)
+The TD-119 hillside firefight put two rival raider crews on the open slope, away from the base, and neither side was
+friendly to the player. The fight now defends the site: one crew (Bravo) is the **site guard**, friendly to the player,
+and the other (Alpha) is a raider crew that has come through the front gate to attack the base.
+
+- **Rules:** `Simulation/Combat/SquadFight` gained a post and a leash per fighter. `Add(...)` takes an optional
+  `leashM`; a fighter with a positive leash may walk out to fight but never further than that from the post it was
+  added at (7 m for a guard). A leashed guard still closes to its preferred range and sidesteps, so it fights in place
+  instead of chasing across the map. Fighters without a leash behave exactly as before.
+- **Posts:** the six guards hold the north pad edge, the south pad edge, the terminal door (east side), the cargo yard
+  aisle, the west yard beside the plant and the trade shelter. The five raiders start at the front gate line (z 22–30)
+  and cross the yard. The fight arena is now x −30…30, z −26…34 so it covers both.
+- **Friendly to the player:** guards wear pale blue suits with a cyan glow and the raiders keep the red/orange look of
+  the outpost crew. `PlanetSquadFight.PlayerHit` drops a round that would hit the friendly side and shows
+  "HOLD FIRE — SITE GUARD IS FRIENDLY" at most once every 1.2 s, so the player cannot kill the site's own guards by
+  accident.
+- **Start time:** `PlanetSquadFight.ActiveRangeM` now defaults to 0, which means "the player is on foot on this site".
+  Before, the fight started while the player was still flying in or docking, so by the time he stepped out the guards
+  could already be dead. With 0 the guards are still on their posts when the player arrives.
+
+**Check:** `dotnet build ByteNOVA.csproj` is clean (0 warnings, 0 errors); `dotnet run --project Tests/ByteNOVA.Tests`
+passes (the whole suite, including the squad-fight and raid rules; they use their own fighters, so the new default
+leash is not exercised by them). A rendered 1600×900 capture of Ores shows the six blue guards standing at the pad,
+terminal, cargo yard and shelter while five red raiders cross the yard from the gate. **Limits:** the guard-versus-
+raider fight was watched from outside only, not walked through; the "hold fire" warning was not triggered in a live
+run, and there is still no player health, so raider rounds cost the player nothing.
+
+### TD-124: The raider outpost is now a large compound (2026-12-27)
+The TD-122 outpost was a 12.4 × 12.4 m yard with 2.5 m walls, one small bunker and five guards, which read as a shed
+next to the base. It is now a fort of 13.8 × 20.4 m with 4.6 m walls and eight guards.
+
+- **Walls and gate:** 4.6 m panels with a dark top cap, a hazard band below the cap and buttresses on the outside of
+  the north, south and east walls. The west gate is 4.4 m wide, framed by two heavy posts, a beam with the larger
+  "RAIDER OUTPOST" sign, a hazard stripe and a lamp, with a guard booth (lit window, door) beside it.
+- **Buildings:** three corner watchtowers (3 m shaft, 7.6 m deck with railings, warm slits, searchlight housing,
+  red lamp and its own light). The command bunker is 4.2 × 11.6 m and 6.4 m tall with a 3.5 m door and lintel, an
+  interior light and console, four lit windows above the door, a railed roof, two louvres, a hatch and a 19 m comms
+  mast with a dish, a brace and a blinking beacon. A barracks block (door, two windows, two roof vents) runs along the
+  north wall, and a bunded fuel farm with two tanks, gauges and a pipe sits in the south-east corner.
+- **Yard:** painted apron with hazard edges and a lane marking, a steel catwalk with a ladder along the south wall, a
+  flood mast, stacked crates, a drum line and a cable reel. All corners of the floor stay inside the 50 m flat ground
+  round the base, so the plate sits level; the scatter reserve in `PlanetSurfaceBuilder` grew to x 32…53, z −13…13.
+- **Guards:** eight posts spread over the deeper yard; the raid arena is x 36.6…43.6, z −6.6…6.4, clear of the bunker,
+  towers, barracks, fuel farm and props.
+
+**Check:** `dotnet build ByteNOVA.csproj` is clean; `dotnet run --project Tests/ByteNOVA.Tests` passes (the raid
+rules are unchanged and use their own fixture). Two rendered 1600×900 captures of Ores (camera on the west side at
+34 m and 46 m) show the gate, sign, booth, towers with their lamps, the bunker windows, the comms mast and the
+barracks. **Limits:** the yard interior was seen through the gate only; the guards were not walked into the new
+positions in a live raid, and the compound was not checked on the other three sites.
+
+### TD-125: The raider outpost is a long fort with two side bays (2026-12-27)
+The TD-124 outpost (13.8 × 20.4 m) still read as one block next to the base from the air, because the large command
+bunker filled most of the yard. The compound now runs 48 m north to south: about 580 m² of walled ground, four times
+the TD-122 footprint and twice the TD-124 one.
+
+- **Shape:** a 12.6 × 40 m main yard with an 8.4 × 4.4 m bay at each end of the west side (a vehicle park to the north,
+  a supply depot to the south). The floor is three plates and the wall follows the outline, so the bays open straight
+  into the yard. Every corner of the floor stays inside the 50 m flat ground round the base, where the terrain is
+  level to within a few centimetres.
+- **Buildings:** a 2.6 × 12 m, 6.4 m command bunker on the east side keeps the supply cache, its console, four lit
+  windows and the 19 m comms mast on the roof. A 2.8 × 10.4 m barracks runs along the east wall to the north of it
+  (door, four windows, three roof vents). A 2.8 × 10 m bunded fuel farm with four tanks, gauges and a pipe sits to the
+  south, and the two bays hold two cargo skiffs under a repair gantry and four stacked containers under a crane post.
+- **Walls:** 4.6 m panels with top caps, hazard bands, outside buttresses, six watchtowers (four at the bay corners,
+  two small ones on the east wall), the 4.4 m gate and its booth, and a 36 m steel catwalk with two ladders along the
+  inside of the west wall.
+- **Yard:** apron, cross lane, gate chevrons, two flood masts, a drum line, crate stacks and a cable reel.
+- **Guards:** eight became twelve, spread down the long yard; the raid arena is now x 36.6…43.8, z −18.2…18.2. Detect
+  and lose ranges are unchanged, so a guard joins the fight as the player comes into his quarter of the fort. The
+  scatter reserve in `PlanetSurfaceBuilder` grew to x 32…50, z −27…27.
+
+**Check:** `dotnet build ByteNOVA.csproj` is clean (0 warnings, 0 errors); `dotnet run --project Tests/ByteNOVA.Tests`
+passes. Two rendered 1600×900 captures of Ores (west side at 62 m and 30° above, and 44 m at 52° so the yard shows)
+confirm the long wall, six towers, the gate sign, the bunker and barracks windows, the fuel tanks, the skiffs and the
+depot, and the guards standing in the yard. **Limits:** the yard was viewed from outside and above only, not walked;
+the raid with twelve guards was not played through, and the other three sites were not rendered.

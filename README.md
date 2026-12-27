@@ -3,9 +3,9 @@
 You live in your ship. You walk it, sit in its pilot seat, and fly and fight from the cockpit. Underneath, a living
 star system keeps trading, mining and fighting on game time.
 
-[![ByteNOVA trailer on YouTube](https://i.ytimg.com/vi/QxXtlRUO9bU/maxresdefault.jpg)](https://youtu.be/QxXtlRUO9bU)
+[![ByteNOVA trailer on YouTube](https://i.ytimg.com/vi/C-FHPcR_mXs/maxresdefault.jpg)](https://youtu.be/C-FHPcR_mXs)
 
-[Watch the trailer on YouTube](https://youtu.be/QxXtlRUO9bU): 65 seconds, full HD, with sound. The shots come from the
+[Watch the trailer on YouTube](https://youtu.be/C-FHPcR_mXs): 84 seconds, full HD, with sound. The shots come from the
 real game, not from concept art: Veyra Highport and its hangar, Ores Mining Outpost, Kessin Claim and Aurax Refinery, the
 Kestrel and the Petrel, a live dogfight against Redwake and Thel raiders in the belt, the Highport concourse and the
 Long Haul cantina.
@@ -18,7 +18,7 @@ ship opens its full specification.
 
 | | |
 |---|---|
-| **Fly** | Newtonian flight with flight assist, planets on real orbits, gravity, a long-range drive between bodies, and landing pads on Ores, Veyra and Tull. |
+| **Fly** | Newtonian flight with flight assist, planets on real orbits, gravity, a long-range drive between bodies, and landing pads with terrain on every planet: Ores, Veyra, Tull and Aurax. |
 | **Fight** | Autocannon, a plasma cannon, guided missiles and decoys. Pirates raid the belt; authority patrols answer maydays and strike the pirate den. |
 | **Live aboard** | Walk the Kestrel and the Petrel from the cockpit to the airlock. Sit down, stand up while the ship coasts, and feel the thrust under your feet. |
 | **Survive a hit** | Hull breaches vent the air; fires spread; brownouts shed systems. Seal a breach by hand, put out a fire, repair at an access panel, or go outside in a suit on EVA. |
@@ -84,6 +84,8 @@ The game shows the controls in its own panel (F1 toggles it). Esc releases the m
 
 - WASD walk, Shift run, Space jump, mouse look
 - F interact: look at the pilot seat and press F to sit
+- Left mouse fires the held weapon (hold for automatic weapons, click for semi-automatic); R reloads a physical weapon
+- 1–5 select physical weapons (sidearm, SMG, carbine, shotgun, LMG); 6–9 and 0 select electric weapons (arc pistol, repeater, carbine, Tesla coil, Nova lance); mouse wheel cycles weapons
 
 **Seated (flight)**
 
@@ -123,7 +125,7 @@ The game shows the controls in its own panel (F1 toggles it). Esc releases the m
 
 - You start in the asteroid belt of the Halden system, 2.6 AU from its star; the planets Ores, Veyra (with its moon Tull) and the gas giant Aurax orbit on real Kepler periods and show at their true size in the sky
 - Near a planet or moon its gravity pulls on you (the HUD GRAVITY line shows altitude and g); flight assist holds you in place, with it off you fall or orbit; hitting the surface destroys the ship
-- You can land on the rocky worlds: Ores, Veyra and Tull each have a surface site with a landing pad, a walkable base and a trade terminal, and each makes different goods (Ores Minehead smelts ore, Veyra Downs grows food, Tull Cryoworks makes propellant)
+- You can land on every planet and moon: Ores, Veyra, Tull and the gas giant Aurax each have a surface site with a landing pad, a walkable base, a trade terminal and open terrain round it (hills, rocks and a raised horizon to hide the edge), and each makes different goods (Ores Minehead smelts ore, Veyra Downs grows food, Tull Cryoworks makes propellant, Aurax Cloud Deck condenses propellant and water)
 - N picks a destination (the belt field, Ores, Veyra, Tull, Aurax, Veyra Highport and the surface sites), J engages the long-range drive (1.5 AU takes about 2.5 minutes; J again drops out)
 - For a surface site the drive stops 600 m above the pad: fly down, slow below 4 m/s and hold K to land; leave the seat and use the hatch to walk the base, and K again launches
 
@@ -159,6 +161,7 @@ godot-mono --path . -- --fire                        # debug: start with the shi
 godot-mono --path . -- --eva                         # start outside on EVA, on the roof by the hatch
 godot-mono --path . -- --docked                      # start docked at Veyra Highport, standing on the hangar deck
 godot-mono --path . -- --docked --trade              # ...with the trade terminal open
+godot-mono --path . -- --site=aurax                   # start landed on a planet site's pad on foot (ores, veyra, tull or aurax)
 godot-mono --path . -- --docked --stand=0,10,-74     # diagnostics: stand at a grid-local point (here: observation deck)
 godot-mono --path . -- --view-body=veyra --dump-mfd  # diagnostics: zoomed snapshot of a star-system body
 godot-mono --headless --fixed-fps 60 -- --autoplay=180  # balance probe: AI flies your ship, prints the fight every 15 s
@@ -176,22 +179,22 @@ godot-mono --path . -- --steam-join=<lobby id>           # join a Steam lobby by
 <details>
 <summary><strong>Make the trailer and the website</strong></summary>
 
-**Trailer.** When a ship or a station changes, rebuild the trailer with `Tools/make_trailer.sh`. It renders from the real game scenes in full HD (1920 x 1080) by default and writes the MP4, poster and GIF preview into `Trailer/` for the YouTube upload. The `Trailer/` folder is local only and is not tracked in git; the website plays the trailer from YouTube.
+**Trailer.** When a ship or a station changes, rebuild the trailer with `Tools/make_trailer.sh`. It renders from the real game scenes in full HD (1920 x 1080) by default and writes the MP4, poster and GIF preview into `Trailer/` for the YouTube upload. The build has camera moves and hard cuts, post camera push/shake, story cards and a procedural soundtrack with sound effects (TD-116). The `Trailer/` folder is local only and is not tracked in git; the website plays the trailer from YouTube.
 
 ```bash
-Tools/make_trailer.sh                # render the shots, capture the battle and station interior, then build the full HD MP4, poster and GIF preview (needs a display, Python with numpy and Pillow, ffmpeg)
+Tools/make_trailer.sh                # render the shots, capture the battle, station interior, planet landing sites and on-foot shot, then build the full HD MP4, poster and GIF preview (needs a display, Python with numpy and Pillow, ffmpeg)
 Tools/make_trailer.sh --build-only   # reuse the frames in /tmp/trailer_frames and only build the video, poster and GIF
 Tools/make_trailer.sh --help         # options and environment variables
 ```
 
 `Tools/make_trailer.sh --help` lists the options. `WIDTH` and `HEIGHT` select the resolution (`1920x1080` default,
 `2560x1440`, `3840x2160`), `TRAILER_LOOK=0` turns the cinematic finish off, and `--help` also shows the single-shot
-preview commands in the script header and in TD-107 to TD-111.
+preview commands in the script header and in TD-107 to TD-116.
 
 **Website.** **https://devstarbyte.github.io/ByteNOVA/** hosts the project site (GitHub Pages, served from the `docs/`
 folder on `master`). The site is generated, not hand-written: `Tools/build_site.py` reads `Data/Ships`,
 `Data/Components`, the economy file, the brand renders and the trailer, and writes `docs/` (templates in `Tools/site/`).
-The trailer player embeds the YouTube video (`QxXtlRUO9bU`, the default in `Tools/build_site.py`; override it with
+The trailer player embeds the YouTube video (`C-FHPcR_mXs`, the default in `Tools/build_site.py`; override it with
 `TRAILER_YT_ID` or a local `Trailer/youtube.txt`); the MP4 never goes into the site or the repository.
 
 ```bash

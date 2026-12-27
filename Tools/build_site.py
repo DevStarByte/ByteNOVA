@@ -30,7 +30,7 @@ DOCS = os.path.join(ROOT, "docs")
 SITE_SRC = os.path.join(ROOT, "Tools", "site")
 FRAMES = os.environ.get("FRAMES_DIR", "/tmp/trailer_frames")
 GITHUB = "https://github.com/DevStarByte/ByteNOVA"
-DEFAULT_YT_ID = "QxXtlRUO9bU"   # ByteNOVA trailer on YouTube: https://youtu.be/QxXtlRUO9bU
+DEFAULT_YT_ID = "C-FHPcR_mXs"   # ByteNOVA trailer on YouTube: https://youtu.be/C-FHPcR_mXs
 
 
 def _youtube_id():
@@ -693,12 +693,12 @@ def build_index(ships, features, stills, roadmap, today, status, stats):
     if yt or local_mp4:
         play_btn = ('<button type="button" class="btn btn-solid" data-open-trailer><svg class="ico" viewBox="0 0 12 12" aria-hidden="true">'
                     '<path d="M2 1.2v9.6L11 6z" fill="currentColor"/></svg>Play the trailer</button>')
-        hero_note = "65 seconds, full HD (1920 × 1080), cut from real in-game footage"
+        hero_note = "84 seconds, full HD (1920 × 1080), cut from real in-game footage"
         if yt:
             modal = f'''<dialog class="video-dialog" id="trailerDialog" aria-label="ByteNOVA trailer on YouTube">
   <div class="vd-frame"><iframe id="trailerFrame" data-src="https://www.youtube-nocookie.com/embed/{e(yt)}?autoplay=1&amp;rel=0&amp;modestbranding=1" title="ByteNOVA trailer" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe></div>
   <div class="vd-bar">
-    <span>ByteNOVA trailer, 65 seconds, full HD on YouTube with sound</span>
+    <span>ByteNOVA trailer, 84 seconds, full HD on YouTube with sound</span>
     <span class="vd-actions"><a class="yt-link" href="https://youtu.be/{e(yt)}" target="_blank" rel="noopener">Open on YouTube</a><button type="button" class="close-x">Close</button></span>
   </div>
 </dialog>'''
@@ -706,7 +706,7 @@ def build_index(ships, features, stills, roadmap, today, status, stats):
     <img src="assets/video/poster.jpg" alt="" width="1600" height="900" loading="eager">
     <span class="reel-tag" aria-hidden="true"><i></i>Trailer feed</span>
     <span class="reel-play" aria-hidden="true"><svg viewBox="0 0 12 12"><path d="M2.2 1.2v9.6L11 6z" fill="currentColor"/></svg></span>
-    <span class="reel-meta"><span class="reel-title">Watch the trailer</span><span class="reel-sub">1:05, Full HD, sound on</span></span>
+    <span class="reel-meta"><span class="reel-title">Watch the trailer</span><span class="reel-sub">1:24, Full HD, sound on</span></span>
   </button>'''
             yt_link = f'<a href="https://youtu.be/{e(yt)}" target="_blank" rel="noopener">Trailer on YouTube</a>'
         else:
@@ -715,7 +715,7 @@ def build_index(ships, features, stills, roadmap, today, status, stats):
     <source src="assets/video/trailer.mp4" type="video/mp4">
   </video>
   <div class="vd-bar">
-    <span>ByteNOVA trailer, 65 seconds, full HD with sound</span>
+    <span>ByteNOVA trailer, 84 seconds, full HD with sound</span>
     <button type="button" class="close-x">Close</button>
   </div>
 </dialog>'''
@@ -723,12 +723,12 @@ def build_index(ships, features, stills, roadmap, today, status, stats):
     <img src="assets/video/poster.jpg" alt="" width="1600" height="900" loading="eager">
     <span class="reel-tag" aria-hidden="true"><i></i>Trailer feed</span>
     <span class="reel-play" aria-hidden="true"><svg viewBox="0 0 12 12"><path d="M2.2 1.2v9.6L11 6z" fill="currentColor"/></svg></span>
-    <span class="reel-meta"><span class="reel-title">Watch the trailer</span><span class="reel-sub">1:05, Full HD, sound on</span></span>
+    <span class="reel-meta"><span class="reel-title">Watch the trailer</span><span class="reel-sub">1:24, Full HD, sound on</span></span>
   </button>'''
             yt_link = ""
     else:
         play_btn = '<span class="btn btn-solid btn-soon" aria-disabled="true">Trailer on YouTube soon</span>'
-        hero_note = "65 seconds, full HD (1920 × 1080), cut from real in-game footage"
+        hero_note = "84 seconds, full HD (1920 × 1080), cut from real in-game footage"
         modal = ""
         reel = ""
         yt_link = ""
