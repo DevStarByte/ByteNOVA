@@ -122,7 +122,7 @@ Done (2026-12-25): pirates and patrols on the agent detail levels; factions with
 patrols follow raid heat, escort, strike the den; pirates shift zones, lie low, rebuild from loot (TD-091).
 **Deliverable:** autonomous universe.
 
-## ⬜ Phase 9: Crew, fleets and larger ships
+## 🟡 Phase 9: Crew, fleets and larger ships
 Multi-crew ships with functional stations (pilot, co-pilot, turret, engineering), NPC crew, fleet command through terminals/comms, logistics.
 Done (2026-12-25): fleet command through in-world comms consoles in the Kestrel, Petrel and Highport; typed orders trade, mine-and-sell, escort, come-to and dock-and-wait; fleet agents run on all three detail levels and report on comms (TD-097).
 **Deliverable:** command a crewed ship and a small fleet.
@@ -135,7 +135,7 @@ and electronics you deliver or haulers bring; a finished station has a walkable 
 saved in the optional v7 station field (TD-100).
 **Deliverable:** player-owned industry.
 
-## ⬜ Phase 11: Multiplayer
+## 🟡 Phase 11: Multiplayer
 Steam (evaluate GodotSteam vs Steamworks.NET against the installed Godot version), lobbies, invites, transport adapter for MultiplayerAPI, host authority, replication of grids/characters/ships, multiplayer persistence, shared crew stations.
 Done (2026-12-21), first slice: Steam co-op as crew in the host's ship: Steamworks.NET (AppID 480) lobbies, invites
 and P2P under Godot's MultiplayerAPI, ENet for tests, host authority, replicated ship/crew/nearby ships (TD-077).
